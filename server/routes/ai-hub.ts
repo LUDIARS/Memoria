@@ -1,5 +1,6 @@
 import { importToTabula } from '../tabula/client.js';
 import { localTabulaAccess } from '../tabula/local-access.js';
+import { knowledgeArticleImport } from '../ai-hub/knowledge-import.js';
 // /api/ai/* — 🤖 AI ハブ (記事 / 記事ネタ / AIアドバイス)。
 // Spec: spec/feature/ai-hub.md §API
 
@@ -40,6 +41,7 @@ export interface AiHubRouterDeps {
 export function makeAiHubRouter(deps: AiHubRouterDeps): Hono {
   const { db } = deps;
   const r = new Hono();
+  r.put('/api/ai/articles/imports/:key', knowledgeArticleImport(db));
 
   // ── 記事 ────────────────────────────────────────────────────────────────
 
