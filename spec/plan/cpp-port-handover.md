@@ -14,7 +14,8 @@
 | B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
 | B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。残りは、要約の中身 (C2。済んだら `parity/cases/fetch-page.mjs` の `LEFT_BY_SUMMARY` を消す)、起動時に途中の要約を積み直す (C2)、`url-preview.ts` の取得のほう (C2) |
 | C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
-| B3 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
+| B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。残りは、おすすめを作る中身 (C3。`recommendations::Runs` の `Launch` に入れ、`parity/cases/recommendations.mjs` の `force` の `fixRow` を消す)、稼働の記録と `heartbeat.json` を書くほう (B4。`parity/cases/activity.mjs` の `withoutOwnStart` と `mask` を消す) |
+| B4 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
 
@@ -72,6 +73,14 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `html/open_graph.hpp`・`html/entities.hpp` | リンクカードの材料、実体参照 (`he.decode`) |
 | `charset/decode.hpp` | Shift_JIS などを UTF-8 に。表は `server/tools/generate_tables.mjs` が作る |
 | `js/utf8.hpp` | `\s` の判定、`replace(/\s+/g, ' ').trim()` |
+| `http/request.hpp` の `days_query`・`date_query`・`number_query_or` | 「直近 n 日」・日付・`Number(q) || 既定` のクエリ |
+| `js/local_time.hpp` | この PC の時間帯の日付、日付のずらし (`setDate`)、DB の 2 つの形の時刻を読む `parse_utc` |
+| `db/day_window.hpp`・`db/parsed_column.hpp` | `datetime('now', ?)` に渡す「n 日前」、列に入れた JSON を読む |
+| `trends/day_series.hpp`・`trends/tally.hpp` | 日ごとの並び、名前ごとの数え上げ (JS の Map と安定な sort と同じ順) |
+| `geo/distance.hpp` | 2 点の距離 (haversine)。B5・B6 でも使う |
+| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C4 の日記の履歴でも使う。宛先は `MEMORIA_GITHUB_API_BASE` で変えられる (見比べの偽の相手のため) |
+| `activity::record` (`activity/events.hpp`) | 活動の記録を 1 件入れる。日記・タスク・Discord の段は `app.cpp` から関数として渡す |
+| `parity/lib/samples.mjs` | 見比べの種: 決まった並びの乱数、「n 日前」、同じ場面を UTC でもう一度 (`inUtc`) |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
 ## Node 版との差 (わざと変えたもの)
@@ -110,3 +119,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   壊れたバイト列の置き換え方は WHATWG の決まりに従う (Node 版の ICU と細かい所が違う)
 - 外の取得: 日本語などのホスト名の大文字・小文字と全角のそろえは、よく使う範囲だけ。つなぐ先のアドレスは必ず調べるので、守りは同じ
 - 外の取得: 証明書の名前が違うときの文面は OpenSSL のもの
+- 傾向と候補: 「直近 n 日」(`days`) は前後 20000 日で止める (Node 版は、とても大きな数で応答が返らなくなる)
+- 傾向: GitHub のコミット数は、同じ相手の中の転送 (名前の変わったリポ) にだけ従う。覚えておく結果は 32 通りまで。失敗の文面は違う
+- 傾向: 歩いた距離の三角関数は標準ライブラリのもの (V8 と最後の桁が違うことがある。応答は小数 2 桁なので、見比べでは差が出ていない)
+- おすすめ: 作る中身を移す (C3) まで、`/api/recommendations/run` で始めた回はすぐに失敗として残る

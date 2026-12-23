@@ -23,8 +23,10 @@ const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'transfer-e
 export function send(port, { method = 'GET', path, headers = {}, body }) {
   const payload = body === undefined ? undefined : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
   const type = payload !== undefined && typeof body === 'object' && !Buffer.isBuffer(body) ? { 'content-type': 'application/json' } : {};
+  // 付けないと、Node は DELETE の本文の長さを書かずに送る (ブラウザは書く)
+  const length = payload === undefined ? {} : { 'content-length': Buffer.byteLength(payload) };
   return new Promise((resolve, reject) => {
-    const req = request({ host: '127.0.0.1', port, method, path, headers: { ...type, ...headers }, agent: false }, (res) => {
+    const req = request({ host: '127.0.0.1', port, method, path, headers: { ...type, ...length, ...headers }, agent: false }, (res) => {
       const chunks = [];
       res.on('data', (chunk) => chunks.push(chunk));
       res.on('error', reject);
