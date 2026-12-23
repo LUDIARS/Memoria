@@ -12,6 +12,18 @@ add_library(memoria_server_core STATIC
 	src/activity/samplers.cpp
 	src/activity/sampling_settings.cpp
 	src/activity/system_foreground.cpp
+	src/ai_hub/advice.cpp
+	src/ai_hub/article_routes.cpp
+	src/ai_hub/articles.cpp
+	src/ai_hub/day_material.cpp
+	src/ai_hub/digest.cpp
+	src/ai_hub/making_routes.cpp
+	src/ai_hub/markdown_export.cpp
+	src/ai_hub/reply_text.cpp
+	src/ai_hub/schedule.cpp
+	src/ai_hub/seeds.cpp
+	src/ai_hub/tags.cpp
+	src/ai_hub/writer.cpp
 	src/applications/application_jobs.cpp
 	src/applications/classify.cpp
 	src/applications/routes.cpp
@@ -157,6 +169,8 @@ add_library(memoria_server_core STATIC
 	src/js/nfkc.cpp
 	src/js/nfkc_table.cpp
 	src/js/parse_float.cpp
+	src/js/pattern_case.cpp
+	src/js/pattern_case_table.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/llm/catalog.cpp
@@ -200,6 +214,16 @@ add_library(memoria_server_core STATIC
 	src/net/response_reader.cpp
 	src/net/tls_context.cpp
 	src/net/web_url.cpp
+	src/outbound_check/adult_content.cpp
+	src/outbound_check/command.cpp
+	src/outbound_check/environment_mentions.cpp
+	src/outbound_check/forbidden_terms.cpp
+	src/outbound_check/local_paths.cpp
+	src/outbound_check/note_transfer.cpp
+	src/outbound_check/project_mentions.cpp
+	src/outbound_check/scan_text.cpp
+	src/outbound_check/secret_strings.cpp
+	src/outbound_check/sensitive_content.cpp
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
@@ -270,6 +294,10 @@ add_library(memoria_server_core STATIC
 	src/steam/store.cpp
 	src/steam/vdf.cpp
 	src/steam/web_api.cpp
+	src/tabula/article_document.cpp
+	src/tabula/client.cpp
+	src/tabula/connection.cpp
+	src/tabula/local_access.cpp
 	src/transit/background_jobs.cpp
 	src/transit/nearest_station.cpp
 	src/transit/ride_detection.cpp

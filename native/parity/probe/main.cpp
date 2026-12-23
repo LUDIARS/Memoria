@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -32,6 +32,7 @@
 #include "js/date_parse.hpp"
 #include "js/nfkc.hpp"
 #include "llm/runner.hpp"
+#include "outbound_check/note_transfer.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "photo_meta/photo_meta.hpp"
 #include "settings/store.hpp"
@@ -142,6 +143,29 @@ Json compatibility_forms(const Json& texts) {
 	return out;
 }
 
+//外へ出す前の検査。見つけた場所まで比べる
+Json note_checks(const Json& inputs) {
+	Json out = Json::array();
+	std::vector<outbound_check::NoteCheck> all;
+	for (const Json& input : inputs.items()) {
+		outbound_check::ProjectNames projects;
+		for (const Json& sources : input.at("known").items()) projects.collect(sources.as_string());
+		std::vector<std::string> terms;
+		for (const Json& term : input.at("terms").items()) terms.push_back(term.as_string());
+		const outbound_check::NoteCheck checked = outbound_check::check_note({ static_cast<std::int64_t>(all.size()) + 1, input.at("title").as_string(), input.at("body").as_string(), js::string_only(input.at("sources")) }, terms, projects);
+		Json findings = Json::array();
+		for (const auto& [check, finding] : checked.findings) {
+			findings.push_back(Json::array({ outbound_check::name_of(check), finding.field, finding.rule, finding.index }));
+		}
+		out.push_back(Json::object({ { "disposition", outbound_check::name_of(checked.disposition) }, { "findings", findings } }));
+		all.push_back(checked);
+	}
+	const Json report = outbound_check::transfer_report(all, 3);
+	out.push_back(report);
+	out.push_back(outbound_check::show_transfer_report(report));
+	return out;
+}
+
 db::Database open_seeded(const Json& input) {
 	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
 	std::filesystem::create_directories(data_dir);
@@ -203,6 +227,7 @@ int main() {
 		if (const Json* photos = input.find("photos")) out.set("photos", photo_metas(*photos));
 		if (const Json* shops = input.find("shops")) out.set("shops", shop_offers(*shops));
 		if (const Json* forms = input.find("forms")) out.set("forms", compatibility_forms(*forms));
+		if (const Json* checks = input.find("checks")) out.set("checks", note_checks(*checks));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;

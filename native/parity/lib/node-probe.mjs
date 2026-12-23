@@ -61,7 +61,13 @@ const photos = input.photos && await load('meals.ts').then(({ extractPhotoMeta }
 const shops = input.shops && await load('shopping/parser.ts').then(({ parseShoppingOffers }) => input.shops.map(({ html, source, query }) => (
   parseShoppingOffers(html, source, source.pageUrl, { query, observedAt: '2026-01-02T03:04:05.678Z' }))));
 const forms = input.forms?.map((form) => form.normalize('NFKC'));
+const checks = input.checks && await Promise.all([load('ai-hub/notion-transfer-check.ts'), load('ai-hub/project-confidentiality.ts'), load('ai-hub/notion-transfer-report.ts')]).then(([{ checkNotionTransfer }, { collectProjectNamesFromSourceRefs }, { buildNotionTransferReport, formatNotionTransferReport }]) => {
+  const all = input.checks.map(({ title, body, sources, terms, known }, index) => (
+    checkNotionTransfer({ id: index + 1, title, body_md: body, source_refs: sources }, terms, collectProjectNamesFromSourceRefs(known.map((source_refs) => ({ source_refs }))))));
+  const report = buildNotionTransferReport(all, 3);
+  return [...all.map(({ disposition, findings }) => ({ disposition, findings: findings.map(({ check, field, rule, index }) => [check, field, rule, index]) })), report, formatNotionTransferReport(report)];
+});
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, photos, shops, forms, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, checks, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

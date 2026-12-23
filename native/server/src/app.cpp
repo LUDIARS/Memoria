@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include <stdexcept>
 #include <utility>
 
 #include <memoria/shared/env.hpp>
@@ -43,7 +44,9 @@
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
+#include "recommendations/materials.hpp"
 #include "recommendations/routes.hpp"
+#include "recommendations/store.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
 #include "rss/routes.hpp"
@@ -53,6 +56,8 @@
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
+#include "tabula/article_document.hpp"
+#include "tabula/local_access.hpp"
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
@@ -114,7 +119,14 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
 		  .log = log_,
 	  }),
-	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_) {
+	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  tabula_(shared::read_env, is_stopping_), article_writer_(llm_, log_),
+	  article_schedule_({
+		  .database = database_,
+		  .make_digest = [this](const std::string& date) { (void)ai_hub::make_digest(article_digest_deps(), date); },
+		  .make_advice = [this](const std::string& date) { (void)ai_hub::make_advice(advice_deps(), date); },
+		  .log = log_,
+	  }) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -146,6 +158,7 @@ void App::stop() {
 	*is_stopping_ = true;
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	article_schedule_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -163,6 +176,7 @@ void App::start_periodic_tasks() {
 	wifi_locator_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	article_schedule_.start();
 	feed_rounds_.start();
 }
 
@@ -171,6 +185,27 @@ rss::EditorDeps App::feed_editor_deps() {
 		.database = database_, .llm = llm_,
 		.fetch_page = [cancel = net::CancelFlag(is_stopping_)](const std::string& url, std::chrono::milliseconds timeout) { return bookmarks::fetch_page(url, cancel, {}, timeout).html; },
 		.stop = is_stopping_, .log = log_,
+	};
+}
+
+ai_hub::AdviceDeps App::advice_deps() {
+	return {
+		.database = database_, .llm = llm_,
+		.sources = {
+			.diaries = diary::list_entries,
+			.commits = [](db::Database& db) { return recommendations::recent_activity(db, "git_commit"); },
+			.latest_recommendation = recommendations::latest_done, .latest_news_digest = rss::latest_digest,
+			.tasks = [](const std::string&, int) -> portus::Json { throw std::runtime_error("reading tasks from Actio is not ported yet"); },
+		},
+		.log = log_,
+	};
+}
+
+ai_hub::RouteDeps App::ai_hub_deps() {
+	const auto send_article = [this](const portus::Json& article) { return tabula_.import(tabula::article_document(article)); };
+	return {
+		.digest = article_digest_deps(), .advice = advice_deps(), .send_to_tabula = send_article,
+		.guard_tabula = [](http::Routes routes) { return tabula::local_only_with_links(shared::read_env, std::move(routes)); },
 	};
 }
 
@@ -271,6 +306,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
 	http::append(local, roadmap::routes(shared::read_env));
+	http::append(local, ai_hub::article_routes(ai_hub_deps()));
+	http::append(local, ai_hub::making_routes(ai_hub_deps()));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));
 
