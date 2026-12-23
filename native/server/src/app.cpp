@@ -39,6 +39,7 @@
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
 #include "locations/routes.hpp"
+#include "meals/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
@@ -85,13 +86,14 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
 	  diary_entries_(config_.data_dir),
+	  meal_photos_(config_.data_dir / "meals"),
 	  inbox_(database_, live_feed_, log_),
 	  llm_({
 		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
 		  .stop = is_stopping_,
 		  .log = log_,
 	  }),
-	  queues_(log_), requests_(jobs::not_ported_requests(queues_)),
+	  queues_(log_),
 	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_ }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_),
@@ -119,6 +121,10 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	requests_.diary = [deps = diary_deps(queues_.diary)](const std::string& date, const std::string& improve) { diary::enqueue_diary(deps, date, improve); };
 	requests_.weekly = [deps = diary_deps(queues_.weekly)](const std::string& week_start) { diary::enqueue_weekly(deps, week_start); };
 	move_diary_columns();
+	requests_.meal_vision = [deps = meal_deps()](double id) { meals::enqueue_photo_analysis(deps, id); };
+	requests_.meal_calorie = [deps = meal_deps()](double id, int addition_index, const std::string& food_name) {
+		meals::enqueue_calorie_estimate(deps, id, addition_index, food_name);
+	};
 	resume_jobs();
 }
 
@@ -198,6 +204,7 @@ void App::resume_jobs() {
 	if (const std::vector<std::string> dates = diary::enqueue_pending_diaries(diary_deps(queues_.diary)); !dates.empty()) {
 		log_.info("[startup] re-queuing " + std::to_string(dates.size()) + " pending diary job(s): " + dates.front() + (dates.size() > 1 ? " …" : ""));
 	}
+	meals::enqueue_unanalyzed(meal_deps());
 }
 
 bookmarks::BulkSaveDeps App::bulk_save_deps() {
@@ -288,6 +295,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.database = database_, .entries = diary_entries_, .env = shared::read_env, .stop = is_stopping_,
 		.enqueue_diary = requests_.diary, .enqueue_weekly = requests_.weekly, .queued_diary_jobs = [this] { return queues_.diary.status().depth; },
 	}));
+	http::append(table, meals::routes(meal_deps()));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

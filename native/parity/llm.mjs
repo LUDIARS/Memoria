@@ -1,5 +1,5 @@
 // LLM の呼び出しと待ち行列を、偽の CLI と偽の API を相手に Node 版と C++ 版で動かし、相手に届いたものと結果を比べる。
-//   node native/parity/llm.mjs --probe <memoria-parity-probe> [--server <server ディレクトリ>] [-v]
+//   node native/parity/llm.mjs --probe <memoria-parity-probe> [--server <server ディレクトリ>] [-v] [組の名前 ...]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -17,7 +17,7 @@ import { startOutside } from './lib/outside.mjs';
 import { groups } from './llm-cases.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { values: args } = parseArgs({ options: { probe: { type: 'string' }, server: { type: 'string' }, verbose: { type: 'boolean', short: 'v' } } });
+const { values: args, positionals } = parseArgs({ allowPositionals: true, options: { probe: { type: 'string' }, server: { type: 'string' }, verbose: { type: 'boolean', short: 'v' } } });
 assert(args.probe, '--probe <memoria-parity-probe> が要ります');
 const serverDir = resolve(args.server ?? join(here, '..', '..', 'server'));
 
@@ -33,6 +33,11 @@ async function runSide(work, side, group) {
   for (const cli of ['claude', 'codex', 'gemini']) symlinkSync(join(here, 'fixtures', 'bin', 'fake-llm.mjs'), join(bin, cli));
   const api = await startFakeApi();
   const fill = (value) => JSON.parse(JSON.stringify(value).replaceAll('<api>', api.base).replaceAll('<work>', work));
+  const photos = group.photos?.map((bytes, index) => {
+    const path = join(dir, `photo-${index}`);
+    writeFileSync(path, bytes);
+    return path;
+  });
   const command = side === 'node'
     ? [process.execPath, ['--import', 'tsx', join(here, 'lib', 'node-probe.mjs')]]
     : [resolve(args.probe), []];
@@ -40,7 +45,7 @@ async function runSide(work, side, group) {
     const env = { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: work, TMPDIR: work, ...fill(group.env ?? {}) };
     const child = spawn(command[0], command[1], { cwd: serverDir, env, stdio: ['pipe', 'pipe', 'inherit'] });
     child.stdin.end(JSON.stringify(fill({ openaiBaseUrl: '<api>/ok/v1', ...group.openaiBaseUrl && { openaiBaseUrl: group.openaiBaseUrl }, runs: group.runs, queue: group.queue,
-      texts: group.texts, background: group.background && { ...group.background, dataDir: join(dir, 'data') } })));
+      texts: group.texts, photos, background: group.background && { ...group.background, dataDir: join(dir, 'data') } })));
     const [output] = await Promise.all([text(child.stdout), once(child, 'exit')]);
     assert.equal(child.exitCode, 0, `${side} の道具が失敗しました`);
     const log = join(dir, 'calls.jsonl');
@@ -73,7 +78,7 @@ const splitForwards = (calls, isParallel) => {
 };
 
 let failures = 0;
-for (const entry of groups) {
+for (const entry of groups.filter(({ name }) => positionals.length === 0 || positionals.includes(name))) {
   const outside = entry.pages ? await startOutside(entry.pages, { headers: ['host', 'user-agent', 'accept', 'accept-language'] }) : null;
   if (entry.pages && !outside) {
     console.log(`note ${entry.name}: 偽の Web サーバの番地がこの端末に無いので比べていない (lib/outside.mjs)`);
@@ -98,13 +103,14 @@ for (const entry of groups) {
     found += compare(`${group.name}: Concordia に届いたもの`, nodeCalls.forwards, cppCalls.forwards);
     if (group.queue) found += compare(`${group.name}: 待ち行列`, node.queue.map(maskTimes), cpp.queue.map(maskTimes));
     (group.texts ?? []).forEach((html, index) => { found += compare(`${group.name}: ${JSON.stringify(html).slice(0, 2000)}`, node.texts[index], cpp.texts[index]); });
+    (group.photos ?? []).forEach((bytes, index) => { found += compare(`${group.name}: ${index} 番の写真 ${bytes.toString('base64').slice(0, 2000)}`, node.photos[index], cpp.photos[index]); });
     if (group.background) found += compare(`${group.name}: 終わった仕事`, JSON.stringify(node.background), JSON.stringify(cpp.background));
     for (const table of Object.keys({ ...node.rows, ...cpp.rows })) {
       const fix = (rows) => rows?.map((row) => group.background.fixRow?.(table, row) ?? row);
       found += compare(`${group.name}: DB の行 ${table}`, fix(node.rows[table]), fix(cpp.rows[table]));
     }
     for (const problem of outside?.check() ?? []) found += compare(`${group.name}: 外への要求`, '2 回ずつ', problem);
-    console.log(`${found === 0 ? 'ok  ' : 'FAIL'} ${group.name}: 仕事 ${(group.background?.jobs ?? group.runs).length} 個、${group.texts ? `HTML ${group.texts.length} 個、` : ''}CLI ${cpp.cli.length} 回、API ${cpp.api.length} 回、違い ${found} 個`);
+    console.log(`${found === 0 ? 'ok  ' : 'FAIL'} ${group.name}: 仕事 ${(group.background?.jobs ?? group.runs).length} 個、${group.texts ? `HTML ${group.texts.length} 個、` : ''}${group.photos ? `写真 ${group.photos.length} 枚、` : ''}CLI ${cpp.cli.length} 回、API ${cpp.api.length} 回、違い ${found} 個`);
   } finally {
     rmSync(work, { recursive: true, force: true });
     await outside?.stop();

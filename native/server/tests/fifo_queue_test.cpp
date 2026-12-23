@@ -6,8 +6,6 @@
 #include <thread>
 #include <vector>
 
-#include "jobs/queues.hpp"
-#include "jobs/requests.hpp"
 #include "runtime/stop.hpp"
 #include "test.hpp"
 
@@ -95,15 +93,3 @@ TEST(queue_stop, "待ち行列: 止めると、待っている仕事は動かず
 	CHECK_STR(queue.snapshot().dump(), R"({"depth":0,"running":false,"items":[],"history":[]})");
 }
 
-TEST(queue_not_ported, "待ち行列: まだ移していない仕事は、はっきり失敗として残る") {
-	jobs::Queues queues{ portus::Logger{} };
-	const jobs::Requests requests = jobs::not_ported_requests(queues);
-	requests.meal_vision(7);
-	while (queues.meal.status().depth > 0) std::this_thread::yield();
-	const Json state = queues.meal.snapshot();
-	const Json& failed = state.at("history").items().front();
-	CHECK_EQ(failed.at("meal_id"), Json(7));
-	CHECK_STR(failed.at("status").as_string(), "error");
-	CHECK_STR(failed.at("error").as_string(), "食事の写真の解析 (C6) はまだ C++ 版に移していません");
-	queues.stop();
-}

@@ -147,7 +147,6 @@ add_library(memoria_server_core STATIC
 	src/implementation_notes/routes.cpp
 	src/jobs/fifo_queue.cpp
 	src/jobs/queues.cpp
-	src/jobs/requests.cpp
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
@@ -175,6 +174,15 @@ add_library(memoria_server_core STATIC
 	src/locations/routes.cpp
 	src/locations/sent_fix.cpp
 	src/locations/store.cpp
+	src/meals/additions.cpp
+	src/meals/analysis.cpp
+	src/meals/input.cpp
+	src/meals/location.cpp
+	src/meals/meal_jobs.cpp
+	src/meals/photo_files.cpp
+	src/meals/routes.cpp
+	src/meals/store.cpp
+	src/meals/upload.cpp
 	src/net/browser_page.cpp
 	src/net/declared_charset.cpp
 	src/net/host_name.cpp
@@ -197,6 +205,12 @@ add_library(memoria_server_core STATIC
 	src/place_names/resolver.cpp
 	src/place_names/store.cpp
 	src/page_metadata/store.cpp
+	src/photo_meta/byte_view.cpp
+	src/photo_meta/containers.cpp
+	src/photo_meta/heif.cpp
+	src/photo_meta/photo_meta.cpp
+	src/photo_meta/tiff.cpp
+	src/photo_meta/written_time.cpp
 	src/push/subscriptions.cpp
 	src/recommendations/analysts.cpp
 	src/recommendations/maker.cpp
@@ -303,7 +317,9 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/llm_runner_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
+		tests/meals_test.cpp
 		tests/periodic_task_test.cpp
+		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp

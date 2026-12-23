@@ -28,6 +28,8 @@
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "place_names/resolver.hpp"
+#include "meals/meal_jobs.hpp"
+#include "meals/photo_files.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "steam/collector.hpp"
@@ -75,6 +77,7 @@ private:
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
+	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -86,6 +89,7 @@ private:
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
 	const diary::Entries diary_entries_;
+	meals::PhotoFiles meal_photos_;
 	locations::LiveFeed live_feed_;
 	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);

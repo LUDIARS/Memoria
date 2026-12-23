@@ -6,13 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 /** 「この返事をして」という印。偽のページの中やアプリの窓の題名に置くと、依頼文に混ざって scripted へ届く。いくつかあれば最後のものが効く。 */
 export const replyMark = (reply) => `REPLY[${Buffer.from(typeof reply === 'string' ? reply : JSON.stringify(reply)).toString('base64')}]`;
-const markedReply = (prompt) => Buffer.from([...prompt.matchAll(/REPLY\[([A-Za-z0-9+/=]*)\]/g)].at(-1)?.[1] ?? '', 'base64').toString();
+export const markedReply = (prompt) => Buffer.from([...prompt.matchAll(/REPLY\[([A-Za-z0-9+/=]*)\]/g)].at(-1)?.[1] ?? '', 'base64').toString();
 
 /**
  * パスの頭で振る舞いを選べる。届いたものは calls に残す。
  * Node 版と C++ 版が同じ相手を使うときは、同じ要求が偶数個ずつ届くはずなので、unpaired で合わないものを見る。
+ * replyTo(依頼文) は、/custom で始まる番地への返事を決める。mask は、比べる前に、届いた本文の毎回変わる所を伏せる。
  */
-export async function startFakeApi() {
+export async function startFakeApi({ replyTo = () => '', mask = (body) => body } = {}) {
   const calls = [];
   const reply = (content) => JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] });
   const scenes = {
@@ -24,6 +25,7 @@ export async function startFakeApi() {
     tools: () => [200, '{"choices":[{"message":{"content":"x","tool_calls":[{"name":"shell"}]}}]}'],
     blank: () => [200, reply(' \n ')],
     huge: () => [200, reply('x'.repeat(1024 * 1024 + 1))],
+    custom: (body) => [200, reply(replyTo(JSON.parse(body).messages.at(-1).content))],
     scripted: (body) => [200, reply(markedReply(JSON.parse(body).messages.at(-1).content))],
   };
   const server = createServer(async (req, res) => {
@@ -38,7 +40,7 @@ export async function startFakeApi() {
   await once(server, 'listening');
   const unpaired = () => {
     const counts = new Map();
-    for (const { path, body } of calls) counts.set(path + body, (counts.get(path + body) ?? 0) + 1);
+    for (const { path, body } of calls) { const key = path + mask(body); counts.set(key, (counts.get(key) ?? 0) + 1); };
     return [...counts].filter(([, count]) => count % 2 !== 0).map(([key, count]) => `${key.slice(0, 1500)} が ${count} 回`);
   };
   return { calls, unpaired, base: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };

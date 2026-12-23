@@ -22,6 +22,7 @@
 | B6 移動 | **済**: 駅の検索・乗車の記録・GPS からの乗車の検出 (起動の 30 秒後と 1 時間ごと)・駅の一覧の取り込み (`transit/`)、場所の名前 (`place_names/`。届いた点、起動の 5 秒後に 100 件、`resolve-all`)、周りの WiFi からの位置 (`wifi/locator`。Windows だけ)。残りは、`netsh wlan show networks` を読む所を Windows の実機で確かめること |
 | C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
 | C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、日記が完成したときの通知 → E2 (`DiaryRun::write_highlights` の、`done` で保存したあとに 1 つ足す。題名は `📝 <日付> の日記が完成しました`。失敗しても日記はそのまま)、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
+| C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -72,7 +73,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `http/scoped_access.hpp` | `require_scope(Scope::admin, env, { 経路… })`。Node 版の `requireScope` と同じ条件を、渡した経路の全部に掛ける |
 | `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
-| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。まだ移していないものは「まだ移していない」と失敗する。移した段で、`app.cpp` で本物の関数に入れ替え、`not_ported_requests` から消す。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
+| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。全部が本物の関数になった (`app.cpp` が入れる)。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
 | `runtime/periodic_task.hpp` | 決まった間隔で動く仕事 (`setInterval`) と、遅らせて 1 回だけの仕事 (`setTimeout`。`interval` を省く)。失敗はログに残して次の回へ進む。`schedule` で入れ直し、`pause` で休み、`stop` で終わりを待つ。1 つの仕事は重ねて動かない。予定を入れるのは `App::start_periodic_tasks` (待ち受けを始めた後)、止めるのは `App::stop` (停止の印を立てた後) |
 | `runtime/wait.hpp` | 相手を叩き続けないための間。停止の印が立てば `Stopped` |
@@ -116,9 +117,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `net/known_service.hpp` | 決まった相手 (Google の地図・HeartRails など) の API への 1 往復。`service_base(env, 名前, 本物)` で、宛先を環境変数で変えられる。利用者や外から来た URL には使わない |
 | `parity/lib/fake-maps.mjs`・`parity/fixtures/maps-shim.mjs` | 偽の Google の地図と HeartRails。両方から同じ要求が届いたかも見る。立てない領域では、`servers.mjs` が誰も待っていない所へ向ける |
 | 見比べの `patience`・`watchLive` の `group` | 20 秒より長く待つ要求、裏の処理が流す文を種類ごとに順番を比べる |
-| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString` |
+| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString`、時計の表示から UTC への読み直し (`local_wall_to_utc`) |
 | `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
 | `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
+| `portus/http_multipart.hpp` | 写真などの受け取り (multipart)。`meals/upload.cpp` が手本。上限は経路の `with_body_limit` と `MultipartLimits` の両方に書く |
+| `photo_meta/photo_meta.hpp` | 写真 (JPEG・PNG・HEIC・AVIF・TIFF) に書かれた撮影日時と位置。見比べの写真は `parity/photo-samples.mjs` (壊したものも含めて約 4,150 枚)、`llm.mjs … photo-meta` だけでも動かせる |
+| `parity/lib/fake-llm-api.mjs` の `startFakeApi({ replyTo, mask })` | 依頼文を見て返事を決める相手 (`/custom`)。毎回変わる番地などは `mask` で伏せてから、同じ要求が 2 つずつ届いたかを見る |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
 ## Node 版との差 (わざと変えたもの)
@@ -198,6 +202,15 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業一覧: GitHub の返事は 1 つ 30 秒・16 MiB まで (Node 版は上限なし)。転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
 - 稼働の記録: 停止の記録は、合図を受けてすぐに書く (送りかけの応答を待つ時間は入らない)。Ctrl+Break・ログオフ・シャットダウンでも残す。
   Windows 以外の SIGHUP では残らない (Node 版は残す)
+- 食事: 起動時の解析の積み直しは、写真のあるものだけ。写真の無いもののやり直し (`/reanalyze`) は「photo file missing」の失敗にする
+  (Node 版は、写真の置き場のディレクトリを見せて解析させ、手で入れた内容とカロリーを上書きすることがある)
+- 食事: 写真の要求の本文は 16 MiB・部分は 32 個・文字の欄は 1 MiB まで。超えたら 413 (Node 版は、写真の 12 MiB のほかに上限なし)。
+  同じ名前の欄が 2 つあれば後のものを使う (Node 版は先のもの)。写真を書けなかったときの理由の文が違う
+- 食事: 写真の名前がディレクトリの外を指す行は、写真が無いものとして扱う (Node 版は調べない)
+- 食事: 食べた時刻は ISO の形と、間が空白の形だけを読む。写真の日時の年は 3 万まで
+- 写真の位置: 度と分しか無く、向きの札が数で書かれたものは、位置が無いものとする (Node 版は、向きの数を秒として読む)。
+  `meta` の箱が無い HEIC は、Exif が無いものとする (Node 版は、応答が返らなくなるものがある)
+- 時刻: 夏時間の終わりに 2 度ある時刻は、どの領域でも先のほうにする (Node 版と同じ。前は後のほうになることがあった)
 - 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
   C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を null (分からない) として集計する。見比べでは、種で列を足してから比べる
 - 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
