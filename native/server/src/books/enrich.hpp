@@ -4,7 +4,7 @@
 
 #include <portus/json.hpp>
 
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "books/lookup.hpp"
 #include "db/shared_database.hpp"
 

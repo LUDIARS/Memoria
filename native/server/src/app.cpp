@@ -38,6 +38,7 @@
 #include "extension_rules/rules.hpp"
 #include "external_chat/routes.hpp"
 #include "external_sources/routes.hpp"
+#include "furusato/schema.hpp"
 #include "health/routes.hpp"
 #include "home_presence/legacy_triggers.hpp"
 #include "home_presence/routes.hpp"
@@ -90,6 +91,8 @@
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
+#include "user_apps/routes.hpp"
+#include "user_apps/trends.hpp"
 #include "weather/place_judgement.hpp"
 #include "weather/rain_judgement.hpp"
 #include "weather/routes.hpp"
@@ -187,7 +190,9 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  briefing_schedule_(briefing_materials(), briefing_to_discord(), log_),
 	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
 	  home_watcher_(home_notice_deps()),
-	  bot_(bot_deps()) {
+	  bot_(bot_deps()),
+	  packet_monitor_({ .data_dir = config_.data_dir, .env = shared::read_env, .llm = llm_, .analysis_queue = queues_.ai_analysis, .stop = is_stopping_, .log = log_ }),
+	  gift_app_(gift_app_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -234,6 +239,7 @@ void App::stop() {
 	briefing_schedule_.stop();
 	rail_board_.stop();
 	home_watcher_.stop();
+	gift_app_.stop();
 	bot_.stop();
 	samplers_.stop();
 	steam_.stop();
@@ -426,6 +432,16 @@ wifi::LocatorDeps App::locator_deps() {
 	return { shared::read_env, wifi::os_commands(*is_stopping_), is_stopping_, report, log_ };
 }
 
+furusato::GiftAppDeps App::gift_app_deps() {
+	return {
+		.database = database_, .llm = llm_,
+		.ui_dir = config_.server_dir / "plugins" / "memoria-plugin" / "plugins" / "furusato-nozei" / "ui",		//画面の段で作り直すまでは、今のファイルをそのまま配る
+		.announce = [this](const std::string& text) { return bot_.announce(text); },
+		.record_donation = [](db::Database& db, double amount_yen) { user_apps::record_trend(db, furusato::kAppId, "furusato_donation_yen", amount_yen); },
+		.log = log_,
+	};
+}
+
 goals::GoalSource App::goal_source() {
 	constexpr double kMaxGoals = 200;
 	return {
@@ -508,6 +524,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::routes(database_, push_));
 	http::append(local, notifications::routes([this](const portus::Json& payload) { return push_.send_to_all(payload); }));
+	http::append(local, gift_app_.routes());
+	http::append(local, user_apps::routes(database_, { { furusato::kAppId, "ふるさと納税", "🎁", "控除上限シミュレーション・返礼品管理・AIサジェスト・発送通知", [this] { return gift_app_.is_open(); } } }));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, tabula::browser_routes(shared::read_env, is_stopping_));
 	http::append(local, tabula::reader_routes(shared::read_env, is_stopping_));
@@ -525,6 +543,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
 	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
+	http::append(local, packet_monitor_.routes());
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, weather::forecast_routes(weather_deps()));

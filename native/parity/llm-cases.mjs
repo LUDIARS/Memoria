@@ -2,6 +2,7 @@ import { bookSamples } from './book-samples.mjs';
 import { checkSamples } from './check-samples.mjs';
 import { catalogGroup } from './catalog-cases.mjs';
 import { htmlSamples } from './html-samples.mjs';
+import { packetSamples } from './packet-samples.mjs';
 import { pageSamples } from './page-samples.mjs';
 import { patternSamples } from './pattern-samples.mjs';
 import { homeWalks, railPages } from './rail-and-home-samples.mjs';
@@ -132,6 +133,7 @@ export const groups = [
   { name: 'saved-pages', runs: [], savedPages: pageSamples },
   { name: 'patterns', runs: [], patterns: patternSamples },
   { name: 'rail-and-home', runs: [], rails: railPages, walks: homeWalks },
+  { name: 'packets', runs: [], packets: packetSamples },
   { name: 'outbound-check', runs: [], checks: checkSamples },
   catalogGroup,
 ];

@@ -15,6 +15,7 @@ import { openWith } from './lib/db-shape.mjs';
 import { startFakeApi } from './lib/fake-llm-api.mjs';
 import { startOutside } from './lib/outside.mjs';
 import { groups } from './llm-cases.mjs';
+import { writeAdapters } from './packet-samples.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { values: args, positionals } = parseArgs({ allowPositionals: true, options: { probe: { type: 'string' }, server: { type: 'string' }, verbose: { type: 'boolean', short: 'v' } } });
@@ -38,6 +39,7 @@ async function runSide(work, side, group) {
     writeFileSync(path, bytes);
     return path;
   });
+  const packets = group.packets?.map(({ adapters, ...sample }, index) => ({ ...sample, dir: writeAdapters(join(dir, `packets-${index}`), adapters) }));
   const command = side === 'node'
     ? [process.execPath, ['--import', 'tsx', join(here, 'lib', 'node-probe.mjs')]]
     : [resolve(args.probe), []];
@@ -45,7 +47,7 @@ async function runSide(work, side, group) {
     const env = { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: work, TMPDIR: work, ...fill(group.env ?? {}) };
     const child = spawn(command[0], command[1], { cwd: serverDir, env, stdio: ['pipe', 'pipe', 'inherit'] });
     child.stdin.end(JSON.stringify(fill({ openaiBaseUrl: '<api>/ok/v1', ...group.openaiBaseUrl && { openaiBaseUrl: group.openaiBaseUrl }, runs: group.runs, queue: group.queue,
-      texts: group.texts, photos, shops: group.shops, forms: group.forms, checks: group.checks, patterns: group.patterns, pages: group.savedPages, rails: group.rails, walks: group.walks, books: group.books, background: group.background && { ...group.background, dataDir: join(dir, 'data') } })));
+      texts: group.texts, photos, shops: group.shops, forms: group.forms, checks: group.checks, patterns: group.patterns, pages: group.savedPages, rails: group.rails, walks: group.walks, books: group.books, packets, background: group.background && { ...group.background, dataDir: join(dir, 'data') } })));
     const [output] = await Promise.all([text(child.stdout), once(child, 'exit')]);
     assert.equal(child.exitCode, 0, `${side} の道具が失敗しました`);
     const log = join(dir, 'calls.jsonl');
@@ -103,7 +105,7 @@ for (const entry of groups.filter(({ name }) => positionals.length === 0 || posi
     found += compare(`${group.name}: Concordia に届いたもの`, nodeCalls.forwards, cppCalls.forwards);
     if (group.queue) found += compare(`${group.name}: 待ち行列`, node.queue.map(maskTimes), cpp.queue.map(maskTimes));
     (group.texts ?? []).forEach((html, index) => { found += compare(`${group.name}: ${JSON.stringify(html).slice(0, 2000)}`, node.texts[index], cpp.texts[index]); });
-    for (const key of ['shops', 'forms', 'checks', 'patterns', 'pages', 'rails', 'walks', 'books']) (node[key] ?? []).forEach((_, index) => { found += compare(`${group.name}: ${JSON.stringify((group[key] ?? group.savedPages)[index] ?? '全体のまとめ').slice(0, 2000)}`, JSON.stringify(node[key][index]), JSON.stringify(cpp[key][index])); });
+    for (const key of ['shops', 'forms', 'checks', 'patterns', 'pages', 'rails', 'walks', 'books', 'packets']) (node[key] ?? []).forEach((_, index) => { found += compare(`${group.name}: ${JSON.stringify((group[key] ?? group.savedPages)[index] ?? '全体のまとめ').slice(0, 2000)}`, JSON.stringify(node[key][index]), JSON.stringify(cpp[key][index])); });
     (group.photos ?? []).forEach((bytes, index) => { found += compare(`${group.name}: ${index} 番の写真 ${bytes.toString('base64').slice(0, 2000)}`, node.photos[index], cpp.photos[index]); });
     if (group.background) found += compare(`${group.name}: 終わった仕事`, JSON.stringify(node.background), JSON.stringify(cpp.background));
     for (const table of Object.keys({ ...node.rows, ...cpp.rows })) {
@@ -111,7 +113,7 @@ for (const entry of groups.filter(({ name }) => positionals.length === 0 || posi
       found += compare(`${group.name}: DB の行 ${table}`, fix(node.rows[table]), fix(cpp.rows[table]));
     }
     for (const problem of outside?.check() ?? []) found += compare(`${group.name}: 外への要求`, '2 回ずつ', problem);
-    console.log(`${found === 0 ? 'ok  ' : 'FAIL'} ${group.name}: 仕事 ${(group.background?.jobs ?? group.runs).length} 個、${group.texts ? `HTML ${group.texts.length} 個、` : ''}${group.photos ? `写真 ${group.photos.length} 枚、` : ''}${group.shops ? `店のページ ${group.shops.length} 個、` : ''}${group.forms ? `文字の並び ${group.forms.length} 個、` : ''}${group.savedPages ? `保存したページ ${group.savedPages.length} 個、` : ''}${group.rails ? `運行情報のページ ${group.rails.length} 個、` : ''}${group.walks ? `歩いた跡 ${group.walks.length} 本、` : ''}${group.patterns ? `正規表現 ${group.patterns.length} 個、` : ''}${group.checks ? `検査する文 ${group.checks.length} 個、` : ''}${group.books ? `本の文 ${group.books.length} 個、` : ''}CLI ${cpp.cli.length} 回、API ${cpp.api.length} 回、違い ${found} 個`);
+    console.log(`${found === 0 ? 'ok  ' : 'FAIL'} ${group.name}: 仕事 ${(group.background?.jobs ?? group.runs).length} 個、${group.texts ? `HTML ${group.texts.length} 個、` : ''}${group.photos ? `写真 ${group.photos.length} 枚、` : ''}${group.shops ? `店のページ ${group.shops.length} 個、` : ''}${group.forms ? `文字の並び ${group.forms.length} 個、` : ''}${group.savedPages ? `保存したページ ${group.savedPages.length} 個、` : ''}${group.rails ? `運行情報のページ ${group.rails.length} 個、` : ''}${group.walks ? `歩いた跡 ${group.walks.length} 本、` : ''}${group.patterns ? `正規表現 ${group.patterns.length} 個、` : ''}${group.checks ? `検査する文 ${group.checks.length} 個、` : ''}${group.books ? `本の文 ${group.books.length} 個、` : ''}${group.packets ? `通信の記録 ${group.packets.length} 組、` : ''}CLI ${cpp.cli.length} 回、API ${cpp.api.length} 回、違い ${found} 個`);
   } finally {
     rmSync(work, { recursive: true, force: true });
     await outside?.stop();

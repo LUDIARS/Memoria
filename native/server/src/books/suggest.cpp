@@ -12,7 +12,7 @@
 #include <lapilli/js_math.hpp>
 #include <portus/util.hpp>
 
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "books/names.hpp"
 #include "books/shelf.hpp"
 #include "books/sources/google_books.hpp"

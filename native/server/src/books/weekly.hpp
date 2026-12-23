@@ -6,7 +6,7 @@
 
 #include <portus/log.hpp>
 
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "books/jobs.hpp"
 #include "runtime/periodic_task.hpp"
 

@@ -4,7 +4,7 @@
 #include <exception>
 #include <vector>
 
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "books/import.hpp"
 #include "books/lookup.hpp"
 #include "books/releases.hpp"
