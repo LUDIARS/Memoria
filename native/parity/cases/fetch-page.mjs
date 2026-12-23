@@ -14,10 +14,9 @@ export function seed(db) {
   `);
 }
 
-// 要約は C1 で作る。Node 版は要約に失敗した印を付けるので、その列と、行が変わるたびに増える検索用の番号は比べない
-const LEFT_BY_SUMMARY = { bookmarks: ['status', 'error', 'updated_at'], clever_search_sources: ['id'] };
-export function fixRow(table, row) {
-  return Object.fromEntries(Object.entries(row).filter(([column]) => !LEFT_BY_SUMMARY[table]?.includes(column)));
+// 検索用の番号は行が変わるたびに付け直されるので、要約と次の要求のどちらが先かで変わる
+export function fixRow(table, { id, ...row }) {
+  return table === 'clever_search_sources' ? row : { id, ...row };
 }
 
 const fromUrl = (url, note) => ({ method: 'POST', path: '/api/bookmarks/from-url', body: { url }, mask: ['queueDepth'], note });
@@ -107,6 +106,7 @@ export async function setup() {
       { ...fromUrl(tls.url('misnamed'), '別の相手の証明書'), intended: (body) => ({ error: body.error.replace(/Hostname\/IP does not match.*/, 'IP address mismatch') }) },
       share({ url: `${base}/shared`, title: '題名' }), saved(`${base}/shared`),
       share({ title: 'x', text: `これ見て ${base}/shared-text).` }), saved(`${base}/shared-text`),
+      { path: '/api/queue', note: '要約が終わるまで待つ', until: (body) => body.depth === 0 },
       { path: '/api/export', method: 'POST', body: { ids: [...Array(20).keys()] } },
     ],
   };

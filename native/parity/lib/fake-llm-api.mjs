@@ -7,7 +7,10 @@ import { text } from 'node:stream/consumers';
 export const replyMark = (reply) => `REPLY[${Buffer.from(typeof reply === 'string' ? reply : JSON.stringify(reply)).toString('base64')}]`;
 const markedReply = (prompt) => Buffer.from(/REPLY\[([A-Za-z0-9+/=]*)\]/.exec(prompt)?.[1] ?? '', 'base64').toString();
 
-/** パスの頭で振る舞いを選べる。届いたものは calls に残す。 */
+/**
+ * パスの頭で振る舞いを選べる。届いたものは calls に残す。
+ * Node 版と C++ 版が同じ相手を使うときは、同じ要求が偶数個ずつ届くはずなので、unpaired で合わないものを見る。
+ */
 export async function startFakeApi() {
   const calls = [];
   const reply = (content) => JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] });
@@ -32,5 +35,10 @@ export async function startFakeApi() {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  return { calls, base: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
+  const unpaired = () => {
+    const counts = new Map();
+    for (const { path, body } of calls) counts.set(path + body, (counts.get(path + body) ?? 0) + 1);
+    return [...counts].filter(([, count]) => count % 2 !== 0).map(([key, count]) => `${key.slice(0, 1500)} が ${count} 回`);
+  };
+  return { calls, unpaired, base: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
 }

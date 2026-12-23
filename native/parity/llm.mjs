@@ -104,7 +104,7 @@ for (const entry of groups) {
       found += compare(`${group.name}: DB の行 ${table}`, fix(node.rows[table]), fix(cpp.rows[table]));
     }
     for (const problem of outside?.check() ?? []) found += compare(`${group.name}: 外への要求`, '2 回ずつ', problem);
-    console.log(`${found === 0 ? 'ok  ' : 'FAIL'} ${group.name}: 仕事 ${group.runs.length} 個、CLI ${cpp.cli.length} 回、API ${cpp.api.length} 回、違い ${found} 個`);
+    console.log(`${found === 0 ? 'ok  ' : 'FAIL'} ${group.name}: 仕事 ${(group.background?.jobs ?? group.runs).length} 個、${group.texts ? `HTML ${group.texts.length} 個、` : ''}CLI ${cpp.cli.length} 回、API ${cpp.api.length} 回、違い ${found} 個`);
   } finally {
     rmSync(work, { recursive: true, force: true });
     await outside?.stop();

@@ -147,6 +147,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/browser_page_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
 		tests/error_log_test.cpp
@@ -162,6 +163,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)

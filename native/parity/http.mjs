@@ -4,10 +4,11 @@
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
 //     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
+//     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
 //     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
 //   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
-//   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。
+//   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
 //     requests はその中で作る。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
 //   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
 //   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
@@ -57,7 +58,10 @@ function maskKeys(body, keys) {
   return JSON.stringify(parsed);
 }
 
-const comparable = (response, item) => ({ ...response, body: maskNow(item.mask ? maskKeys(response.body, item.mask) : response.body) });
+const comparable = (response, item) => {
+  const body = item.mask ? maskKeys(response.body, item.mask) : response.body;
+  return { ...response, body: maskNow(item.rewrite?.(body) ?? body) };
+};
 
 function report(title, expected, actual) {
   console.log(`FAIL ${title}`);
@@ -109,7 +113,7 @@ async function runSuite(name, suite) {
   try {
     outside = await suite.setup?.() ?? null;
     const requests = outside?.requests ?? suite.requests;
-    const [nodeDir, cppDir] = prepare(work, suite);
+    const [nodeDir, cppDir] = prepare(work, { ...suite, ...outside });
     const env = { ...suite.env, ...outside?.env };
     servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env }));
     servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env }));
@@ -123,7 +127,7 @@ async function runSuite(name, suite) {
       } else if (args.verbose) console.log(`ok   ${title} → ${expected.status}`);
     }
     await Promise.all(servers.map((server) => server.stop()));
-    failures += compareRows(servers.map((server) => server.dbPath), suite.fixRow);
+    failures += compareRows(servers.map((server) => server.dbPath), outside?.fixRow ?? suite.fixRow);
     failures += compareFiles([nodeDir, cppDir], suite.files ?? []);
     for (const problem of outside?.check?.() ?? []) {
       console.log(`FAIL ${name}: 外への要求: ${problem}`);
