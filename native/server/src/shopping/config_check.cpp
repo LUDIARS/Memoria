@@ -4,14 +4,14 @@
 #include <string>
 #include <utility>
 
-#include "validation/checker.hpp"
+#include "input_check/checker.hpp"
 
 namespace memoria::server::shopping {
 
 using portus::Json;
-using validation::Checker;
-using validation::child;
-using validation::Path;
+using input_check::Checker;
+using input_check::child;
+using input_check::Path;
 
 namespace {
 

@@ -7,16 +7,16 @@
 #include <utility>
 
 #include "http/request.hpp"
+#include "input_check/checker.hpp"
 #include "js/regexp.hpp"
 #include "release_watch/release.hpp"
-#include "validation/checker.hpp"
 
 namespace memoria::server::release_watch {
 
 using portus::Json;
-using validation::Checker;
-using validation::child;
-using validation::Path;
+using input_check::Checker;
+using input_check::child;
+using input_check::Path;
 
 namespace {
 
@@ -41,7 +41,7 @@ Json notes_url(Checker& checker, const Json* value, const Path& path) {
 
 Json include_pattern(Checker& checker, const Json* value, const Path& path) {
 	if (!value || checker.is_neither_string_nor_null(value, path) || value->is_null()) return {};
-	if (validation::character_count(value->as_string()) > kMaxPatternChars) checker.add_too_big("string", kMaxPatternChars, "characters", path);
+	if (input_check::character_count(value->as_string()) > kMaxPatternChars) checker.add_too_big("string", kMaxPatternChars, "characters", path);
 	if (!is_regular_expression(value->as_string())) checker.add_custom(path, "invalid regular expression");
 	return *value;
 }
@@ -113,7 +113,7 @@ private:
 	void require(bool condition) { is_valid_ = is_valid_ && condition; }
 
 	Json text(const Json& value, std::size_t min_characters, std::size_t max_characters) {
-		const std::size_t length = validation::character_count(value.as_string());
+		const std::size_t length = input_check::character_count(value.as_string());
 		require(value.is_string() && length >= min_characters && length <= max_characters);
 		return value;
 	}

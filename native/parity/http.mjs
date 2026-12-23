@@ -49,6 +49,13 @@ const QUIET_SETTINGS = {
   'release_watch.config': { defaultsVersion: 1, enabled: false, refreshHour: 6, versionsPerSource: 5, sources: [] },
 };
 
+/** 本の巡回は起動の 1 分後に動き、LLM まで呼ぶ。長い領域の途中で始まらないように、今週の分は済んだことにしておく */
+function skipWeeklyBooks(db, timeZone) {
+  const today = new Date(`${new Date().toLocaleDateString('sv-SE', { timeZone })}T00:00:00Z`);
+  const monday = new Date(today.getTime() - (today.getUTCDay() + 6) % 7 * 86_400_000).toISOString().slice(0, 10);
+  db.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('books.last_weekly_run', ?)").run(monday);
+}
+
 function prepare(work, suite, push) {
   const seedDir = join(work, 'seed');
   mkdirSync(seedDir);
@@ -56,6 +63,7 @@ function prepare(work, suite, push) {
   const db = open(join(seedDir, 'memoria.db'));
   try {
     suite.seed?.(db, seedDir);
+    skipWeeklyBooks(db, suite.env?.TZ ?? 'Asia/Tokyo');
     push?.seed(db, seedDir);
     for (const [key, value] of Object.entries(QUIET_SETTINGS)) {
       if (!suite.ownSettings?.includes(key)) db.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').run(key, JSON.stringify(value));

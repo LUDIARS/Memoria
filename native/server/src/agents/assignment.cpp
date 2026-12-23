@@ -37,7 +37,7 @@ constexpr int kNotFoundCode = -2;
 #endif
 
 const Agent& agent_of(std::string_view name) {
-	const auto* found = std::ranges::find(kAgents, name, &Agent::name);
+	const auto found = std::ranges::find(kAgents, name, &Agent::name);
 	return found == kAgents.end() ? kAgents.front() : *found;
 }
 

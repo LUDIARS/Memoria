@@ -31,8 +31,11 @@
 | C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
+| D2 本 | **済**: `/api/books*` の全経路・本棚・書誌探し (Google Books・国会図書館・openBD・LLM)・空いた書誌を埋める・新刊・薦める本・読んだ本の取り込み・週に 1 度の見直し (`books/`)。残りは、Discord へ新刊と年に 1 度の取り込みの催促を流す所 → E5 (`books/releases.hpp` の `unannounced_releases`・`mark_announced`、`books/import.hpp` の `should_remind_import`・`mark_import_reminded` はもうある) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
+| D4 支出 | **済**: `/api/spending-logs*` の全経路 (Quaestor からの取り込み・一覧と日ごとのまとめ・GPS との突き合わせ・傾向の集計・手元の LLM の助言と本人の同意) (`spending_log/`)。定期の処理は、Node 版にも無い。中身 (金額・店・品名) はログに出さない |
 | D5 リリース監視・開発量・コード量 | **済**: `/api/release-watch/*` の全経路・相手ごとの版の取り方 (GitHub・RSS / Atom・ページ)・要約・毎日の巡回 (起動の 40 秒後から毎分見る) (`release_watch/`)、`/api/dev-throughput*`・Revisor と GitHub から集める仕事 (起動時と 1 時間ごと) (`dev_throughput/`)、コード量の集計 `memoria-server code-volume …` (Node 版の `npm run code-volume`。`code_volume/`)。残りは、`gh auth token` を呼ぶ所を Windows の実機で確かめること |
+| D6 LLM の使用量 | **済**: `/api/llm-usage*` の全経路 (`llm_usage/`)。Claude Code と Codex の記録の読み取り (押したときだけ、裏の 1 本で動く。定期の処理は Node 版にも無い)、値段の表と計算し直し、プロジェクトの見分け、集計、手元の道具の数、Concordia から読む契約の残量。値段を変えるときは `price.cpp` の表と `kPriceVersion` を一緒に変える (前の版で出した行は、次の読み取りで計算し直される)。Windows の実機では未確認 |
 | D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
@@ -136,7 +139,11 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `parity/lib/fake-maps.mjs`・`parity/fixtures/maps-shim.mjs` | 偽の Google の地図と HeartRails。両方から同じ要求が届いたかも見る。立てない領域では、`servers.mjs` が誰も待っていない所へ向ける |
 | 見比べの `patience`・`watchLive` の `group` | 20 秒より長く待つ要求、裏の処理が流す文を種類ごとに順番を比べる |
 | `js/date_parse.hpp` | `Date.parse` (V8 と同じく、フィードの `Fri, 02 Jan 2026 03:04:05 +0900` や `2026/1/2 3:04 PM` も読む。時差の無い日時はこの PC の時間帯) と `toISOString`、時計の表示から UTC への読み直し (`local_wall_to_utc`) |
-| `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) と書誌 (D2) も同じ設定なので使える (書誌は CDATA を文に混ぜる設定なので、そこだけ足す) |
+| `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) も同じ設定。書誌は CDATA を文に混ぜる設定なので、`Cdata::as_text` を渡す |
+| `input_check/checker.hpp` | Node 版の zod で確かめている本文とクエリを、同じ知らせ方 (`issues`) で断る。`books/book_check.cpp`・`shopping/config_check.cpp` が手本 |
+| `js/sort_key.hpp` | 日本語の混ざる名前の並び (`localeCompare` の代わり)。大文字と小文字・ひらがなとカタカナ・全角と半角を同じ字とみなす |
+| `llm/fenced_reply.hpp` | 前置きの付いた返事から、最初の ``` の中身と、その中の JSON の配列を読む (`extractJsonArray`)。更新の監視 (D5) でも使える |
+| `books/names.hpp`・`parity/book-samples.mjs` | 題名をそろえた鍵・ISBN・日付・著者・シリーズの読み方と、Node 版と比べる文 11,000 個 (`llm.mjs … books`) |
 | `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
 | `push/notice.hpp` | 利用者への知らせの形。`app.cpp` の `notifier()` を渡すと、裏の 1 本のスレッドで全部の端末へ送る (待たせず、例外も投げない) |
 | `push/sender.hpp` | `send_to_all(payload)`: 端末がそのまま読む JSON を送り終わるまで待ち、`{ sent, revoked, errors }` を返す。`/api/notifications` (D1) のように結果を応答に入れるとき |
@@ -168,15 +175,14 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `js::last_units` (`js/text.hpp`) | `slice(-n)` |
 | `parity/lib/fake-actio.mjs` | タスクを覚えている偽の Actio。両方の本体に 1 つずつ立てて、届いた要求 (見出しの鍵・本文) を順番も含めて比べる |
 | `js/regexp.hpp` | 利用者が設定に書いた正規表現 (`new RegExp(…)`。フラグなし)。読み方と断り方は V8 と同じで、手間が掛かりすぎる組み合わせは失敗にする。自分で書く決まった形には使わない (手書きの走査のほうが速い)。見本は `parity/pattern-samples.mjs` (`llm.mjs … patterns`) |
-| `validation/checker.hpp` | 利用者が書いた設定の形を確かめ、zod と同じ `issues` を作る。`shopping/config_check.cpp`・`release_watch/config_check.cpp` が手本 |
-| `llm/reply_json.hpp` の `find_json_array` | 「配列だけを返して」と頼んだ返事を読む。書誌 (D2) の候補でも使う (Node 版の `extractJsonArray`) |
 | `github/cli_token.hpp`・`github/code_files.hpp` | この PC の GitHub の鍵 (`MEMORIA_GH_TOKEN`・`GITHUB_TOKEN`・`gh auth token`)、コードの行数に数えるファイルか |
-| `js/indented_json.hpp` | `JSON.stringify(value, null, 2)` |
 | `parity/code-volume.mjs` | コード量の集計を、両方のコマンドで動かして比べる (出力・ファイル・届いた要求) |
 | 見比べの `ownSettings` | 毎日の巡回 (買い物・更新の監視) は、どの領域でも設定で止めてある。既定のまま動かす領域は、その設定の名前を書く。GitHub の API は、どの領域でも誰も待っていない所へ向け、`gh` は偽物 (`fixtures/gh-bin`) を使わせる |
 | 見比べの `setup` が返す `envs` | Node 版と C++ 版に別々の環境変数を渡す。相手が状態を持つときに使う |
 | `parity/shop-samples.mjs` | 店のページの見本と、部品を並べ替えて作った 2,500 個 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
+| `js/shape_check.hpp` | 外から来た JSON の形の確かめ (zod 4 の `safeParse`)。間違いの知らせ (`error.message`) も同じ文になる。`Spot` で道を辿り、`ShapeChecker` に渡す (`spending_log/contract.cpp` が手本)。買い物の設定は、先に書いた `shopping/config_check` のまま |
+| `js/pretty_json.hpp`・`js/plain_order.hpp` | `JSON.stringify(x, null, 2)`、日付や通貨の記号の `localeCompare` |
 
 | `parity/mcp.mjs` | MCP サーバとフックを、同じ偽の Memoria を相手に動かして比べる (`memoria-mcp` を渡す。`mcp-server/` で `npm ci` が要る) |
 
@@ -296,6 +302,14 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   (Node 版は ICU の日本語の順。漢字どうしや、濁点・小さい字のあるカナで並びが違うことがある)
 - 買い物: 保存した一覧は、日付と 2 つの並びがあることだけを確かめて返す (Node 版は 1 件ずつ形を確かめ、違えば 500)
 - 買い物: `<?xml … encoding="">` に書かれた文字コードも見る (Node 版は見ない)
+- 本: 新刊を追う著者とシリーズの、冊数と評価が同じものの順は、`js/sort_key.hpp` の順 (Node 版は動かしている PC の言語の並び)。
+  設定した数より多いときは、どれを追うかも変わることがある。薦める本の種にする著者と札も同じ
+- 本: 書誌の相手の返事で、題名などが文字列でないものは無いものとする (Node 版は途中で失敗する)。通信と JSON の失敗の文は違う。
+  宛先は `MEMORIA_GOOGLE_BOOKS_BASE`・`MEMORIA_NDL_SEARCH_BASE`・`MEMORIA_OPENBD_BASE`・`MEMORIA_RAKUTEN_BOOKS_BASE` で変えられる (見比べの偽の相手のため)
+- 本: 書誌の相手への要求は、Node 版と同じく公開のアドレスだけにつなぎ、転送を 5 回まで追う (`net/public_fetch.hpp`)
+- 本: 題名の終わりの Σ は σ にそろえる (Node 版は ς)。感想と理由を決まった長さで切るとき、楽天の ID の終わりの 4 文字を見せるときに、絵文字の途中に当たれば、その絵文字ごと落とす
+- 本: 取り込みの本文は 64 MiB まで (Node 版は 2,000 万文字までのほかに上限なし)。本体が終わるときに途中だった仕事は 503 `stopping`
+- 本: 週に 1 度の見直しの 2 回目からは、起動から 11 分・21 分…後に見る (Node 版は 10 分・20 分…後)
 - 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
   C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を null (分からない) として集計する。見比べでは、種で列を足してから比べる
 - 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
@@ -372,3 +386,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - MCP: 検索の語の終わりの Σ も σ とみなす。HTML の抜き書きを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
 - フック: `MEMORIA_URL` の終わりの `/` は落とす。`MEMORIA_GIT_HOOK_DEBUG=1` は、依頼のフックでも理由を標準エラーに出す
 - git のフック: 入れるファイルは `post-commit` の 1 つだけで、実行ファイルの場所を書き込む (場所を変えたら入れ直す)。画面に出す文は英語
+- 支出: 通信に失敗した理由と、JSON が読めなかった理由の文が違う (形が違うときの文は同じ)。Quaestor の返事は 64 MiB、LLM の返事は 4 MiB まで
+- 支出: `QUAESTOR_URL` と助言の番地に書いた利用者の名前とパスワードは送らない (Node 版は、書いてあれば必ず失敗する)
+- 支出: 助言の送り先は、番地の相手 (名前と番号) をそのままに、道だけを足して作る (ふつうの番地では同じ)
+- 支出: 時刻の無い記録と GPS を突き合わせるとき、同じ日の点は 1 度だけ引く (結果は同じ)
+- 使用量: 記録の 1 行は 64 MiB・JSON の入れ子は 256 段まで。超えた行は飛ばす (使用量の行は数 KB なので、金額は変わらない)
+- 使用量: 記録を開けなかったときに `llm_usage_sources.error` に残す文が違う (画面には数だけが出る)
+- 使用量: Genius・手元の LLM・Concordia への要求は転送に従わない。Genius と手元の LLM は順番に聞くので、`source_errors_json` の並びがいつも同じになる
+- 使用量: 利用者のフォルダは `HOME` (Windows は `USERPROFILE`) だけから決める。無ければ、記録は無いものとする
+- 使用量: 本体が終わるときは読み取りを途中でやめる。読み終えた記録の分は残り、続きは次に押したときに読む
