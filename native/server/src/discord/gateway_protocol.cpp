@@ -4,6 +4,8 @@
 #include <array>
 #include <utility>
 
+#include "config.hpp"
+
 namespace memoria::server::discord {
 
 using portus::Json;
@@ -23,12 +25,6 @@ enum Opcode {
 
 constexpr std::int64_t kMinHeartbeatMs = 100;			//相手の書いた間隔が小さすぎても、送り続けない
 constexpr std::int64_t kMaxHeartbeatMs = 10 * 60 * 1000;
-
-#ifdef _WIN32
-constexpr const char* kOs = "win32";
-#else
-constexpr const char* kOs = "linux";
-#endif
 
 //大きすぎる数を整数にしない
 std::int64_t whole_number(const Json& value, std::int64_t otherwise) {
@@ -127,7 +123,7 @@ std::string GatewayProtocol::heartbeat() const {
 
 std::string GatewayProtocol::identify() const {
 	return message(kIdentify, Json::object({
-		{ "token", token_ }, { "properties", Json::object({ { "browser", "memoria" }, { "device", "memoria" }, { "os", kOs } }) },
+		{ "token", token_ }, { "properties", Json::object({ { "browser", "memoria" }, { "device", "memoria" }, { "os", kPlatform } }) },
 		{ "intents", kIntents }, { "compress", false }, { "shard", Json::array({ 0, 1 }) },
 	}));
 }
