@@ -577,6 +577,26 @@ add_library(memoria_server_core STATIC
 	src/ui/words/screens.cpp
 	src/ui/words/word_list.cpp
 	#G2
+	src/ui/clever_search/report_view.cpp
+	src/ui/clever_search/screens.cpp
+	src/ui/dictionary/entry_search.cpp
+	src/ui/dictionary/entry_views.cpp
+	src/ui/dictionary/screens.cpp
+	src/ui/dig/ask_view.cpp
+	src/ui/dig/cloud_graph_view.cpp
+	src/ui/dig/cloud_view.cpp
+	src/ui/dig/dig_place.cpp
+	src/ui/dig/graph_layout.cpp
+	src/ui/dig/help.cpp
+	src/ui/dig/result_view.cpp
+	src/ui/dig/screens.cpp
+	src/ui/dig/word_counts.cpp
+	src/ui/dig/word_graph.cpp
+	src/ui/dig/word_graph_view.cpp
+	src/ui/domains/domain_views.cpp
+	src/ui/domains/screens.cpp
+	src/ui/queue/screens.cpp
+	src/ui/record_address.cpp
 
 	#G3
 
@@ -662,6 +682,11 @@ set(memoria_ui_assets
 	notes.css
 	notices.js
 	#G2
+	catalog.css
+	clever-search.css
+	dig.css
+	dig.js
+	queue.css
 
 	#G3
 
@@ -751,6 +776,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp
+		tests/ui_dig_graph_test.cpp
 		tests/ui_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp

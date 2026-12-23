@@ -11,8 +11,13 @@
 
 #include "http/reply.hpp"
 #include "ui/bookmarks/screens.hpp"
+#include "ui/clever_search/screens.hpp"
+#include "ui/dictionary/screens.hpp"
+#include "ui/dig/screens.hpp"
+#include "ui/domains/screens.hpp"
 #include "ui/entry_screens.hpp"
 #include "ui/notes/screens.hpp"
+#include "ui/queue/screens.hpp"
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
 #include "ui/words/screens.hpp"
@@ -53,6 +58,11 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	add_notice_settings_screens(screens);
 
 	//G2
+	add_dig_screens(screens);
+	add_dictionary_screens(screens);
+	add_domain_screens(screens);
+	add_clever_search_screens(screens);
+	add_queue_screens(screens);
 
 	//G3
 

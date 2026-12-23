@@ -1,0 +1,50 @@
+/* ディグる */
+.dig-ask h2 { margin: 0 0 4px; font-size: 16px; }
+.dig-ask .muted { margin: 0 0 10px; }
+.dig-ask .chosen { margin: 0 0 8px; font-size: 13px; }
+.dig-ask .hint { margin: 0 0 8px; padding: 8px 12px; background: var(--busy-bg); border: 1px solid var(--busy-border); border-radius: 8px; font-size: 13px; }
+.foundation-form .engine { display: flex; gap: 6px; align-items: center; margin-left: auto; color: var(--muted); font-size: 12px; }
+.foundation-form .engine select { width: auto; padding: 6px 10px; }
+.dig-history h3 { margin: 0 0 6px; font-size: 13px; }
+.dig-history ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.dig-history li { display: flex; gap: 8px; align-items: center; padding: 6px 4px 6px 8px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; }
+.dig-history li:last-child { border-bottom: 0; }
+.dig-history li.active { border-left-color: var(--accent); background: var(--accent-bg); }
+.dig-history .query { flex: 1 1 auto; min-width: 0; color: var(--text); text-decoration: none; }
+.dig-history .query:hover { text-decoration: underline; }
+.dig-history .muted { white-space: nowrap; }
+.part-head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.part-head h2 { margin: 6px 0 10px; font-size: 16px; }
+.found { margin: 0; padding-left: 22px; }
+.found li { margin-bottom: 10px; }
+.snippet { margin: 4px 0; color: var(--soft-text); font-size: 13px; }
+.overview { margin-bottom: 12px; }
+.sources .url { margin-left: 24px; font-size: 12px; }
+.sources .snippet, .sources li > div:last-child { margin-left: 24px; }
+.sources li:has(:checked) { border-color: var(--accent); background: var(--accent-bg); }
+.sources .badge { margin-right: 4px; }
+#dig-result > .actions { margin-bottom: 12px; }
+
+/* 語の関係の図と、雲のつながりの図 */
+.graph { margin: 0 0 12px; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.graph figcaption { font-size: 12px; }
+.graph-box { overflow-x: auto; }
+.graph svg { display: block; width: 100%; height: auto; }
+.graph-edge { stroke: var(--muted); }
+.graph-shape { fill: var(--accent-bg); stroke: var(--accent); }
+.graph-node { cursor: pointer; }
+.graph-node text { fill: var(--text); }
+.graph-node:hover .graph-shape { stroke-width: 2.5; }
+.graph-node.past .graph-shape { fill: var(--good-bg); stroke: var(--good); }
+.graph-node.current .graph-shape { fill: var(--accent); }
+.graph-node.current .graph-note { fill: var(--on-accent); }
+.graph-name { font-size: 12px; font-weight: 600; }
+.graph-note { fill: var(--muted); font-size: 10px; }
+
+@media (max-width: 760px) {
+	.dig-history li { flex-wrap: wrap; }
+	.dig-history .query { flex-basis: 100%; }
+	.foundation-form .engine { margin-left: 0; }
+	/* 縮めると字が読めないので、図だけを横に送る */
+	.graph svg { min-width: 620px; }
+}

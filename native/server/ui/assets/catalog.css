@@ -1,0 +1,13 @@
+/* データベース > 辞書・ドメイン */
+.bar { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: flex-start; }
+.bar > form.toolbar:first-child { flex: 1 1 260px; }
+.bar .toolbar input[type="search"] { flex: 1 1 200px; max-width: 420px; }
+.card .summary { margin: 0; max-height: 7.5em; overflow: hidden; color: var(--soft-text); font-size: 12px; line-height: 1.5; white-space: pre-line; }
+.entry-links { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.entry-links li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.entry-links li > form { margin-left: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 8px 0 0; padding: 0; }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.stats div { display: grid; padding: 8px 4px; background: var(--hover); border-radius: 8px; text-align: center; }
+.stats span { color: var(--muted); font-size: 11px; }
+#hidden-words { margin-top: 12px; }

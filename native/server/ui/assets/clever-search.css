@@ -1,0 +1,10 @@
+/* クレバーサーチ */
+.main .panel h2 { margin: 0 0 8px; font-size: 18px; }
+.main .panel h3 { margin: 0; font-size: 15px; }
+.main .panel h4 { margin: 12px 0 6px; font-size: 13px; }
+.citations { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.citations li { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.citations .from { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; color: var(--muted); font-size: 11px; }
+.citations blockquote { margin: 4px 0 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--soft-text); white-space: pre-line; }
+[id^="all-"] { margin-top: 10px; }
+details .bars { margin-top: 8px; }
