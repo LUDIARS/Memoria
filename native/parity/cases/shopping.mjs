@@ -56,6 +56,7 @@ function crawling(base) {
   ];
 }
 
+export const ownSettings = ['shopping.config'];
 export async function setup() {
   const outside = await startOutside(pages, { headers: ['host', 'user-agent', 'accept', 'accept-language'] });
   if (!outside) console.log('note shopping: 偽の Web サーバの番地がこの端末に無いので、集める所は比べていない (lib/outside.mjs)');

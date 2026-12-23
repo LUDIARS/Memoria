@@ -45,12 +45,6 @@ export function send(port, { method = 'GET', path, headers = {}, body }) {
   });
 }
 
-// まだ C++ 版に移していない常駐処理が、起動と停止のときに書く行。その段が済んだら消す
-const NOT_PORTED = {
-  dev_throughput_daily: () => true, // D5: 起動時に GitHub へ聞く開発量。つながる端末でだけ行ができる
-  app_settings: (row) => row.key === 'release_watch.latest_digest', // D5: 起動の 40 秒後に作る、更新のまとめ
-};
-
 /** 本体が起動のときに自分で書く行の、プロセスの番号だけを伏せる。 */
 const maskOwnPid = (table, row) => (table === 'server_events' && row.type === 'start' ? { ...row, details_json: row.details_json.replace(/"pid":\d+/, '"pid":0') } : row);
 
@@ -72,7 +66,7 @@ export function dumpRows(db, fix = (_table, value) => value) {
   const out = {};
   const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name").all();
   for (const { name } of tables) {
-    const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
+    const rows = db.prepare(`SELECT * FROM "${name}"`).all();
     if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
     if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, maskResolvedAt(name, maskOwnPid(name, value))))));
   }

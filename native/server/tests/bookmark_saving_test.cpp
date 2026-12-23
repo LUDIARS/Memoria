@@ -2,6 +2,7 @@
 #include "bookmarks/store.hpp"
 
 #include <filesystem>
+#include <iterator>
 #include <stdexcept>
 
 #include <memoria/shared/path_text.hpp>

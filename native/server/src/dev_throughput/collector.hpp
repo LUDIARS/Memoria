@@ -1,0 +1,75 @@
+#pragma once
+//直近 30 日の開発量を集めて DB に書く。起動したときと 1 時間ごと、画面から頼まれたとき。同時に動くのは 1 つだけ
+#include <chrono>
+#include <cstdint>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <portus/json.hpp>
+#include <portus/log.hpp>
+
+#include "config.hpp"
+#include "db/shared_database.hpp"
+#include "dev_throughput/counts.hpp"
+#include "runtime/periodic_task.hpp"
+#include "runtime/stop.hpp"
+
+namespace memoria::server::dev_throughput {
+
+inline constexpr std::size_t kCollectedDays = 30;
+
+struct CollectorDeps {
+	db::SharedDatabase& database;
+	EnvLookup env;
+	runtime::StopFlag stop;
+	portus::Logger log;
+	std::chrono::milliseconds search_gap{};		//GitHub の検索は 1 分に 30 回までなので、間を置く
+};
+
+//検索の間。ふだんは 2.5 秒で、MEMORIA_GITHUB_SEARCH_GAP_MS で変えられる (見比べの偽の相手のため)
+[[nodiscard]] std::chrono::milliseconds search_gap(const EnvLookup& env);
+
+class Collector {
+public:
+	explicit Collector(CollectorDeps deps);
+
+	void start();
+	void stop();
+
+	//集め始める。もう動いていれば何もしない。終わりは待たない
+	void request();
+	//{ running, lastStartedAt, lastFinishedAt, lastError }
+	[[nodiscard]] portus::Json status() const;
+
+private:
+	//始めてよければ、動いていることにして true
+	[[nodiscard]] bool begin();
+	void collect_and_finish();
+	//失敗の文を並べて返す。片方の相手が失敗しても、もう片方は書く
+	[[nodiscard]] std::vector<std::string> collect();
+	void collect_merges(const std::vector<std::string>& days, std::vector<std::string>& errors);
+	//GitHub の上限に当たったら false
+	[[nodiscard]] bool collect_commits(const GithubSearch& search, const std::vector<std::string>& days, std::vector<std::string>& errors);
+	void collect_code_additions(const GithubSearch& search, const std::vector<std::string>& days, std::vector<std::string>& errors);
+	void pause() const;
+	//停止のせいの失敗なら runtime::Stopped
+	void add_error(std::vector<std::string>& errors, const std::string& subject, const std::exception& error) const;
+
+	struct Status {
+		bool is_running = false;
+		std::optional<std::string> started_at;
+		std::optional<std::string> finished_at;
+		std::optional<std::string> error;
+	};
+
+	const CollectorDeps deps_;
+	std::optional<std::string> token_;		//最初に使うときに 1 度だけ探す。集める人だけが触る
+	mutable std::mutex mutex_;
+	Status status_;
+	runtime::PeriodicTask requested_;		//上のものを使うので最後に置く
+	runtime::PeriodicTask hourly_;
+};
+
+}

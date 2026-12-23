@@ -19,9 +19,12 @@
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
 #include "bookmarks/summary_notices.hpp"
+#include "books/jobs.hpp"
+#include "books/weekly.hpp"
 #include "briefing/schedule.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "dev_throughput/collector.hpp"
 #include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
 #include "diary/schedule.hpp"
@@ -35,6 +38,7 @@
 #include "line/client.hpp"
 #include "line_relay/actions.hpp"
 #include "llm/runner.hpp"
+#include "llm_usage/sync.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "mqtt/service.hpp"
@@ -47,6 +51,8 @@
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
 #include "shopping/daily_refresh.hpp"
+#include "release_watch/collector.hpp"
+#include "release_watch/daily_round.hpp"
 #include "rss/background.hpp"
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
@@ -155,8 +161,14 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	release_watch::Collector releases_;
+	release_watch::DailyRound daily_releases_;
+	dev_throughput::Collector dev_throughput_;
+	books::Jobs book_jobs_;
+	books::WeeklySchedule weekly_books_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
 	agents::Runs agent_runs_;
+	llm_usage::UsageSync usage_sync_;
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
 	const tabula::Client tabula_;

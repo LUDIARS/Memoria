@@ -61,6 +61,12 @@ const photos = input.photos && await load('meals.ts').then(({ extractPhotoMeta }
 const shops = input.shops && await load('shopping/parser.ts').then(({ parseShoppingOffers }) => input.shops.map(({ html, source, query }) => (
   parseShoppingOffers(html, source, source.pageUrl, { query, observedAt: '2026-01-02T03:04:05.678Z' }))));
 const forms = input.forms?.map((form) => form.normalize('NFKC'));
+const patterns = input.patterns?.map(([source, texts]) => {
+  try {
+    const pattern = new RegExp(source);
+    return texts.map((text) => pattern.test(text));
+  } catch (error) { return error.message; }
+});
 const checks = input.checks && await Promise.all([load('ai-hub/notion-transfer-check.ts'), load('ai-hub/project-confidentiality.ts'), load('ai-hub/notion-transfer-report.ts')]).then(([{ checkNotionTransfer }, { collectProjectNamesFromSourceRefs }, { buildNotionTransferReport, formatNotionTransferReport }]) => {
   const all = input.checks.map(({ title, body, sources, terms, known }, index) => (
     checkNotionTransfer({ id: index + 1, title, body_md: body, source_refs: sources }, terms, collectProjectNamesFromSourceRefs(known.map((source_refs) => ({ source_refs }))))));
@@ -71,6 +77,13 @@ const pages = input.pages && await Promise.all([load('parsers/index.ts'), load('
   ...['chatgpt', 'claude', 'gemini', 'other'].map((chat_source) => reparseHtml('', html, { kind: 'chat', chat_source })).map(({ title, messages }) => [title, messages]),
   ...[reparseHtml('', html, { kind: 'notion' })].map(({ title, blocks }) => [title, blocks]), bookmarkDocument({ url: 'u', title: 't', memo: '', summary: null }, html).elements,
 ]));
+// 発売日と出版社は使われないので、題名・著者・ISBN だけを比べる
+const books = input.books && await Promise.all(['bib', 'import-parse', 'llm-bib', 'suggest-prompt'].map((name) => load(`books/${name}.ts`))).then(([bib, { parseReadingRecords }, { parseBibOutput }, { parseSuggestOutput }]) => input.books.map(({ name, file, reply }) => {
+  if (name !== undefined) return [bib.titleKey(name), bib.guessSeries(name), bib.normalizeDate(name), bib.normalizeIsbn13(name), bib.cleanAuthors([name])];
+  if (file !== undefined) return ['auto', 'csv', 'clippings'].map((format) => parseReadingRecords(file, format));
+  const guess = parseBibOutput(reply, '聞いた題名');
+  return [guess && [guess.title, guess.authors, guess.isbn13], parseSuggestOutput(reply)];
+}));
 const rails = input.rails && await load('rail-status/parser.ts').then(({ parseKantoPage }) => input.rails.map((html) => { try { return parseKantoPage(html); } catch { return null; } }));
 const walks = input.walks && await Promise.all([load('db.ts'), load('home-presence/evaluate.ts')]).then(([{ openDb, getAppSettings, setAppSettings }, { evaluatePresence }]) => input.walks.map(({ config, radius, steps }) => {
   const db = openDb(':memory:');
@@ -85,6 +98,6 @@ const walks = input.walks && await Promise.all([load('db.ts'), load('home-presen
   return seen;
 }));
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, photos, shops, forms, checks, pages, rails, walks, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, checks, patterns, pages, rails, walks, books, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

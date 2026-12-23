@@ -54,6 +54,31 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/summary_jobs.cpp
 	src/bookmarks/summary_notices.cpp
 	src/bookmarks/transfer_routes.cpp
+	src/books/book_check.cpp
+	src/books/candidate.cpp
+	src/books/config.cpp
+	src/books/enrich.cpp
+	src/books/import.cpp
+	src/books/jobs.cpp
+	src/books/llm_bibliography.cpp
+	src/books/lookup.cpp
+	src/books/names.cpp
+	src/books/new_releases.cpp
+	src/books/reading_records.cpp
+	src/books/releases.cpp
+	src/books/routes.cpp
+	src/books/shelf.cpp
+	src/books/single_flight.cpp
+	src/books/sources/access.cpp
+	src/books/sources/google_books.cpp
+	src/books/sources/ndl.cpp
+	src/books/sources/openbd.cpp
+	src/books/sources/rakuten.cpp
+	src/books/suggest.cpp
+	src/books/suggest_prompt.cpp
+	src/books/suggestions.cpp
+	src/books/watch.cpp
+	src/books/weekly.cpp
 	src/briefing/compose.cpp
 	src/briefing/delivery.cpp
 	src/briefing/disaster_section.cpp
@@ -79,6 +104,13 @@ add_library(memoria_server_core STATIC
 	src/clever_search/report.cpp
 	src/clever_search/routes.cpp
 	src/clever_search/store.cpp
+	src/code_volume/collect.cpp
+	src/code_volume/command.cpp
+	src/code_volume/commit_cache.cpp
+	src/code_volume/github_commits.cpp
+	src/code_volume/period.cpp
+	src/code_volume/render_html.cpp
+	src/code_volume/report.cpp
 	src/config.cpp
 	src/db/day_window.cpp
 	src/db/json_row.cpp
@@ -114,6 +146,12 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/dev_throughput/collector.cpp
+	src/dev_throughput/github_counts.cpp
+	src/dev_throughput/jst_day.cpp
+	src/dev_throughput/merged_pull_requests.cpp
+	src/dev_throughput/routes.cpp
+	src/dev_throughput/store.cpp
 	src/diary/activity_summary.cpp
 	src/diary/activity_text.cpp
 	src/diary/calendar.cpp
@@ -163,6 +201,8 @@ add_library(memoria_server_core STATIC
 	src/external_sources/routes.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
+	src/github/cli_token.cpp
+	src/github/code_files.cpp
 	src/github/day_commits.cpp
 	src/github/token_check.cpp
 	src/github/user_commits.cpp
@@ -197,6 +237,7 @@ add_library(memoria_server_core STATIC
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp
 	src/implementation_notes/routes.cpp
+	src/input_check/checker.cpp
 	src/jobs/fifo_queue.cpp
 	src/jobs/queues.cpp
 	src/jobs/routes.cpp
@@ -211,6 +252,13 @@ add_library(memoria_server_core STATIC
 	src/js/parse_float.cpp
 	src/js/pattern_case.cpp
 	src/js/pattern_case_table.cpp
+	src/js/plain_order.cpp
+	src/js/pretty_json.cpp
+	src/js/regexp.cpp
+	src/js/regexp_parse.cpp
+	src/js/regexp_program.cpp
+	src/js/shape_check.cpp
+	src/js/sort_key.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/line/client.cpp
@@ -230,6 +278,7 @@ add_library(memoria_server_core STATIC
 	src/llm/chat_api.cpp
 	src/llm/codex_events.cpp
 	src/llm/concordia_forward.cpp
+	src/llm/fenced_reply.cpp
 	src/llm/llm_config.cpp
 	src/llm/personal_settings.cpp
 	src/llm/reply_json.cpp
@@ -237,6 +286,23 @@ add_library(memoria_server_core STATIC
 	src/llm/run_cli.cpp
 	src/llm/runner.cpp
 	src/llm/text_summary.cpp
+	src/llm_usage/claude_log.cpp
+	src/llm_usage/codex_log.cpp
+	src/llm_usage/dashboard.cpp
+	src/llm_usage/git_repository.cpp
+	src/llm_usage/inventory.cpp
+	src/llm_usage/inventory_store.cpp
+	src/llm_usage/jst_calendar.cpp
+	src/llm_usage/log_files.cpp
+	src/llm_usage/log_lines.cpp
+	src/llm_usage/price.cpp
+	src/llm_usage/project_attribution.cpp
+	src/llm_usage/remaining.cpp
+	src/llm_usage/response_merge.cpp
+	src/llm_usage/routes.cpp
+	src/llm_usage/store.cpp
+	src/llm_usage/sync.cpp
+	src/llm_usage/weekly_trend.cpp
 	src/locations/compress.cpp
 	src/locations/decimate.cpp
 	src/locations/inbox.cpp
@@ -317,6 +383,17 @@ add_library(memoria_server_core STATIC
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
 	src/recommendations/synthesis.cpp
+	src/release_watch/collector.cpp
+	src/release_watch/config_check.cpp
+	src/release_watch/daily_round.cpp
+	src/release_watch/feed_releases.cpp
+	src/release_watch/github_releases.cpp
+	src/release_watch/github_repo.cpp
+	src/release_watch/page_releases.cpp
+	src/release_watch/routes.cpp
+	src/release_watch/settings.cpp
+	src/release_watch/summary.cpp
+	src/release_watch/text.cpp
 	src/repo_watch/github_summary.cpp
 	src/repo_watch/repo_input.cpp
 	src/repo_watch/routes.cpp
@@ -360,6 +437,20 @@ add_library(memoria_server_core STATIC
 	src/shopping/settings.cpp
 	src/shopping/source.cpp
 	src/staleness/routes.cpp
+	src/spending_log/advice.cpp
+	src/spending_log/advice_prompt.cpp
+	src/spending_log/advice_routes.cpp
+	src/spending_log/analytics.cpp
+	src/spending_log/contract.cpp
+	src/spending_log/insight_routes.cpp
+	src/spending_log/local_llm.cpp
+	src/spending_log/loopback_url.cpp
+	src/spending_log/quaestor_client.cpp
+	src/spending_log/range_query.cpp
+	src/spending_log/relay_consent.cpp
+	src/spending_log/stay_match.cpp
+	src/spending_log/store.cpp
+	src/spending_log/sync_routes.cpp
 	src/static_ui/routes.cpp
 	src/steam/collector.cpp
 	src/steam/local_library.cpp
@@ -472,11 +563,14 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/blackbox_fingerprint_test.cpp
 		tests/briefing_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp
+		tests/code_volume_test.cpp
 		tests/config_test.cpp
+		tests/dev_throughput_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp
@@ -491,6 +585,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/live_process_test.cpp
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
+		tests/llm_usage_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/meals_test.cpp
@@ -504,13 +599,17 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/push_test.cpp
 		tests/rail_status_test.cpp
 		tests/recommendation_runs_test.cpp
+		tests/regexp_test.cpp
+		tests/release_watch_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/shape_check_test.cpp
 		tests/shopping_test.cpp
+		tests/spending_log_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/tasks_test.cpp

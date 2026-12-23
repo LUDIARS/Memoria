@@ -4,11 +4,10 @@
 #include <cstdio>
 #include <stdexcept>
 
+#include "js/pretty_json.hpp"
 #include "outbound_check/note_transfer.hpp"
 
 namespace memoria::server::outbound_check {
-
-using portus::Json;
 
 namespace {
 
@@ -23,34 +22,6 @@ std::string option(const std::vector<std::string>& args, const std::string& name
 	return *value;
 }
 
-//JSON.stringify(value, null, 2)
-void append_indented(std::string& out, const Json& value, std::size_t depth) {
-	constexpr std::size_t kIndent = 2;
-	const auto line = [&](std::size_t at) { out += "\n" + std::string(at * kIndent, ' '); };
-	const std::size_t count = value.is_array() ? value.items().size() : value.members().size();
-	if (count == 0) {
-		out += value.dump();
-		return;
-	}
-	out += value.is_array() ? '[' : '{';
-	std::size_t written = 0;
-	const auto next = [&] {
-		if (written++ > 0) out += ',';
-		line(depth + 1);
-	};
-	for (const Json& item : value.items()) {
-		next();
-		append_indented(out, item, depth + 1);
-	}
-	for (const auto& [key, item] : value.members()) {
-		next();
-		out += portus::json_quote(key) + ": ";
-		append_indented(out, item, depth + 1);
-	}
-	line(depth);
-	out += value.is_array() ? ']' : '}';
-}
-
 }
 
 int run_command(const std::vector<std::string>& args) {
@@ -63,8 +34,7 @@ int run_command(const std::vector<std::string>& args) {
 	if (std::ranges::find(args, "--json") == args.end()) {
 		text = show_transfer_report(checked.report);
 	} else {
-		append_indented(text, checked.report, 0);
-		text += "\n";
+		text = js::pretty_json(checked.report) + "\n";
 	}
 	std::fputs(text.c_str(), stdout);
 	return 0;

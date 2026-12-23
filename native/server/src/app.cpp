@@ -19,10 +19,12 @@
 #include "bookmarks/store.hpp"
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
+#include "books/routes.hpp"
 #include "briefing/routes.hpp"
 #include "browsing/routes.hpp"
 #include "clever_search/routes.hpp"
 #include "db/open.hpp"
+#include "dev_throughput/routes.hpp"
 #include "diary/quick_note.hpp"
 #include "diary/routes.hpp"
 #include "diary/weekly_jobs.hpp"
@@ -50,6 +52,7 @@
 #include "line_relay/routes.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
+#include "llm_usage/routes.hpp"
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
 #include "notifications/routes.hpp"
@@ -62,6 +65,7 @@
 #include "recommendations/materials.hpp"
 #include "recommendations/routes.hpp"
 #include "recommendations/store.hpp"
+#include "release_watch/routes.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
 #include "rss/articles.hpp"
@@ -69,6 +73,7 @@
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "shopping/routes.hpp"
+#include "spending_log/routes.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
@@ -147,8 +152,16 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
+	  dev_throughput_({ .database = database_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
+	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ } }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
+	  usage_sync_({
+		  .database = database_, .env = shared::read_env,
+		  .llm_config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
+		  .stop = is_stopping_, .log = log_,
+	  }),
 	  task_reminder_({
 		  .database = database_, .tasks = tasks_,
 		  .notify = notifier(),
@@ -202,10 +215,14 @@ void App::stop() {
 	mqtt_.stop();
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	daily_releases_.stop();
+	dev_throughput_.stop();
+	weekly_books_.stop();
 	article_schedule_.stop();
 	goal_evaluation_.stop();
 	task_reminder_.stop();
 	agent_runs_.stop();
+	usage_sync_.stop();
 	rain_alert_.stop();
 	morning_briefing_.stop();
 	briefing_schedule_.stop();
@@ -230,6 +247,9 @@ void App::start_periodic_tasks() {
 	mqtt_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	daily_releases_.start();
+	dev_throughput_.start();
+	weekly_books_.start();
 	article_schedule_.start();
 	task_reminder_.start();
 	goal_evaluation_.start();
@@ -414,7 +434,8 @@ bookmarks::BulkSaveDeps App::bulk_save_deps() {
 
 std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
-	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
+	http::Routes local;		//LLM 使用量の受け口と、それより後ろ。同じ端末からだけ通す
+	http::append(local, llm_usage::routes({ database_, usage_sync_, shared::read_env, is_stopping_ }));
 	http::append(local, health::routes(version_));
 	http::append(local, agents::routes({
 		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,
@@ -433,6 +454,10 @@ std::vector<portus::RouteDef> App::route_table() {
 		.diaries = diary::list_entries,
 		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
 	}));
+	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_ };
+	http::append(local, spending_log::insight_routes(spending));
+	http::append(local, spending_log::advice_routes(spending));
+	http::append(local, spending_log::sync_routes(spending));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::routes(database_, push_));
 	http::append(local, notifications::routes([this](const portus::Json& payload) { return push_.send_to_all(payload); }));
@@ -464,7 +489,10 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, release_watch::routes(database_, releases_));
+	http::append(local, books::routes(book_jobs_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
+	http::append(local, dev_throughput::routes(database_, dev_throughput_));
 	http::append(local, briefing::routes(briefing_materials(), briefing_to_discord()));
 	http::append(local, rail_status::routes(rail_board_));
 	http::append(local, goals::routes(database_, goal_source()));
