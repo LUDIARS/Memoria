@@ -46,6 +46,7 @@
 #include "notifications/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
+#include "personality/routes.hpp"
 #include "push/subscriptions.hpp"
 #include "recommendations/materials.hpp"
 #include "recommendations/routes.hpp"
@@ -62,6 +63,7 @@
 #include "tabula/article_document.hpp"
 #include "tabula/local_access.hpp"
 #include "tasks/routes.hpp"
+#include "tendentia/routes.hpp"
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
@@ -77,6 +79,7 @@ namespace {
 
 constexpr std::size_t kWorkerThreads = 8;
 constexpr std::int64_t kMsPerSecond = 1000;
+constexpr double kMaxSharedTasks = 5000;		//性格の傾向の計算に使うタスク
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
 constexpr std::size_t kMaxOpenBodyBytes = 16 * 1024 * 1024;		//これより大きな本文は、同じ端末からと確かめてから読む
 
@@ -132,7 +135,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .stop = is_stopping_, .log = log_,
 	  }),
 	  goal_evaluation_(database_, goal_source(), log_),
-	  tabula_(shared::read_env, is_stopping_), article_writer_(llm_, log_),
+	  tabula_(shared::read_env, is_stopping_),
+	  text_notes_(database_, [this](const tabula::Document& document) { return tabula_.import(document); }), article_writer_(llm_, log_),
 	  article_schedule_({
 		  .database = database_,
 		  .make_digest = [this](const std::string& date) { (void)ai_hub::make_digest(article_digest_deps(), date); },
@@ -215,6 +219,21 @@ ai_hub::AdviceDeps App::advice_deps() {
 			.unfinished_tasks = [this](int limit) { return tasks_.unfinished(limit); },
 		},
 		.log = log_,
+	};
+}
+
+tabula::NoteRouteDeps App::note_deps() {
+	return {
+		.database = database_, .client = tabula_, .text_notes = text_notes_, .env = shared::read_env,
+		.keep_message = [](db::Database& db, const tabula::ChatMessage& message) {
+			external_chat::keep_message(db, { message.source, message.conversation_id, message.role, message.text, message.metadata });
+		},
+		.find_bookmark = bookmarks::find,
+		.ensure_bookmark = [](db::Database& db, const std::string& url, const std::string& title) {
+			const std::optional<std::int64_t> known = bookmarks::find_by_url(db, url);
+			return known ? *known : bookmarks::insert_unopened(db, { .url = url, .title = title, .html_file = {} });
+		},
+		.read_snapshot = [this](const std::string& name) { return html_files_.read(name); },
 	};
 }
 
@@ -309,6 +328,12 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, activity::app_routes(database_, samplers_));
 	http::append(local, applications::routes(application_deps()));
 	http::append(local, steam::routes(database_, steam_));
+	http::append(local, personality::routes({
+		.database = database_,
+		.tasks = [this] { return tasks_.list({ .kind = "all", .limit = kMaxSharedTasks }); },
+		.diaries = diary::list_entries,
+		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
+	}));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::subscription_routes(database_));
 	http::append(local, notifications::routes([this](const portus::Json& payload) {
@@ -316,6 +341,9 @@ std::vector<portus::RouteDef> App::route_table() {
 		return portus::Json::object({ { "sent", 0 }, { "revoked", 0 }, { "errors", portus::Json::array() } });
 	}));
 	http::append(local, extension_rules::routes(database_));
+	http::append(local, tabula::browser_routes(shared::read_env, is_stopping_));
+	http::append(local, tabula::reader_routes(shared::read_env, is_stopping_));
+	http::append(local, tabula::note_routes(note_deps()));
 	http::append(local, error_log::routes(error_log_));
 	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
 	http::append(local, locations::routes({
@@ -337,6 +365,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
 	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));

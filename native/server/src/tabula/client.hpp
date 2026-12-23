@@ -15,7 +15,7 @@ struct Document {
 	std::string kind = "doc";
 	portus::Json tags = portus::Json::array();
 	std::string source_kind;
-	std::string source_ref;							//元になったものの番号や URL
+	portus::Json source_ref;						//元になったものの番号や URL
 	std::optional<std::string> bookmark_url;
 	portus::Json elements = portus::Json::array();	//本文 [{ block_type, text, data }]
 	std::optional<std::string> snapshot_html;

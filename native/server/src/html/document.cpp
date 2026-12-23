@@ -39,9 +39,9 @@ Document::NodeId Document::find_in(NodeId scope, const std::function<bool(NodeId
 	return found;
 }
 
-std::vector<Document::NodeId> Document::find_all(const std::function<bool(NodeId)>& matches) const {
+std::vector<Document::NodeId> Document::find_all_in(NodeId scope, const std::function<bool(NodeId)>& matches) const {
 	std::vector<NodeId> found;
-	walk(kRoot, [&](NodeId id) {
+	walk(scope, [&](NodeId id) {
 		if (nodes_[id].is_element && matches(id)) found.push_back(id);
 		return Walk::enter;
 	});

@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -38,6 +38,8 @@
 #include "settings/store.hpp"
 #include "shopping/page_offers.hpp"
 #include "shopping/settings.hpp"
+#include "tabula/bookmark_document.hpp"
+#include "tabula/saved_page.hpp"
 
 namespace {
 
@@ -166,6 +168,23 @@ Json note_checks(const Json& inputs) {
 	return out;
 }
 
+//保存したページから読んだ会話・Notion のブロック・本文
+Json saved_pages(const Json& htmls) {
+	Json out = Json::array();
+	for (const Json& html : htmls.items()) {
+		Json read = Json::array();
+		for (const char* const source : { "chatgpt", "claude", "gemini", "other" }) {
+			tabula::SavedPage chat = tabula::read_chat_page(html.as_string(), source);
+			read.push_back(Json::array({ chat.title, std::move(chat.parts) }));
+		}
+		tabula::SavedPage notion = tabula::read_notion_page(html.as_string());
+		read.push_back(Json::array({ notion.title, std::move(notion.parts) }));
+		read.push_back(tabula::bookmark_document(Json::object({ { "url", "u" }, { "title", "t" }, { "memo", "" }, { "summary", nullptr } }), html.as_string()).elements);
+		out.push_back(std::move(read));
+	}
+	return out;
+}
+
 db::Database open_seeded(const Json& input) {
 	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
 	std::filesystem::create_directories(data_dir);
@@ -228,6 +247,7 @@ int main() {
 		if (const Json* shops = input.find("shops")) out.set("shops", shop_offers(*shops));
 		if (const Json* forms = input.find("forms")) out.set("forms", compatibility_forms(*forms));
 		if (const Json* checks = input.find("checks")) out.set("checks", note_checks(*checks));
+		if (const Json* pages = input.find("pages")) out.set("pages", saved_pages(*pages));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;

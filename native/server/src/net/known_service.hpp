@@ -1,5 +1,6 @@
 #pragma once
 //決まった相手 (Google の地図や駅の一覧など) の API への 1 往復。利用者や外から来た URL には使わない (public_fetch.hpp を使う)
+#include <cstddef>
 #include <optional>
 #include <string>
 
@@ -20,6 +21,7 @@ struct ServiceCall {
 	portus::HeaderList headers;
 	std::optional<portus::Json> body;		//あれば JSON を POST する
 	int timeout_ms = 10'000;
+	std::size_t max_answer_bytes = 4 * 1024 * 1024;
 };
 
 //転送には従わない (鍵を別の相手へ送らないため)。停止は runtime::Stopped、通信の失敗は std::exception。文に URL は入らない

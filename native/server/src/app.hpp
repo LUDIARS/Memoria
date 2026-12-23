@@ -43,6 +43,7 @@
 #include "rss/editor.hpp"
 #include "steam/collector.hpp"
 #include "tabula/client.hpp"
+#include "tabula/routes.hpp"
 #include "tasks/actio_tasks.hpp"
 #include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
@@ -94,6 +95,7 @@ private:
 	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
 	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
+	[[nodiscard]] tabula::NoteRouteDeps note_deps();
 	[[nodiscard]] goals::GoalSource goal_source();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -133,6 +135,7 @@ private:
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
 	const tabula::Client tabula_;
+	tabula::TextNotes text_notes_;
 	const ai_hub::Writer article_writer_;
 	ai_hub::Schedule article_schedule_;
 };

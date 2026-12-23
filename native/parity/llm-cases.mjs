@@ -1,6 +1,7 @@
 import { checkSamples } from './check-samples.mjs';
 import { catalogGroup } from './catalog-cases.mjs';
 import { htmlSamples } from './html-samples.mjs';
+import { pageSamples } from './page-samples.mjs';
 import { photoSamples } from './photo-samples.mjs';
 import { formSamples, shopSamples } from './shop-samples.mjs';
 
@@ -124,6 +125,7 @@ export const groups = [
   { name: 'photo-meta', env: { TZ: 'Asia/Tokyo' }, runs: [], photos: photoSamples },
   { name: 'photo-meta/summer-time', env: { TZ: 'America/New_York' }, runs: [], photos: photoSamples.slice(0, 400) },
   { name: 'shopping', runs: [], shops: shopSamples, forms: formSamples },
+  { name: 'saved-pages', runs: [], savedPages: pageSamples },
   { name: 'outbound-check', runs: [], checks: checkSamples },
   catalogGroup,
 ];

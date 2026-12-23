@@ -31,12 +31,10 @@ Reply keep(db::SharedDatabase& database, const RequestContext& ctx) {
 	if (content.empty()) return http::error_reply("content required", 400);
 	const Json& metadata = body.at("metadata");
 	const bool has_metadata = metadata.is_object() || metadata.is_array();
-	const auto added = database.with([&](db::Database& db) {
-		return db::execute(db, "INSERT INTO external_chat_messages (source, conversation_id, role, content, metadata_json) VALUES (?, ?, ?, ?, ?)", {
-			source.empty() ? "unknown" : source, text_or_null(body.at("conversation_id")), text_or_null(body.at("role")), content, has_metadata ? Json(metadata.dump()) : Json(),
-		});
+	const std::int64_t added = database.with([&](db::Database& db) {
+		return keep_message(db, { source.empty() ? "unknown" : source, text_or_null(body.at("conversation_id")), text_or_null(body.at("role")), content, has_metadata ? metadata : Json() });
 	});
-	return http::json_reply(Json::object({ { "id", added.last_insert_rowid } }), 201);
+	return http::json_reply(Json::object({ { "id", added } }), 201);
 }
 
 Reply list(db::SharedDatabase& database, const RequestContext& ctx) {
@@ -50,6 +48,12 @@ Reply list(db::SharedDatabase& database, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "items", std::move(items) } }));
 }
 
+}
+
+std::int64_t keep_message(db::Database& db, const Message& message) {
+	return db::execute(db, "INSERT INTO external_chat_messages (source, conversation_id, role, content, metadata_json) VALUES (?, ?, ?, ?, ?)", {
+		message.source, message.conversation_id, message.role, message.text, message.metadata.is_null() ? Json() : Json(message.metadata.dump()),
+	}).last_insert_rowid;
 }
 
 http::Routes routes(db::SharedDatabase& database) {

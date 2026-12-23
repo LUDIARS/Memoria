@@ -53,13 +53,18 @@ std::string HtmlFiles::save(std::string_view html) const {
 	return name;
 }
 
+bool HtmlFiles::is_inside(const std::string& name) const {
+	const std::filesystem::path relative = path_of(name).lexically_normal().lexically_relative(directory_.lexically_normal());
+	return !relative.empty() && *relative.begin() != "..";
+}
+
 bool HtmlFiles::exists(const std::string& name) const {
 	std::error_code error;
 	return !name.empty() && std::filesystem::is_regular_file(path_of(name), error);
 }
 
 std::optional<std::string> HtmlFiles::read(const std::string& name) const {
-	if (!exists(name)) return std::nullopt;
+	if (!exists(name) || !is_inside(name)) return std::nullopt;
 	return shared::read_file(path_of(name), kMaxFileBytes);
 }
 

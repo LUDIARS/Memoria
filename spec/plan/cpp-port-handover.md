@@ -25,8 +25,9 @@
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
-| C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/{connection,client,local_access,article_document}`。残りの Tabula は D8)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
+| C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、知らせの配送 → E2 (`app.cpp` の `notifications::routes` に渡す関数と `task_reminder_` の `notify` を入れ替える)、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
+| D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -134,6 +135,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `js/pattern_case.hpp` | 正規表現の `i` と `u` の付いた比べ方 (`fold_case`) と `[\p{L}\p{N}_]`。表は `server/tools/generate_tables.mjs` が作る |
 | `outbound_check/scan_text.hpp` | 文を 1 文字ずつ見て、正規表現と同じ所に当てる道具。見つけた場所は UTF-16 の単位で返す |
 | `parity/check-samples.mjs` | 外へ出す前の検査の例。規則 1 つごとに、当たる・当たらない・境目の文を並べた表と、それを並べ替え・壊して作った 6,000 個 (`llm.mjs … outbound-check`) |
+| `html/document.hpp` の `structured_text`・`find_all_in` | 画面の改行と段落に合わせて行を分けた文字 (node-html-parser の `structuredText`)、ある要素の中の全部 |
+| `parity/page-samples.mjs` | 保存した会話・Notion のページの見本と、部品を並べ替えて作った 3,000 個 (`llm.mjs … saved-pages`) |
+| `external_chat::keep_message` | LLM との会話の控えに 1 件足す |
 | `tabula/client.hpp` | Tabula に文書を作る (`Client::import`)。同じ中身なら何度送っても 1 つの文書になる |
 | `js/nfkc.hpp` | `normalize('NFKC')`。表は `server/tools/generate_tables.mjs` が作る (全部の文字を `llm.mjs … shopping` で Node と比べている)。C9 の秘密を伏せる所と検索でも使う |
 | `tasks/actio_tasks.hpp` | タスクを読み書きする、ただ 1 つの口 (`App` の `tasks_`)。`list({ .status, .kind, .limit })`・`unfinished(20)` (「これから」と「進行中」を 20 件ずつ。ブリーフィング・助言・Discord の見せる分)・`find(番号)`。全部を読むなら `.kind = "all", .limit = tasks::kNoLimit` (全体検索・性格の共有)。返すのは Node 版の `TaskRow` と同じキーの行。Actio の返事を待つので **DB の鍵を離して**呼ぶ。届かなければ例外なので、材料の 1 つとして使う所は自分で受けて「無し」にする (Node 版の各領域と同じ)。ほかの領域は include せず、`app.cpp` から関数として受け取る |
@@ -272,3 +276,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業の委託: 本体が終わるときは、走っている作業を止めて `cancelled` にする (Node 版は、行が `running` のまま残り、CLI は走り続けることがある)。
   再起動での続きはしない (依頼を 2 度実行しないため)
 - 作業の委託: 要約を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- Tabula: 保存した Notion のページのチェック欄は、印の付いたものだけを済みにする (Node 版は、印の無いものも済みとして写す)
+- Tabula: 中継・取り込みの本文は 16 MiB まで (`/tabula/*` は Node 版と同じ 12 MiB。超えたときの本文は、ほかの経路と同じ文)。中継する応答は 64 MiB、文書の読み取りは 32 MiB まで
+- Tabula: 保存した HTML のファイルが無い・置き場の外を指すときは、どちらも 502 にする (Node 版は、外を指すものだけ 400。無いときの文に、ファイルの場所が入る)
+- Tabula: 形の違う項目 (文字列でない題名など) の失敗の文は違う (状態コードは同じ)
+- Tendentia: 転送には従わない。題名などを 300 文字で切るとき、絵文字の途中に当たれば、その絵文字ごと落とす

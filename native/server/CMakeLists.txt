@@ -155,6 +155,7 @@ add_library(memoria_server_core STATIC
 	src/html/entity_table.cpp
 	src/html/open_graph.cpp
 	src/html/page_parts.cpp
+	src/html/structured_text.cpp
 	src/html/tag_scanner.cpp
 	src/html/tree_builder.cpp
 	src/http/machine_names.cpp
@@ -242,6 +243,9 @@ add_library(memoria_server_core STATIC
 	src/place_names/resolver.cpp
 	src/place_names/store.cpp
 	src/page_metadata/store.cpp
+	src/personality/features.cpp
+	src/personality/routes.cpp
+	src/personality/share_token.cpp
 	src/photo_meta/byte_view.cpp
 	src/photo_meta/containers.cpp
 	src/photo_meta/heif.cpp
@@ -307,9 +311,17 @@ add_library(memoria_server_core STATIC
 	src/steam/vdf.cpp
 	src/steam/web_api.cpp
 	src/tabula/article_document.cpp
+	src/tabula/bookmark_document.cpp
+	src/tabula/browser_routes.cpp
 	src/tabula/client.cpp
 	src/tabula/connection.cpp
+	src/tabula/extracted_document.cpp
 	src/tabula/local_access.cpp
+	src/tabula/note_routes.cpp
+	src/tabula/reader_routes.cpp
+	src/tabula/saved_chat.cpp
+	src/tabula/saved_notion.cpp
+	src/tabula/text_notes.cpp
 	src/tasks/actio_client.cpp
 	src/tasks/actio_tasks.cpp
 	src/tasks/journal.cpp
@@ -317,6 +329,8 @@ add_library(memoria_server_core STATIC
 	src/tasks/routes.cpp
 	src/tasks/task_ids.cpp
 	src/tasks/task_row.cpp
+	src/tendentia/overview.cpp
+	src/tendentia/routes.cpp
 	src/transit/background_jobs.cpp
 	src/transit/nearest_station.cpp
 	src/transit/ride_detection.cpp
@@ -416,6 +430,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/tasks_test.cpp
+		tests/tabula_test.cpp
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp

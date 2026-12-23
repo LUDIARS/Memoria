@@ -67,7 +67,11 @@ const checks = input.checks && await Promise.all([load('ai-hub/notion-transfer-c
   const report = buildNotionTransferReport(all, 3);
   return [...all.map(({ disposition, findings }) => ({ disposition, findings: findings.map(({ check, field, rule, index }) => [check, field, rule, index]) })), report, formatNotionTransferReport(report)];
 });
+const pages = input.pages && await Promise.all([load('parsers/index.ts'), load('tabula/bookmark-document.ts')]).then(([{ reparseHtml }, { bookmarkDocument }]) => input.pages.map((html) => [
+  ...['chatgpt', 'claude', 'gemini', 'other'].map((chat_source) => reparseHtml('', html, { kind: 'chat', chat_source })).map(({ title, messages }) => [title, messages]),
+  ...[reparseHtml('', html, { kind: 'notion' })].map(({ title, blocks }) => [title, blocks]), bookmarkDocument({ url: 'u', title: 't', memo: '', summary: null }, html).elements,
+]));
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, photos, shops, forms, checks, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, checks, pages, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

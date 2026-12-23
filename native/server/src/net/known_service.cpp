@@ -1,16 +1,8 @@
 #include "net/known_service.hpp"
 
-#include <cstddef>
-
 #include <portus/text.hpp>
 
 namespace memoria::server::net {
-
-namespace {
-
-constexpr std::size_t kMaxAnswerBytes = 4 * 1024 * 1024;
-
-}
 
 std::string service_base(const EnvLookup& env, const char* name, const char* official) {
 	std::string base = env(name).value_or("");
@@ -27,7 +19,7 @@ portus::FetchResponse call_service(const ServiceCall& call, const runtime::StopF
 		request.body = call.body->dump();
 	}
 	request.timeout_ms = call.timeout_ms;
-	request.max_response_bytes = kMaxAnswerBytes;
+	request.max_response_bytes = call.max_answer_bytes;
 	request.cancel = stop;
 	try {
 		return portus::fetch(call.url, request);
