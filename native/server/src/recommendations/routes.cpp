@@ -14,6 +14,7 @@
 #include "js/coerce.hpp"
 #include "llm/llm_config.hpp"
 #include "net/web_url.hpp"
+#include "recommendations/availability.hpp"
 #include "recommendations/store.hpp"
 #include "settings/store.hpp"
 
@@ -30,20 +31,6 @@ constexpr std::size_t kMaxTitleUnits = 300;
 constexpr std::size_t kMaxUrlUnits = 2000;
 constexpr std::size_t kMaxReasonUnits = 1000;
 constexpr double kDefaultRunLimit = 30;
-
-//LLM の設定が足りなくて作れない理由。作れるなら nullopt
-std::optional<std::string> why_unavailable(const llm::Config& config) {
-	const std::string& agent = config.tasks.at(llm::Task::recommendation_agent).provider;
-	const std::string& synthesize = config.tasks.at(llm::Task::recommendation_synthesize).provider;
-	if (agent == "algorithm") return "recommendation_agent が AI に設定されていません";
-	if (synthesize == "algorithm") return "recommendation_synthesize が AI に設定されていません";
-	if ((agent == "openai" || synthesize == "openai") && config.openai_api_key.empty()) return "OpenAI API key が未設定です";
-	return std::nullopt;
-}
-
-std::optional<std::string> why_unavailable(db::SharedDatabase& database, const EnvLookup& env) {
-	return why_unavailable(llm::load_config(database.with(settings::load), env));
-}
 
 //読めない・配列でない中身は空の配列
 Json results_of(const Json& run) {

@@ -25,6 +25,7 @@
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "dev_throughput/collector.hpp"
+#include "discord/bot.hpp"
 #include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
 #include "diary/schedule.hpp"
@@ -122,7 +123,8 @@ private:
 	[[nodiscard]] tabula::NoteRouteDeps note_deps();
 	[[nodiscard]] goals::GoalSource goal_source();
 	[[nodiscard]] briefing::Materials briefing_materials();
-	[[nodiscard]] static briefing::DiscordOutlet briefing_to_discord() { return {}; }		//Discord の段 (E5) で入れる
+	[[nodiscard]] briefing::DiscordOutlet briefing_to_discord();
+	[[nodiscard]] discord::BotDeps bot_deps();
 	[[nodiscard]] home_presence::NoticeDeps home_notice_deps();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -181,6 +183,7 @@ private:
 	briefing::Schedule briefing_schedule_;
 	rail_status::Board rail_board_;
 	home_presence::Watcher home_watcher_;
+	discord::Bot bot_;
 };
 
 }

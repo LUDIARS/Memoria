@@ -19,6 +19,7 @@
 #include "bookmarks/store.hpp"
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
+#include "books/chat.hpp"
 #include "books/routes.hpp"
 #include "briefing/routes.hpp"
 #include "browsing/routes.hpp"
@@ -31,6 +32,7 @@
 #include "dictionary/routes.hpp"
 #include "dig/routes.hpp"
 #include "dig/store.hpp"
+#include "discord/routes.hpp"
 #include "domains/routes.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
@@ -47,6 +49,7 @@
 #include "jobs/routes.hpp"
 #include "js/coerce.hpp"
 #include "js/date_parse.hpp"
+#include "js/local_time.hpp"
 #include "line/routes.hpp"
 #include "line/settings.hpp"
 #include "line_relay/routes.hpp"
@@ -62,7 +65,9 @@
 #include "push/routes.hpp"
 #include "push/vapid_keys.hpp"
 #include "rail_status/routes.hpp"
+#include "recommendations/availability.hpp"
 #include "recommendations/materials.hpp"
+#include "recommendations/on_demand.hpp"
 #include "recommendations/routes.hpp"
 #include "recommendations/store.hpp"
 #include "release_watch/routes.hpp"
@@ -181,7 +186,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  morning_briefing_(weather_deps(), notifier(), log_),
 	  briefing_schedule_(briefing_materials(), briefing_to_discord(), log_),
 	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
-	  home_watcher_(home_notice_deps()) {
+	  home_watcher_(home_notice_deps()),
+	  bot_(bot_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -228,6 +234,7 @@ void App::stop() {
 	briefing_schedule_.stop();
 	rail_board_.stop();
 	home_watcher_.stop();
+	bot_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -258,6 +265,7 @@ void App::start_periodic_tasks() {
 	briefing_schedule_.start();
 	rail_board_.start();
 	home_watcher_.start();
+	bot_.start();
 	feed_rounds_.start();
 }
 
@@ -343,6 +351,43 @@ briefing::Materials App::briefing_materials() {
 	};
 }
 
+briefing::DiscordOutlet App::briefing_to_discord() {
+	return { .is_ready = [this] { return bot_.is_ready(); }, .post = [this](const std::vector<std::string>& parts) { return bot_.post_briefing(parts); } };
+}
+
+discord::BotDeps App::bot_deps() {
+	const discord::BookActions books = {
+		.add = [this](const discord::WrittenBook& book) {
+			const books::AddedFavorite added = books::add_favorite(book_jobs_, { book.title, book.author, book.rating, book.memo }, portus::now_ms());
+			return discord::AddedBook{ added.id, added.message, added.needs_rating };
+		},
+		.rate = [this](double id, int rating) { return books::rate(database_, id, rating, portus::now_ms()); },
+		.shelf = [this](const std::string& words) { return books::shelf_text(database_, words); },
+		.check_releases = [this] { return books::check_releases_text(book_jobs_); },
+		.refresh_suggestions = [this] { return books::refresh_suggestions_text(book_jobs_); },
+		.suggestions = [this] { return books::suggestions_text(database_); },
+	};
+	return {
+		.database = database_, .llm = llm_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .own_port = config_.port,
+		.record = [](db::Database& db, const discord::Activity& event) {
+			activity::record(db, { event.kind, js::iso_string(static_cast<double>(portus::now_ms())), "discord", event.ref_id, event.content, event.metadata });
+		},
+		.list_tasks = [this](double limit) { return tasks_.list({ .limit = limit }); },
+		.count_due_tasks = [this](std::int64_t now_ms) { return tasks::select_active(tasks_, {}, now_ms).size(); },
+		.recommendations = {
+			.why_unavailable = [this] { return recommendations::why_unavailable(database_, shared::read_env); },
+			.make = [this] { return recommendations::make_now(recommendation_runs_, database_, is_stopping_); },
+		},
+		.books = books,
+		.announce_books = [this](const std::function<bool(const std::string&)>& announce) { books::announce_news(database_, announce, portus::now_ms()); },
+		.find_digest = [this] {
+			const portus::Json latest = database_.with(rss::latest_digest);
+			return latest.at("date").as_string() == js::local_date(portus::now_ms()) ? latest : feed_editor_.make_digest();
+		},
+		.find_diary = [this](const std::string& date) { return database_.with([&](db::Database& db) { return diary_entries_.find(db, date); }); },
+	};
+}
+
 home_presence::NoticeDeps App::home_notice_deps() {
 	return {
 		.database = database_,
@@ -353,7 +398,8 @@ home_presence::NoticeDeps App::home_notice_deps() {
 				if (!result.is_ok) log_.warn("[line] push failed: " + result.reason);
 				return result.is_ok;
 			},
-			.discord = {},		//Discord の段 (E5) で入れる。それまでは「未起動」と答える
+			.discord = [this](const std::string& channel, const std::string& text) { return bot_.post(channel, text); },
+			.is_discord_ready = [this] { return bot_.is_ready(); },
 		},
 		.log = log_,
 	};
@@ -442,6 +488,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
+	http::append(local, discord::routes(database_, bot_, shared::read_env));
 	http::append(local, home_presence::routes(home_notice_deps(), shared::read_env));
 	http::append(local, line::routes(database_, shared::read_env, line_api_));
 	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env));
@@ -485,7 +532,12 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, blackbox::routes(database_, rule_engine_, { weather::kWillRainDomain, weather::kLikelyPlaceDomain }));
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));
-	const rss::RouteDeps feeds{ database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_ };
+	const rss::RouteDeps feeds{
+		database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_, [this] {
+			const discord::PostedNews posted = bot_.post_news();
+			return rss::DiscordPost{ posted.is_ok, posted.reason };
+		},
+	};
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));

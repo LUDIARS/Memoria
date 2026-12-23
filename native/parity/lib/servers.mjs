@@ -9,13 +9,14 @@ import { fileURLToPath } from 'node:url';
 const READY_TIMEOUT_MS = 60_000;
 const mapsShim = new URL('../fixtures/maps-shim.mjs', import.meta.url).href;
 const githubShim = new URL('../fixtures/github-shim.mjs', import.meta.url).href;
+const discordShim = new URL('../fixtures/discord-shim.mjs', import.meta.url).href;
 const booksShim = new URL('../fixtures/books-shim.mjs', import.meta.url).href;
 const pushShim = new URL('../fixtures/push-shim.mjs', import.meta.url).href;
 // 場所の名前と駅の一覧は、どの領域でも起動して数秒で聞きに行く。偽の相手 (fake-maps.mjs) を立てない領域では、誰も待っていない所へ向ける
 const NOWHERE = 'http://127.0.0.1:9';
 const NO_MAPS = { MEMORIA_GOOGLE_PLACES_BASE: NOWHERE, MEMORIA_GOOGLE_MAPS_BASE: NOWHERE, MEMORIA_GOOGLE_GEOLOCATION_BASE: NOWHERE, MEMORIA_HEARTRAILS_BASE: NOWHERE };
-// 利用者へ届くもの (WebPush・LINE) も、本物へは決して送らない
-const NO_MESSAGES = { MEMORIA_PUSH_SERVICE_BASE: NOWHERE, MEMORIA_LINE_API_BASE: NOWHERE };
+// 利用者へ届くもの (WebPush・LINE・Discord) も、本物へは決して送らない
+const NO_MESSAGES = { MEMORIA_PUSH_SERVICE_BASE: NOWHERE, MEMORIA_LINE_API_BASE: NOWHERE, MEMORIA_DISCORD_API_BASE: NOWHERE };
 // 雨の知らせは起動の 15 秒後に予報を聞きに行く。偽の相手は fake-weather.mjs
 const NO_WEATHER = { MEMORIA_OPEN_METEO_BASE: NOWHERE, MEMORIA_METNO_BASE: NOWHERE, MEMORIA_OPENWEATHERMAP_BASE: NOWHERE, MEMORIA_WEATHERAPI_BASE: NOWHERE };
 // ブリーフィングの材料と、起動してすぐに取りに行く運行情報。偽の相手は fake-open-data.mjs
@@ -92,5 +93,5 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
 }
 
 // tsx の CLI は node をもう 1 つ起こすので、止めやすいように --import で同じプロセスに載せる
-export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', '--import', mapsShim, '--import', booksShim, '--import', pushShim, '--import', githubShim, 'index.js'], options);
+export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', '--import', mapsShim, '--import', booksShim, '--import', pushShim, '--import', githubShim, '--import', discordShim, 'index.js'], options);
 export const startNativeServer = (binary, options) => start(binary, [], options);

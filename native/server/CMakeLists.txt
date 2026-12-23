@@ -56,6 +56,7 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/transfer_routes.cpp
 	src/books/book_check.cpp
 	src/books/candidate.cpp
+	src/books/chat.cpp
 	src/books/config.cpp
 	src/books/enrich.cpp
 	src/books/import.cpp
@@ -190,6 +191,31 @@ add_library(memoria_server_core STATIC
 	src/dig/store.cpp
 	src/dig/theme.cpp
 	src/dig/web_search.cpp
+	src/discord/activity_capture.cpp
+	src/discord/answer.cpp
+	src/discord/book_commands.cpp
+	src/discord/bot.cpp
+	src/discord/briefing_post.cpp
+	src/discord/channel_book.cpp
+	src/discord/commands.cpp
+	src/discord/event_desk.cpp
+	src/discord/gateway.cpp
+	src/discord/gateway_protocol.cpp
+	src/discord/interactions.cpp
+	src/discord/layout.cpp
+	src/discord/live_bot.cpp
+	src/discord/message_router.cpp
+	src/discord/messenger.cpp
+	src/discord/monitor.cpp
+	src/discord/morning_posts.cpp
+	src/discord/own_api.cpp
+	src/discord/posts.cpp
+	src/discord/recommendations.cpp
+	src/discord/rest.cpp
+	src/discord/routes.cpp
+	src/discord/settings.cpp
+	src/discord/task_card.cpp
+	src/discord/task_links.cpp
 	src/domains/classify.cpp
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
@@ -377,8 +403,10 @@ add_library(memoria_server_core STATIC
 	src/rail_status/kanto_page.cpp
 	src/rail_status/routes.cpp
 	src/recommendations/analysts.cpp
+	src/recommendations/availability.cpp
 	src/recommendations/maker.cpp
 	src/recommendations/materials.cpp
+	src/recommendations/on_demand.cpp
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp

@@ -10,7 +10,7 @@
 
 namespace memoria::server::briefing {
 
-//Discord の #briefing。まだ C++ 版に無い間 (E5) と、つながっていない間は、送り先に数えない
+//Discord の #briefing。つながっていない間は、送り先に数えない
 struct DiscordOutlet {
 	std::function<bool()> is_ready;
 	std::function<bool(const std::vector<std::string>& parts)> post;		//送れたか
