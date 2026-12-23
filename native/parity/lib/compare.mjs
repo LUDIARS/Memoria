@@ -48,6 +48,7 @@ export function send(port, { method = 'GET', path, headers = {}, body }) {
 // まだ C++ 版に移していない常駐処理が、起動と停止のときに書く行。その段が済んだら消す
 const NOT_PORTED = {
   dev_throughput_daily: () => true, // D5: 起動時に GitHub へ聞く開発量。つながる端末でだけ行ができる
+  app_settings: (row) => row.key === 'release_watch.latest_digest', // D5: 起動の 40 秒後に作る、更新のまとめ
 };
 
 /** 本体が起動のときに自分で書く行の、プロセスの番号だけを伏せる。 */
