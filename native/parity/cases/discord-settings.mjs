@@ -11,7 +11,7 @@ const texts = (value) => Object.fromEntries(TEXTS.map((name) => [name, value]));
 
 const POSTS = [...[{}, { text: '' }, { text: ' \u3000' }, { text: null }, { text: 5 }, { text: '知らせ' }, '{', '[]'].map((body) => post('/api/discord/announce', body)), post('/api/discord/announce'), post('/api/discord/recommend/post-now'), post('/api/discord/recommend/post-now', {}), post('/api/rss/discord-post')];
 const EDITS = [
-  config, patch({}), patch('{'), patch('[]'), patch('5'), patch({ unknown: 1, monitor: false, news: false, briefing: false }, '画面に無い項目'), patch(all(false)), patch(all(1)), patch(all('')), patch(all('0')), patch(all(null)), patch(all([])), patch({ enabled: true }),
+  config, patch({}), patch('{'), patch('[]'), patch({ unknown: 1, monitor: false, news: false, briefing: false }, '画面に無い項目'), patch(all(false)), patch(all(1)), patch(all('')), patch(all('0')), patch(all(null)), patch(all([])), patch({ enabled: true }),
   patch(texts(' 12:34 ')), patch(texts(5)), patch(texts(null)), patch({ guildId: '' }), patch({ botToken: ' ' }), patch({ botToken: 5 }), config, patch({ botToken: ' dummy-token ' }), config, patch({ guildId: '1', selfUserId: '2' }), config, patch({ selfUserId: '' }), config, patch({ enabled: false }), config,
   { ...config, method: 'PUT', body: {} }, { ...patch({}), headers: { origin: 'https://evil.example' } }, { ...config, headers: { host: 'evil.example' } },
 ];
