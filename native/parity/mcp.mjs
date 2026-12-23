@@ -39,6 +39,7 @@ const memoria = createServer(async (req, res) => {
   res.writeHead(200, { 'content-type': typeof page === 'string' ? 'text/html; charset=utf-8' : 'application/json' });
   res.end(typeof page === 'string' ? page : JSON.stringify(page));
 });
+memoria.keepAliveTimeout = 60_000; // 使い回しの途中で切ると、Node 版は同じ要求を送り直すことがある
 memoria.listen(0, '127.0.0.1');
 await once(memoria, 'listening');
 const base = `http://127.0.0.1:${memoria.address().port}`;
@@ -100,7 +101,8 @@ function report(title, expected, actual) {
   failures += 1;
   console.log(`FAIL ${title}`);
   for (const [side, value, other] of [['Node', expected, actual], ['C++', actual, expected]]) {
-    const own = Object.fromEntries(Object.entries(value).map(([key, part]) => [key, Array.isArray(part) ? part.filter((one) => !other[key].includes(one)) : part]));
+    const rest = (key, part) => { const left = [...other[key]]; return part.filter((one) => { const at = left.indexOf(one); if (at >= 0) left.splice(at, 1); return at < 0; }); };
+    const own = Object.fromEntries(Object.entries(value).map(([key, part]) => [key, Array.isArray(part) ? rest(key, part) : part]));
     console.log(`--- ${side}\n${JSON.stringify(own, null, 1).slice(0, Number(process.env.PARITY_SHOWN ?? 4000))}`);
   }
   return false;
