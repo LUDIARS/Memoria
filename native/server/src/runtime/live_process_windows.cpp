@@ -8,8 +8,6 @@
 #include <mutex>
 #include <thread>
 
-#include <memoria/shared/path_text.hpp>
-
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -55,10 +53,6 @@ struct Pipe {
 };
 
 std::wstring wide(const std::string& text) {
-	return shared::path_from_utf8(text).wstring();
-}
-
-std::wstring wide_text(const std::string& text) {
 	if (text.empty()) return {};
 	const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
 	std::wstring out(static_cast<std::size_t>(size), L'\0');
@@ -75,7 +69,7 @@ LaunchError error_of(DWORD code, const std::string& program) {
 //名前の順 (大文字と小文字は同じ) に並べた、CreateProcess の環境の形
 std::wstring environment_block(const lapilli::process::EnvList& env) {
 	std::vector<std::pair<std::wstring, std::wstring>> entries;
-	for (const auto& [key, value] : env) entries.emplace_back(wide_text(key), wide_text(value));
+	for (const auto& [key, value] : env) entries.emplace_back(wide(key), wide(value));
 	std::ranges::sort(entries, [](const auto& a, const auto& b) {
 		return CompareStringOrdinal(a.first.c_str(), -1, b.first.c_str(), -1, TRUE) == CSTR_LESS_THAN;
 	});
@@ -153,7 +147,7 @@ LiveProcess::LiveProcess(const LaunchSpec& spec) : state_(std::make_unique<State
 	startup.lpAttributeList = inherited.list();
 	std::vector<std::string> argv = spec.argv;
 	argv[0] = program;
-	std::wstring command = wide_text(lapilli::process::windows_command_line(argv));
+	std::wstring command = wide(lapilli::process::windows_command_line(argv));
 	std::wstring variables = environment_block(spec.env);
 	constexpr DWORD kFlags = CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW;
 	PROCESS_INFORMATION info{};
