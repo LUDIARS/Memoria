@@ -18,6 +18,7 @@
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
 #include "browsing/routes.hpp"
+#include "clever_search/routes.hpp"
 #include "db/open.hpp"
 #include "diary/quick_note.hpp"
 #include "diary/routes.hpp"
@@ -362,6 +363,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.record = activity::record,
 	}));
 	http::append(table, external_chat::routes(database_));
+	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

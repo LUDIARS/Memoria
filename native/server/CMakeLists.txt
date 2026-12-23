@@ -45,6 +45,10 @@ add_library(memoria_server_core STATIC
 	src/charset/japanese.cpp
 	src/charset/jis_table.cpp
 	src/charset/single_byte_tables.cpp
+	src/clever_search/query.cpp
+	src/clever_search/report.cpp
+	src/clever_search/routes.cpp
+	src/clever_search/store.cpp
 	src/config.cpp
 	src/db/day_window.cpp
 	src/db/json_row.cpp
@@ -354,6 +358,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
+		tests/clever_search_test.cpp
 		tests/config_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
