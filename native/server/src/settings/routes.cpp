@@ -2,6 +2,7 @@
 
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <memoria/shared/path_text.hpp>
 #include <portus/crypto.hpp>
@@ -11,6 +12,7 @@
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "settings/ingest_key.hpp"
+#include "settings/maps_key.hpp"
 #include "settings/privacy.hpp"
 #include "settings/setup_docs.hpp"
 #include "settings/store.hpp"
@@ -28,14 +30,6 @@ constexpr const char* kMapsKey = "maps.api_key";
 constexpr const char* kIngestKey = "locations.ingest_key";
 constexpr const char* kTutorialKey = "tutorial.completed_at";
 constexpr std::size_t kIngestKeyBytes = 20;		//40 文字の 16 進。端末へ手で打てる長さ
-
-#ifdef _WIN32
-constexpr const char* kPlatform = "win32";
-#elif defined(__APPLE__)
-constexpr const char* kPlatform = "darwin";
-#else
-constexpr const char* kPlatform = "linux";
-#endif
 
 Reply ok_reply() {
 	return http::json_reply(Json::object({ { "ok", true } }));
@@ -76,7 +70,7 @@ http::Routes privacy_routes(db::SharedDatabase& database) {
 	};
 }
 
-http::Routes maps_routes(db::SharedDatabase& database) {
+http::Routes maps_routes(db::SharedDatabase& database, runtime::StopFlag stop) {
 	return {
 		//地図は画面 (ブラウザ) が直接読み込むので、鍵そのものを返す
 		RouteDef("GET", "/api/maps/config", [&database](RequestContext&) {
@@ -88,6 +82,12 @@ http::Routes maps_routes(db::SharedDatabase& database) {
 			if (!key.is_string()) return http::error_reply("apiKey (string) required", 400);
 			database.with([&](db::Database& db) { save(db, { { kMapsKey, std::string(portus::ecma_trim(key.as_string())) } }); });
 			return ok_reply();
+		}),
+		//gcloud は数秒かかるので、DB の鍵は持たずに待つ
+		RouteDef("POST", "/api/maps/config/auto-fetch", [&database, stop = std::move(stop)](RequestContext&) {
+			const FoundMapsKey found = find_maps_key([&](const std::vector<std::string>& args) { return run_gcloud(args, stop); });
+			if (found.key) database.with([&](db::Database& db) { save(db, { { kMapsKey, *found.key } }); });
+			return http::json_reply(found.reply);
 		}),
 	};
 }
@@ -141,10 +141,10 @@ http::Routes server_info_routes(const ServerConfig& config) {
 
 }
 
-http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env) {
+http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env, runtime::StopFlag stop) {
 	http::Routes table = doc_routes();
 	http::append(table, privacy_routes(database));
-	http::append(table, maps_routes(database));
+	http::append(table, maps_routes(database, std::move(stop)));
 	http::append(table, server_info_routes(config));
 	http::append(table, tutorial_routes(database));
 	http::append(table, ingest_key_routes(database, std::move(env)));

@@ -51,15 +51,32 @@ add_library(memoria_server_core STATIC
 	src/http/request_path.cpp
 	src/http/route_table.cpp
 	src/http/same_machine.cpp
+	src/http/scoped_access.cpp
 	src/implementation_notes/routes.cpp
+	src/jobs/fifo_queue.cpp
+	src/jobs/queues.cpp
+	src/jobs/requests.cpp
+	src/jobs/routes.cpp
 	src/js/coerce.cpp
 	src/js/local_time.cpp
 	src/js/text.cpp
+	src/llm/catalog.cpp
+	src/llm/chat_api.cpp
+	src/llm/codex_events.cpp
+	src/llm/concordia_forward.cpp
+	src/llm/llm_config.cpp
+	src/llm/personal_settings.cpp
+	src/llm/routes.cpp
+	src/llm/run_cli.cpp
+	src/llm/runner.cpp
+	src/llm/text_summary.cpp
 	src/push/subscriptions.cpp
 	src/roadmap/aggregate.cpp
 	src/roadmap/public_goals.cpp
 	src/roadmap/routes.cpp
+	src/runtime/temp_dir.cpp
 	src/settings/ingest_key.cpp
+	src/settings/maps_key.cpp
 	src/settings/privacy.cpp
 	src/settings/routes.cpp
 	src/settings/setup_docs.cpp
@@ -68,7 +85,7 @@ add_library(memoria_server_core STATIC
 	src/static_ui/routes.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite)
+target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot)
 if(WIN32)
 	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi)
 endif()
@@ -84,10 +101,15 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
 		tests/error_log_test.cpp
+		tests/fifo_queue_test.cpp
 		tests/js_coerce_test.cpp
+		tests/llm_config_test.cpp
+		tests/llm_runner_test.cpp
+		tests/maps_key_test.cpp
 		tests/request_path_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
+		tests/scoped_access_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)
 	memoria_native_target_defaults(memoria_server_tests)
