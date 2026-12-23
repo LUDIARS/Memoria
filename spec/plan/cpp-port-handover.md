@@ -14,10 +14,12 @@
 | B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
 | B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。要約は C2 |
 | C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
-| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、分類し直しとアプリの一覧の口 (`routes/activity.ts`) → その段。`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
-| B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。残りは、稼働の記録と `heartbeat.json` を書くほう (B4。`parity/cases/activity.mjs` の `withoutOwnStart` と `mask` を消す) |
+| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
+| B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。 |
+| B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
+| B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、場所の名前を調べる中身 (B6。`app.cpp` の `not_ported_place_names` を入れ替え、`inbox_.follow` で新しい点を受け取り、`LiveFeed::publish_place` で知らせる。`parity/cases/locations.mjs` の `beforeResolving`・`fixRow`・`keep` を消して、`resolve-all` を足す)、本体の中の MQTT の受け口と WiFi からの位置 (B6。`Inbox::accept` に渡す) |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
-| B4 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
+| B6 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
 
@@ -69,6 +71,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
 | `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。まだ移していないものは「まだ移していない」と失敗する。移した段で、`app.cpp` で本物の関数に入れ替え、`not_ported_requests` から消す。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
+| `runtime/periodic_task.hpp` | 決まった間隔で動く仕事 (`setInterval`) と、遅らせて 1 回だけの仕事 (`setTimeout`。`interval` を省く)。失敗はログに残して次の回へ進む。`schedule` で入れ直し、`pause` で休み、`stop` で終わりを待つ。1 つの仕事は重ねて動かない。予定を入れるのは `App::start_periodic_tasks` (待ち受けを始めた後)、止めるのは `App::stop` (停止の印を立てた後) |
+| `runtime/wait.hpp` | 相手を叩き続けないための間。停止の印が立てば `Stopped` |
 | `llm/run_cli.hpp`・`lapilli/process.hpp` | CLI を 1 回起こす / そのほかのコマンド (`netsh`・`tshark` など) を起こす。どちらもシェルを通さず、時間切れでは孫まで止める |
 | `net/public_fetch.hpp` | 利用者や外から来た URL の文字列を取る。私設アドレスを断り、転送のたびに調べ直す。大きさ・時間・停止の印。**外の URL は必ずここか、次の 1 往復の部品を通す** (Portus の `fetch` は名前を引き直すので、決まった相手にだけ使う) |
 | `net/public_hop.hpp` | 上の 1 往復だけ。見出しや 304 を自分で見る RSS・買い物が使う |
@@ -88,11 +92,18 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `db/day_window.hpp`・`db/parsed_column.hpp` | `datetime('now', ?)` に渡す「n 日前」、列に入れた JSON を読む |
 | `trends/day_series.hpp`・`trends/tally.hpp` | 日ごとの並び、名前ごとの数え上げ (JS の Map と安定な sort と同じ順) |
 | `geo/distance.hpp` | 2 点の距離 (haversine)。B5・B6 でも使う |
-| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C4 の日記の履歴でも使う。宛先は `MEMORIA_GITHUB_API_BASE` で変えられる (見比べの偽の相手のため) |
+| `github/api_client.hpp` | GitHub の API への GET (鍵・見出し・同じ相手の中の転送)。宛先は `MEMORIA_GITHUB_API_BASE` で変えられる (見比べの偽の相手のため) |
+| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C4 の日記の履歴でも使う |
 | `activity::record` (`activity/events.hpp`) | 活動の記録を 1 件入れる。日記・タスク・Discord の段は `app.cpp` から関数として渡す |
 | `parity/lib/samples.mjs` | 見比べの種: 決まった並びの乱数、「n 日前」、同じ場面を UTC でもう一度 (`inUtc`) |
 | `parity/lib/waiting.mjs` | 見比べで、待ち行列が空になるまで待つ要求。JSON が読めなかった理由の文を伏せる |
 | `parity/lib/fake-llm-api.mjs` の `ECHO_CLAUDE`・`NO_CLAUDE` | 引数と依頼文をそのまま返す偽の claude、起動できない claude (設定 `llm.bin.claude`。環境変数では変えられず、手元の本物が動いてしまう) |
+| `locations/inbox.hpp` | 位置の受け口。`accept(点)` で書いて画面へ流し、`follow(関数)` で足した続きの処理 (場所の名前・乗車・在宅・観測) へ渡す |
+| `locations/live_feed.hpp` | `/ws/locations` に繋がっている相手へ流す |
+| `wifi/current.hpp`・`net/interfaces.hpp` | この PC の WiFi の名前・有線かどうか、ネットワークの差し込み口の一覧 |
+| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString` |
+| `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
+| `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
 ## Node 版との差 (わざと変えたもの)
@@ -147,3 +158,21 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - おすすめ: 同時に作るのは 4 回分まで (取り消したあとも走っている回を数える)。5 回目からは順番を待ち、待ちが 4 つを超えたら失敗にする (Node 版は、いくつでも重なる)
 - おすすめ: 材料を集めるのは応答を返したあと (Node 版は返す前)。集めるのに失敗すれば、どちらも回の失敗として残る
 - 除外語・ディグのテーマのまとめ: 語の終わりの Σ も σ にする (Node 版は ς)
+- 位置: `/ws/locations` は、そのままのパス (クエリは可) だけを受ける (Node 版は、その文字で始まるパスを全部受ける)。
+  形の違う切り替え要求の失敗の本文と、ほかのパスへの切り替え要求の断り方 (Node 版は黙って切る) が違う。サブプロトコルは選ばない。
+  相手から届く 1 通は 4 KiB まで。送った文が 16 MiB 溜まった相手は切る
+- 位置: 送られてきた時刻やユーザーの名前が空文字列のとき、WebSocket でも DB に書いたのと同じ値を流す (Node 版は空のまま流す)
+- 作業場所: 場所の名前の問い合わせ (`resolve-place`) は転送を追わず `place api 302` のように返す。応答は 1 MiB まで。通信と JSON の失敗の文が違う
+- 作業場所: WiFi の名前の大文字と小文字は、英字だけを同じに扱う (Node 版は、アクセント付きの字や全角の英字も)
+- WiFi: `netsh` などは 10 秒で諦める。`SSID :` の後ろが空白だけなら、名前は無いものとする (Node 版は空白 1 文字の名前になる)。Mac は読まない
+- 仕事のまとまり: 時刻は ISO の形と、間が空白の形だけを読む (Node 版は `Mar 5 2026` のような V8 の書き方も読む)
+- 使ったアプリ (Windows): PowerShell を起こさず、Win32 を直接読む。Node 版の台本は、書き換えられない変数 `$PID` に代入するので、
+  実際には 1 行も入っていなかった見込み (実機では未確認)。C++ 版では、設定を入れてあれば入り始める。名前は `Get-Process` と同じ、`.exe` の付かないもの
+- 使ったアプリ (Linux・macOS): `xdotool`・`ps` は 10 秒で諦める (Node 版は上限なし)
+- Steam: 裏で名前を引くのは 1 本だけ。頼まれたときに動いていれば、終わってからもう一度見る (Node 版は重なって、同じ番号を 2 度引くことがある)。
+  転送には従わない。通信に失敗した理由の文は違う。設定ファイルは 64 MiB・入れ子 100 段まで。
+  宛先は `MEMORIA_STEAM_API_BASE`・`MEMORIA_STEAM_STORE_BASE` で変えられる (見比べの偽の相手のため)
+- 控えを取る間隔: 前の回が終わっていなければ、終わってから次を取る (Node 版は重なる)。PC が眠っていた間の回は取り返さない
+- 作業一覧: GitHub の返事は 1 つ 30 秒・16 MiB まで (Node 版は上限なし)。転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
+- 稼働の記録: 停止の記録は、合図を受けてすぐに書く (送りかけの応答を待つ時間は入らない)。Ctrl+Break・ログオフ・シャットダウンでも残す。
+  Windows 以外の SIGHUP では残らない (Node 版は残す)

@@ -4,13 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "config.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::github {
-
-//GitHub の API の置き場所。MEMORIA_GITHUB_API_BASE が無ければ本物 (見比べの偽の相手や、社内の GitHub のため)
-[[nodiscard]] std::string api_base(const EnvLookup& env);
 
 struct CommitQuery {
 	std::string api_base;

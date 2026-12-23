@@ -8,6 +8,8 @@
 #include <portus/http.hpp>
 #include <portus/log.hpp>
 
+#include "activity/samplers.hpp"
+#include "applications/application_jobs.hpp"
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
@@ -19,8 +21,12 @@
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "llm/runner.hpp"
+#include "locations/inbox.hpp"
+#include "locations/live_feed.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
+#include "steam/collector.hpp"
+#include "uptime/tracker.hpp"
 
 namespace memoria::server {
 
@@ -35,8 +41,17 @@ public:
 	//HTTP サーバへ渡す設定。App より先に HTTP サーバを破棄すること (ハンドラが App を参照する)
 	[[nodiscard]] portus::HttpServerOptions http_options();
 
+	//時計で動く仕事を始める。待ち受けを始めてから呼ぶ
+	void start_periodic_tasks();
+
+	//終わる合図 ("SIGTERM" など) を受けたことを、稼働の記録に残す
+	void record_stop(std::string_view signal) { uptime_.record_stop(signal); }
+
 	//裏の仕事と LLM の返事待ちを打ち切り、動いている仕事が終わるのを待つ。HTTP サーバの close (ハンドラを待つ) より先に呼ぶ
 	void stop();
+
+	///ws/locations に繋がっている相手へ、生きていることを知らせる。イベントループから 30 秒ごとに呼ぶ
+	void ping_live_clients() { live_feed_.ping(); }
 
 private:
 	//前に終わったときに途中だった仕事を積み直す
@@ -44,6 +59,9 @@ private:
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
 	[[nodiscard]] bookmarks::BulkSaveDeps bulk_save_deps();
 	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary }; }
+	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
+	[[nodiscard]] steam::CollectorDeps steam_deps();
+	[[nodiscard]] activity::SamplerDeps sampler_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -52,8 +70,11 @@ private:
 	std::string version_;
 	portus::Logger log_;
 	db::SharedDatabase database_;
+	uptime::Tracker uptime_;				//起動の記録は、ほかの仕事より先に書く
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
+	locations::LiveFeed live_feed_;
+	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);
 	llm::Runner llm_;
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
@@ -62,6 +83,8 @@ private:
 	recommendations::Runs recommendation_runs_;
 	recommendations::Maker recommendation_maker_;		//作っている途中の回が上の Runs を使うので、その後に置く
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
+	steam::Collector steam_;
+	activity::Samplers samplers_;			//上のものを使うので後に置く
 };
 
 }

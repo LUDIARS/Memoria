@@ -1,0 +1,12 @@
+#!/bin/sh
+# 見比べ用の偽の xdotool。FAKE_FOREGROUND で場面を選ぶ。題名は FAKE_TITLE
+case "$FAKE_FOREGROUND:$1" in
+  no-window:*) exit 1 ;;
+  no-title:getwindowname) exit 1 ;;
+  no-pid:getwindowpid) exit 1 ;;
+  bad-pid:getwindowpid) echo 'window 42 has no pid' ;;
+  *:getactivewindow) echo ' 42 ' ;;
+  *:getwindowname) printf '%s\n' "$FAKE_TITLE" ;;
+  *:getwindowpid) echo 1234 ;;
+  *) echo "unexpected: $*" >&2; exit 9 ;;
+esac

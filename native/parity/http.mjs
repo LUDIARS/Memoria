@@ -12,6 +12,7 @@
 //     requests はその中で作る。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
 //   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
 //   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
+//   watch(ports): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
 //   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -118,6 +119,7 @@ async function runSuite(name, suite) {
     const env = { ...suite.env, ...outside?.env };
     servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env }));
     servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env }));
+    const watching = await suite.watch?.(servers.map((server) => server.port));
     for (const item of requests) {
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
@@ -126,6 +128,10 @@ async function runSuite(name, suite) {
         report(title, expected, actual);
         failures += 1;
       } else if (args.verbose) console.log(`ok   ${title} → ${expected.status}`);
+    }
+    for (const problem of await watching?.finish() ?? []) {
+      console.log(`FAIL ${name}: ${problem}`);
+      failures += 1;
     }
     await Promise.all(servers.map((server) => server.stop()));
     failures += compareRows(servers.map((server) => server.dbPath), outside?.fixRow ?? suite.fixRow);
@@ -148,6 +154,6 @@ let failures = 0;
 for (const name of names) {
   const suite = await import(`./cases/${name}.mjs`);
   failures += await runSuite(name, suite);
-  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, fixRow: suite.fixRow, ...variant });
+  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, fixRow: suite.fixRow, watch: suite.watch, ...variant });
 }
 process.exitCode = failures === 0 ? 0 : 1;

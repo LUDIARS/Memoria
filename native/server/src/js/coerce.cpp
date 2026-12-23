@@ -40,6 +40,10 @@ double to_number(const Json& value) {
 	return portus::js_number(to_string(value)).value_or(std::numeric_limits<double>::quiet_NaN());
 }
 
+double to_number(const Json* field) {
+	return field ? to_number(*field) : std::numeric_limits<double>::quiet_NaN();
+}
+
 bool truthy(const Json& value) {
 	if (value.is_null()) return false;
 	if (value.is_bool()) return value.as_bool();

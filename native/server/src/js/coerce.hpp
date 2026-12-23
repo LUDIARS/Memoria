@@ -13,6 +13,8 @@ namespace memoria::server::js {
 
 //Number(value)。数にならなければ NaN
 [[nodiscard]] double to_number(const portus::Json& value);
+//Number(body.x)。項目が無い (undefined) なら NaN。to_number(body.find("x")) の形で使う
+[[nodiscard]] double to_number(const portus::Json* field);
 
 //if (value) と同じ
 [[nodiscard]] bool truthy(const portus::Json& value);
