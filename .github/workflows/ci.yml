@@ -15,12 +15,14 @@ jobs:
     name: lint + smoke
     runs-on: ubuntu-latest
     steps:
-      # プラグイン実体は private submodule (server/plugins/memoria-plugin =
-      # LUDIARS/MemoriaPlugin)。 本体は tsx でソース import するため fetch のみ必要
-      # (ビルド不要)。 Concordia の RWF submodule と同じく submodules: true。
+      # 本体のテストと起動が使う submodule だけを取る。
+      #   server/plugins/memoria-plugin … tsx でソースを import する (ビルド不要)
+      #   lib/lapilli                    … server の依存 (file:../lib/lapilli/packages/one-shot)
+      # services/tabula は private で GITHUB_TOKEN では読めない。別プロセスとして動くものでここでは使わない。
+      # submodules: true にすると tabula の取得で checkout ごと失敗し、以降の検査が 1 つも動かない。
       - uses: actions/checkout@v4
-        with:
-          submodules: true
+      - name: Fetch the submodules the server uses
+        run: git submodule update --init --depth=1 lib/lapilli server/plugins/memoria-plugin
 
       # @ludiars scope (GitHub Packages) の認証。 registry-url + scope 指定で
       # runner の .npmrc に scoped registry と ${NODE_AUTH_TOKEN} 参照が書かれる。
