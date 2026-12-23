@@ -1,6 +1,6 @@
 #include "config.hpp"
 
-#include <cstdlib>
+#include <memoria/shared/env.hpp>
 
 #ifdef _WIN32
 #include <process.h>
@@ -11,9 +11,7 @@
 namespace memoria::owntracks {
 
 std::optional<std::string> process_env(const char* name) {
-	const char* v = std::getenv(name);
-	if (!v) return std::nullopt;
-	return std::string(v);
+	return shared::read_env(name);
 }
 
 long current_pid() {
