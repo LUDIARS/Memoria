@@ -1,11 +1,8 @@
 #include "uptime/routes.hpp"
 
-#include <cstddef>
 #include <optional>
 #include <string>
 #include <utility>
-
-#include <memoria/shared/file_text.hpp>
 
 #include "db/json_row.hpp"
 #include "db/parsed_column.hpp"
@@ -21,8 +18,6 @@ using portus::RouteDef;
 namespace {
 
 constexpr double kDefaultLimit = 200;
-constexpr int kDowntimeThresholdMs = 5 * 60'000;	//これより長く途切れたら、再起動ではなく停止とみなす
-constexpr std::size_t kMaxHeartbeatBytes = 64 * 1024;
 
 Json with_details(const Json& rows) {
 	Json out = Json::array();
@@ -47,14 +42,9 @@ Json on_day(db::Database& db, const std::string& date) {
 		ORDER BY occurred_at ASC)sql", { date, date }));
 }
 
-Json read_heartbeat(const std::filesystem::path& file) {
-	const std::optional<std::string> text = shared::read_file(file, kMaxHeartbeatBytes);
-	return text ? db::parsed_or_null(Json(*text)) : Json();
 }
 
-}
-
-http::Routes routes(db::SharedDatabase& database, const std::filesystem::path& data_dir) {
+http::Routes routes(db::SharedDatabase& database, const Tracker& tracker) {
 	return {
 		RouteDef("GET", "/api/worklog/server-events", [&database](RequestContext& ctx) {
 			const std::optional<std::string> date = http::date_query(ctx, "date");
@@ -65,8 +55,8 @@ http::Routes routes(db::SharedDatabase& database, const std::filesystem::path& d
 			const double limit = http::number_query_or(ctx, "limit", kDefaultLimit);
 			return http::json_reply(Json::object({ { "items", database.with([&](db::Database& db) { return recent(db, limit); }) } }));
 		}),
-		RouteDef("GET", "/api/uptime", [file = data_dir / "heartbeat.json"](RequestContext&) {
-			return http::json_reply(Json::object({ { "heartbeat", read_heartbeat(file) }, { "downtime_threshold_ms", kDowntimeThresholdMs } }));
+		RouteDef("GET", "/api/uptime", [&tracker](RequestContext&) {
+			return http::json_reply(Json::object({ { "heartbeat", tracker.heartbeat() }, { "downtime_threshold_ms", kDowntimeThresholdMs } }));
 		}),
 	};
 }

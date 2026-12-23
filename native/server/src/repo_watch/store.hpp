@@ -1,0 +1,28 @@
+#pragma once
+//作業一覧に出すリポ (repo_watch) と、その PR・Issue の控え (repo_watch_items)
+#include <cstdint>
+#include <optional>
+#include <string>
+
+#include <portus/json.hpp>
+
+#include "db/schema/schema.hpp"
+#include "repo_watch/github_summary.hpp"
+#include "repo_watch/repo_input.hpp"
+
+namespace memoria::server::repo_watch {
+
+[[nodiscard]] portus::Json list(db::Database& db);
+//無ければ null
+[[nodiscard]] portus::Json find(db::Database& db, double id);
+//並びの最後に足す。もう登録してあれば nullopt
+std::optional<std::int64_t> add(db::Database& db, const Repo& repo);
+bool remove(db::Database& db, double id);
+
+void save_summary(db::Database& db, double id, const Summary& summary);
+[[nodiscard]] portus::Json items_of(db::Database& db, double repo_id, double limit);
+
+//GitHub の鍵。日記の設定と同じもの。無ければ空
+[[nodiscard]] std::string saved_github_token(db::Database& db);
+
+}

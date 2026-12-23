@@ -3,10 +3,18 @@
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_server_core STATIC
 	src/app.cpp
+	src/activity/app_routes.cpp
+	src/activity/app_samples.cpp
 	src/activity/event_routes.cpp
 	src/activity/events.cpp
+	src/activity/foreground_app.cpp
+	src/activity/game_log.cpp
+	src/activity/samplers.cpp
+	src/activity/sampling_settings.cpp
+	src/activity/system_foreground.cpp
 	src/applications/application_jobs.cpp
 	src/applications/classify.cpp
+	src/applications/routes.cpp
 	src/applications/store.cpp
 	src/attendance/routes.cpp
 	src/blackbox/fingerprint.cpp
@@ -75,6 +83,7 @@ add_library(memoria_server_core STATIC
 	src/extension_rules/rules.cpp
 	src/external_sources/routes.cpp
 	src/geo/distance.cpp
+	src/github/api_client.cpp
 	src/github/user_commits.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
@@ -135,10 +144,16 @@ add_library(memoria_server_core STATIC
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
+	src/repo_watch/github_summary.cpp
+	src/repo_watch/repo_input.cpp
+	src/repo_watch/routes.cpp
+	src/repo_watch/store.cpp
 	src/roadmap/aggregate.cpp
 	src/roadmap/public_goals.cpp
 	src/roadmap/routes.cpp
+	src/runtime/periodic_task.cpp
 	src/runtime/temp_dir.cpp
+	src/runtime/wait.cpp
 	src/settings/ingest_key.cpp
 	src/settings/maps_key.cpp
 	src/settings/privacy.cpp
@@ -147,6 +162,12 @@ add_library(memoria_server_core STATIC
 	src/settings/store.cpp
 	src/staleness/routes.cpp
 	src/static_ui/routes.cpp
+	src/steam/collector.cpp
+	src/steam/local_library.cpp
+	src/steam/routes.cpp
+	src/steam/store.cpp
+	src/steam/vdf.cpp
+	src/steam/web_api.cpp
 	src/trends/bookmarks.cpp
 	src/trends/day_series.cpp
 	src/trends/github.cpp
@@ -156,11 +177,12 @@ add_library(memoria_server_core STATIC
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
+	src/uptime/tracker.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
 if(WIN32)
-	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi)
+	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32)
 endif()
 memoria_native_target_defaults(memoria_server_core)
 
@@ -170,6 +192,7 @@ memoria_native_target_defaults(memoria-server)
 
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
+		tests/activity_samples_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/browser_page_test.cpp
@@ -184,16 +207,20 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
 		tests/maps_key_test.cpp
+		tests/periodic_task_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
 		tests/recommendation_runs_test.cpp
+		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp
 		tests/trends_test.cpp
+		tests/uptime_tracker_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)
 	memoria_native_target_defaults(memoria_server_tests)

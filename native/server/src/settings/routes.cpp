@@ -56,16 +56,19 @@ http::Routes doc_routes() {
 	};
 }
 
-http::Routes privacy_routes(db::SharedDatabase& database) {
+http::Routes privacy_routes(db::SharedDatabase& database, std::function<void()> on_activity_flags) {
 	const auto view = [](db::Database& db) { return Json::object({ { "settings", privacy_view(load(db)) } }); };
 	return {
 		RouteDef("GET", "/api/privacy/settings", [&database, view](RequestContext&) { return http::json_reply(database.with(view)); }),
-		RouteDef("PATCH", "/api/privacy/settings", [&database, view](RequestContext& ctx) {
-			const Patch patch = privacy_patch(http::read_json_object(ctx));
-			return http::json_reply(database.with([&](db::Database& db) {
+		RouteDef("PATCH", "/api/privacy/settings", [&database, view, on_activity_flags = std::move(on_activity_flags)](RequestContext& ctx) {
+			const Json body = http::read_json_object(ctx);
+			const Patch patch = privacy_patch(body);
+			const Json saved = database.with([&](db::Database& db) {
 				if (!patch.empty()) save(db, patch);
 				return view(db);
-			}));
+			});
+			if (body.find("activity_app_sampling_enabled") || body.find("activity_steam_enabled")) on_activity_flags();
+			return http::json_reply(saved);
 		}),
 	};
 }
@@ -141,9 +144,9 @@ http::Routes server_info_routes(const ServerConfig& config) {
 
 }
 
-http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env, runtime::StopFlag stop) {
+http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env, runtime::StopFlag stop, std::function<void()> on_activity_flags) {
 	http::Routes table = doc_routes();
-	http::append(table, privacy_routes(database));
+	http::append(table, privacy_routes(database, std::move(on_activity_flags)));
 	http::append(table, maps_routes(database, std::move(stop)));
 	http::append(table, server_info_routes(config));
 	http::append(table, tutorial_routes(database));
