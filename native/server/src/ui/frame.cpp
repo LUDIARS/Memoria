@@ -25,9 +25,10 @@ constexpr const char* kRefreshHeader = "x-memoria-refresh";
 constexpr const char* kPolicy =
 	"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https: http:; "
 	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
-//Google の地図の決まりに合わせた分だけ広げる
+//Google の地図の決まりに合わせた分だけ広げる (developers.google.com/maps/documentation/javascript/content-security-policy)。
+//画面に入った文字が動く 'unsafe-inline' のスクリプトは、ここでも許さない
 constexpr const char* kGoogleMapsPolicy =
-	"default-src 'self'; script-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com blob:; "
+	"default-src 'self'; script-src 'self' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com blob:; "
 	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https: http:; "
 	"connect-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; frame-src 'self' https://*.google.com; worker-src blob:; "
 	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";

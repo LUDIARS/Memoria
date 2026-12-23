@@ -12,9 +12,11 @@
 #include "http/reply.hpp"
 #include "ui/bookmarks/screens.hpp"
 #include "ui/entry_screens.hpp"
+#include "ui/meals/screens.hpp"
 #include "ui/notes/screens.hpp"
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
+#include "ui/tracks/screens.hpp"
 #include "ui/words/screens.hpp"
 
 namespace memoria::server::ui {
@@ -57,6 +59,8 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	//G3
 
 	//G4
+	add_meal_screens(screens);
+	add_track_screens(screens);
 
 	//G5
 

@@ -1,0 +1,14 @@
+/* Google の地図 (maps.js) と、場所を直す欄 (ui/maps/place_fields.hpp) */
+.map { position: relative; height: 260px; background: var(--hover); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.map-canvas { position: absolute; inset: 0; }
+.map > .failure { margin: 0; padding: 12px; }
+.place-fields { margin: 10px 0; padding: 8px 12px 10px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+.place-fields legend { padding: 0 4px; font-size: 12px; color: var(--muted); }
+.place-fields .toolbar { margin: 8px 0; }
+.place-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.place-numbers input { min-width: 0; }
+.place-map > summary { font-size: 13px; cursor: pointer; }
+.place-map .toolbar input { flex: 1 1 160px; width: auto; min-width: 0; }
+.place-results { list-style: none; margin: 8px 0; padding: 0; max-height: 200px; overflow-y: auto; font-size: 13px; }
+.place-results button { display: grid; width: 100%; border-width: 0 0 1px; border-radius: 0; text-align: left; white-space: normal; }
+.place-results small { color: var(--muted); }

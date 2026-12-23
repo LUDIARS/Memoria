@@ -47,6 +47,7 @@
 | E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。残りは、画面を作り直すこと → G (それまでは `server/plugins/memoria-plugin` の `index.html` と `app.js` をそのまま配る) |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
+| G4 軌跡・食事・地図 | **済**: ログ > 軌跡 (`ui/tracks/`)、食事 (`ui/meals/`)、場所を直す欄と地図の共通の部品 (`ui/maps/`・`maps.js`・`place-picker.js`)。残りは、本物の鍵で Google の地図を出して確かめること (本社PC。作った環境では、偽の `google.maps` で動きだけを見た) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -131,7 +132,8 @@ Reply save(Visit& visit) {
 - GET は何も書き換えない。書き換えは `act` (POST) だけ
 - フォームの欄は `visit.form()`。改行は LF に直してある。`text`・`trimmed`・`number`・`has` (チェック)・`all` (同じ名前)・`file`。
   空の欄を null で送るなら `text_or_null`・`number_or_null`。前の画面が空文字列と null のどちらを送っていたかを、必ず確かめる
-- ファイルを受けるときは、`act` の 3 つ目に上限を書く (書かなければ 1 MiB)
+- ファイルを受けるときは、`act` の 3 つ目に上限を書く (書かなければ 1 MiB)。API もファイル付きの本文を受けるなら、`visit.forward("POST", 番地)` で届いた本文をそのまま渡す
+- 時刻の欄 (`datetime-local`) の値は `input_time(UTC の時刻)`。送られてきた文字は、そのまま API に渡せばこの PC の時間帯で読まれる
 - ヘルプは `Page::help` に、前の画面の `page-help.ts` の文を入れる
 
 ### 部品
@@ -162,6 +164,21 @@ Reply save(Visit& visit) {
 地図・力学配置・`/ws/locations` のように、どうしても要る所だけ `<タブ>.js` を書く: `import { enhance, notify } from './ui.js'` と `enhance('.track-map', (element) => { … })`。
 差し替えで入れ替わった要素にも、もう一度呼ばれる。値は `data-…` の属性に JSON (`dump()`) で入れるか、大きければ `/api/…` を直に `fetch` する (読むだけ。書き換えはフォームで)。
 
+### 地図と場所の欄
+
+Google の地図と現在地は、必ず下の部品を通す (地図を作る回数が Google の料金の対象になるので、1 枚を使い回す)。画面の `Page` に 3 つ書く:
+`.styles = { "maps.css" }`、`.scripts = { "place-picker.js" }`、`.outside = maps_outside(visit)` (鍵があるときだけ、その画面の CSP を Google へ広げる)。
+
+- **場所を直す欄:** フォームの中に `place_fields({ .lat = plain(…), .lon = plain(…), .lat_name = "latitude", .lon_name = "longitude", .place_name = "name", .has_map = has_maps_key(visit) })` (`ui/maps/place_fields.hpp`)。
+  緯度と経度の欄・現在地・クリア・地図で選ぶ・名前で探す・近くの施設名が付く。JS は書かなくてよい。店や施設を選ぶと、`place_name` に書いた欄へ名前が入る
+  (textarea なら先頭に書き足し、ほかは置き換え)。住所なども要るときは、`place-picked` (`detail` は `lat`・`lng`・`name`・`placeId`) をフォームで受ける
+- **見るだけのリンク:** `maps_link(緯度, 経度, 文字)`。鍵は要らない
+- **自分の JS で地図を描く:** `import { loadMaps, placeMap, currentPosition, knownPosition } from './maps.js'`。`await loadMaps()` は、鍵が無ければ null、読み込めなければわけを投げる。
+  `placeMap('名前', 箱, { center: { lat, lng }, zoom })` は、同じ名前の地図を箱へ移して返す (`isNew` のときだけ、押したときの処理を付ける)。
+  `currentPosition()` は、ボタンを押したときだけ呼ぶ (ブラウザが許可を聞く)。黙って取りたいときは `knownPosition()` (もう許可があるときだけ)
+- 日付を変えても地図を残すには、地図を差し替える場所の外に置き、`day_bar(path, date, "差し替える id …")` にする (`ui/tracks/` が手本)
+- 確かめるときも、本物の Google へはつながない。`parity/lib/fake-google.mjs` を置いて `ui-script.mjs` で動かす (`lib/map-checks.mjs`)
+
 ### 確かめ方
 
 ```sh
@@ -174,7 +191,8 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
   終わりの DB の全部の行が同じなら通る。`fixRow` は `lib/screens.mjs` のものを使う。`path` を書かなければ、画面を開いて `shows`・`hides` を見るだけ
 - 種には `<script>`・`&`・引用符・`javascript:` の URL・空の値・長い一覧を混ぜる
 - 全部のフォームについて、うまくいく場合と断られる場合を 1 つずつ
-- `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す
+- `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す。`open(番地, prepare)` と書くと、その画面の JS も読み込む順に動く
+  (`prepare(window)` で、jsdom に無いものや偽の相手を先に置く)
 - 画像は PC とスマホの幅で、前の画面と並ぶ。データは作り物だけ。横にはみ出したとき、CSP に止められたとき、JS が失敗したときも FAIL になる
 
 ## 共通の部品
@@ -551,3 +569,10 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - ふるさと納税: AI の提案を待つ間も、ほかの要求に答える (Node 版は、このアプリの要求を 1 つずつ通すので待たせる)
 - ユーザーアプリ: 一覧に出るのは本体に入っている「ふるさと納税」だけ。`MemoriaPlugin-Local` と、配信元から足したアプリは読み込まない
   (足す・版を変える・外すの経路 `/api/plugin-packages/*` は移さず、画面が呼ぶ `catalog` だけは「配信先はまだ設定されていません」と答える)。⟳ (`/reload`) は、今の様子を返すだけ
+- 食事の画面: 編集では、触っていない欄を送らない (前の画面は全部を送るので、メモだけ直しても、場所の名前が「手動入力」に、AI の推定カロリーが手入力になった)。
+  内容を空欄にすると AI の答えに戻り、メモを空欄にすると消える (前の画面は空欄を null で送り、API が読み飛ばしていた)。緯度と経度の片方だけなら断る (前の画面は黙って捨てる)
+- 食事の画面: 写真の登録では、食べた時刻を空にして出す。空なら、写真に書かれた日時、無ければ今になる (前の画面は今の時刻を入れて送るので、写真の日時が使われなかった)
+- 食事の画面: 日付で絞るときは、この PC の時間帯の 1 日 (前の画面は UTC の 1 日で切るので、日本では朝 9 時までの食事が前の日に出た)
+- 食事の画面: 写真は 1 枚ずつ、登録が済んでから次の窓を出す (前の画面は裏で送り、失敗すると入力が消えた)。答えの来ない解析の取り直しは、30 分でやめる (前の画面は、開いている間ずっと)
+- 軌跡の画面: 地図の鍵が無くても、点の数と歩いた距離を出す (前の画面は出ない)。届いた点の分だけ足して描く (前の画面は、線を描かない設定だと毎回全部を描き直し、その点の距離を 2 度数えた)。
+  前の時刻の点が後から届いたら、時刻の順に並べ直す。Google の地図の画面の CSP は、Google の文書の一覧に合わせて `'unsafe-eval'` を許す (画面に入った文字が動く `'unsafe-inline'` は許さない)

@@ -60,7 +60,7 @@ struct More {
 };
 [[nodiscard]] Html more_bar(const More& more);
 
-//「◀ 日付 ▶ 今日」。path?date=… を開く
-[[nodiscard]] Html day_bar(const std::string& path, std::string_view date);
+//「◀ 日付 ▶ 今日」。path?date=… を開く。part を書くと、その id の場所だけを差し替える (地図を作り直さないときなど)
+[[nodiscard]] Html day_bar(const std::string& path, std::string_view date, std::string_view part = {});
 
 }

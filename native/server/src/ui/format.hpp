@@ -20,6 +20,8 @@ inline constexpr std::string_view kNothing = "—";		//値が無いとき
 [[nodiscard]] std::string date_time(const portus::Json& utc);		//"2026/1/2 3:04:05"
 [[nodiscard]] std::string date_only(const portus::Json& utc);		//"2026/1/2"
 [[nodiscard]] std::string clock(const portus::Json& utc);			//"03:04"
+//時刻の欄 (<input type="datetime-local">) に入れる、この PC の時間帯の "2026-01-02T03:04"。読めなければ空
+[[nodiscard]] std::string input_time(const portus::Json& utc);
 //1970 年からのミリ秒 (仕事の記録など)
 [[nodiscard]] std::string date_time_of(double epoch_ms);
 

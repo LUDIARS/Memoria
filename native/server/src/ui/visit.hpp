@@ -29,6 +29,8 @@ public:
 	//404 だけは nullopt
 	[[nodiscard]] std::optional<portus::Json> find(const std::string& address) const;
 	portus::Json send(const std::string& method, const std::string& address, const std::optional<portus::Json>& body = {}) const;
+	//届いたフォームの本文 (ファイル付き) を、そのままの形で API へ渡す
+	portus::Json forward(const std::string& method, const std::string& address) const;
 	//応答をそのまま受け取る (ファイルの書き出しなど)
 	[[nodiscard]] portus::Reply call(const std::string& method, const std::string& address, const std::optional<portus::Json>& body = {}) const;
 

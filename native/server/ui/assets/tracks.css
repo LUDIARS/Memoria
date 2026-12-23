@@ -1,0 +1,29 @@
+/* ログ > 軌跡 */
+.track-map { height: min(56vh, 520px); }
+.track-stats { margin: 0 0 8px; font-weight: 600; }
+.track-live { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.track-live[data-live="open"] { color: var(--good); }
+.track-live[data-live="closed"] { color: var(--danger); }
+.track-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 12px; }
+/* 色は track-drawing.js の点と同じ */
+.track-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border: 1px solid; border-radius: 50%; }
+.track-legend .walk::before { background: #10b981; border-color: #065f46; }
+.track-legend .fast::before { background: #3b82f6; border-color: #1e3a8a; }
+.track-legend .still::before { background: #9ca3af; border-color: #374151; }
+.track-legend .start::before { width: 12px; height: 12px; background: #10b981; border-color: #065f46; }
+.track-legend .end::before { width: 12px; height: 12px; background: #ef4444; border-color: #7f1d1d; }
+.track-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 12px; align-items: start; }
+.fixes, .track-days, .stays { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.fixes { max-height: 520px; overflow-y: auto; }
+.track-days { max-height: 240px; overflow-y: auto; }
+.fixes li, .track-days li, .stays li { padding: 6px 2px; border-bottom: 1px solid var(--border); }
+.track-days li { display: flex; justify-content: space-between; gap: 8px; }
+.track-days a.active { font-weight: 700; }
+.fix time { font-weight: 600; }
+.made-key { padding: 8px 12px; margin: 8px 0; background: var(--busy-bg); border: 1px solid var(--busy-border); border-radius: 8px; }
+.made-key p { margin: 0 0 6px; }
+
+@media (max-width: 760px) {
+	.track-columns { grid-template-columns: minmax(0, 1fr); }
+	.track-map { height: 50vh; }
+}
