@@ -26,6 +26,8 @@ struct ArticleFilter {
 [[nodiscard]] portus::Json list_articles(db::Database& db, const ArticleFilter& filter);
 //hours 時間以内に公開された (日時が無ければ取り込んだ) 記事を、点の高い順に
 [[nodiscard]] portus::Json list_recent_top(db::Database& db, double hours, double limit);
+//minutes 分以内に取り込んだ記事を、新しい順に
+[[nodiscard]] portus::Json list_fetched_within(db::Database& db, double minutes, double limit);
 //点が min_score 以上で、まだ知らせも読まれもしていないもの
 [[nodiscard]] portus::Json list_to_notify(db::Database& db, double min_score, double limit);
 

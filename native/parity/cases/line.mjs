@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 const id = (digit, kind = 'U') => kind + digit.repeat(32);
 const ANSWERS = { 1: [200, '{}'], 2: [400, `{"message":"${'だめ😀'.repeat(100)}"}`], 3: [500, ''], 4: [401, ' 空白つき \n'] };
 
-async function startLine() {
+/** 偽の LINE。返事は送り先の ID の 2 文字目で決まる */
+export async function startLine() {
   const received = [];
   const server = createServer(async (req, res) => {
     const chunks = [];
@@ -21,7 +22,11 @@ async function startLine() {
   await once(server, 'listening');
   return {
     env: { MEMORIA_LINE_API_BASE: `http://127.0.0.1:${server.address().port}` },
-    check: () => [...new Set(received)].filter((key) => received.filter((other) => other === key).length % 2 !== 0).map((key) => `LINE: 片方にだけ届いた: ${key}`),
+    /** pushes は、片方の本体から届くはずの数 (省ける) */
+    check: (pushes) => [
+      ...[...new Set(received)].filter((key) => received.filter((other) => other === key).length % 2 !== 0).map((key) => `LINE: 片方にだけ届いた: ${key}`),
+      ...pushes === undefined || received.length === pushes * 2 ? [] : [`LINE: ${pushes} 通ずつのはずが、合わせて ${received.length} 通: ${received.join('\n')}`],
+    ],
     stop: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }),
   };
 }

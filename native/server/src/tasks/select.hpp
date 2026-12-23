@@ -22,6 +22,11 @@ struct Filter {
 
 //画面や保存した値から作る。読めない項目は既定に戻す
 [[nodiscard]] Filter filter_from(const portus::Json& value);
+//{ categories, deadline }。保存する形
+[[nodiscard]] portus::Json to_json(const Filter& filter);
+
+//タスクに付いた分類。行にはコンマ区切りで入っている
+[[nodiscard]] std::vector<std::string> category_names(const portus::Json& task);
 
 [[nodiscard]] bool matches(const portus::Json& task, const Filter& filter, std::int64_t now_ms);
 

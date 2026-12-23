@@ -28,14 +28,15 @@
 | C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C7 天気と判断ルール | **済**: 成長型の判断 (`blackbox/`。条件・ルール・判断の記録・育ち方・`/api/blackbox/*`)、天気のカードと取ってあった予報・いくつもの予報の突き合わせ・行きそうな場所・雨のまとめ・相手の設定 (`weather/`、`/api/weather/*` の全部)、雨の知らせ (起動の 15 秒後と 30 分ごと)、朝の雨のまとめ (毎分見て、設定した時の 0 分に 1 回)。ブリーフィング (C8) の天気の節は `weather/forecast.hpp`・`snapshots.hpp` を使う |
+| C8 ブリーフィング・運行情報・帰宅と出発 | **済**: 定期ブリーフィングの節 7 つ (鉄道・天気 2 つ・空気質・ニュース・タスク・防災)・Hora への送信・起動の 50 秒後から毎分見る予定・`/api/briefing/{preview,test}` (`briefing/`)、関東の運行情報の控え (起動時と 5 分ごと) と `/api/rail-status/kanto` (`rail_status/`)、帰宅と出発の判定 (起動の 20 秒後と 1 分ごと)・LINE への知らせ・`/api/home-presence*`・Discord の古い位置のきっかけの移し替え (`home_presence/`)。残りは、Discord へ送る所 → E5 (`App::briefing_to_discord` と `App::home_notice_deps` の `.discord` を入れる。それまでブリーフィングは Hora だけに送り、帰宅と出発は「discord は未起動」と答える)。この 3 つの領域には、Alexa の読み上げも Legatus の経路も無かったので、落としたものは無い |
 | C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
-| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
+| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`) |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
-| E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、帰宅・出発の知らせを LINE へ送る所 → C8 (`line::push_text`)、天気の知らせ → C7・C8 (`notifier()`) |
+| E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、天気の知らせ → C7・C8 (`notifier()`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -166,6 +167,11 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `js::last_units` (`js/text.hpp`) | `slice(-n)` |
 | `parity/lib/fake-actio.mjs` | タスクを覚えている偽の Actio。両方の本体に 1 つずつ立てて、届いた要求 (見出しの鍵・本文) を順番も含めて比べる |
 | 見比べの `setup` が返す `envs` | Node 版と C++ 版に別々の環境変数を渡す。相手が状態を持つときに使う |
+| `briefing/delivery.hpp` の `DiscordOutlet` | ブリーフィングの Discord の送り先 (`is_ready`・`post`)。分けた文 (`discord_parts`) を渡すので、前の投稿の書き換え (`briefing-post.ts`) は Discord の段 (E5) が持つ |
+| `home_presence/destinations.hpp` | 知らせの送り先 (`shared/notify-sink.ts`)。`Senders` の `line`・`discord` に送る関数を入れる。空なら「未起動」 |
+| `rss::list_fetched_within`・`tasks::category_names` | 直近 n 分に取り込んだ記事、タスクに付いた分類 (コンマ区切り) |
+| `parity/lib/fake-open-data.mjs` | 偽の鉄道の遅れ・空気質・地震・気象庁・Yahoo! 路線情報・Open-Meteo・Hora。聞かれるたびに、並べておいた次の返事を出す。立てない領域では、`servers.mjs` が誰も待っていない所へ向ける |
+| `parity/rail-and-home-samples.mjs` | 運行情報のページ (書いたものと、壊したもの 600 個) と、自宅のまわりを歩いた跡 300 本 (`llm.mjs … rail-and-home`) |
 | `parity/shop-samples.mjs` | 店のページの見本と、部品を並べ替えて作った 2,500 個 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
@@ -192,7 +198,6 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 待ち行列: 本体が終わるとき、動いている仕事を打ち切ってから終わる。`server/queue.ts` の `ConcurrentPool` は使われていないので移していない
 - gcloud: 1 回 60 秒で諦める。返ってきた鍵の名前が決まった形 (英数字と `/ - _ . :`) でなければ使わない (Windows では cmd.exe を通るため)
 - DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
-- DB: 在宅のトリガーの直しは中身を伴う移行なので、その機能の段 (C8) で移す
 - DB: Actio のタスク番号の表 `actio_task_ids` は起動時に作り、手元の古い表の番号を取っておく (Node 版は初めてタスクを引くとき。形と行は同じ)
 - DB: `word_clouds.origin_bookmark_id`・`transit_rides.gps_end_id`・`tasks.due_at` が無いほど古い DB は、Node 版でも起動できない
   (列を足す前に索引を作ろうとする)。C++ 版も直していない
@@ -298,6 +303,13 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 判断ルール: 卒業の割合の集計 (`stats`) は、Memoria のどこからも呼ばれていないので移していない。撤回したルールの一覧は、依頼文に使われていないので渡していない
 - 天気 (Node 版と同じままにした所): `/api/weather/today` と `/api/weather/ensemble` は、`lat`・`lon` を書かないと緯度 0・経度 0 の天気を返す (`Number(null)` が 0 になるため、
   設定で決めた場所と GPS は使われない)。画面は書かずに呼んでいる。直すなら `weather/asked_location.cpp` の `asked_location` で、書いていない項目を「無い」と読む
+- ブリーフィング・運行情報: 相手への転送には従わない (Hora も)。通信と JSON の失敗の文は違う (相手の状態を書いた `train delay: 503 Service Unavailable` の形は同じ)。
+  宛先は `MEMORIA_TRAIN_DELAY_BASE`・`MEMORIA_AIR_QUALITY_BASE`・`MEMORIA_P2PQUAKE_BASE`・`MEMORIA_JMA_BASE`・`MEMORIA_YAHOO_TRANSIT_BASE` で変えられる (見比べの偽の相手のため)
+- ブリーフィング: 相手の返事の項目が欠けていたときの文が違う (路線名の無い返事は `unexpected payload`、会社名が無ければ書かない。Node 版は `undefined 山手線` や JS の例外の文が出る)。
+  題名を長さで切るときに絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- ブリーフィング・帰宅と出発: 2 回目に見るのは、1 回目から 1 分後 (Node 版は、起動からちょうど 1 分後。その後はどちらも 1 分ごと)
+- 運行情報: 取れなかった理由を記録に残す (Node 版は残さない。応答はどちらも `source_fetch_failed`)
+- 帰宅と出発: 古いきっかけの移し替えと、画面からの保存は、それぞれ 1 回の書き込みで確定する (Node 版は設定を 1 つずつ)
 - 禁止語の検査: 語の終わりの Σ の小文字 (ς) も σ とみなす (Node 版は、語を続けて書かれると見逃すことがある)。ほかの規則は、当たる文も場所も Node 版と同じ
 - AI ハブ: 作業の記録のファイル (`MEMORIA_SESSION_LOG_DIR`) は、日付が `2026-01-02` の形のときだけ探す。16 MiB を超えるものは無いものとする
 - AI ハブ: 依頼文・Tabula へ送る題名やタグ・ファイルの名前を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす

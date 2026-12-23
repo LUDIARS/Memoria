@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "rails": [html], "walks": [{ "config", "radius", "steps": [{ "now", "at", "lat", "accuracy" }] }], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -24,10 +24,13 @@
 
 #include "applications/application_jobs.hpp"
 #include "bookmarks/summarize.hpp"
+#include "db/json_row.hpp"
 #include "db/open.hpp"
 #include "domains/domain_jobs.hpp"
 #include "jobs/fifo_queue.hpp"
 #include "jobs/queues.hpp"
+#include "home_presence/settings.hpp"
+#include "home_presence/watcher.hpp"
 #include "js/coerce.hpp"
 #include "js/date_parse.hpp"
 #include "js/nfkc.hpp"
@@ -35,6 +38,7 @@
 #include "outbound_check/note_transfer.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "photo_meta/photo_meta.hpp"
+#include "rail_status/kanto_page.hpp"
 #include "settings/store.hpp"
 #include "shopping/page_offers.hpp"
 #include "shopping/settings.hpp"
@@ -185,6 +189,45 @@ Json saved_pages(const Json& htmls) {
 	return out;
 }
 
+//運行情報のページ。断ったものは null
+Json rail_pages(const Json& htmls) {
+	Json out = Json::array();
+	for (const Json& html : htmls.items()) {
+		try {
+			const rail_status::KantoPage page = rail_status::parse_kanto_page(html.as_string());
+			Json lines = Json::array();
+			for (const rail_status::Line& line : page.lines) lines.push_back(rail_status::to_json(line));
+			out.push_back(Json::object({ { "sourceUpdatedAt", page.updated_at }, { "lines", std::move(lines) } }));
+		} catch (const std::exception&) {
+			out.push_back(nullptr);
+		}
+	}
+	return out;
+}
+
+//歩いた跡を 1 点ずつ判定し、出来事と、保存した状態を並べる
+Json home_walks(const Json& walks) {
+	Json out = Json::array();
+	for (const Json& walk : walks.items()) {
+		lapilli::sqlite::OpenOptions options;
+		options.create = true;
+		db::Database database = db::Database::open(":memory:", options);
+		db::ensure_all_schemas(database);
+		settings::save(database, { { home_presence::kConfigKey, walk.at("config").dump() } });
+		db::execute(database, "INSERT INTO work_locations (name, latitude, longitude, is_home, radius_m) VALUES ('家', 35, 139, 1, ?)", { walk.at("radius") });
+		Json seen = Json::array();
+		for (const Json& step : walk.at("steps").items()) {
+			const std::int64_t now = static_cast<std::int64_t>(step.at("now").as_number());
+			db::execute(database, "INSERT INTO gps_locations (user_id, recorded_at, lat, lon, accuracy_m) VALUES ('me', ?, ?, 139, ?)",
+				{ js::iso_string(step.at("at").as_number()), step.at("lat"), step.at("accuracy") });
+			const std::optional<home_presence::Event> event = home_presence::evaluate(database, now);
+			seen.push_back(Json::array({ event ? Json(home_presence::name_of(*event)) : Json(), settings::load(database).text(home_presence::kStateKey) }));
+		}
+		out.push_back(std::move(seen));
+	}
+	return out;
+}
+
 db::Database open_seeded(const Json& input) {
 	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
 	std::filesystem::create_directories(data_dir);
@@ -248,6 +291,8 @@ int main() {
 		if (const Json* forms = input.find("forms")) out.set("forms", compatibility_forms(*forms));
 		if (const Json* checks = input.find("checks")) out.set("checks", note_checks(*checks));
 		if (const Json* pages = input.find("pages")) out.set("pages", saved_pages(*pages));
+		if (const Json* rails = input.find("rails")) out.set("rails", rail_pages(*rails));
+		if (const Json* walks = input.find("walks")) out.set("walks", home_walks(*walks));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;

@@ -54,6 +54,17 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/summary_jobs.cpp
 	src/bookmarks/summary_notices.cpp
 	src/bookmarks/transfer_routes.cpp
+	src/briefing/compose.cpp
+	src/briefing/delivery.cpp
+	src/briefing/disaster_section.cpp
+	src/briefing/environment_section.cpp
+	src/briefing/format.cpp
+	src/briefing/own_sections.cpp
+	src/briefing/routes.cpp
+	src/briefing/schedule.cpp
+	src/briefing/settings.cpp
+	src/briefing/train_section.cpp
+	src/briefing/weather_sections.cpp
 	src/browsing/day.cpp
 	src/browsing/known_facts.cpp
 	src/browsing/page_address.cpp
@@ -160,6 +171,14 @@ add_library(memoria_server_core STATIC
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
+	src/home_presence/destinations.cpp
+	src/home_presence/legacy_triggers.cpp
+	src/home_presence/notice.cpp
+	src/home_presence/place.cpp
+	src/home_presence/routes.cpp
+	src/home_presence/settings.cpp
+	src/home_presence/watcher.cpp
+	src/home_presence/zone.cpp
 	src/html/attributes.cpp
 	src/html/document.cpp
 	src/html/entities.cpp
@@ -288,6 +307,9 @@ add_library(memoria_server_core STATIC
 	src/push/sender.cpp
 	src/push/subscriptions.cpp
 	src/push/vapid_keys.cpp
+	src/rail_status/board.cpp
+	src/rail_status/kanto_page.cpp
+	src/rail_status/routes.cpp
 	src/recommendations/analysts.cpp
 	src/recommendations/maker.cpp
 	src/recommendations/materials.cpp
@@ -448,6 +470,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/ai_hub_test.cpp
 		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
+		tests/briefing_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
@@ -460,6 +483,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
 		tests/github_commits_test.cpp
+		tests/home_presence_test.cpp
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/live_feed_test.cpp
@@ -478,6 +502,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
 		tests/push_test.cpp
+		tests/rail_status_test.cpp
 		tests/recommendation_runs_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp

@@ -71,7 +71,20 @@ const pages = input.pages && await Promise.all([load('parsers/index.ts'), load('
   ...['chatgpt', 'claude', 'gemini', 'other'].map((chat_source) => reparseHtml('', html, { kind: 'chat', chat_source })).map(({ title, messages }) => [title, messages]),
   ...[reparseHtml('', html, { kind: 'notion' })].map(({ title, blocks }) => [title, blocks]), bookmarkDocument({ url: 'u', title: 't', memo: '', summary: null }, html).elements,
 ]));
+const rails = input.rails && await load('rail-status/parser.ts').then(({ parseKantoPage }) => input.rails.map((html) => { try { return parseKantoPage(html); } catch { return null; } }));
+const walks = input.walks && await Promise.all([load('db.ts'), load('home-presence/evaluate.ts')]).then(([{ openDb, getAppSettings, setAppSettings }, { evaluatePresence }]) => input.walks.map(({ config, radius, steps }) => {
+  const db = openDb(':memory:');
+  setAppSettings(db, { 'features.home_presence.config': JSON.stringify(config) });
+  db.prepare("INSERT INTO work_locations (name, latitude, longitude, is_home, radius_m) VALUES ('家', 35, 139, 1, ?)").run(radius);
+  const add = db.prepare("INSERT INTO gps_locations (user_id, recorded_at, lat, lon, accuracy_m) VALUES ('me', ?, ?, 139, ?)");
+  const seen = steps.map(({ now, at, lat, accuracy }) => {
+    add.run(new Date(at).toISOString(), lat, accuracy);
+    return [evaluatePresence(db, now).event, getAppSettings(db)['features.home_presence.state'] ?? ''];
+  });
+  db.close();
+  return seen;
+}));
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, photos, shops, forms, checks, pages, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, checks, pages, rails, walks, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

@@ -19,6 +19,7 @@
 #include "bookmarks/store.hpp"
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
+#include "briefing/routes.hpp"
 #include "browsing/routes.hpp"
 #include "clever_search/routes.hpp"
 #include "db/open.hpp"
@@ -34,6 +35,8 @@
 #include "external_chat/routes.hpp"
 #include "external_sources/routes.hpp"
 #include "health/routes.hpp"
+#include "home_presence/legacy_triggers.hpp"
+#include "home_presence/routes.hpp"
 #include "http/middleware.hpp"
 #include "http/reply.hpp"
 #include "http/route_table.hpp"
@@ -43,6 +46,7 @@
 #include "js/coerce.hpp"
 #include "js/date_parse.hpp"
 #include "line/routes.hpp"
+#include "line/settings.hpp"
 #include "line_relay/routes.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
@@ -54,11 +58,13 @@
 #include "personality/routes.hpp"
 #include "push/routes.hpp"
 #include "push/vapid_keys.hpp"
+#include "rail_status/routes.hpp"
 #include "recommendations/materials.hpp"
 #include "recommendations/routes.hpp"
 #include "recommendations/store.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
+#include "rss/articles.hpp"
 #include "rss/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
@@ -159,7 +165,10 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  }),
 	  rule_engine_(database_),
 	  rain_alert_(weather_deps(), notifier(), log_),
-	  morning_briefing_(weather_deps(), notifier(), log_) {
+	  morning_briefing_(weather_deps(), notifier(), log_),
+	  briefing_schedule_(briefing_materials(), briefing_to_discord(), log_),
+	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
+	  home_watcher_(home_notice_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -180,6 +189,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	requests_.meal_calorie = [deps = meal_deps()](double id, int addition_index, const std::string& food_name) {
 		meals::enqueue_calorie_estimate(deps, id, addition_index, food_name);
 	};
+	move_home_triggers();
 	resume_jobs();
 }
 
@@ -198,6 +208,9 @@ void App::stop() {
 	agent_runs_.stop();
 	rain_alert_.stop();
 	morning_briefing_.stop();
+	briefing_schedule_.stop();
+	rail_board_.stop();
+	home_watcher_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -222,6 +235,9 @@ void App::start_periodic_tasks() {
 	goal_evaluation_.start();
 	rain_alert_.start();
 	morning_briefing_.start();
+	briefing_schedule_.start();
+	rail_board_.start();
+	home_watcher_.start();
 	feed_rounds_.start();
 }
 
@@ -291,6 +307,36 @@ activity::SamplerDeps App::sampler_deps() {
 void App::move_diary_columns() {
 	const std::size_t moved = database_.with([this](db::Database& db) { return diary_entries_.move_large_columns_to_files(db); });
 	if (moved > 0) log_.info("[diary] migrated " + std::to_string(moved) + " row(s) to sidecar JSON");
+}
+
+void App::move_home_triggers() {
+	if (const std::size_t moved = database_.with(home_presence::move_gps_triggers); moved > 0) {
+		log_.info("[home-presence] migrated " + std::to_string(moved) + " gps trigger(s) from Discord notify");
+	}
+}
+
+briefing::Materials App::briefing_materials() {
+	return {
+		.database = database_, .articles_within = rss::list_fetched_within,
+		.unfinished_tasks = [this](double limit) { return tasks_.unfinished(limit); },
+		.outside = { shared::read_env, is_stopping_ },
+	};
+}
+
+home_presence::NoticeDeps App::home_notice_deps() {
+	return {
+		.database = database_,
+		.select_tasks = [this](const tasks::Filter& filter, std::int64_t now_ms) { return tasks::select_active(tasks_, filter, now_ms); },
+		.senders = {
+			.line = [this](const std::string& text) {
+				const line::PushResult result = line::push_text(line_api_, database_.with(line::load_settings), text);
+				if (!result.is_ok) log_.warn("[line] push failed: " + result.reason);
+				return result.is_ok;
+			},
+			.discord = {},		//Discord の段 (E5) で入れる。それまでは「未起動」と答える
+		},
+		.log = log_,
+	};
 }
 
 place_names::ResolverDeps App::place_name_deps() {
@@ -375,6 +421,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
+	http::append(local, home_presence::routes(home_notice_deps(), shared::read_env));
 	http::append(local, line::routes(database_, shared::read_env, line_api_));
 	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env));
 	http::append(local, activity::app_routes(database_, samplers_));
@@ -418,6 +465,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
+	http::append(local, briefing::routes(briefing_materials(), briefing_to_discord()));
+	http::append(local, rail_status::routes(rail_board_));
 	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));

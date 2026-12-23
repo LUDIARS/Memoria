@@ -19,6 +19,7 @@
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
 #include "bookmarks/summary_notices.hpp"
+#include "briefing/schedule.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "diary/diary_jobs.hpp"
@@ -28,6 +29,7 @@
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
 #include "goals/evaluations.hpp"
+#include "home_presence/watcher.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "line/client.hpp"
@@ -40,6 +42,7 @@
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
 #include "push/sender.hpp"
+#include "rail_status/board.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
@@ -87,6 +90,8 @@ public:
 private:
 	//古い版の日記の大きな列を、ファイルへ出す
 	void move_diary_columns();
+	//Discord の知らせのきっかけのうち、位置のものを、帰宅と出発の決まりへ移す
+	void move_home_triggers();
 	//前に終わったときに途中だった仕事を積み直す
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
@@ -110,6 +115,9 @@ private:
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
 	[[nodiscard]] tabula::NoteRouteDeps note_deps();
 	[[nodiscard]] goals::GoalSource goal_source();
+	[[nodiscard]] briefing::Materials briefing_materials();
+	[[nodiscard]] static briefing::DiscordOutlet briefing_to_discord() { return {}; }		//Discord の段 (E5) で入れる
+	[[nodiscard]] home_presence::NoticeDeps home_notice_deps();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -158,6 +166,9 @@ private:
 	blackbox::Engine rule_engine_;
 	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
 	weather::MorningBriefing morning_briefing_;
+	briefing::Schedule briefing_schedule_;
+	rail_status::Board rail_board_;
+	home_presence::Watcher home_watcher_;
 };
 
 }
