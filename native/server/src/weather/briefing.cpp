@@ -1,6 +1,7 @@
 #include "weather/briefing.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <string_view>
 #include <utility>
 
