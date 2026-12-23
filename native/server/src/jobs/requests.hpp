@@ -3,13 +3,11 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
-
-#include "jobs/queues.hpp"
 
 namespace memoria::server::jobs {
 
+//空の関数を呼ぶと失敗するので、組み立てのときに app.cpp が全部を入れる
 struct Requests {
 	std::function<void(double bookmark_id)> summary;
 	std::function<void(double cloud_id, const std::string& docs, const std::string& label)> word_cloud;
@@ -24,11 +22,5 @@ struct Requests {
 	std::function<void(const std::string& url)> domain;
 	std::function<void(const std::string& process_name, const std::vector<std::string>& recent_titles)> application;
 };
-
-//まだ C++ 版に移していない仕事。動かすと必ず失敗し、待ち行列の履歴に「まだ移していない」と残る
-[[nodiscard]] FifoQueue::Job not_ported(std::string_view what);
-
-//まだ移していない仕事を not_ported で埋めた一式。もう移した仕事は空なので、app.cpp が必ず入れる。全部済んだら消す
-[[nodiscard]] Requests not_ported_requests(Queues& queues);
 
 }

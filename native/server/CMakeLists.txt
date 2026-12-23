@@ -74,6 +74,33 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/diary/activity_summary.cpp
+	src/diary/activity_text.cpp
+	src/diary/calendar.cpp
+	src/diary/calorie_balance.cpp
+	src/diary/day_metrics.cpp
+	src/diary/diary_jobs.cpp
+	src/diary/entries.cpp
+	src/diary/github_access.cpp
+	src/diary/github_by_repo.cpp
+	src/diary/gps_summary.cpp
+	src/diary/highlights.cpp
+	src/diary/material_text.cpp
+	src/diary/meal_summary.cpp
+	src/diary/routes.cpp
+	src/diary/saved_things.cpp
+	src/diary/schedule.cpp
+	src/diary/section_routes.cpp
+	src/diary/sections.cpp
+	src/diary/sidecars.cpp
+	src/diary/stored_time.cpp
+	src/diary/usage_summary.cpp
+	src/diary/visit_summary.cpp
+	src/diary/weather_section.cpp
+	src/diary/weekly_jobs.cpp
+	src/diary/weekly_reports.cpp
+	src/diary/weekly_text.cpp
+	src/diary/work_content.cpp
 	src/dictionary/routes.cpp
 	src/dictionary/stopwords.cpp
 	src/dictionary/store.cpp
@@ -94,7 +121,10 @@ add_library(memoria_server_core STATIC
 	src/external_sources/routes.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
+	src/github/day_commits.cpp
+	src/github/token_check.cpp
 	src/github/user_commits.cpp
+	src/github/watched_repos.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
@@ -117,7 +147,6 @@ add_library(memoria_server_core STATIC
 	src/implementation_notes/routes.cpp
 	src/jobs/fifo_queue.cpp
 	src/jobs/queues.cpp
-	src/jobs/requests.cpp
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
@@ -125,6 +154,9 @@ add_library(memoria_server_core STATIC
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
+	src/js/nfkc.cpp
+	src/js/nfkc_table.cpp
+	src/js/parse_float.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/llm/catalog.cpp
@@ -142,15 +174,24 @@ add_library(memoria_server_core STATIC
 	src/locations/decimate.cpp
 	src/locations/inbox.cpp
 	src/locations/live_feed.cpp
-	src/locations/place_names.cpp
 	src/locations/routes.cpp
 	src/locations/sent_fix.cpp
 	src/locations/store.cpp
+	src/meals/additions.cpp
+	src/meals/analysis.cpp
+	src/meals/input.cpp
+	src/meals/location.cpp
+	src/meals/meal_jobs.cpp
+	src/meals/photo_files.cpp
+	src/meals/routes.cpp
+	src/meals/store.cpp
+	src/meals/upload.cpp
 	src/net/browser_page.cpp
 	src/net/declared_charset.cpp
 	src/net/host_name.cpp
 	src/net/interfaces.cpp
 	src/net/ip_address.cpp
+	src/net/known_service.cpp
 	src/net/lookup.cpp
 	src/net/patience.cpp
 	src/net/pinned_connection.cpp
@@ -162,7 +203,17 @@ add_library(memoria_server_core STATIC
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
+	src/place_names/google_places.cpp
+	src/place_names/recent_errors.cpp
+	src/place_names/resolver.cpp
+	src/place_names/store.cpp
 	src/page_metadata/store.cpp
+	src/photo_meta/byte_view.cpp
+	src/photo_meta/containers.cpp
+	src/photo_meta/heif.cpp
+	src/photo_meta/photo_meta.cpp
+	src/photo_meta/tiff.cpp
+	src/photo_meta/written_time.cpp
 	src/push/subscriptions.cpp
 	src/recommendations/analysts.cpp
 	src/recommendations/maker.cpp
@@ -202,6 +253,15 @@ add_library(memoria_server_core STATIC
 	src/settings/routes.cpp
 	src/settings/setup_docs.cpp
 	src/settings/store.cpp
+	src/shopping/collector.cpp
+	src/shopping/config_check.cpp
+	src/shopping/crawl.cpp
+	src/shopping/daily_refresh.cpp
+	src/shopping/offer_text.cpp
+	src/shopping/page_offers.cpp
+	src/shopping/routes.cpp
+	src/shopping/settings.cpp
+	src/shopping/source.cpp
 	src/staleness/routes.cpp
 	src/static_ui/routes.cpp
 	src/steam/collector.cpp
@@ -210,6 +270,15 @@ add_library(memoria_server_core STATIC
 	src/steam/store.cpp
 	src/steam/vdf.cpp
 	src/steam/web_api.cpp
+	src/transit/background_jobs.cpp
+	src/transit/nearest_station.cpp
+	src/transit/ride_detection.cpp
+	src/transit/ride_windows.cpp
+	src/transit/rides.cpp
+	src/transit/routes.cpp
+	src/transit/station_import.cpp
+	src/transit/station_search.cpp
+	src/transit/station_suggestions.cpp
 	src/trends/bookmarks.cpp
 	src/trends/day_series.cpp
 	src/trends/github.cpp
@@ -220,7 +289,11 @@ add_library(memoria_server_core STATIC
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/weather/codes.cpp
+	src/wifi/access_points.cpp
 	src/wifi/current.cpp
+	src/wifi/geolocation.cpp
+	src/wifi/locator.cpp
 	src/wifi/report.cpp
 	src/wifi/wired.cpp
 	src/word_clouds/cloud_jobs.cpp
@@ -262,6 +335,8 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
+		tests/diary_schedule_test.cpp
+		tests/diary_test.cpp
 		tests/dig_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
@@ -273,7 +348,10 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/llm_runner_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
+		tests/meals_test.cpp
 		tests/periodic_task_test.cpp
+		tests/photo_meta_test.cpp
+		tests/place_names_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
 		tests/recommendation_runs_test.cpp
@@ -283,11 +361,14 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/shopping_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp
+		tests/transit_test.cpp
 		tests/trends_test.cpp
 		tests/uptime_tracker_test.cpp
+		tests/wifi_locator_test.cpp
 		tests/workplaces_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)

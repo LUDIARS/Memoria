@@ -54,9 +54,17 @@ const NOT_PORTED = {
 /** 本体が起動のときに自分で書く行の、プロセスの番号だけを伏せる。 */
 const maskOwnPid = (table, row) => (table === 'server_events' && row.type === 'start' ? { ...row, details_json: row.details_json.replace(/"pid":\d+/, '"pid":0') } : row);
 
+/** 位置の行は、起動して 5 秒後から場所の名前を調べた時刻 (秒) が入る。今のものだけを伏せる。 */
+const maskResolvedAt = (table, row) => (table === 'gps_locations' && Math.abs(Date.now() - row.place_resolved_at * 1000) < NOW_WINDOW_MS ? { ...row, place_resolved_at: '<now>' } : row);
+
 /** data の中のディレクトリにあるファイルの中身。名前には乱数が入るので、中身の順に並べる。 */
 export function dumpFiles(dir) {
   return existsSync(dir) ? readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8')).sort() : [];
+}
+
+/** 名前に乱数が入らないファイルの、名前と中身。書いた時刻は伏せる。 */
+export function dumpNamedFiles(dir) {
+  return existsSync(dir) ? readdirSync(dir).sort().map((name) => [name, maskNow(readFileSync(join(dir, name), 'utf8'))]) : [];
 }
 
 /** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。 */
@@ -66,7 +74,7 @@ export function dumpRows(db, fix = (_table, value) => value) {
   for (const { name } of tables) {
     const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
     if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
-    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, maskOwnPid(name, value)))));
+    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, maskResolvedAt(name, maskOwnPid(name, value))))));
   }
   return out;
 }

@@ -1,4 +1,5 @@
 // 見比べの道具の Node 側 (C++ 側は native/parity/probe/main.cpp)。server/ を作業ディレクトリにして tsx の上で動かす
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { pathToFileURL } from 'node:url';
@@ -54,7 +55,13 @@ async function runBackground({ dataDir, sql, jobs }) {
 }
 
 const texts = input.texts && await load('claude.ts').then(({ htmlToText }) => input.texts.map(htmlToText));
+// 小さなファイルは皆で使う入れ物に読み込まれ、終わりの先まで読めてしまう。本体が受け取るときと同じく、1 枚ずつの入れ物に写す
+const readPhoto = (path) => Buffer.from(Uint8Array.from(readFileSync(path)).buffer);
+const photos = input.photos && await load('meals.ts').then(({ extractPhotoMeta }) => Promise.all(input.photos.map((path) => extractPhotoMeta(readPhoto(path)))));
+const shops = input.shops && await load('shopping/parser.ts').then(({ parseShoppingOffers }) => input.shops.map(({ html, source, query }) => (
+  parseShoppingOffers(html, source, source.pageUrl, { query, observedAt: '2026-01-02T03:04:05.678Z' }))));
+const forms = input.forms?.map((form) => form.normalize('NFKC'));
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));
