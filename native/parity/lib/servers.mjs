@@ -5,6 +5,10 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 
 const READY_TIMEOUT_MS = 60_000;
+const mapsShim = new URL('../fixtures/maps-shim.mjs', import.meta.url).href;
+// 場所の名前と駅の一覧は、どの領域でも起動して数秒で聞きに行く。偽の相手 (fake-maps.mjs) を立てない領域では、誰も待っていない所へ向ける
+const NOWHERE = 'http://127.0.0.1:9';
+const NO_MAPS = { MEMORIA_GOOGLE_PLACES_BASE: NOWHERE, MEMORIA_GOOGLE_MAPS_BASE: NOWHERE, MEMORIA_GOOGLE_GEOLOCATION_BASE: NOWHERE, MEMORIA_HEARTRAILS_BASE: NOWHERE };
 
 export async function freePort() {
   const probe = createServer();
@@ -43,7 +47,7 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
     cwd: serverDir,
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', TZ: 'Asia/Tokyo',
-      MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0',
+      MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0', ...NO_MAPS,
       ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -61,5 +65,5 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
 }
 
 // tsx の CLI は node をもう 1 つ起こすので、止めやすいように --import で同じプロセスに載せる
-export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', 'index.js'], options);
+export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', '--import', mapsShim, 'index.js'], options);
 export const startNativeServer = (binary, options) => start(binary, [], options);
