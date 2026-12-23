@@ -27,6 +27,8 @@
 #include "meals/photo_files.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
+#include "shopping/collector.hpp"
+#include "shopping/daily_refresh.hpp"
 #include "steam/collector.hpp"
 #include "uptime/tracker.hpp"
 
@@ -89,6 +91,8 @@ private:
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く
+	shopping::Collector shopping_;
+	shopping::DailyRefresh daily_shopping_;
 };
 
 }

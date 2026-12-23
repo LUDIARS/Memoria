@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "photos": [写真のファイル], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -28,11 +28,15 @@
 #include "domains/domain_jobs.hpp"
 #include "jobs/fifo_queue.hpp"
 #include "jobs/queues.hpp"
+#include "js/coerce.hpp"
 #include "js/date_parse.hpp"
+#include "js/nfkc.hpp"
 #include "llm/runner.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "photo_meta/photo_meta.hpp"
 #include "settings/store.hpp"
+#include "shopping/page_offers.hpp"
+#include "shopping/settings.hpp"
 
 namespace {
 
@@ -122,6 +126,22 @@ Json photo_metas(const Json& paths) {
 	return out;
 }
 
+Json shop_offers(const Json& shops) {
+	Json out = Json::array();
+	for (const Json& shop : shops.items()) {
+		const std::vector<shopping::Source> sources = shopping::enabled_sources(Json::object({ { "sources", Json::array({ shop.at("source") }) } }));
+		const shopping::PageOrigin page{ sources.front().page_url, "2026-01-02T03:04:05.678Z" };
+		out.push_back(shopping::to_json(shopping::read_offers(shop.at("html").as_string(), sources.front(), page, js::string_only(shop.at("query")))));
+	}
+	return out;
+}
+
+Json compatibility_forms(const Json& texts) {
+	Json out = Json::array();
+	for (const Json& text : texts.items()) out.push_back(js::nfkc(text.as_string()));
+	return out;
+}
+
 db::Database open_seeded(const Json& input) {
 	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
 	std::filesystem::create_directories(data_dir);
@@ -181,6 +201,8 @@ int main() {
 		if (const Json* queue = input.find("queue")) out.set("queue", run_queue(*queue));
 		if (const Json* texts = input.find("texts")) out.set("texts", page_texts(*texts));
 		if (const Json* photos = input.find("photos")) out.set("photos", photo_metas(*photos));
+		if (const Json* shops = input.find("shops")) out.set("shops", shop_offers(*shops));
+		if (const Json* forms = input.find("forms")) out.set("forms", compatibility_forms(*forms));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;

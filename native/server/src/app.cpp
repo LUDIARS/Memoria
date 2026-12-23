@@ -44,6 +44,7 @@
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
+#include "shopping/routes.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
@@ -89,7 +90,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_ }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_),
-	  steam_(steam_deps()), samplers_(sampler_deps()) {
+	  steam_(steam_deps()), samplers_(sampler_deps()),
+	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_) {
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
 		word_clouds::enqueue_cloud(deps, id, docs, label);
@@ -115,6 +117,7 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	daily_shopping_.stop();
 	samplers_.stop();
 	steam_.stop();
 	queues_.stop();
@@ -123,6 +126,7 @@ void App::stop() {
 
 void App::start_periodic_tasks() {
 	samplers_.configure();
+	daily_shopping_.start();
 }
 
 steam::CollectorDeps App::steam_deps() {
@@ -182,6 +186,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, staleness::routes(database_));
+	http::append(local, shopping::routes(database_, shopping_));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));
