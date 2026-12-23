@@ -103,7 +103,7 @@ void Messenger::answer(const std::string& interaction_id, const std::string& tok
 }
 
 void Messenger::edit_answer(const std::string& application_id, const std::string& token, Json message) {
-	rest_.call({ .method = "PATCH", .path = "/webhooks/" + application_id + "/" + token + "/messages/@original", .bucket = "PATCH /webhooks", .body = guarded(std::move(message)), .is_signed = false });
+	rest_.call({ .method = "PATCH", .path = "/webhooks/" + application_id + "/" + token + "/messages/%40original", .bucket = "PATCH /webhooks", .body = guarded(std::move(message)), .is_signed = false });
 }
 
 }

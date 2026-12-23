@@ -602,6 +602,8 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp
+		tests/discord_gateway_test.cpp
+		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
 		tests/github_commits_test.cpp

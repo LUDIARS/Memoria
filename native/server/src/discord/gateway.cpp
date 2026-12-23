@@ -110,7 +110,9 @@ Gateway::Ending Gateway::stay_connected() {
 		if (ending_) ending = *ending_;
 		if (is_stopping_) ending.recovery = Recovery::none;
 	}
-	loop_.loop().dispatch_sync([this] { close(); });
+	//続けるなら、続きから始められる閉じ方をする
+	const int code = ending.recovery == Recovery::none || !protocol_.session() ? kNormalClosure : kKeepSession;
+	loop_.loop().dispatch_sync([&] { close(code); });
 	failed_resumes_ = ending.recovery == Recovery::resume && !ending.was_established ? failed_resumes_ + 1 : 0;
 	if (failed_resumes_ >= kMaxFailedResumes) {
 		protocol_.forget_session();
@@ -148,14 +150,14 @@ void Gateway::open(const std::string& url) {
 	};
 }
 
-void Gateway::close() {
+void Gateway::close(int code) {
 	for (const std::uint64_t timer : timers_) loop_.loop().cancel_timer(timer);
 	timers_.clear();
 	if (!socket_) return;
 	socket_->on_message = nullptr;
 	socket_->on_error = nullptr;
 	socket_->on_close = nullptr;
-	socket_->close(protocol_.session() ? kKeepSession : kNormalClosure);
+	socket_->close(code);
 	socket_.reset();
 }
 

@@ -28,7 +28,7 @@ function essential(value) {
 }
 
 /**
- * guild は最初に渡すサーバー ({ channels, voice_states, … })。answer({ method, path, body }) が [状態, 本文, 見出し] を返せば、いつもの返事の代わりにする。
+ * guild は最初に渡すサーバー ({ channels, voice_states, … })。answer({ method, path, body }) が [状態, 本文, 見出し] を返せば、いつもの返事の代わりにする。要求に isIgnored を付ければ、比べない。
  * heartbeatMs は心拍の間隔
  */
 export async function startDiscord({ serverDir, guild = {}, answer = () => null, heartbeatMs = 60_000, sessionsLeft = 1000 }) {
@@ -53,7 +53,7 @@ export async function startDiscord({ serverDir, guild = {}, answer = () => null,
     if (method === 'DELETE' || method === 'PUT' && parts.includes('reactions') || parts.at(-1) === 'callback') return [204];
     if (method === 'PUT' && parts.at(-1) === 'commands') return [200, body.map((command) => ({ ...command, id: idOf(command.name), application_id: APPLICATION, guild_id: GUILD, version: '1' }))];
     if (parts[0] === 'guilds') return [201, { id: idOf('channel', body.name), guild_id: GUILD, position: 0, permission_overwrites: [], ...body }];
-    if (parts[2] === 'messages' || parts[0] === 'webhooks') return [200, { id: parts[3] ?? idOf(path, JSON.stringify(essential(body)), calls.filter((call) => call.path === path && !isTaskNotice(call)).length), channel_id: parts[1], author: BOT, content: body?.content ?? '', embeds: [], attachments: [], components: [], mentions: [], mention_roles: [], timestamp: '2026-01-01T00:00:00.000Z', type: 0 }];
+    if (parts[2] === 'messages' || parts[0] === 'webhooks') return [200, { id: parts[3] ?? idOf(path, body?.content ?? 'embeds', calls.filter((call) => call.path === path && !isTaskNotice(call)).length), channel_id: parts[1], author: BOT, content: body?.content ?? '', embeds: [], attachments: [], components: [], mentions: [], mention_roles: [], timestamp: '2026-01-01T00:00:00.000Z', type: 0 }];
     return [404, { code: 10003, message: 'Unknown Channel' }];
   };
   const server = createServer(async (req, res) => {
@@ -61,6 +61,7 @@ export async function startDiscord({ serverDir, guild = {}, answer = () => null,
     const [path] = req.url.replace(/^\/v10/, '').split('?');
     const body = raw ? JSON.parse(raw) : undefined;
     const call = { method: req.method, path, authorization: req.headers.authorization ?? null, body: body === undefined ? null : essential(body) };
+    if (calls.some((other) => other.path === '/gateway/bot')) call.isRepeated = true;
     calls.push(call);
     const [status, reply, headers] = answer(call, calls) ?? usual(req.method, path, body);
     call.reply = reply;
@@ -109,7 +110,17 @@ const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const isReread = ({ method, path }) => method === 'GET' && /\/messages\/\d+$/.test(path);
 /** Node 版は、新しいタスクを #task へも知らせる。C++ 版はタスクの通知を移していない */
 const isTaskNotice = ({ body }) => body?.content?.startsWith?.('📝 **タスク登録**') && body.allowed_mentions;
-const compared = (calls) => calls.filter((call) => !isReread(call) && !isTaskNotice(call)).map(({ reply, ...call }) => call);
+/** C++ 版は、始めからつなぎ直すたびに行き先と残りの回数を聞く。Node 版は覚えておく */
+const isAskedAgain = (call) => call.path === '/gateway/bot' && call.isRepeated;
+const compared = (calls) => calls.filter((call) => !isReread(call) && !isTaskNotice(call) && !isAskedAgain(call) && !call.isIgnored).map(({ method, path, authorization, body }) => ({ method, path, authorization, body }));
+
+async function waitFor(isDone) {
+  const deadline = Date.now() + PATIENCE_MS;
+  while (!isDone()) {
+    if (Date.now() > deadline) throw new Error('待っていたことが起きない');
+    await pause(20);
+  }
+}
 
 /** calls 個より多く届き、静かになるまで待つ */
 async function settle(discord, from, calls) {
@@ -124,30 +135,40 @@ async function settle(discord, from, calls) {
 }
 
 /**
- * 両方に同じ場面を順に流し、届いた要求を場面ごとに比べる。steps は { note, run(discord), calls (Node 版が送るはずの要求の数), sorted (順を問わない) }。
+ * play(steps) は、両方に同じ場面を順に流し、届いた要求を場面ごとに比べる。steps は { note, run(discord), calls (Node 版が送るはずの要求の数), sorted (順を問わない), until(discord) (これが真になるまで待つ) }。
  * 戻り値は違いの文
  */
-export async function play(pair, steps) {
-  const problems = [];
+export function startFlow(pair) {
   let from = pair.map(() => 0);
-  for (const { note, run = () => {}, calls = 0, sorted = false } of steps) {
-    try {
-      await Promise.all(pair.map(async (discord, side) => {
-        await run(discord, side);
-        await settle(discord, from[side], calls);
-      }));
-    } catch (error) {
-      return [...problems, `${note}: 流せない (${error.message})`];
+  const play = async (steps) => {
+    const problems = [];
+    for (const { note, run = () => {}, calls = 0, sorted = false, until = () => true } of steps) {
+      try {
+        await Promise.all(pair.map(async (discord, side) => {
+          await run(discord, side);
+          await waitFor(() => until(discord));
+          await settle(discord, from[side], calls);
+        }));
+      } catch (error) {
+        return [...problems, `${note}: 流せない (${error.message})`];
+      }
+      const [expected, actual] = pair.map((discord, side) => {
+        const got = compared(discord.calls.slice(from[side])).map((call) => maskNow(JSON.stringify(call)));
+        return sorted ? got.sort() : got;
+      });
+      from = pair.map((discord) => discord.calls.length);
+      if (expected.length !== calls) problems.push(`${note}: Node 版の要求が ${calls} 個ではなく ${expected.length} 個\n  ${expected.join('\n  ')}`);
+      if (JSON.stringify(expected) !== JSON.stringify(actual)) problems.push(`${note}\n  Node: ${expected.join('\n        ')}\n  C++ : ${actual.join('\n        ')}`);
     }
-    const [expected, actual] = pair.map((discord, side) => {
-      const got = compared(discord.calls.slice(from[side])).map((call) => maskNow(JSON.stringify(call)));
-      return sorted ? got.sort() : got;
-    });
-    from = pair.map((discord) => discord.calls.length);
-    if (expected.length !== calls) problems.push(`${note}: Node 版の要求が ${calls} 個ではなく ${expected.length} 個\n  ${expected.join('\n  ')}`);
-    if (JSON.stringify(expected) !== JSON.stringify(actual)) problems.push(`${note}\n  Node: ${expected.join('\n        ')}\n  C++ : ${actual.join('\n        ')}`);
-  }
-  return problems;
+    return problems;
+  };
+  return { play };
+}
+
+/** Gateway へのつなぎ方と、送られてきた文の並び。心拍は数が揺れるので除く。最後に閉じるのは本体が終わるとき (Node 版は黙って切る) */
+export function frameDifferences(pair) {
+  const [expected, actual] = pair.map(({ frames }) => frames.filter(({ op }, index) => op !== 'heartbeat' && !(op === 'closed' && index === frames.length - 1)).map(({ op, code, d }) => JSON.stringify({ op, code, ...d && { d: { ...d, large_threshold: undefined, presence: undefined } } })));
+  return JSON.stringify(expected) === JSON.stringify(actual) ? [] : [`Gateway のやりとり\n  Node: ${expected.join('\n        ')}\n  C++ : ${actual.join('\n        ')}`];
 }
 
 export async function startDiscordPair(options) {

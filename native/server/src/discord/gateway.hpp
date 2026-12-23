@@ -65,7 +65,7 @@ private:
 
 	//ここから下は loop_ のスレッドで動く
 	void open(const std::string& url);
-	void close();
+	void close(int code);
 	void react(GatewayProtocol::Reaction reaction);
 	void start_heartbeat(std::int64_t interval_ms);
 	void end(Recovery recovery);
