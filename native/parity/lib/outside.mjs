@@ -14,12 +14,13 @@ export const OUTSIDE_ADDRESS = '198.51.100.7';
 /**
  * pages(base) は { パス: (req, res) => void }。アドレスを足していない端末では null を返す。
  * Node 版と C++ 版は同じ相手に同じ要求を 1 つずつ送るはずなので、check は「同じ要求が偶数個ずつ届いたか」を見る。
+ * headers は、比べる見出しの名前 (無ければ全部)。
  */
-export async function startOutside(pages) {
+export async function startOutside(pages, { headers } = {}) {
   const received = new Map();
   let handlers = {};
   const server = createServer((req, res) => {
-    const key = JSON.stringify([req.method, req.url, req.httpVersion, Object.entries(req.headers).sort()]);
+    const key = JSON.stringify([req.method, req.url, headers ? '' : req.httpVersion, Object.entries(req.headers).filter(([name]) => headers?.includes(name) ?? true).sort()]);
     received.set(key, (received.get(key) ?? 0) + 1);
     const handler = handlers[req.url.split('?')[0]];
     if (handler) handler(req, res);
@@ -44,8 +45,9 @@ export async function startOutside(pages) {
 /**
  * 証明書つきの偽の相手。trusted の証明書だけを、両方の本体に信じさせる (env)。
  * misnamed は信じている証明書だが別の相手のもの、unknown は知らない証明書。
+ * more は { 名前: ハンドラ }。trusted と同じ証明書で、番地 (ポート) を分けて立てる。
  */
-export async function startOutsideTls(handler) {
+export async function startOutsideTls(handler, more = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'memoria-outside-tls-'));
   const certificate = (name, subject) => {
     const [key, cert] = [join(dir, `${name}.key`), join(dir, `${name}.pem`)];
@@ -57,8 +59,9 @@ export async function startOutsideTls(handler) {
   const certificates = {
     trusted: certificate('trusted', `IP:${OUTSIDE_ADDRESS}`), misnamed: certificate('misnamed', 'IP:198.51.100.8,DNS:other.test'), unknown: certificate('unknown', `IP:${OUTSIDE_ADDRESS}`),
   };
-  for (const [name, options] of Object.entries(certificates)) {
-    servers[name] = createTlsServer(options, handler);
+  const sites = [...Object.entries(certificates).map(([name, certificate]) => [name, certificate, handler]), ...Object.entries(more).map(([name, own]) => [name, certificates.trusted, own])];
+  for (const [name, options, handle] of sites) {
+    servers[name] = createTlsServer(options, handle);
     servers[name].on('tlsClientError', () => {}); // 断られるのが正しい相手もある
     servers[name].listen(0, OUTSIDE_ADDRESS);
     await once(servers[name], 'listening');

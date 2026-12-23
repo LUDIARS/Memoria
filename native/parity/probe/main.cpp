@@ -1,9 +1,11 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
-//  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] } }
+//  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
+//    "texts": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <future>
 #include <iostream>
 #include <iterator>
@@ -14,10 +16,17 @@
 #include <vector>
 
 #include <memoria/shared/env.hpp>
+#include <memoria/shared/path_text.hpp>
 #include <portus/json.hpp>
 
+#include "applications/application_jobs.hpp"
+#include "bookmarks/summarize.hpp"
+#include "db/open.hpp"
+#include "domains/domain_jobs.hpp"
 #include "jobs/fifo_queue.hpp"
+#include "jobs/queues.hpp"
 #include "llm/runner.hpp"
+#include "page_metadata/page_jobs.hpp"
 #include "settings/store.hpp"
 
 namespace {
@@ -88,6 +97,61 @@ Json run_queue(const Json& input) {
 	return out;
 }
 
+Json page_texts(const Json& htmls) {
+	Json out = Json::array();
+	for (const Json& html : htmls.items()) out.push_back(bookmarks::page_text(html.as_string()));
+	return out;
+}
+
+db::Database open_seeded(const Json& input) {
+	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
+	std::filesystem::create_directories(data_dir);
+	db::Database database = db::open_database(data_dir);
+	db::ensure_all_schemas(database);
+	database.exec(input.at("sql").as_string());
+	return database;
+}
+
+std::vector<std::string> strings_of(const Json& values) {
+	std::vector<std::string> out;
+	for (const Json& value : values.items()) out.push_back(value.as_string());
+	return out;
+}
+
+//終わった仕事の見出し。毎回変わる時刻は除く
+Json finished_jobs(const jobs::FifoQueue& queue) {
+	Json out = Json::array();
+	const Json snapshot = queue.snapshot();
+	for (const Json& item : snapshot.at("history").items()) {
+		Json kept = Json::object();
+		for (const auto& [key, value] : item.members()) {
+			if (!key.ends_with("At")) kept.set(key, value);
+		}
+		out.push_back(std::move(kept));
+	}
+	return out;
+}
+
+Json run_background(const Json& input) {
+	db::SharedDatabase database(open_seeded(input));
+	llm::RunnerOptions options;
+	options.config = [&database] { return llm::load_config(database.with(settings::load), memoria::shared::read_env); };
+	llm::Runner runner(std::move(options));
+	jobs::Queues queues{ portus::Logger{} };
+	for (const Json& job : input.at("jobs").items()) {
+		const std::string& kind = job.items().at(0).as_string();
+		const std::string& subject = job.items().at(1).as_string();
+		if (kind == "page") page_metadata::enqueue_new_page({ database, runner, queues.page, nullptr, {} }, subject);
+		else if (kind == "domain") domains::enqueue_new_domain({ database, runner, queues.domain, nullptr }, subject);
+		else applications::enqueue_new_application({ database, runner, queues.application }, { subject, job.items().size() > 2 ? strings_of(job.items().at(2)) : std::vector<std::string>{} });
+	}
+	const jobs::FifoQueue* working[] = { &queues.page, &queues.domain, &queues.application };
+	while (std::ranges::any_of(working, [](const jobs::FifoQueue* queue) { return queue->status().depth > 0; })) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	Json out = Json::array();
+	for (const jobs::FifoQueue* queue : working) out.push_back(finished_jobs(*queue));
+	return out;
+}
+
 }
 
 int main() {
@@ -96,6 +160,8 @@ int main() {
 		const Json input = Json::parse(text);
 		Json out = Json::object({ { "runs", run_llm(input) } });
 		if (const Json* queue = input.find("queue")) out.set("queue", run_queue(*queue));
+		if (const Json* texts = input.find("texts")) out.set("texts", page_texts(*texts));
+		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;
 	} catch (const std::exception& error) {

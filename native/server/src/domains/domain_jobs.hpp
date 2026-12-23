@@ -1,0 +1,28 @@
+#pragma once
+//ドメインの分類を待ち行列で行う (server/lib/queues.ts の maybeQueueDomain と、server/routes/domain.ts の作り直し)
+#include <string>
+#include <string_view>
+
+#include "db/shared_database.hpp"
+#include "jobs/fifo_queue.hpp"
+#include "llm/runner.hpp"
+#include "net/patience.hpp"
+
+namespace memoria::server::domains {
+
+struct DomainDeps {
+	db::SharedDatabase& database;
+	llm::Runner& llm;
+	jobs::FifoQueue& queue;
+	net::CancelFlag cancel;
+};
+
+//new URL(url).hostname。URL として読めなければ空
+[[nodiscard]] std::string domain_of(std::string_view url);
+
+//行がもうあるもの、URL として読めないもの、この端末のページは積まない
+void enqueue_new_domain(const DomainDeps& deps, const std::string& url);
+//もう行があっても、分類をやり直す
+void enqueue_again(const DomainDeps& deps, const std::string& domain);
+
+}

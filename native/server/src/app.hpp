@@ -10,8 +10,10 @@
 
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
+#include "bookmarks/summary_jobs.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "domains/domain_jobs.hpp"
 #include "error_log/store.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
@@ -35,8 +37,12 @@ public:
 	void stop();
 
 private:
+	//前に終わったときに途中だった仕事を積み直す
+	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
 	[[nodiscard]] bookmarks::BulkSaveDeps bulk_save_deps();
+	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary }; }
+	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 

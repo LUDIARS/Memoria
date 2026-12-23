@@ -1,0 +1,44 @@
+// 偽の OpenAI 互換サーバ (手元の LLM の代わり) と、偽の Concordia
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { text } from 'node:stream/consumers';
+
+/** 「この返事をして」という印。偽のページの中やアプリの窓の題名に置くと、依頼文に混ざって scripted へ届く。 */
+export const replyMark = (reply) => `REPLY[${Buffer.from(typeof reply === 'string' ? reply : JSON.stringify(reply)).toString('base64')}]`;
+const markedReply = (prompt) => Buffer.from(/REPLY\[([A-Za-z0-9+/=]*)\]/.exec(prompt)?.[1] ?? '', 'base64').toString();
+
+/**
+ * パスの頭で振る舞いを選べる。届いたものは calls に残す。
+ * Node 版と C++ 版が同じ相手を使うときは、同じ要求が偶数個ずつ届くはずなので、unpaired で合わないものを見る。
+ */
+export async function startFakeApi() {
+  const calls = [];
+  const reply = (content) => JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] });
+  const scenes = {
+    ok: () => [200, reply('APIの返事')],
+    empty: () => [200, '{"choices":[]}'],
+    'null-content': () => [200, reply(null)],
+    bom: () => [200, `\ufeff${reply('頭に印のある返事')}`],
+    fails: () => [500, `${'失敗'.repeat(300)}`],
+    tools: () => [200, '{"choices":[{"message":{"content":"x","tool_calls":[{"name":"shell"}]}}]}'],
+    blank: () => [200, reply(' \n ')],
+    huge: () => [200, reply('x'.repeat(1024 * 1024 + 1))],
+    scripted: (body) => [200, reply(markedReply(JSON.parse(body).messages.at(-1).content))],
+  };
+  const server = createServer(async (req, res) => {
+    const body = await text(req);
+    const headers = Object.fromEntries(['content-type', 'authorization'].map((name) => [name, req.headers[name]]));
+    calls.push({ method: req.method, path: req.url, headers, body: body.replace(/duration=\d+ms/g, 'duration=<ms>') });
+    if (req.url.startsWith('/hangs/')) return;
+    const [status, answer] = (scenes[req.url.split('/')[1]] ?? scenes.ok)(body);
+    res.writeHead(status, { 'content-type': 'application/json' }).end(answer);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const unpaired = () => {
+    const counts = new Map();
+    for (const { path, body } of calls) counts.set(path + body, (counts.get(path + body) ?? 0) + 1);
+    return [...counts].filter(([, count]) => count % 2 !== 0).map(([key, count]) => `${key.slice(0, 1500)} が ${count} 回`);
+  };
+  return { calls, unpaired, base: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
+}

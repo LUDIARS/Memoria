@@ -17,7 +17,10 @@ public:
 	static constexpr NodeId kNone = UINT32_MAX;
 	static constexpr NodeId kRoot = 0;
 
-	[[nodiscard]] static Document parse(std::string_view html);
+	//<script> <noscript> <style> の中の文字を持つか。閉じ忘れたとき、持っていると外の文字に混ざる
+	enum class ScriptText { keep, drop };
+
+	[[nodiscard]] static Document parse(std::string_view html, ScriptText script_text = ScriptText::keep);
 
 	//文書の順で、条件に合う最初の要素。無ければ kNone
 	[[nodiscard]] NodeId find_element(const std::function<bool(NodeId)>& matches) const;
@@ -28,6 +31,8 @@ public:
 	[[nodiscard]] std::optional<std::string> attribute(NodeId element, std::string_view lower_name) const;
 	//中の文字を全部つないだもの (実体参照を戻したもの)。<br> は改行にする
 	[[nodiscard]] std::string text(NodeId element) const;
+	//同じく。ただし、is_skipped が真の要素は中身ごと飛ばす
+	[[nodiscard]] std::string text_without(NodeId element, const std::function<bool(NodeId)>& is_skipped) const;
 
 private:
 	friend class TreeBuilder;

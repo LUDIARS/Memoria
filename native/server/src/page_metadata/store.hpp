@@ -24,8 +24,9 @@ struct Patch {
 	std::optional<std::string> error;
 };
 
-//行が無ければ、取得待ちの行を作る
-void insert_pending(db::Database& db, std::string_view url);
+//行が無ければ、取得待ちの行を作る。作ったら真
+bool insert_pending(db::Database& db, std::string_view url);
 void update(db::Database& db, std::string_view url, const Patch& patch);
+void remove(db::Database& db, std::string_view url);
 
 }

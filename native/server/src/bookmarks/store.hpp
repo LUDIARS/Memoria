@@ -53,6 +53,18 @@ std::int64_t insert_imported(db::Database& db, const ImportedBookmark& bookmark)
 void update(db::Database& db, double id, const std::optional<std::string>& memo, const std::optional<std::vector<std::string>>& categories);
 //いまの要約を見せたまま、作り直しを待つ印を付ける
 void mark_summary_pending(db::Database& db, double id);
+
+struct Summary {
+	std::string text;
+	std::vector<std::string> categories;
+};
+//分類は、手で付けたものも含めて入れ替える
+void save_summary(db::Database& db, double id, const Summary& summary);
+//前の要約と分類は消える
+void fail_summary(db::Database& db, double id, std::string_view error);
+//要約を待っているものの番号。古い順
+[[nodiscard]] std::vector<double> list_pending(db::Database& db);
+
 //消した行の HTML のファイル名。行が無ければ nullopt
 std::optional<std::string> remove(db::Database& db, double id);
 

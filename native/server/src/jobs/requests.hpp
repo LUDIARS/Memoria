@@ -28,7 +28,7 @@ struct Requests {
 //まだ C++ 版に移していない仕事。動かすと必ず失敗し、待ち行列の履歴に「まだ移していない」と残る
 [[nodiscard]] FifoQueue::Job not_ported(std::string_view what);
 
-//全部が not_ported の一式。移した段で 1 つずつ入れ替え、全部済んだら消す
+//まだ移していない仕事を not_ported で埋めた一式。もう移した仕事は空なので、app.cpp が必ず入れる。全部済んだら消す
 [[nodiscard]] Requests not_ported_requests(Queues& queues);
 
 }

@@ -59,6 +59,16 @@ void add_categories(db::Database& db, std::int64_t id, const std::vector<std::st
 	}
 }
 
+//要約の結果で上書きする。値の無いものは消える
+void replace_summary(db::Database& db, double id, const std::optional<std::string>& text, const char* status, const std::optional<std::string>& error,
+	const std::vector<std::string>& categories) {
+	Transaction transaction(db);
+	db.prepare("UPDATE bookmarks SET summary = ?, status = ?, error = ?, updated_at = datetime('now') WHERE id = ?").bind_all(text, status, error, id).run();
+	db.prepare("DELETE FROM bookmark_categories WHERE bookmark_id = ?").bind_all(id).run();
+	add_categories(db, static_cast<std::int64_t>(id), categories);
+	transaction.commit();
+}
+
 Json parsed_or_null(const Json& text) {
 	try {
 		return text.is_string() ? Json::parse(text.as_string(), kMaxJsonDepth) : Json();
@@ -131,6 +141,21 @@ void update(db::Database& db, double id, const std::optional<std::string>& memo,
 
 void mark_summary_pending(db::Database& db, double id) {
 	db.prepare("UPDATE bookmarks SET status = 'pending', error = NULL, updated_at = datetime('now') WHERE id = ?").bind_all(id).run();
+}
+
+void save_summary(db::Database& db, double id, const Summary& summary) {
+	replace_summary(db, id, summary.text, "done", std::nullopt, summary.categories);
+}
+
+void fail_summary(db::Database& db, double id, std::string_view error) {
+	replace_summary(db, id, std::nullopt, "error", std::string(error), {});
+}
+
+std::vector<double> list_pending(db::Database& db) {
+	std::vector<double> ids;
+	const Json rows = db::select_all(db, "SELECT id FROM bookmarks WHERE status = 'pending' ORDER BY created_at ASC");
+	for (const Json& row : rows.items()) ids.push_back(row.at("id").as_number());
+	return ids;
 }
 
 std::optional<std::string> remove(db::Database& db, double id) {

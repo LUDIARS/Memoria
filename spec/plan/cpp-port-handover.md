@@ -12,8 +12,9 @@
 | A1 DB | **済**: `native/server/src/db/` と `memoria-server migrate --data <dir>`。CI (`parity.yml`) が Node 版の作る DB と見比べる |
 | A2 骨組み | **済**: `memoria-server` が起動し、健康確認・失敗の記録・画面のファイルに答える。`native/parity/http.mjs` が両方の応答を比べる |
 | B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
-| B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。残りは、要約の中身 (C2。済んだら `parity/cases/fetch-page.mjs` の `LEFT_BY_SUMMARY` を消す)、起動時に途中の要約を積み直す (C2)、`url-preview.ts` の取得のほう (C2) |
+| B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。要約は C2 |
 | C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
+| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、分類し直しとアプリの一覧の口 (`routes/activity.ts`) → その段。`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
 | B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。残りは、おすすめを作る中身 (C3。`recommendations::Runs` の `Launch` に入れ、`parity/cases/recommendations.mjs` の `force` の `fixRow` を消す)、稼働の記録と `heartbeat.json` を書くほう (B4。`parity/cases/activity.mjs` の `withoutOwnStart` と `mask` を消す) |
 | B4 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
@@ -49,6 +50,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
    `sudo ip addr add 198.51.100.7/32 dev lo` (無ければ、断られるものだけを比べて「note」を出す)
 6. LLM に頼む文や、外の CLI・API に届くものは、`native/parity/llm-cases.mjs` に足して `llm.mjs` で比べる
    (`cmake --build native/build --target memoria-parity-probe`、`node native/parity/llm.mjs --probe native/build/parity/probe/memoria-parity-probe`)
+   本文の取り出しは `html-samples.mjs` (書いた HTML と、部品を並べ替えて作った 3,000 個)、待ち行列から動く辞書は `catalog-cases.mjs`。
+   偽の LLM の返事は、偽のページや窓の題名に `replyMark(返事)` を書いて決める (`lib/fake-llm-api.mjs`)
 7. まだ移していない常駐処理が書く行は `lib/compare.mjs` の `NOT_PORTED` にある。その段で消す
 
 共通の部品:
@@ -63,13 +66,16 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `http/scoped_access.hpp` | `require_scope(Scope::admin, env, { 経路… })`。Node 版の `requireScope` と同じ条件を、渡した経路の全部に掛ける |
 | `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
-| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。いまは全部が「まだ移していない」と失敗する。移した段で、`app.cpp` で本物の関数に入れ替える |
+| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。まだ移していないものは「まだ移していない」と失敗する。移した段で、`app.cpp` で本物の関数に入れ替え、`not_ported_requests` から消す。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
 | `llm/run_cli.hpp`・`lapilli/process.hpp` | CLI を 1 回起こす / そのほかのコマンド (`netsh`・`tshark` など) を起こす。どちらもシェルを通さず、時間切れでは孫まで止める |
 | `net/public_fetch.hpp` | 利用者や外から来た URL の文字列を取る。私設アドレスを断り、転送のたびに調べ直す。大きさ・時間・停止の印。**外の URL は必ずここか、次の 1 往復の部品を通す** (Portus の `fetch` は名前を引き直すので、決まった相手にだけ使う) |
 | `net/public_hop.hpp` | 上の 1 往復だけ。見出しや 304 を自分で見る RSS・買い物が使う |
+| `net/browser_page.hpp` | ブラウザを名乗ってページを 1 つ取る (状態・見出し・HTML)。大きすぎれば頭だけ、HTML でなければ本文は読まない。停止は `runtime::Stopped` で返る。見出しを自分で見るなら `net::fetch_public` |
 | `net/web_url.hpp` | `new URL(…)`。日本語のホスト名も読む |
-| `html/document.hpp` | 崩れた HTML の木 (node-html-parser と同じ形)。C2 の本文の取り出しは、ここに足す |
+| `html/document.hpp` | 崩れた HTML の木 (node-html-parser と同じ形) |
+| `html/page_parts.hpp` | 題名・`<meta>` の値・画面に出る文字だけ |
+| `llm/reply_json.hpp` | 「JSON だけを返して」と頼んだ返事から、最初の `{` から最後の `}` までを読む |
 | `html/open_graph.hpp`・`html/entities.hpp` | リンクカードの材料、実体参照 (`he.decode`) |
 | `charset/decode.hpp` | Shift_JIS などを UTF-8 に。表は `server/tools/generate_tables.mjs` が作る |
 | `js/utf8.hpp` | `\s` の判定、`replace(/\s+/g, ' ').trim()` |
@@ -119,6 +125,13 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   壊れたバイト列の置き換え方は WHATWG の決まりに従う (Node 版の ICU と細かい所が違う)
 - 外の取得: 日本語などのホスト名の大文字・小文字と全角のそろえは、よく使う範囲だけ。つなぐ先のアドレスは必ず調べるので、守りは同じ
 - 外の取得: 証明書の名前が違うときの文面は OpenSSL のもの
+- ページ情報とドメインの辞書: ページは `net/public_fetch.hpp` を通して取る。公開でないアドレス (名前の引き先と転送先も) には行かず、
+  取れなかったときと同じ扱いにする (Node 版は調べない)。転送は 5 回まで (Node 版は 20 回)。ページは書かれた文字コードで読む (Node 版は必ず UTF-8)。
+  4 MiB を超えたら頭だけを使う (Node 版は上限なし)。圧縮を断っても圧縮して返す相手は、取れなかったものとする
+- ドメインの辞書: http(s) でない URL (`chrome-extension://…` など) からは行を作らない (Node 版は `https://<拡張の番号>/` を取りに行って失敗の行を残す)
+- 要約・分類の失敗の文: JSON が読めなかった理由と、通信に失敗した理由の文が違う (その前後の文は同じ)
+- 要約: 依頼文を 30,000 文字で切るときに絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)。
+  入れ子が数千段の HTML でも読める (Node 版は、深さによって失敗する)
 - 傾向と候補: 「直近 n 日」(`days`) は前後 20000 日で止める (Node 版は、とても大きな数で応答が返らなくなる)
 - 傾向: GitHub のコミット数は、同じ相手の中の転送 (名前の変わったリポ) にだけ従う。覚えておく結果は 32 通りまで。失敗の文面は違う
 - 傾向: 歩いた距離の三角関数は標準ライブラリのもの (V8 と最後の桁が違うことがある。応答は小数 2 桁なので、見比べでは差が出ていない)

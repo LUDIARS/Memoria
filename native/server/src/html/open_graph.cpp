@@ -4,7 +4,7 @@
 
 #include <portus/text.hpp>
 
-#include "html/document.hpp"
+#include "html/page_parts.hpp"
 #include "js/text.hpp"
 #include "js/utf8.hpp"
 
@@ -15,31 +15,13 @@ namespace {
 constexpr std::size_t kMaxTitle = 200;
 constexpr std::size_t kMaxDescription = 400;
 
-struct MetaKey {
-	std::string_view attribute;		//"property" か "name"
-	std::string_view value;
-};
-
-//<meta attribute="value" content="…"> の content。無ければ空
-std::string meta_content(const Document& page, const MetaKey& key) {
-	const Document::NodeId meta = page.find_element([&](Document::NodeId id) {
-		return page.is_named(id, "meta") && page.attribute(id, key.attribute) == key.value;
-	});
-	if (meta == Document::kNone) return "";
-	return std::string(portus::ecma_trim(page.attribute(meta, "content").value_or("")));
-}
-
 //先に書いたものほど優先
 std::string first_content(const Document& page, std::initializer_list<MetaKey> keys) {
 	for (const MetaKey& key : keys) {
-		if (std::string content = meta_content(page, key); !content.empty()) return content;
+		const std::string content = meta_content(page, key);
+		if (const std::string_view trimmed = portus::ecma_trim(content); !trimmed.empty()) return std::string(trimmed);
 	}
 	return "";
-}
-
-std::string title_text(const Document& page) {
-	const Document::NodeId title = page.find_element([&](Document::NodeId id) { return page.is_named(id, "title"); });
-	return title == Document::kNone ? "" : js::collapse_whitespace(page.text(title));
 }
 
 }

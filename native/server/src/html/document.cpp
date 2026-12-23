@@ -46,11 +46,17 @@ std::optional<std::string> Document::attribute(NodeId element, std::string_view 
 }
 
 std::string Document::text(NodeId element) const {
+	return text_without(element, [](NodeId) { return false; });
+}
+
+std::string Document::text_without(NodeId element, const std::function<bool(NodeId)>& is_skipped) const {
 	if (is_named(element, "br")) return "\n";
 	std::string raw;
 	walk(element, [&](NodeId id) {
 		if (!nodes_[id].is_element) {
 			raw += view(nodes_[id].content);
+		} else if (is_skipped(id)) {
+			return Walk::skip_children;
 		} else if (is_named(id, "br")) {
 			raw += '\n';
 			return Walk::skip_children;
