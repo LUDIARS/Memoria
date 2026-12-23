@@ -1,0 +1,43 @@
+# Node 版の本体と C++ 版 (native/server) を同じ条件で動かして見比べる (native/parity/)。
+# Node 版がある間だけ使う。取得する submodule は両方の本体が使うものだけ。
+name: parity
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', 'server/**', 'lib/**', '.gitmodules', '.node-version', '.github/workflows/parity.yml']
+  pull_request:
+    paths: ['native/**', 'server/**', 'lib/**', '.gitmodules', '.node-version', '.github/workflows/parity.yml']
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  parity:
+    name: Node と C++ の見比べ
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the submodules
+        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica server/plugins/memoria-plugin
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@ludiars'
+      - name: Install server deps
+        working-directory: server
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+      - name: Build memoria-server
+        run: |
+          cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMEMORIA_NATIVE_BUILD_TESTS=OFF
+          cmake --build build --target memoria-server
+      - name: DB schema
+        run: node native/parity/schema.mjs --native build/server/memoria-server

@@ -7,6 +7,7 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 | ディレクトリ | 実行ファイル | 置き換える TS | 状態 |
 |---|---|---|---|
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
+| `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中。いまは DB の用意 (`migrate`) だけ |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
@@ -24,7 +25,7 @@ TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す
 - SQLite 3.53.4 — Node 版が使う better-sqlite3 13.0.3 の配布物から、ハッシュを確かめて取り出し、同じコンパイル定義で静的リンクする
   (構成のときに npm の registry から取る。手元の展開先を使うなら `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<dir>`)
 
-ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`owntracks/tests/test.hpp`)。
+ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`testing/`)。
 依存の取り込みは `cmake/MemoriaDependencies.cmake` にまとめてある。
 
 ## ビルド
@@ -43,13 +44,17 @@ ctest --test-dir native/build --output-on-failure
 - 変更したら通常のビルドに加えて、別のビルドディレクトリで
   `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"` と `-DCMAKE_CXX_FLAGS="-fsanitize=thread"` (`CMAKE_C_FLAGS` にも同じ値) でも ctest を通す
 
-テストは 2 本:
+テストは 3 本 (単体テストの枠は `testing/`):
 
 - `memoria_owntracks_tests` — 設定・payload の受け入れ表・時刻の字面・UTF-8 の置き換え・`gps_locations` への書き込み
   (重複 / 圧縮 / 挿入、NULL の device、`samples_first_at`、列の型、スキーマの確認、BUSY)。期待値は Node 22 と TS 版の実際の出力
 - `memoria_owntracks_e2e` — 実際の `mosquitto` (パスワード認証) と組み上げた実行ファイルを起動し、行が入ること・
   ブローカーの再起動後も入ること・SIGTERM で 0 で終わることを確かめる。`mosquitto` / `mosquitto_pub` /
   `mosquitto_passwd` が無ければ **スキップ** (通過とは数えない)。POSIX だけ
+- `memoria_server_tests` — 本体の単体テスト。領域ごとに `server/tests/` に置く
+
+ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
+`npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server`
 
 ## memoria-owntracks
 

@@ -32,7 +32,7 @@ static std::string unique_name() {
 			static_cast<unsigned long long>(std::chrono::steady_clock::now().time_since_epoch().count());
 	}();
 	char buf[64];
-	std::snprintf(buf, sizeof(buf), "memoria-owntracks-%016llx-%u.db", seed, counter.fetch_add(1));
+	std::snprintf(buf, sizeof(buf), "memoria-test-%016llx-%u.db", seed, counter.fetch_add(1));
 	return buf;
 }
 
