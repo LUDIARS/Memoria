@@ -4,8 +4,10 @@
 
 #include <memoria/shared/env.hpp>
 
+#include "activity/app_routes.hpp"
 #include "activity/event_routes.hpp"
-#include "applications/application_jobs.hpp"
+#include "applications/routes.hpp"
+#include "applications/store.hpp"
 #include "attendance/routes.hpp"
 #include "bookmarks/fetch_page.hpp"
 #include "bookmarks/routes.hpp"
@@ -25,17 +27,20 @@
 #include "http/same_machine.hpp"
 #include "implementation_notes/routes.hpp"
 #include "jobs/routes.hpp"
+#include "js/coerce.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
 #include "recommendations/routes.hpp"
+#include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
+#include "steam/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
 
@@ -60,7 +65,8 @@ std::string_view path_of(std::string_view target) {
 }
 
 App::App(ServerConfig config, std::string version, portus::Logger log)
-	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_),
+	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
+	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
 	  llm_({
 		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
@@ -68,13 +74,14 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  queues_(log_), requests_(jobs::not_ported_requests(queues_)),
-	  recommendation_runs_(database_, recommendations::not_ported_launch), background_saver_(bulk_save_deps(), log_) {
+	  recommendation_runs_(database_, recommendations::not_ported_launch), background_saver_(bulk_save_deps(), log_),
+	  steam_(steam_deps()), samplers_(sampler_deps()) {
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.domain = [deps = domain_deps()](const std::string& url) { domains::enqueue_new_domain(deps, url); };
 	requests_.page_metadata = [deps = page_metadata::PageDeps{ database_, llm_, queues_.page, is_stopping_, log_ }](const std::string& url) {
 		page_metadata::enqueue_new_page(deps, url);
 	};
-	requests_.application = [deps = applications::ApplicationDeps{ database_, llm_, queues_.application }](const std::string& name, const std::vector<std::string>& titles) {
+	requests_.application = [deps = application_deps()](const std::string& name, const std::vector<std::string>& titles) {
 		applications::enqueue_new_application(deps, { name, titles });
 	};
 	resume_jobs();
@@ -86,7 +93,32 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	samplers_.stop();
+	steam_.stop();
 	queues_.stop();
+}
+
+void App::start_periodic_tasks() {
+	samplers_.configure();
+}
+
+steam::CollectorDeps App::steam_deps() {
+	const auto register_application = [](db::Database& db, double appid, const steam::StoreApp& app) {
+		const bool is_game = app.type == "game" || app.type == "demo";
+		applications::save_known(db, "steam:" + js::to_string(appid), { app.name, is_game ? "game" : "other", app.short_description, app.header_image });
+	};
+	return { database_, shared::read_env, is_stopping_, register_application, log_ };
+}
+
+activity::SamplerDeps App::sampler_deps() {
+	return {
+		.database = database_,
+		.read_foreground = activity::system_foreground_reader(is_stopping_),
+		.classify = [this](const std::string& name, const std::vector<std::string>& titles) { requests_.application(name, titles); },
+		.sample_steam = [this] { (void)steam_.sample(); },
+		.resolve_steam_names = [this] { steam_.resolve_names_in_background(); },
+		.log = log_,
+	};
 }
 
 void App::resume_jobs() {
@@ -108,13 +140,17 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
 	http::append(local, health::routes(version_));
 	http::append(local, attendance::routes(database_, shared::read_env));
+	http::append(local, activity::app_routes(database_, samplers_));
+	http::append(local, applications::routes(application_deps()));
+	http::append(local, steam::routes(database_, steam_));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::subscription_routes(database_));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
-	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_));
+	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
+	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, staleness::routes(database_));
@@ -146,7 +182,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(table, external_sources::routes(database_, shared::read_env));
 	http::append(table, activity::event_routes(database_));
-	http::append(table, uptime::routes(database_, config_.data_dir));
+	http::append(table, uptime::routes(database_, uptime_));
 	http::append(table, domains::routes(domain_deps()));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)

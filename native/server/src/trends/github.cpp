@@ -7,6 +7,7 @@
 
 #include <portus/util.hpp>
 
+#include "github/api_client.hpp"
 #include "github/user_commits.hpp"
 #include "js/local_time.hpp"
 #include "settings/store.hpp"

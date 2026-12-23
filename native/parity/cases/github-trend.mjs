@@ -22,7 +22,7 @@ async function setupGithub(requests, env = {}) {
   const received = [];
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://github.test');
-    // 開発量と作業一覧の取得 (B4・D5) は、ここでは見ない
+    // 開発量の取得 (D5) は、ここでは見ない
     if (!url.searchParams.has('author')) { res.writeHead(404); res.end('{}'); return; }
     const day = (name) => url.searchParams.get(name).slice(0, 13);
     received.push(JSON.stringify([url.pathname, [...url.searchParams.keys()], url.searchParams.get('author'), url.searchParams.get('per_page'), day('since'), day('until'), SEEN_HEADERS.map((name) => req.headers[name])]));
@@ -46,11 +46,6 @@ const watch = (repos) => (db) => {
   repos.forEach(([name, order, provider = 'github']) => insert.run(provider, 'o', name, `https://github.test/o/${name}`, order));
 };
 const user = (db) => db.exec("INSERT INTO app_settings (key, value) VALUES ('diary.github_user', 'me & you'), ('diary.github_token', 'dummy-token')");
-// 作業一覧の取得 (B4) が書く列
-export const fixRow = (table, row) => {
-  if (table === 'repo_watch') { delete row.fetched_at; delete row.fetch_error; }
-  return row;
-};
 const asked = [{ path: '/api/trends/github' }, { path: '/api/trends/github?days=3' }, { path: '/api/trends/github?days=2.5' }, { path: '/api/trends/github?days=-2' }, { path: '/api/trends/github', note: '覚えている' }];
 const failed = [{ path: '/api/trends/github', mask: ['error'] }];
 

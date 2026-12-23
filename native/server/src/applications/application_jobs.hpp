@@ -1,5 +1,8 @@
 #pragma once
 //初めて見たアプリの分類を待ち行列で行う (server/lib/queues.ts の maybeQueueApplication)
+#include <optional>
+#include <string>
+
 #include "applications/classify.hpp"
 #include "db/shared_database.hpp"
 #include "jobs/fifo_queue.hpp"
@@ -12,6 +15,9 @@ struct ApplicationDeps {
 	llm::Runner& llm;
 	jobs::FifoQueue& queue;
 };
+
+//分類して行に書く。失敗も行に書いて、その文を返す
+[[nodiscard]] std::optional<std::string> classify_and_save(const ApplicationDeps& deps, const Process& process);
 
 //行がもうあるものと、名前が空のものは積まない
 void enqueue_new_application(const ApplicationDeps& deps, Process process);

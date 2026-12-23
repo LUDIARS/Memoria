@@ -47,6 +47,20 @@ int listen_everywhere(portus::HttpServer& http, int port, const portus::Logger& 
 	}
 }
 
+//稼働の記録に残す名前。Node 版が書くものと揃える
+const char* node_signal_name(portus::StopReason reason) {
+	switch (reason) {
+	case portus::StopReason::Interrupt: return "SIGINT";
+	case portus::StopReason::Terminate: return "SIGTERM";
+	case portus::StopReason::Break: return "SIGBREAK";
+	case portus::StopReason::Close:
+	case portus::StopReason::Logoff:
+	case portus::StopReason::Shutdown: return "SIGHUP";
+	case portus::StopReason::Requested: break;
+	}
+	return "beforeExit";
+}
+
 int serve(const portus::Logger& log) {
 	const std::filesystem::path working_dir = std::filesystem::current_path();
 	const server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
@@ -56,11 +70,13 @@ int serve(const portus::Logger& log) {
 	portus::HttpServer http(loop, app.http_options());
 	portus::StopSignal stop(loop, [&](portus::StopReason reason) {
 		log.info(std::string("stopping (") + portus::stop_reason_name(reason) + ")");
+		app.record_stop(node_signal_name(reason));
 		http.drain(kDrainTimeoutMs, [&] { loop.stop(); });
 	});
 	const int port = listen_everywhere(http, config.port, log);
 	log.info("Memoria server listening on http://localhost:" + std::to_string(port));
 	log.info("  data dir: " + shared::utf8_from_path(config.data_dir));
+	app.start_periodic_tasks();
 	loop.run();
 	app.stop();
 	http.close();

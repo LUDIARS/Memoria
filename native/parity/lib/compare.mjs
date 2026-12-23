@@ -47,10 +47,12 @@ export function send(port, { method = 'GET', path, headers = {}, body }) {
 
 // まだ C++ 版に移していない常駐処理が、起動と停止のときに書く行。その段が済んだら消す
 const NOT_PORTED = {
-  server_events: () => true, // B4: 稼働の記録
   dev_throughput_daily: () => true, // D5: 起動時に GitHub へ聞く開発量。つながる端末でだけ行ができる
   app_settings: (row) => row.key === 'features.home_presence.migrated_gps_triggers', // C8: 在宅の判定
 };
+
+/** 本体が起動のときに自分で書く行の、プロセスの番号だけを伏せる。 */
+const maskOwnPid = (table, row) => (table === 'server_events' && row.type === 'start' ? { ...row, details_json: row.details_json.replace(/"pid":\d+/, '"pid":0') } : row);
 
 /** data の中のディレクトリにあるファイルの中身。名前には乱数が入るので、中身の順に並べる。 */
 export function dumpFiles(dir) {
@@ -64,7 +66,7 @@ export function dumpRows(db, fix = (_table, value) => value) {
   for (const { name } of tables) {
     const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
     if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
-    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, value))));
+    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, maskOwnPid(name, value)))));
   }
   return out;
 }

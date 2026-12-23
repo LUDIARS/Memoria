@@ -1,4 +1,7 @@
 // 活動の記録・稼働の記録・外から届く記録の届き具合
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { daysAgo, inUtc, makeRandom, sqlTime } from '../lib/samples.mjs';
 
 export const env = {};
@@ -27,8 +30,9 @@ export function seed(db) {
 }
 
 const post = (body, extra = {}) => ({ method: 'POST', path: '/api/activity/event', body, ...extra });
-// Node 版は起動したことを自分で書く (C++ 版は B4)
-const withoutOwnStart = (body) => ({ ...body, items: body.items.filter((item) => item.details?.pid === 1 || item.details?.pid === undefined) });
+// プロセスの番号は 2 つの本体で違う
+const maskPid = (text) => text.replace(/("pid\\?":)\d+/g, '$1<pid>');
+const events = (query) => ({ path: `/api/events${query}`, rewrite: maskPid });
 const reads = [
   { path: '/api/activity/events' },
   ...['limit=5', 'limit=0', 'limit=abc', 'limit=1e9', 'limit=-1', 'limit=2.5', 'kind=git_commit', 'kind=goal_done', 'kind=nothing&limit=3', 'kind=', 'kind=discord_voice&limit=7'].map((query) => ({ path: `/api/activity/events?${query}` })),
@@ -36,9 +40,7 @@ const reads = [
   { path: '/api/activity/events?date=2020-01-01' },
   { path: '/api/activity/events?date=x' },
   { path: '/api/activity/events?date=' },
-  { path: '/api/events', intended: withoutOwnStart },
-  { path: '/api/events?limit=-1', intended: withoutOwnStart },
-  { path: '/api/events?limit=x', intended: withoutOwnStart },
+  events(''), events('?limit=-1'), events('?limit=x'),
   { path: '/api/events?limit=1.5' },
   { path: `/api/worklog/server-events?date=${DAY}` },
   { path: '/api/worklog/server-events?date=2026-03-06' },
@@ -46,8 +48,7 @@ const reads = [
   { path: '/api/worklog/server-events?date=2026-03-07' },
   { path: '/api/worklog/server-events' },
   { path: '/api/worklog/server-events?date=2026-3-7' },
-  // heartbeat.json を書くのは B4
-  { path: '/api/uptime', mask: ['heartbeat'] },
+  { path: '/api/uptime', rewrite: maskPid },
   { path: '/api/external/stats' },
 ];
 export const requests = [
@@ -62,7 +63,20 @@ export const requests = [
   post({ kind: 'task_done' }), post({ kind: 5 }), post({ kind: true }), post({ kind: null }), post({ kind: { a: 1 } }), post({}), post('[]'), post('"x"'), post('壊れた'), post(''),
   { path: '/api/activity/events?limit=8' },
 ];
+/** 前の回が、ago 前まで動いていたことにする */
+function stoppedBefore(name, heartbeat) {
+  const maskGap = (text) => maskPid(text).replace(/"duration_ms":\d+/g, '"duration_ms":<途切れ>');
+  return {
+    name,
+    seed: (_db, dir) => writeFileSync(join(dir, 'heartbeat.json'), heartbeat),
+    fixRow: (table, row) => (table === 'server_events' && row.duration_ms !== null ? { ...row, duration_ms: 0 } : row),
+    requests: [{ path: '/api/events', rewrite: maskGap }, { path: '/api/uptime', rewrite: maskPid }],
+  };
+}
+const beatAt = (ago) => JSON.stringify({ last_heartbeat_at: new Date(Date.now() - ago).toISOString(), pid: 1 });
 export const variants = [
+  stoppedBefore('restart', beatAt(150_000)), stoppedBefore('downtime', beatAt(86_400_000)), stoppedBefore('from-the-future', beatAt(-86_400_000)),
+  stoppedBefore('heartbeat-broken', '{"last_heartb'), stoppedBefore('heartbeat-empty', '{}'), stoppedBefore('heartbeat-not-a-time', '{"last_heartbeat_at":"いつか"}'),
   inUtc({ seed, requests: reads }),
   { name: 'empty', seed: () => {}, requests: [{ path: '/api/external/stats' }, { path: '/api/activity/events' }, { path: `/api/activity/events?date=${DAY}` }] },
   { name: 'ingest-key', seed: (db) => db.exec("INSERT INTO app_settings (key, value) VALUES ('locations.ingest_key', '  ')"), requests: [{ path: '/api/external/stats' }] },
