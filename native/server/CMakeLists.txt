@@ -3,8 +3,10 @@
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_server_core STATIC
 	src/app.cpp
+	src/attendance/routes.cpp
 	src/blackbox/fingerprint.cpp
 	src/config.cpp
+	src/db/json_row.cpp
 	src/db/open.cpp
 	src/db/schema/activity.cpp
 	src/db/schema/ai_hub.cpp
@@ -38,15 +40,31 @@ add_library(memoria_server_core STATIC
 	src/db/schema/weather.cpp
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
+	src/extension_rules/rules.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
 	src/http/machine_names.cpp
 	src/http/middleware.cpp
 	src/http/reply.cpp
+	src/http/request.cpp
 	src/http/request_path.cpp
 	src/http/route_table.cpp
 	src/http/same_machine.cpp
+	src/implementation_notes/routes.cpp
+	src/js/coerce.cpp
+	src/js/local_time.cpp
+	src/js/text.cpp
+	src/push/subscriptions.cpp
+	src/roadmap/aggregate.cpp
+	src/roadmap/public_goals.cpp
+	src/roadmap/routes.cpp
+	src/settings/ingest_key.cpp
+	src/settings/privacy.cpp
+	src/settings/routes.cpp
+	src/settings/setup_docs.cpp
+	src/settings/store.cpp
+	src/staleness/routes.cpp
 	src/static_ui/routes.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -66,6 +84,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
 		tests/error_log_test.cpp
+		tests/js_coerce_test.cpp
 		tests/request_path_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp

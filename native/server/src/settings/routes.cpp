@@ -1,0 +1,154 @@
+#include "settings/routes.hpp"
+
+#include <string>
+#include <utility>
+
+#include <memoria/shared/path_text.hpp>
+#include <portus/crypto.hpp>
+#include <portus/text.hpp>
+#include <portus/util.hpp>
+
+#include "http/reply.hpp"
+#include "http/request.hpp"
+#include "settings/ingest_key.hpp"
+#include "settings/privacy.hpp"
+#include "settings/setup_docs.hpp"
+#include "settings/store.hpp"
+
+namespace memoria::server::settings {
+
+using portus::Json;
+using portus::Reply;
+using portus::RequestContext;
+using portus::RouteDef;
+
+namespace {
+
+constexpr const char* kMapsKey = "maps.api_key";
+constexpr const char* kIngestKey = "locations.ingest_key";
+constexpr const char* kTutorialKey = "tutorial.completed_at";
+constexpr std::size_t kIngestKeyBytes = 20;		//40 文字の 16 進。端末へ手で打てる長さ
+
+#ifdef _WIN32
+constexpr const char* kPlatform = "win32";
+#elif defined(__APPLE__)
+constexpr const char* kPlatform = "darwin";
+#else
+constexpr const char* kPlatform = "linux";
+#endif
+
+Reply ok_reply() {
+	return http::json_reply(Json::object({ { "ok", true } }));
+}
+
+std::string to_hex(std::string_view bytes) {
+	constexpr char kDigits[] = "0123456789abcdef";
+	std::string out;
+	for (const char c : bytes) {
+		const auto byte = static_cast<unsigned char>(c);
+		out += kDigits[byte >> 4];
+		out += kDigits[byte & 0x0f];
+	}
+	return out;
+}
+
+http::Routes doc_routes() {
+	return {
+		RouteDef("GET", "/api/setup-docs", [](RequestContext&) { return http::json_reply(setup_doc_list()); }),
+		RouteDef("GET", "/api/setup-docs/{key}", [](RequestContext& ctx) {
+			const auto doc = setup_doc(http::text_param(ctx, "key"));
+			return doc ? http::json_reply(*doc) : http::error_reply("not found", 404);
+		}),
+	};
+}
+
+http::Routes privacy_routes(db::SharedDatabase& database) {
+	const auto view = [](db::Database& db) { return Json::object({ { "settings", privacy_view(load(db)) } }); };
+	return {
+		RouteDef("GET", "/api/privacy/settings", [&database, view](RequestContext&) { return http::json_reply(database.with(view)); }),
+		RouteDef("PATCH", "/api/privacy/settings", [&database, view](RequestContext& ctx) {
+			const Patch patch = privacy_patch(http::read_json_object(ctx));
+			return http::json_reply(database.with([&](db::Database& db) {
+				if (!patch.empty()) save(db, patch);
+				return view(db);
+			}));
+		}),
+	};
+}
+
+http::Routes maps_routes(db::SharedDatabase& database) {
+	return {
+		//地図は画面 (ブラウザ) が直接読み込むので、鍵そのものを返す
+		RouteDef("GET", "/api/maps/config", [&database](RequestContext&) {
+			const std::string key = database.with(load).text(kMapsKey);
+			return http::json_reply(Json::object({ { "apiKey", key }, { "hasKey", !key.empty() } }));
+		}),
+		RouteDef("PATCH", "/api/maps/config", [&database](RequestContext& ctx) {
+			const Json key = http::read_json_object(ctx).at("apiKey");
+			if (!key.is_string()) return http::error_reply("apiKey (string) required", 400);
+			database.with([&](db::Database& db) { save(db, { { kMapsKey, std::string(portus::ecma_trim(key.as_string())) } }); });
+			return ok_reply();
+		}),
+	};
+}
+
+http::Routes tutorial_routes(db::SharedDatabase& database) {
+	return {
+		RouteDef("GET", "/api/tutorial/status", [&database](RequestContext&) {
+			const std::string at = database.with(load).text(kTutorialKey);
+			return http::json_reply(Json::object({ { "completed", !at.empty() }, { "completed_at", at.empty() ? Json() : Json(at) } }));
+		}),
+		RouteDef("POST", "/api/tutorial/complete", [&database](RequestContext&) {
+			database.with([](db::Database& db) { save(db, { { kTutorialKey, portus::iso_time(portus::now_ms()) } }); });
+			return ok_reply();
+		}),
+		RouteDef("POST", "/api/tutorial/reset", [&database](RequestContext&) {
+			database.with([](db::Database& db) { save(db, { { kTutorialKey, "" } }); });
+			return ok_reply();
+		}),
+	};
+}
+
+http::Routes ingest_key_routes(db::SharedDatabase& database, EnvLookup env) {
+	return {
+		RouteDef("GET", "/api/locations/settings", [&database, env = std::move(env)](RequestContext&) {
+			const IngestKey key = ingest_key(database.with(load), env);
+			return http::json_reply(Json::object({ { "has_key", !key.value.empty() }, { "key_preview", mask_key(key.value) }, { "source", key.source } }));
+		}),
+		//鍵の全体を返すのは、作った直後のこの応答だけ
+		RouteDef("POST", "/api/locations/settings/regenerate", [&database](RequestContext&) {
+			const std::string key = to_hex(portus::random_bytes(kIngestKeyBytes));
+			database.with([&](db::Database& db) { save(db, { { kIngestKey, key } }); });
+			return http::json_reply(Json::object({ { "key", key }, { "key_preview", mask_key(key) } }));
+		}),
+		RouteDef("DELETE", "/api/locations/settings/key", [&database](RequestContext&) {
+			database.with([](db::Database& db) { save(db, { { kIngestKey, "" } }); });
+			return ok_reply();
+		}),
+	};
+}
+
+http::Routes server_info_routes(const ServerConfig& config) {
+	//Chrome 拡張は同じ PC の Memoria へ繋ぐので、どこから開いていても案内する先は localhost
+	const Json info = Json::object({
+		{ "port", config.port },
+		{ "extension_url", "http://localhost:" + std::to_string(config.port) },
+		{ "data_dir", shared::utf8_from_path(config.data_dir) },
+		{ "platform", kPlatform },
+	});
+	return { RouteDef("GET", "/api/server/info", [info](RequestContext&) { return http::json_reply(info); }) };
+}
+
+}
+
+http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env) {
+	http::Routes table = doc_routes();
+	http::append(table, privacy_routes(database));
+	http::append(table, maps_routes(database));
+	http::append(table, server_info_routes(config));
+	http::append(table, tutorial_routes(database));
+	http::append(table, ingest_key_routes(database, std::move(env)));
+	return table;
+}
+
+}

@@ -42,15 +42,17 @@ export function send(port, { method = 'GET', path, headers = {}, body }) {
 // まだ C++ 版に移していない常駐処理が、起動と停止のときに書く行。その段が済んだら消す
 const NOT_PORTED = {
   server_events: () => true, // B4: 稼働の記録
+  dev_throughput_daily: () => true, // D5: 起動時に GitHub へ聞く開発量。つながる端末でだけ行ができる
   app_settings: (row) => row.key === 'features.home_presence.migrated_gps_triggers', // C8: 在宅の判定
 };
 
-/** DB の全部の行 (表ごと)。 */
+/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。 */
 export function dumpRows(db) {
   const out = {};
   const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name").all();
   for (const { name } of tables) {
     const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
+    if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
     if (rows.length > 0) out[name] = rows.map((row) => maskNow(JSON.stringify(row)));
   }
   return out;

@@ -3,6 +3,7 @@
 #include <iterator>
 #include <utility>
 
+#include "http/middleware.hpp"
 #include "http/reply.hpp"
 #include "http/same_machine.hpp"
 
@@ -15,7 +16,7 @@ void append(Routes& table, Routes routes) {
 Routes same_machine_only(Routes routes) {
 	for (portus::RouteDef& route : routes) {
 		route.handler = [inner = std::move(route.handler)](portus::RequestContext& ctx) {
-			portus::Reply reply = is_same_machine(ctx) ? inner(ctx) : error_reply("same-machine access required", 403);
+			portus::Reply reply = is_same_machine(ctx) ? exceptions_to_500(ctx, [&] { return inner(ctx); }) : error_reply("same-machine access required", 403);
 			//ハンドラが自分で決めた cache-control は残す
 			bool decided = false;
 			for (const auto& [name, value] : reply.headers) decided = decided || name == "cache-control";
