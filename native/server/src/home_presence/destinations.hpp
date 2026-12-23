@@ -27,6 +27,7 @@ struct Destination {
 struct Senders {
 	std::function<bool(const std::string& text)> line;
 	std::function<bool(const std::string& channel, const std::string& text)> discord;
+	std::function<bool()> is_discord_ready = {};		//Bot は途中でつながるので、送る前に聞く。空なら、いつでも送れる
 };
 
 struct SendResult {

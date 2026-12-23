@@ -4,7 +4,7 @@
 
 #include <portus/util.hpp>
 
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "books/enrich.hpp"
 #include "books/new_releases.hpp"
 #include "books/suggest.hpp"

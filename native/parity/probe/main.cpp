@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "books": [{ "name" } か { "file" } か { "reply" }], "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "patterns": [[正規表現, [文]]], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "rails": [html], "walks": [{ "config", "radius", "steps": [{ "now", "at", "lat", "accuracy" }] }], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "books": [{ "name" } か { "file" } か { "reply" }], "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "patterns": [[正規表現, [文]]], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "rails": [html], "packets": [{ "dir", "names", "connections", "paths" }], "walks": [{ "config", "radius", "steps": [{ "now", "at", "lat", "accuracy" }] }], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -14,6 +14,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -41,6 +42,7 @@
 #include "js/regexp.hpp"
 #include "llm/runner.hpp"
 #include "outbound_check/note_transfer.hpp"
+#include "packet_monitor/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "photo_meta/photo_meta.hpp"
 #include "rail_status/kanto_page.hpp"
@@ -308,6 +310,51 @@ Json finished_jobs(const jobs::FifoQueue& queue) {
 	return out;
 }
 
+std::vector<packet_monitor::Connection> connections_of(const Json& items) {
+	std::vector<packet_monitor::Connection> out;
+	for (const Json& item : items.items()) {
+		out.push_back({
+			.protocol = item.at("proto").as_string(), .pid = item.at("pid").as_number(), .process = item.at("proc").as_string(), .path = item.at("path").as_string(),
+			.local_port = item.at("local_port").as_number(), .remote_address = item.at("remote_ip").as_string(), .remote_port = item.at("remote_port").as_number(),
+			.initiated = item.at("initiated").as_string(),
+		});
+	}
+	return out;
+}
+
+//通信の記録の口を、決めたプロセスの一覧と名前で動かす
+Json packet_reports(const Json& samples) {
+	llm::Runner runner{ llm::RunnerOptions{} };
+	jobs::FifoQueue queue{ portus::Logger{} };
+	Json out = Json::array();
+	for (const Json& sample : samples.items()) {
+		packet_monitor::Monitor monitor({
+			.data_dir = memoria::shared::path_from_utf8(sample.at("dir").as_string() + "/data"),
+			.env = [&](const char* name) { return std::string_view(name) == "MEMORIA_PACKETMON_LOG_ROOT" ? std::optional(sample.at("dir").as_string()) : std::nullopt; },
+			.llm = runner, .analysis_queue = queue, .stop = nullptr, .log = {},
+			.read_connections = [&](double) {
+				const Json& connections = sample.at("connections");
+				return packet_monitor::ConnectionSnapshot{ connections_of(connections.at("sockets")), connections_of(connections.at("events")), connections.at("sysmon_available").as_bool(), connections.at("sysmon_error").as_string() };
+			},
+			.reverse_lookup = [&](const std::string& address) { return sample.at("names").at(address).as_string(); },
+		});
+		const http::Routes routes = monitor.routes();
+		Json answers = Json::array();
+		for (const Json& path : sample.at("paths").items()) {
+			portus::RequestContext ctx;
+			ctx.target = "/api/packet-monitor/" + path.as_string();
+			ctx.path = ctx.target.substr(0, ctx.target.find('?'));
+			const auto route = std::ranges::find(routes, ctx.path, &portus::RouteDef::path);
+			const Json reply = Json::parse(route->handler(ctx).body);
+			Json kept = Json::object();
+			for (const auto& [key, value] : reply.members()) if (key != "generated_at" && key != "log_root") kept.set(key, value);
+			answers.push_back(std::move(kept));
+		}
+		out.push_back(std::move(answers));
+	}
+	return out;
+}
+
 Json run_background(const Json& input) {
 	db::SharedDatabase database(open_seeded(input));
 	llm::RunnerOptions options;
@@ -346,6 +393,7 @@ int main() {
 		if (const Json* rails = input.find("rails")) out.set("rails", rail_pages(*rails));
 		if (const Json* walks = input.find("walks")) out.set("walks", home_walks(*walks));
 		if (const Json* samples = input.find("books")) out.set("books", book_texts(*samples));
+		if (const Json* samples = input.find("packets")) out.set("packets", packet_reports(*samples));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;

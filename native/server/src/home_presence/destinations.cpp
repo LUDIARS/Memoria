@@ -33,11 +33,20 @@ Json to_json(const std::vector<Destination>& destinations) {
 	return out;
 }
 
+namespace {
+
+bool can_send(const Senders& senders, const Destination& destination) {
+	if (destination.is_line) return static_cast<bool>(senders.line);
+	return senders.discord && (!senders.is_discord_ready || senders.is_discord_ready());
+}
+
+}
+
 std::vector<SendResult> send_to(const std::vector<Destination>& destinations, const std::string& text, const Senders& senders) {
 	std::vector<SendResult> results;
 	for (const Destination& destination : destinations) {
 		SendResult result{ .kind = destination.kind(), .is_ok = false, .reason = {} };
-		if (destination.is_line ? !senders.line : !senders.discord) {
+		if (!can_send(senders, destination)) {
 			result.reason = std::string(result.kind) + " は未起動";
 		} else {
 			try {

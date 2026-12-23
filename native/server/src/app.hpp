@@ -25,12 +25,14 @@
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "dev_throughput/collector.hpp"
+#include "discord/bot.hpp"
 #include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
 #include "diary/schedule.hpp"
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "furusato/gift_app.hpp"
 #include "goals/evaluations.hpp"
 #include "home_presence/watcher.hpp"
 #include "jobs/queues.hpp"
@@ -42,6 +44,7 @@
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "mqtt/service.hpp"
+#include "packet_monitor/routes.hpp"
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
@@ -122,8 +125,10 @@ private:
 	[[nodiscard]] tabula::NoteRouteDeps note_deps();
 	[[nodiscard]] goals::GoalSource goal_source();
 	[[nodiscard]] briefing::Materials briefing_materials();
-	[[nodiscard]] static briefing::DiscordOutlet briefing_to_discord() { return {}; }		//Discord の段 (E5) で入れる
+	[[nodiscard]] briefing::DiscordOutlet briefing_to_discord();
+	[[nodiscard]] discord::BotDeps bot_deps();
 	[[nodiscard]] home_presence::NoticeDeps home_notice_deps();
+	[[nodiscard]] furusato::GiftAppDeps gift_app_deps();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -181,6 +186,9 @@ private:
 	briefing::Schedule briefing_schedule_;
 	rail_status::Board rail_board_;
 	home_presence::Watcher home_watcher_;
+	discord::Bot bot_;
+	packet_monitor::Monitor packet_monitor_;
+	furusato::GiftApp gift_app_;
 };
 
 }

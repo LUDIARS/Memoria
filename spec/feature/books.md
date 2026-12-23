@@ -17,7 +17,7 @@ Amazon の「データのリクエスト」で書き出した履歴を年 1 で�
 - `server/books/types.ts`: 蔵書 / 候補 / 新刊 / サジェスト / 設定の型。
 - `server/books/schema.ts`: `books` / `book_new_releases` / `book_suggestions` / `book_suggestion_blocks`。
 - `server/books/bib.ts`: ISBN 正規化、タイトルキー、著者・日付・シリーズの正規化。**所持判定と重複排除は必ず `titleKey` で行う。**
-- `server/books/config.ts`: zod スキーマ、既定値、`app_settings` への設定と取り込み状態の保存。楽天アプリ ID のマスク往復。
+- `server/books/book_settings.ts`: zod スキーマ、既定値、`app_settings` への設定と取り込み状態の保存。楽天アプリ ID のマスク往復。
 - `server/books/store.ts`: DAO。SQL はここだけに置く。
 - `server/books/sources/`: `google-books.ts` / `openbd.ts` / `ndl.ts` / `rakuten.ts` / `http.ts` (SSRF ガード付き取得)。
 - `server/books/lookup.ts`: 登録フォーム用の書誌検索。Google Books → NDL → LLM のフォールバック、候補の選定 (`pickBestMatch`)、警告文の組み立て。

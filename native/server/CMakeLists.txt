@@ -56,7 +56,8 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/transfer_routes.cpp
 	src/books/book_check.cpp
 	src/books/candidate.cpp
-	src/books/config.cpp
+	src/books/book_settings.cpp
+	src/books/chat.cpp
 	src/books/enrich.cpp
 	src/books/import.cpp
 	src/books/jobs.cpp
@@ -190,6 +191,31 @@ add_library(memoria_server_core STATIC
 	src/dig/store.cpp
 	src/dig/theme.cpp
 	src/dig/web_search.cpp
+	src/discord/activity_capture.cpp
+	src/discord/answer.cpp
+	src/discord/book_commands.cpp
+	src/discord/bot.cpp
+	src/discord/briefing_post.cpp
+	src/discord/channel_book.cpp
+	src/discord/commands.cpp
+	src/discord/event_desk.cpp
+	src/discord/gateway.cpp
+	src/discord/gateway_protocol.cpp
+	src/discord/interactions.cpp
+	src/discord/layout.cpp
+	src/discord/live_bot.cpp
+	src/discord/message_router.cpp
+	src/discord/messenger.cpp
+	src/discord/monitor.cpp
+	src/discord/morning_posts.cpp
+	src/discord/own_api.cpp
+	src/discord/posts.cpp
+	src/discord/recommendations.cpp
+	src/discord/rest.cpp
+	src/discord/routes.cpp
+	src/discord/settings.cpp
+	src/discord/task_card.cpp
+	src/discord/task_links.cpp
 	src/domains/classify.cpp
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
@@ -199,6 +225,17 @@ add_library(memoria_server_core STATIC
 	src/extension_rules/rules.cpp
 	src/external_chat/routes.cpp
 	src/external_sources/routes.cpp
+	src/furusato/arrival_notice.cpp
+	src/furusato/bookmark_routes.cpp
+	src/furusato/gift_app.cpp
+	src/furusato/gift_routes.cpp
+	src/furusato/limit_estimate.cpp
+	src/furusato/page_routes.cpp
+	src/furusato/planning_routes.cpp
+	src/furusato/records.cpp
+	src/furusato/request_body.cpp
+	src/furusato/schema.cpp
+	src/furusato/suggestion_prompt.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
 	src/github/cli_token.cpp
@@ -244,6 +281,7 @@ add_library(memoria_server_core STATIC
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
 	src/js/date_tokens.cpp
+	src/js/grouped_number.cpp
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
@@ -351,6 +389,18 @@ add_library(memoria_server_core STATIC
 	src/outbound_check/secret_strings.cpp
 	src/outbound_check/sensitive_content.cpp
 	src/notifications/routes.cpp
+	src/packet_monitor/capture_log.cpp
+	src/packet_monitor/endpoint_groups.cpp
+	src/packet_monitor/identification.cpp
+	src/packet_monitor/inspection.cpp
+	src/packet_monitor/known_endpoints.cpp
+	src/packet_monitor/process_traffic.cpp
+	src/packet_monitor/registered_endpoints.cpp
+	src/packet_monitor/reverse_names.cpp
+	src/packet_monitor/routes.cpp
+	src/packet_monitor/summary.cpp
+	src/packet_monitor/sysmon_event.cpp
+	src/packet_monitor/system_connections.cpp
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
@@ -377,8 +427,10 @@ add_library(memoria_server_core STATIC
 	src/rail_status/kanto_page.cpp
 	src/rail_status/routes.cpp
 	src/recommendations/analysts.cpp
+	src/recommendations/availability.cpp
 	src/recommendations/maker.cpp
 	src/recommendations/materials.cpp
+	src/recommendations/on_demand.cpp
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
@@ -540,6 +592,8 @@ add_library(memoria_server_core STATIC
 
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/user_apps/routes.cpp
+	src/user_apps/trends.cpp
 	src/weather/asked_location.cpp
 	src/weather/briefing.cpp
 	src/weather/codes.cpp
@@ -587,7 +641,7 @@ add_library(memoria_server_core STATIC
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
 if(WIN32)
-	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32)
+	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32 wevtapi)
 endif()
 memoria_native_target_defaults(memoria_server_core)
 
@@ -650,8 +704,11 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp
+		tests/discord_gateway_test.cpp
+		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/furusato_test.cpp
 		tests/github_commits_test.cpp
 		tests/home_presence_test.cpp
 		tests/html_document_test.cpp
@@ -667,6 +724,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/meals_test.cpp
 		tests/mqtt_test.cpp
 		tests/outbound_check_test.cpp
+		tests/packet_monitor_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp

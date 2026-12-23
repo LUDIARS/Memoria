@@ -3,6 +3,7 @@
 // 要求は cases/<領域>.mjs に書く。export するもの:
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
 //     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
+//     intendedHeaders(headers): 同じく、見出しを直す
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
 //     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
@@ -167,6 +168,7 @@ async function runSuite(name, suite) {
       }
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
+      if (item.intendedHeaders) expected.headers = item.intendedHeaders(expected.headers);
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;
       if (!isDeepStrictEqual(expected, actual)) {
         report(title, expected, actual);

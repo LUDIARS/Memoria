@@ -1,5 +1,6 @@
 // 見比べの道具の Node 側 (C++ 側は native/parity/probe/main.cpp)。server/ を作業ディレクトリにして tsx の上で動かす
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { pathToFileURL } from 'node:url';
@@ -97,7 +98,27 @@ const walks = input.walks && await Promise.all([load('db.ts'), load('home-presen
   db.close();
   return seen;
 }));
+// プロセスとソケットの一覧は PowerShell の代わりのもの、逆引きは表から答える
+const packets = input.packets && await (async () => {
+  writeFileSync(join(process.env.PATH.split(':')[0], 'powershell.exe'), '#!/bin/sh\ncat "$FAKE_CONNECTIONS"\n', { mode: 0o755 });
+  const { default: dns } = await import('node:dns/promises');
+  const { makePacketMonitorRouter } = await load('routes/packet-monitor.ts');
+  const out = [];
+  for (const { dir, names, connections, paths } of input.packets) {
+    dns.reverse = async (address) => { if (!(address in names)) throw new Error('ENOTFOUND'); return [names[address], '2 つ目']; };
+    syncBuiltinESMExports();
+    process.env.FAKE_CONNECTIONS = `${dir}.json`;
+    process.env.MEMORIA_PACKETMON_LOG_ROOT = dir;
+    writeFileSync(process.env.FAKE_CONNECTIONS, JSON.stringify(connections));
+    const router = makePacketMonitorRouter();
+    out.push(await Promise.all(paths.map(async (path) => {
+      const { generated_at, log_root, ...answer } = await (await router.request(`/api/packet-monitor/${path}`)).json();
+      return answer;
+    })));
+  }
+  return out;
+})();
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, photos, shops, forms, checks, patterns, pages, rails, walks, books, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, checks, patterns, pages, rails, walks, books, packets, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

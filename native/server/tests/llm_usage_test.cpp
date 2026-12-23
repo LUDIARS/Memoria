@@ -102,6 +102,14 @@ TEST(usage_partial_lines, "使用量: 壊れた行・書きかけの行・大き
 	CHECK_THROWS(llm_usage::read_claude_log(path + "x", kNoCutoff, nullptr));
 }
 
+TEST(usage_line_separators, "使用量: 本文に行区切りの文字 (U+2028) があっても、その行を 1 行として読む") {
+	const TemporaryHome home;
+	std::string row = claude_row("a", 5);
+	row.insert(1, "\"note\":\"一\u2028二\u2029三\",");
+	const llm_usage::ParsedLog log = llm_usage::read_claude_log(home.write("s.jsonl", row + "\n" + claude_row("b", 1)), kNoCutoff, nullptr);
+	CHECK_EQ(log.responses.size(), 2u);
+}
+
 TEST(usage_import_twice, "使用量: 同じ記録と、その写しを何度読んでも、金額は増えない") {
 	const TemporaryHome home;
 	const std::string text = claude_row("a", 5) + "\n" + claude_row("b", 7);

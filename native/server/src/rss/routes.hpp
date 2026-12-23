@@ -1,5 +1,8 @@
 #pragma once
 ///api/rss/* (server/routes/rss.ts)
+#include <functional>
+#include <string>
+
 #include "db/shared_database.hpp"
 #include "http/route_table.hpp"
 #include "rss/background.hpp"
@@ -9,12 +12,19 @@
 
 namespace memoria::server::rss {
 
+//今日のまとめを Discord へ投稿した結果
+struct DiscordPost {
+	bool is_ok = false;
+	std::string reason;		//空なら、理由は分からない
+};
+
 struct RouteDeps {
 	db::SharedDatabase& database;
 	Collector& collector;
 	const Editor& editor;
 	Background& background;
 	runtime::StopFlag stop;
+	std::function<DiscordPost()> post_to_discord;
 };
 
 //フィード・設定・取り直し

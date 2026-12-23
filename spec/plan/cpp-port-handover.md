@@ -28,11 +28,11 @@
 | C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C7 天気と判断ルール | **済**: 成長型の判断 (`blackbox/`。条件・ルール・判断の記録・育ち方・`/api/blackbox/*`)、天気のカードと取ってあった予報・いくつもの予報の突き合わせ・行きそうな場所・雨のまとめ・相手の設定 (`weather/`、`/api/weather/*` の全部)、雨の知らせ (起動の 15 秒後と 30 分ごと)、朝の雨のまとめ (毎分見て、設定した時の 0 分に 1 回)。ブリーフィング (C8) の天気の節は `weather/forecast.hpp`・`snapshots.hpp` を使う |
-| C8 ブリーフィング・運行情報・帰宅と出発 | **済**: 定期ブリーフィングの節 7 つ (鉄道・天気 2 つ・空気質・ニュース・タスク・防災)・Hora への送信・起動の 50 秒後から毎分見る予定・`/api/briefing/{preview,test}` (`briefing/`)、関東の運行情報の控え (起動時と 5 分ごと) と `/api/rail-status/kanto` (`rail_status/`)、帰宅と出発の判定 (起動の 20 秒後と 1 分ごと)・LINE への知らせ・`/api/home-presence*`・Discord の古い位置のきっかけの移し替え (`home_presence/`)。残りは、Discord へ送る所 → E5 (`App::briefing_to_discord` と `App::home_notice_deps` の `.discord` を入れる。それまでブリーフィングは Hora だけに送り、帰宅と出発は「discord は未起動」と答える)。この 3 つの領域には、Alexa の読み上げも Legatus の経路も無かったので、落としたものは無い |
+| C8 ブリーフィング・運行情報・帰宅と出発 | **済**: 定期ブリーフィングの節 7 つ (鉄道・天気 2 つ・空気質・ニュース・タスク・防災)・Hora への送信・起動の 50 秒後から毎分見る予定・`/api/briefing/{preview,test}` (`briefing/`)、関東の運行情報の控え (起動時と 5 分ごと) と `/api/rail-status/kanto` (`rail_status/`)、帰宅と出発の判定 (起動の 20 秒後と 1 分ごと)・LINE への知らせ・`/api/home-presence*`・Discord の古い位置のきっかけの移し替え (`home_presence/`)。Discord へは E5 の Bot (`App::briefing_to_discord`・`App::home_notice_deps`) が送る。この 3 つの領域には、Alexa の読み上げも Legatus の経路も無かったので、落としたものは無い |
 | C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
-| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`) |
+| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。`/api/rss/discord-post` は E5 の Bot が投稿する |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
-| D2 本 | **済**: `/api/books*` の全経路・本棚・書誌探し (Google Books・国会図書館・openBD・LLM)・空いた書誌を埋める・新刊・薦める本・読んだ本の取り込み・週に 1 度の見直し (`books/`)。残りは、Discord へ新刊と年に 1 度の取り込みの催促を流す所 → E5 (`books/releases.hpp` の `unannounced_releases`・`mark_announced`、`books/import.hpp` の `should_remind_import`・`mark_import_reminded` はもうある) |
+| D2 本 | **済**: `/api/books*` の全経路・本棚・書誌探し (Google Books・国会図書館・openBD・LLM)・空いた書誌を埋める・新刊・薦める本・読んだ本の取り込み・週に 1 度の見直し (`books/`)。Discord のコマンドと知らせの文は `books/chat` (E5) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | D4 支出 | **済**: `/api/spending-logs*` の全経路 (Quaestor からの取り込み・一覧と日ごとのまとめ・GPS との突き合わせ・傾向の集計・手元の LLM の助言と本人の同意) (`spending_log/`)。定期の処理は、Node 版にも無い。中身 (金額・店・品名) はログに出さない |
 | D5 リリース監視・開発量・コード量 | **済**: `/api/release-watch/*` の全経路・相手ごとの版の取り方 (GitHub・RSS / Atom・ページ)・要約・毎日の巡回 (起動の 40 秒後から毎分見る) (`release_watch/`)、`/api/dev-throughput*`・Revisor と GitHub から集める仕事 (起動時と 1 時間ごと) (`dev_throughput/`)、コード量の集計 `memoria-server code-volume …` (Node 版の `npm run code-volume`。`code_volume/`)。残りは、`gh auth token` を呼ぶ所を Windows の実機で確かめること |
@@ -41,6 +41,10 @@
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、天気の知らせ → C7・C8 (`notifier()`) |
+| E4 Discord の接続 | **済**: Gateway のやりとり (`discord/gateway_protocol`)・つなぎ直し (`gateway`)・REST と送りすぎの制限 (`rest`・`messenger`)・見えているチャンネルの控え (`channel_book`)・出来事を順に渡す所 (`event_desk`)・起動と停止 (`bot`・`live_bot`)。残りは、本物の Discord につないで確かめること (本番の切り替えのとき。同じ token で Node 版と同時には動かさない) |
+| E5 Discord の働き | **済**: チャンネルの用意・活動の記録・発言からの登録 (タスク・メモ・しおり・食事)・返信とリアクションとボタンで済みにする・スラッシュコマンド 8 つ・本の★のボタン・状態のカード・決まった時刻の投稿 (ニュース・日記の要約・おすすめ)・新刊と取り込みの催促・ブリーフィング・帰宅と出発の知らせ・`/api/discord/{config,announce,recommend/post-now}`・`/api/rss/discord-post`。移さないのは、タスクの通知 (`discord/notify/{engine,scheduler,daily-review,config}`・`/api/discord/notify-triggers*`・`/task-review`・新しいタスクを #task へ流す働き) |
+| E6 通信の記録 | **済**: `/api/packet-monitor/*` の全経路 (`packet_monitor/`): `raw.tsv` のまとめ・内蔵の辞書・登録した宛先・逆引き・AI の見立て・tshark で中身を見る口。Windows のソケットと Sysmon の読み取りは、PowerShell ではなく Win32 (`system_connections.cpp`)。定期の処理は Node 版にも無い。残りは、本社PC でソケット・Sysmon・本物の tshark を動かして確かめること。いまの画面で使っているのは辞書と登録の一覧だけで、まとめを出す画面はこのリポに無い |
+| E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。残りは、画面を作り直すこと → G (それまでは `server/plugins/memoria-plugin` の `index.html` と `app.js` をそのまま配る) |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
@@ -236,6 +240,10 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 | `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) も同じ設定。書誌は CDATA を文に混ぜる設定なので、`Cdata::as_text` を渡す |
 | `input_check/checker.hpp` | Node 版の zod で確かめている本文とクエリを、同じ知らせ方 (`issues`) で断る。`books/book_check.cpp`・`shopping/config_check.cpp` が手本 |
 | `js/sort_key.hpp` | 日本語の混ざる名前の並び (`localeCompare` の代わり)。大文字と小文字・ひらがなとカタカナ・全角と半角を同じ字とみなす |
+| `js/grouped_number.hpp` | 整数の `toLocaleString('ja-JP')` (3 桁ごとの `,`) |
+| `user_apps/trends.hpp` | ユーザーアプリの傾向 (`plugin_trends`) への書き込みと一覧。書く側は `app.cpp` から関数として渡す |
+| `parity/packet-samples.mjs`・`parity/fixtures/bin/fake-tshark.sh` | PacketMonitor の記録の種と、宛先の名前で振る舞いを選ぶ偽の tshark |
+| 見比べの `intendedHeaders` | わざと変えた見出しを、Node 版の側で直してから比べる |
 | `llm/fenced_reply.hpp` | 前置きの付いた返事から、最初の ``` の中身と、その中の JSON の配列を読む (`extractJsonArray`)。更新の監視 (D5) でも使える |
 | `books/names.hpp`・`parity/book-samples.mjs` | 題名をそろえた鍵・ISBN・日付・著者・シリーズの読み方と、Node 版と比べる文 11,000 個 (`llm.mjs … books`) |
 | `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
@@ -284,6 +292,9 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 | `js/pretty_json.hpp`・`js/plain_order.hpp` | `JSON.stringify(x, null, 2)`、日付や通貨の記号の `localeCompare` |
 
 | `parity/mcp.mjs` | MCP サーバとフックを、同じ偽の Memoria を相手に動かして比べる (`memoria-mcp` を渡す。`mcp-server/` で `npm ci` が要る) |
+| `discord/bot.hpp` | `App` の `bot_`。`post(チャンネルの種類, 文)`・`announce(文)` で投稿する。つながっていなければ false |
+| `recommendations/on_demand.hpp`・`availability.hpp` | おすすめを作り直して、できあがるまで待つ / 作れる設定になっているか |
+| `parity/lib/fake-discord.mjs`・`discord-scenario.mjs`・`fixtures/discord-shim.mjs` | 偽の Discord (Gateway と REST)。出来事を流し、届いた要求を場面ごとに比べる。Node 版の discord.js の宛先は shim が差し替える。どの領域でも、`servers.mjs` が誰も待っていない所へ向けてあるので、本物へはつながらない |
 
 ## F1 の呼び方の変更 (本番の切り替えのときに行う)
 
@@ -496,6 +507,7 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 支出: 助言の送り先は、番地の相手 (名前と番号) をそのままに、道だけを足して作る (ふつうの番地では同じ)
 - 支出: 時刻の無い記録と GPS を突き合わせるとき、同じ日の点は 1 度だけ引く (結果は同じ)
 - 使用量: 記録の 1 行は 64 MiB・JSON の入れ子は 256 段まで。超えた行は飛ばす (使用量の行は数 KB なので、金額は変わらない)
+- 使用量: 本文に U+2028・U+2029 のある記録も数える。Node 24 では readline がそこで行を割るため、Node 版はその応答を数え落とす (Node 22 までは同じ結果)
 - 使用量: 記録を開けなかったときに `llm_usage_sources.error` に残す文が違う (画面には数だけが出る)
 - 使用量: Genius・手元の LLM・Concordia への要求は転送に従わない。Genius と手元の LLM は順番に聞くので、`source_errors_json` の並びがいつも同じになる
 - 使用量: 利用者のフォルダは `HOME` (Windows は `USERPROFILE`) だけから決める。無ければ、記録は無いものとする
@@ -506,3 +518,30 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (語): 「今後出さない」と決めた語は、次に開いたときも出さない (前の画面は、開き直すとまた出る)
 - 画面 (ノート): ほかのタブへ移ると Tabula の編集画面を閉じる (前の画面は、開いたまま隠していた)。よその Tabula を使う設定では、記事の一覧を出す (前の画面は、一覧を出す所が動いていなかった)
 - 画面 (Markdown): `mailto:` と `#` で始まるリンクは、文字のまま出す
+- Discord: 宛先は `MEMORIA_DISCORD_API_BASE` で変えられる (見比べの偽の相手のため)。変えていないときは、`wss://` でない Gateway にはつながない
+- Discord: タスクの通知 (時刻と乱数のきっかけ・朝の棚卸し・`/task-review`・新しいタスクを #task へ流す働き・`/api/discord/notify-triggers*`) は移していない (計画書の 7 章)。
+  #monitor のカードに「次の通知まで」は出ない。画面の「通知トリガー」は、保存に失敗したと出る。設定に残っているきっかけは消さない
+- Discord: 起動のときにつながらなければ、間を延ばしながら (5 分まで) つなぎ直し続ける (Node 版は、本体を起こし直すまで諦める)。token が断られたときと、
+  Developer Portal で許していないときは、どちらも諦めて記録に残す。始めからつなぎ直すたびに、行き先とその日の残りの回数を聞き、残りが無ければつながない
+- Discord: 本文に混ざった `@everyone` などは、どの投稿と返事でも展開させない (Node 版は、決まったチャンネルへの投稿だけ)
+- Discord: 書き換え・削除・印の前に、メッセージを読み直さない (Node 版は、覚えていなければ読む)。消えていれば、その要求の失敗で分かる
+- Discord: 時刻で動く投稿は、チャンネルの用意が終わってから始める (Node 版は同時に始めるので、初めての起動では #monitor のカードが 1 分遅れる)。
+  本の知らせは起動の 90 秒後と、そこから 10 分ごと (Node 版は 10 分・20 分…後)
+- Discord: 発言の登録は同時に 2 つ、コマンドとボタンは 4 つまで。待ちが 64 個を超えたら、記録を残して捨てる (Node 版は上限なし)
+- Discord: LLM の返事の題名・分類・期日が文字列でなければ、無いものとする (Node 版は、題名が数のときタスクを作ったあとで失敗し、返信しない)。
+  決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+- Discord: 添付の写真は、公開のアドレスからだけ取る (Node 版は調べない)。12 MiB を超えたら、食事の口が 413 で断る (Node 版と同じ文になる)
+- Discord: `/recommend` で作っている途中に、別の所から作り直しが始まったら、先のほうは失敗にする (Node 版は、先のほうの結果も投稿する)
+- Discord: 通信の部品が落とす本体を守る仕掛け (`process-guard`) は要らないので移していない
+- 通信の記録: プロセスとソケットは Win32 から読む (Node 版は PowerShell)。実行ファイルの場所は、Node 版では取れなかったプロセスの分も出ることがある。Sysmon の種類 (`tcp`) は大文字にそろえる
+  (Node 版は小文字のままなので、宛先の一覧に Sysmon から分かったプロセスが付かない)。記録が 1 件も無いだけのときは、失敗にしない (Node 版は「見つからない」を失敗と書く)。読めなかった理由の文は違う
+- 通信の記録: 逆引きは OS の名前解決に聞く (Node 版は DNS サーバへ直接)。同時に 32 個まで。hosts などに名前がいくつもあるとき、どれを答えるかは違うことがある
+- 通信の記録: 差し込み口の `meta.json` が `null` のものは飛ばす (Node 版は、まとめの全体が 500)。登録した宛先のうち ASCII でない名前の順は、文字コードの順
+- 通信の記録: tshark が時間内に終わらないときは、孫 (dumpcap) まで止める (Node 版は tshark だけ)。標準エラーは終わりの 64 KiB だけを見る。出力を長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+- 通信の記録 (Node 版と同じままにした所): 宛先が IPv6 のとき、番地を最初の `:` で切るので、番地とポートの欄が崩れる
+- ふるさと納税: 気になる品を直すとき、書かれていない項目は変えない (Node 版は、`memo` を書かずに `status` を変えるとメモを消し、`status` を書かないと必ず 500)
+- ふるさと納税: 発送の知らせは、届けられなかったら印を付けず、6 時間後の回でもう一度知らせる (Node 版は、Discord につながっていなくても「知らせた」とする)
+- ふるさと納税: 桁あふれの数 (`1e999`) は、書かれていないものとする。応答には、ほかの経路と同じく `cache-control: no-store` が付く (Node 版はこのアプリだけ付かない)
+- ふるさと納税: AI の提案を待つ間も、ほかの要求に答える (Node 版は、このアプリの要求を 1 つずつ通すので待たせる)
+- ユーザーアプリ: 一覧に出るのは本体に入っている「ふるさと納税」だけ。`MemoriaPlugin-Local` と、配信元から足したアプリは読み込まない
+  (足す・版を変える・外すの経路 `/api/plugin-packages/*` は移さず、画面が呼ぶ `catalog` だけは「配信先はまだ設定されていません」と答える)。⟳ (`/reload`) は、今の様子を返すだけ
