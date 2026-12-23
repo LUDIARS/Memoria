@@ -52,6 +52,8 @@ async function nodeMigrate(dataDir) {
     // LINE の中継の表だけは起動時ではなく、初めて使うときに作られる (C++ 版は起動時に作る)
     const res = await fetch(`${server.base}/api/line/relay`);
     assert.equal(res.status, 200);
+    // Actio のタスク番号の表も、初めてタスクを引くときに作られる (Actio の設定が無いので、要求そのものは失敗する)
+    assert.equal((await fetch(`${server.base}/api/tasks/1`, { method: 'DELETE' })).status, 500);
   } finally { await server.stop(); }
   // Node は DB を閉じずに終わるので、WAL の中身を本体のファイルへ移しておく (ファイルを写すため)
   const db = open(join(dataDir, 'memoria.db'));
@@ -94,7 +96,7 @@ function makeOld(path) {
 }
 
 const ROW_QUERIES = [
-  'SELECT * FROM bookmarks', 'SELECT * FROM tasks', 'SELECT * FROM diary_entries',
+  'SELECT * FROM bookmarks', 'SELECT * FROM tasks', 'SELECT * FROM actio_task_ids', 'SELECT * FROM diary_entries',
   'SELECT source_type, source_id, report_category, title, content, occurred_at, source_subtype FROM clever_search_sources ORDER BY source_type, source_id',
   "SELECT rowid FROM clever_search_fts WHERE clever_search_fts MATCH '\"しおり\"'",
 ];

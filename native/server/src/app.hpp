@@ -10,6 +10,7 @@
 #include <portus/log.hpp>
 
 #include "activity/samplers.hpp"
+#include "agents/runs.hpp"
 #include "applications/application_jobs.hpp"
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
@@ -22,6 +23,7 @@
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "goals/evaluations.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "llm/runner.hpp"
@@ -38,6 +40,8 @@
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
 #include "steam/collector.hpp"
+#include "tasks/actio_tasks.hpp"
+#include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
 #include "wifi/locator.hpp"
@@ -84,6 +88,7 @@ private:
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
+	[[nodiscard]] goals::GoalSource goal_source();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -117,6 +122,10 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
+	agents::Runs agent_runs_;
+	tasks::Reminder task_reminder_;
+	goals::DailyEvaluation goal_evaluation_;
 };
 
 }

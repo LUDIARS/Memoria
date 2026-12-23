@@ -7,6 +7,7 @@
 
 #include "activity/app_routes.hpp"
 #include "activity/event_routes.hpp"
+#include "agents/routes.hpp"
 #include "applications/routes.hpp"
 #include "applications/store.hpp"
 #include "attendance/routes.hpp"
@@ -18,6 +19,7 @@
 #include "bookmarks/transfer_routes.hpp"
 #include "browsing/routes.hpp"
 #include "db/open.hpp"
+#include "diary/quick_note.hpp"
 #include "diary/routes.hpp"
 #include "diary/weekly_jobs.hpp"
 #include "dictionary/routes.hpp"
@@ -26,6 +28,7 @@
 #include "domains/routes.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
+#include "external_chat/routes.hpp"
 #include "external_sources/routes.hpp"
 #include "health/routes.hpp"
 #include "http/middleware.hpp"
@@ -40,6 +43,7 @@
 #include "llm/routes.hpp"
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
+#include "notifications/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
@@ -53,6 +57,7 @@
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
+#include "tasks/routes.hpp"
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
@@ -114,7 +119,15 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
 		  .log = log_,
 	  }),
-	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_) {
+	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  tasks_(database_, shared::read_env, is_stopping_),
+	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
+	  task_reminder_({
+		  .database = database_, .tasks = tasks_,
+		  .notify = [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.title); },
+		  .stop = is_stopping_, .log = log_,
+	  }),
+	  goal_evaluation_(database_, goal_source(), log_) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -146,6 +159,9 @@ void App::stop() {
 	*is_stopping_ = true;
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	goal_evaluation_.stop();
+	task_reminder_.stop();
+	agent_runs_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -163,6 +179,8 @@ void App::start_periodic_tasks() {
 	wifi_locator_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	task_reminder_.start();
+	goal_evaluation_.start();
 	feed_rounds_.start();
 }
 
@@ -219,6 +237,14 @@ wifi::LocatorDeps App::locator_deps() {
 	return { shared::read_env, wifi::os_commands(*is_stopping_), is_stopping_, report, log_ };
 }
 
+goals::GoalSource App::goal_source() {
+	constexpr double kMaxGoals = 200;
+	return {
+		.goals = [this] { return tasks_.list({ .kind = "goal", .limit = kMaxGoals }); },
+		.everything = [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); },
+	};
+}
+
 void App::resume_jobs() {
 	if (const std::size_t count = bookmarks::enqueue_pending_summaries(summary_deps()); count > 0) {
 		log_.info("[startup] re-queuing " + std::to_string(count) + " pending summary job(s)");
@@ -241,6 +267,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
 	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
 	http::append(local, health::routes(version_));
+	http::append(local, agents::routes({
+		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,
+	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
 	http::append(local, activity::app_routes(database_, samplers_));
@@ -248,6 +277,10 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, steam::routes(database_, steam_));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::subscription_routes(database_));
+	http::append(local, notifications::routes([this](const portus::Json& payload) {
+		log_.warn("[push] not ported yet, so nobody was notified: " + payload.at("title").as_string());
+		return portus::Json::object({ { "sent", 0 }, { "revoked", 0 }, { "errors", portus::Json::array() } });
+	}));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
 	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
@@ -270,6 +303,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));
@@ -322,6 +356,12 @@ std::vector<portus::RouteDef> App::route_table() {
 		.enqueue_diary = requests_.diary, .enqueue_weekly = requests_.weekly, .queued_diary_jobs = [this] { return queues_.diary.status().depth; },
 	}));
 	http::append(table, meals::routes(meal_deps()));
+	http::append(table, tasks::routes({
+		.database = database_, .tasks = tasks_,
+		.note_in_diary = [this](db::Database& db, const std::string& line, std::int64_t now_ms) { diary::append_note(db, diary_entries_, line, now_ms); },
+		.record = activity::record,
+	}));
+	http::append(table, external_chat::routes(database_));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();
