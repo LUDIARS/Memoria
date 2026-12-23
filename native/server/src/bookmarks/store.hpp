@@ -71,7 +71,4 @@ std::optional<std::string> remove(db::Database& db, double id);
 void record_access(db::Database& db, std::int64_t id);
 [[nodiscard]] portus::Json list_accesses(db::Database& db, double id);
 
-//そのブックマークから作った、いちばん新しいワードクラウド。無ければ null
-[[nodiscard]] portus::Json latest_word_cloud(db::Database& db, double id);
-
 }

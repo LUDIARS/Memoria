@@ -66,6 +66,16 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/dictionary/routes.cpp
+	src/dictionary/stopwords.cpp
+	src/dictionary/store.cpp
+	src/dig/dig_jobs.cpp
+	src/dig/prompt.cpp
+	src/dig/reply.cpp
+	src/dig/routes.cpp
+	src/dig/store.cpp
+	src/dig/theme.cpp
+	src/dig/web_search.cpp
 	src/domains/classify.cpp
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
@@ -102,6 +112,8 @@ add_library(memoria_server_core STATIC
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
 	src/js/local_time.cpp
+	src/js/lower_case.cpp
+	src/js/lower_case_table.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/llm/catalog.cpp
@@ -132,9 +144,13 @@ add_library(memoria_server_core STATIC
 	src/page_metadata/sent_page.cpp
 	src/page_metadata/store.cpp
 	src/push/subscriptions.cpp
+	src/recommendations/analysts.cpp
+	src/recommendations/maker.cpp
+	src/recommendations/materials.cpp
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
+	src/recommendations/synthesis.cpp
 	src/roadmap/aggregate.cpp
 	src/roadmap/public_goals.cpp
 	src/roadmap/routes.cpp
@@ -156,6 +172,14 @@ add_library(memoria_server_core STATIC
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
+	src/word_clouds/cloud_jobs.cpp
+	src/word_clouds/documents.cpp
+	src/word_clouds/extract.cpp
+	src/word_clouds/graph.cpp
+	src/word_clouds/merge.cpp
+	src/word_clouds/related_pages.cpp
+	src/word_clouds/routes.cpp
+	src/word_clouds/store.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)

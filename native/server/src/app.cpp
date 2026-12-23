@@ -11,9 +11,13 @@
 #include "bookmarks/routes.hpp"
 #include "bookmarks/share_routes.hpp"
 #include "bookmarks/store.hpp"
+#include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
 #include "browsing/routes.hpp"
 #include "db/open.hpp"
+#include "dictionary/routes.hpp"
+#include "dig/routes.hpp"
+#include "dig/store.hpp"
 #include "domains/routes.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
@@ -38,6 +42,9 @@
 #include "static_ui/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
+#include "word_clouds/cloud_jobs.hpp"
+#include "word_clouds/routes.hpp"
+#include "word_clouds/store.hpp"
 
 namespace memoria::server {
 
@@ -68,8 +75,14 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  queues_(log_), requests_(jobs::not_ported_requests(queues_)),
-	  recommendation_runs_(database_, recommendations::not_ported_launch), background_saver_(bulk_save_deps(), log_) {
+	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_ }),
+	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
+	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_) {
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
+	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
+		word_clouds::enqueue_cloud(deps, id, docs, label);
+	};
+	requests_.dig = [this](double id, const std::string& query, const std::string& engine, const std::optional<std::string>& theme) { dig_jobs_.enqueue(id, query, engine, theme); };
 	requests_.domain = [deps = domain_deps()](const std::string& url) { domains::enqueue_new_domain(deps, url); };
 	requests_.page_metadata = [deps = page_metadata::PageDeps{ database_, llm_, queues_.page, is_stopping_, log_ }](const std::string& url) {
 		page_metadata::enqueue_new_page(deps, url);
@@ -129,6 +142,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.remember_page = [this](const std::string& url, const std::string& title, const std::string& html) {
 			page_metadata::remember_sent_page(database_, url, title, html);
 		},
+		.latest_word_cloud = word_clouds::latest_of_bookmark,
 		.env = shared::read_env,
 	}));
 	http::append(table, trends::routes(database_, shared::read_env, is_stopping_));
@@ -147,6 +161,22 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, external_sources::routes(database_, shared::read_env));
 	http::append(table, activity::event_routes(database_));
 	http::append(table, uptime::routes(database_, config_.data_dir));
+	http::append(table, dig::routes({ database_, requests_.dig, [saving](const portus::Json& urls) { return bookmarks::save_urls(saving, urls); } }));
+	http::append(table, word_clouds::routes({
+		.database = database_, .llm = llm_,
+		.sources = {
+			.bookmarks = [](db::Database& db, const std::optional<std::string>& category, int limit) {
+				return bookmarks::list(db, { .category = category, .search = {} }, {}, bookmarks::Page{ .limit = static_cast<double>(limit), .offset = 0 });
+			},
+			.bookmark = bookmarks::find, .dig_session = dig::find,
+		},
+		.page_text = [this](const portus::Json& bookmark) {
+			const std::optional<std::string> html = html_files_.read(bookmark.at("html_path").as_string());
+			return html ? bookmarks::page_text(*html) : "";
+		},
+		.enqueue = requests_.word_cloud,
+	}));
+	http::append(table, dictionary::routes(database_));
 	http::append(table, domains::routes(domain_deps()));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)

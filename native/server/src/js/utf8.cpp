@@ -54,6 +54,20 @@ std::size_t whitespace_at(std::string_view text, std::size_t at) {
 	return portus::is_ecma_whitespace(found.code_point) ? found.bytes : 0;
 }
 
+std::string single_spaced(std::string_view text) {
+	std::string out;
+	bool after_space = false;
+	for (std::size_t at = 0; at < text.size();) {
+		const std::size_t space = whitespace_at(text, at);
+		const std::size_t bytes = space > 0 ? space : char_at(text, at).bytes;
+		if (space == 0) out.append(text.substr(at, bytes));
+		else if (!after_space) out += ' ';
+		after_space = space > 0;
+		at += bytes;
+	}
+	return out;
+}
+
 std::string collapse_whitespace(std::string_view text) {
 	std::string out;
 	bool pending = false;

@@ -3,9 +3,9 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { text } from 'node:stream/consumers';
 
-/** 「この返事をして」という印。偽のページの中やアプリの窓の題名に置くと、依頼文に混ざって scripted へ届く。 */
+/** 「この返事をして」という印。偽のページの中やアプリの窓の題名に置くと、依頼文に混ざって scripted へ届く。いくつかあれば最後のものが効く。 */
 export const replyMark = (reply) => `REPLY[${Buffer.from(typeof reply === 'string' ? reply : JSON.stringify(reply)).toString('base64')}]`;
-const markedReply = (prompt) => Buffer.from(/REPLY\[([A-Za-z0-9+/=]*)\]/.exec(prompt)?.[1] ?? '', 'base64').toString();
+const markedReply = (prompt) => Buffer.from([...prompt.matchAll(/REPLY\[([A-Za-z0-9+/=]*)\]/g)].at(-1)?.[1] ?? '', 'base64').toString();
 
 /**
  * パスの頭で振る舞いを選べる。届いたものは calls に残す。

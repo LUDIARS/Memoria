@@ -8,6 +8,20 @@ namespace memoria::server::llm {
 
 using portus::Json;
 
+namespace {
+
+std::string_view without_fence(std::string_view reply) {
+	constexpr std::string_view kFence = "```";
+	constexpr std::string_view kLanguage = "json";
+	std::string_view text = portus::ecma_trim(reply);
+	if (text.size() < kFence.size() * 2 || !text.starts_with(kFence) || !text.ends_with(kFence)) return text;
+	text = text.substr(kFence.size(), text.size() - kFence.size() * 2);
+	if (text.starts_with(kLanguage)) text.remove_prefix(kLanguage.size());
+	return portus::ecma_trim(text);
+}
+
+}
+
 std::string_view json_part(std::string_view reply) {
 	const std::string_view text = portus::ecma_trim(reply);
 	const std::size_t first = text.find('{');
@@ -22,6 +36,11 @@ Json parse_json(std::string_view text) {
 	Json value = Json::parse(text);
 	if (value.is_null()) throw std::runtime_error("null");
 	return value;
+}
+
+Json parse_fenced(std::string_view reply) {
+	const std::string_view text = json_part(without_fence(reply));
+	return text == "null" ? Json() : parse_json(text);
 }
 
 }

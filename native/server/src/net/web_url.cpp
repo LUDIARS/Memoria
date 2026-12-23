@@ -73,6 +73,11 @@ std::optional<WebUrl> resolve_web_url(std::string_view reference, const WebUrl& 
 	return relative ? lapilli::url::resolve(rest, base) : lapilli::url::parse(text);
 }
 
+std::string host_name_of(std::string_view text) {
+	const std::optional<WebUrl> url = parse_web_url(text);
+	return url ? url->hostname : "";
+}
+
 bool is_http(const WebUrl& url) {
 	return url.protocol == "http:" || url.protocol == "https:";
 }

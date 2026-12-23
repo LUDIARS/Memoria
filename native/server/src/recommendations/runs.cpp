@@ -47,8 +47,4 @@ void Runs::fail(std::int64_t id, std::string_view error) {
 	finished(id);
 }
 
-void not_ported_launch(Runs& runs, std::int64_t id) {
-	runs.fail(id, "おすすめ (C3) はまだ C++ 版に移していません");
-}
-
 }

@@ -16,7 +16,6 @@ using portus::Json;
 namespace {
 
 constexpr int kAccessLimit = 50;
-constexpr std::size_t kMaxJsonDepth = 256;
 
 const char* order_by(std::string_view sort) {
 	if (sort == "created_asc") return "b.created_at ASC";
@@ -67,14 +66,6 @@ void replace_summary(db::Database& db, double id, const std::optional<std::strin
 	db.prepare("DELETE FROM bookmark_categories WHERE bookmark_id = ?").bind_all(id).run();
 	add_categories(db, static_cast<std::int64_t>(id), categories);
 	transaction.commit();
-}
-
-Json parsed_or_null(const Json& text) {
-	try {
-		return text.is_string() ? Json::parse(text.as_string(), kMaxJsonDepth) : Json();
-	} catch (const portus::JsonError&) {
-		return Json();
-	}
 }
 
 }
@@ -171,15 +162,6 @@ void record_access(db::Database& db, std::int64_t id) {
 
 Json list_accesses(db::Database& db, double id) {
 	return db::select_all(db, "SELECT id, accessed_at FROM accesses WHERE bookmark_id = ? ORDER BY accessed_at DESC LIMIT ?", { id, kAccessLimit });
-}
-
-Json latest_word_cloud(db::Database& db, double id) {
-	Json row = db::select_one(db, R"sql(
-		SELECT * FROM word_clouds
-		WHERE origin = 'bookmark' AND origin_bookmark_id = ? AND status = 'done'
-		ORDER BY id DESC LIMIT 1)sql", { id });
-	if (!row.is_null()) row.set("result", parsed_or_null(row.at("result_json")));
-	return row;
 }
 
 }

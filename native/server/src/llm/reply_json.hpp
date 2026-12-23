@@ -12,4 +12,7 @@ namespace memoria::server::llm {
 //読めないか null なら、理由だけを書いた std::runtime_error。それ以外は何の値でもあり得る
 [[nodiscard]] portus::Json parse_json(std::string_view text);
 
+//返事の全体を囲む ``` を外してから、json_part を読む。null は失敗にせず、そのまま返す
+[[nodiscard]] portus::Json parse_fenced(std::string_view reply);
+
 }

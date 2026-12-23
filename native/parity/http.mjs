@@ -99,7 +99,8 @@ function compareRows(paths, fixRow) {
   let failures = 0;
   for (const table of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
     if (isDeepStrictEqual(expected[table], actual[table])) continue;
-    report(`DB の行: ${table}`, expected[table] ?? null, actual[table] ?? null);
+    const only = (rows, others) => rows?.filter((row, index) => row !== others?.[index]) ?? null;
+    report(`DB の行: ${table}`, only(expected[table], actual[table]), only(actual[table], expected[table]));
     failures += 1;
   }
   return failures;

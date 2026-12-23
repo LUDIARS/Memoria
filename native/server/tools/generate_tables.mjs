@@ -83,6 +83,26 @@ function entityTable() {
     + `const Entity kLegacyEntities[] = {\n${sorted(legacy)}\n};\nconst std::size_t kLegacyEntityCount = std::size(kLegacyEntities);\n\n}\n`;
 }
 
+// ---- 大文字 → 小文字 (toLowerCase)。同じ差で並ぶものを 1 行にまとめる ----
+const LAST_CODE_POINT = 0x10ffff;
+function lowerCaseTable() {
+  const runs = [];
+  for (let code = 0; code <= LAST_CODE_POINT; code += 1) {
+    const lower = [...String.fromCodePoint(code).toLowerCase()];
+    const delta = lower.length === 1 ? lower[0].codePointAt(0) - code : 0; // 2 文字になるのは İ だけ (js/lower_case.cpp が自分で扱う)
+    if (delta === 0) continue;
+    const run = runs.at(-1);
+    const step = run && code - run.last;
+    if (run && run.delta === delta && step <= 2 && (run.first === run.last || step === run.step)) Object.assign(run, { last: code, step });
+    else runs.push({ first: code, last: code, step: 1, delta });
+  }
+  const hex = (code) => `0x${code.toString(16).toUpperCase()}`;
+  return `${NOTE}#include "js/lower_case_table.hpp"\n\nnamespace memoria::server::js {\n\n`
+    + `const LowerCaseRun kLowerCaseRuns[] = {\n${runs.map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.step}, ${run.delta} },`).join('\n')}\n};\n`
+    + `const std::size_t kLowerCaseRunCount = std::size(kLowerCaseRuns);\n\n}\n`;
+}
+
+writeFileSync(join(src, 'js', 'lower_case_table.cpp'), lowerCaseTable());
 writeFileSync(join(src, 'charset', 'jis_table.cpp'), jisTable());
 writeFileSync(join(src, 'charset', 'single_byte_tables.cpp'), singleByteTables());
 writeFileSync(join(src, 'html', 'entity_table.cpp'), entityTable());

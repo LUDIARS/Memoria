@@ -47,7 +47,7 @@ TEST(one_run_at_a_time, "おすすめ: 作っている間は始めず、replace 
 TEST(run_left_behind, "おすすめ: 前の起動で残った行も、作っている途中として扱い、取り消せる") {
 	db::SharedDatabase database(full_db());
 	database.with([](db::Database& db) { recommendations::insert_run(db); });
-	Runs runs(database, recommendations::not_ported_launch);
+	Runs runs(database, [](Runs& own, std::int64_t id) { own.fail(id, "失敗"); });
 	CHECK(!runs.start(false));
 	const Runs::Cancelled first = runs.cancel("user_cancelled");
 	CHECK_EQ(first.rows, std::int64_t{ 1 });

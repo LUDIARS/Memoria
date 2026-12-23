@@ -40,6 +40,22 @@ std::int64_t insert_run(db::Database& db) {
 	return db::execute(db, "INSERT INTO recommendation_runs (status) VALUES ('running')").last_insert_rowid;
 }
 
+void complete_run(db::Database& db, std::int64_t id, const Outcome& outcome) {
+	db::execute(db, R"sql(
+		UPDATE recommendation_runs
+		   SET status = 'done',
+		       finished_at = datetime('now'),
+		       agent_logs_json = ?,
+		       results_json = ?,
+		       model_sonnet = ?,
+		       model_opus = ?,
+		       result_count = ?,
+		       duration_ms = CAST((julianday('now') - julianday(started_at)) * 86400000 AS INTEGER)
+		 WHERE id = ? AND status = 'running')sql", {
+		outcome.log.dump(), outcome.items.dump(), outcome.agent_model, outcome.synthesis_model, outcome.items.items().size(), id,
+	});
+}
+
 void fail_run(db::Database& db, std::int64_t id, std::string_view error) {
 	db::execute(db, R"sql(
 		UPDATE recommendation_runs

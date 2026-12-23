@@ -19,6 +19,14 @@ namespace memoria::server::recommendations {
 
 //「作っている途中」の行を足し、その番号を返す
 std::int64_t insert_run(db::Database& db);
+struct Outcome {
+	portus::Json items;			//おすすめの配列
+	portus::Json log;			//LLM ごとの依頼の量と返事
+	std::string agent_model;
+	std::string synthesis_model;
+};
+//途中の回だけを、済みにする
+void complete_run(db::Database& db, std::int64_t id, const Outcome& outcome);
 //途中の回だけを失敗・取り消しにする。もう終わった回は変えない
 void fail_run(db::Database& db, std::int64_t id, std::string_view error);
 std::int64_t cancel_running(db::Database& db, std::string_view reason);

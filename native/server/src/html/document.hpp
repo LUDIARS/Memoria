@@ -25,10 +25,20 @@ public:
 	//文書の順で、条件に合う最初の要素。無ければ kNone
 	[[nodiscard]] NodeId find_element(const std::function<bool(NodeId)>& matches) const;
 
+	//同じく、scope の子孫の中で
+	[[nodiscard]] NodeId find_in(NodeId scope, const std::function<bool(NodeId)>& matches) const;
+	[[nodiscard]] std::vector<NodeId> find_all(const std::function<bool(NodeId)>& matches) const;
+	//すぐ上の要素。根なら kNone
+	[[nodiscard]] NodeId parent_of(NodeId element) const { return nodes_[element].parent; }
+	//条件に合う要素の中にあるか (どれだけ上でもよい)
+	[[nodiscard]] bool is_inside(NodeId element, const std::function<bool(NodeId)>& matches) const;
+
 	//要素の名前 (小文字にそろえて比べる)
 	[[nodiscard]] bool is_named(NodeId element, std::string_view lower_name) const;
 	//属性の値 (実体参照を戻したもの)。無ければ nullopt、値が無ければ空文字列
 	[[nodiscard]] std::optional<std::string> attribute(NodeId element, std::string_view lower_name) const;
+	//class の並びに name があるか (大文字と小文字は区別する)
+	[[nodiscard]] bool has_class(NodeId element, std::string_view name) const;
 	//中の文字を全部つないだもの (実体参照を戻したもの)。<br> は改行にする
 	[[nodiscard]] std::string text(NodeId element) const;
 	//同じく。ただし、is_skipped が真の要素は中身ごと飛ばす
@@ -48,6 +58,7 @@ private:
 		NodeId first_child = kNone;
 		NodeId last_child = kNone;
 		NodeId next_sibling = kNone;
+		NodeId parent = kNone;
 	};
 
 	[[nodiscard]] std::string_view view(Range range) const { return std::string_view(source_).substr(range.start, range.length); }

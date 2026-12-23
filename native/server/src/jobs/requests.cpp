@@ -27,13 +27,8 @@ Requests not_ported_requests(Queues& queues) {
 	//見出しは Node 版と同じ形にしておく
 	return {
 		.summary = {},
-		.word_cloud = [&queues](double id, const std::string&, const std::string& label) {
-			queues.word_cloud.enqueue(Json::object({ { "kind", "wordcloud" }, { "cloudId", id }, { "title", label } }), not_ported("ワードクラウド (C3)"));
-		},
-		.dig = [&queues](double id, const std::string& query, const std::string& search_engine, const std::optional<std::string>& theme) {
-			const std::string title = theme && !theme->empty() ? "[" + *theme + "] " + query : query;
-			queues.dig.enqueue(Json::object({ { "kind", "dig" }, { "sessionId", id }, { "title", title }, { "search_engine", search_engine } }), not_ported("ディグ (C3)"));
-		},
+		.word_cloud = {},
+		.dig = {},
 		.diary = [&queues](const std::string& date, const std::string&) {
 			queues.diary.enqueue(Json::object({ { "kind", "diary_prepare" }, { "date", date }, { "title", "📅 " + date + " 集計" } }), not_ported("日記 (C5)"));
 		},
