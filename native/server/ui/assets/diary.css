@@ -1,0 +1,51 @@
+/* 日記・週報 */
+.diary-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; }
+.diary-side { display: grid; gap: 12px; }
+.diary-side .panel { margin: 0; padding: 12px; }
+#diary-opened > .empty { background: var(--panel); border: 1px dashed var(--border-strong); border-radius: 10px; }
+.panel h2 { margin: 0; font-size: 18px; }
+.panel h3 { margin: 0 0 8px; font-size: 14px; }
+.toolbar h3 { margin: 0; }
+.month-bar { margin-bottom: 8px; }
+.month-bar .button { padding: 4px 10px; }
+
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 13px; }
+.weekday { color: var(--muted); font-size: 11px; }
+.day { display: flex; flex-direction: column; align-items: center; min-height: 40px; padding: 3px 0; border: 1px solid var(--border); border-radius: 6px; color: var(--text); line-height: 1.3; text-decoration: none; }
+.day:hover { background: var(--hover); }
+.mark { min-height: 15px; font-size: 11px; font-weight: 700; }
+.day.done { background: var(--good-bg); border-color: transparent; color: var(--good); }
+.day.pending { background: var(--busy-bg); border-color: transparent; color: var(--busy); }
+.day.error { background: var(--danger-bg); border-color: transparent; color: var(--danger); }
+.day.future, .side-list a.future { opacity: 0.55; }
+.day.today { font-weight: 700; border-color: var(--accent); }
+.day.selected { outline: 2px solid var(--accent); outline-offset: -1px; }
+.mark.done { color: var(--good); } .mark.pending { color: var(--busy); } .mark.error { color: var(--danger); }
+
+.weather { color: var(--soft-text); font-size: 13px; }
+.written { margin: 0 0 14px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+#diary-improve { margin-top: 14px; }
+summary { cursor: pointer; }
+.materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
+.materials > .panel { margin: 0; min-width: 0; }
+.materials > .wide { grid-column: 1 / -1; }
+.materials .empty { padding: 12px; }
+.plain-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.plain-list > li { padding: 7px 0; border-bottom: 1px solid var(--border); }
+.plain-list > li:last-child { border-bottom: 0; }
+.plain-list p { margin: 2px 0 0; color: var(--soft-text); font-size: 12px; white-space: pre-wrap; }
+.plain-list .url { font-size: 11px; }
+.plain-list .time { font-variant-numeric: tabular-nums; color: var(--muted); }
+.labels { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.meal { display: flex; gap: 10px; align-items: center; }
+.meal img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--hover); }
+.amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.amount { display: grid; gap: 2px; align-content: start; padding: 8px 10px; background: var(--hover); border-radius: 8px; }
+.amount strong { font-size: 15px; }
+.amount.over strong { color: var(--danger); } .amount.under strong { color: var(--accent); } .amount.near strong { color: var(--good); }
+
+@media (max-width: 860px) {
+	.diary-layout { display: block; }
+	.diary-side { margin-bottom: 12px; }
+	.day { min-height: 38px; }
+}

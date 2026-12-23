@@ -579,6 +579,26 @@ add_library(memoria_server_core STATIC
 	#G2
 
 	#G3
+	src/ui/bar_charts.cpp
+	src/ui/diary/ai_notes_view.cpp
+	src/ui/diary/day_browsing_view.cpp
+	src/ui/diary/day_health_view.cpp
+	src/ui/diary/day_view.cpp
+	src/ui/diary/day_work_view.cpp
+	src/ui/diary/diary_help.cpp
+	src/ui/diary/diary_place.cpp
+	src/ui/diary/month_view.cpp
+	src/ui/diary/movement.cpp
+	src/ui/diary/screens.cpp
+	src/ui/diary/week_view.cpp
+	src/ui/diary/writing_state.cpp
+	src/ui/goals/own_goals_view.cpp
+	src/ui/goals/roadmap_view.cpp
+	src/ui/goals/screens.cpp
+	src/ui/trends/day_life_view.cpp
+	src/ui/trends/saved_view.cpp
+	src/ui/trends/screens.cpp
+	src/ui/trends/trend_card.cpp
 
 	#G4
 
@@ -664,6 +684,11 @@ set(memoria_ui_assets
 	#G2
 
 	#G3
+	bar-charts.css
+	diary.css
+	diary.js
+	goals.css
+	trends.css
 
 	#G4
 

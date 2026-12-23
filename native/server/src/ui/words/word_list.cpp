@@ -1,7 +1,6 @@
 #include "ui/words/word_list.hpp"
 
 #include <algorithm>
-#include <set>
 #include <string>
 
 #include "js/coerce.hpp"
@@ -18,19 +17,19 @@ namespace {
 
 constexpr int kSizes = 10;		//parts.css の .word.s0〜.s9
 
-std::set<std::string> hidden_words(const Visit& visit) {
-	std::set<std::string> out;
-	const Json hidden = visit.get("/api/stopwords");
-	for (const Json& item : hidden.at("items").items()) out.insert(js::to_lower_case(item.at("word").as_string()));
-	return out;
-}
-
 std::string hint(const Json& item, bool is_kept) {
 	if (is_kept) return "重み " + plain(item.at("weight")) + "、出どころ " + plain(item.at("sources")) + " 件";
 	const std::string& reason = item.at("reason").as_string();
 	return "関係が薄い: " + (reason.empty() ? "(理由なし)" : reason);
 }
 
+}
+
+std::set<std::string> hidden_words(const Visit& visit) {
+	std::set<std::string> out;
+	const Json hidden = visit.get("/api/stopwords");
+	for (const Json& item : hidden.at("items").items()) out.insert(js::to_lower_case(item.at("word").as_string()));
+	return out;
 }
 
 Html word_list(const Visit& visit, const Json& words, std::string_view source) {

@@ -1,0 +1,8 @@
+/* 縦棒と積み上げの横棒 (bar_charts.hpp) */
+.columns text { font-size: 10px; }
+.stack { display: block; width: 100%; height: 14px; background: var(--hover); border-radius: 3px; }
+.stack-names { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; font-size: 11px; color: var(--muted); }
+.stack .c0 { fill: #5b9bd5; } .stack .c1 { fill: #70ad47; } .stack .c2 { fill: #ed7d31; } .stack .c3 { fill: #a86ad0; }
+.stack .c4 { fill: #e0b01e; } .stack .c5 { fill: #3fa7a0; } .stack .c6 { fill: #d0607a; } .stack .c7 { fill: #9aa2ae; }
+.legend.c0::before { background: #5b9bd5; } .legend.c1::before { background: #70ad47; } .legend.c2::before { background: #ed7d31; } .legend.c3::before { background: #a86ad0; }
+.legend.c4::before { background: #e0b01e; } .legend.c5::before { background: #3fa7a0; } .legend.c6::before { background: #d0607a; } .legend.c7::before { background: #9aa2ae; }

@@ -93,8 +93,9 @@ Html bar_list(std::span<const Bar> bars) {
 	for (const Bar& bar : bars) highest = std::max(highest, bar.value);
 	Html out;
 	for (const Bar& bar : bars) {
+		const Html name = bar.link.empty() ? html("{}", bar.label) : html(R"(<a href="{}">{}</a>)", Link(bar.link), bar.label);
 		out += html(R"(<dt title="{}">{}</dt><dd><progress max="{}" value="{}"></progress></dd><dd class="value">{}</dd>)",
-			bar.label, bar.label, plain(portus::Json(highest > 0 ? highest : 1)), plain(portus::Json(std::max(0.0, bar.value))), bar.text);
+			bar.label, name, plain(portus::Json(highest > 0 ? highest : 1)), plain(portus::Json(std::max(0.0, bar.value))), bar.text);
 	}
 	return html(R"(<dl class="bars">{}</dl>)", out);
 }
