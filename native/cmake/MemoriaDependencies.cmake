@@ -81,3 +81,11 @@ set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 add_subdirectory("${MEMORIA_PORTUS_DIR}/cpp" "${CMAKE_BINARY_DIR}/_deps/portus" EXCLUDE_FROM_ALL)
+
+#--- Lapilli native (URL の解釈など) ------------------------------------------------------------------
+#使うのは Lapilli::core だけ。Boost と OpenSSL を使う net・crypto は作らない (HTTP は Portus)。nlohmann_json は Lapilli がハッシュ固定で取る
+set(LAPILLI_NATIVE_CRYPTO OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_ONE_SHOT OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${MEMORIA_LAPILLI_DIR}/native" "${CMAKE_BINARY_DIR}/_deps/lapilli_native" EXCLUDE_FROM_ALL)

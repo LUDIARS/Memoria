@@ -16,6 +16,8 @@ namespace memoria::server::http {
 //Hono の既定の 404 と 500
 [[nodiscard]] portus::Reply not_found_reply();
 [[nodiscard]] portus::Reply internal_error_reply();
+//hono/body-limit の 413
+[[nodiscard]] portus::Reply payload_too_large_reply();
 
 //同じ名前の見出しがあれば置き換える。name は小文字
 void set_header(portus::Reply& reply, std::string_view name, std::string value);

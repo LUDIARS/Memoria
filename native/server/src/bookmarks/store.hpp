@@ -1,0 +1,65 @@
+#pragma once
+//ブックマークの表 (bookmarks・bookmark_categories・accesses)
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <portus/json.hpp>
+
+#include "db/schema/schema.hpp"
+
+namespace memoria::server::bookmarks {
+
+struct Filter {
+	std::optional<std::string> category;
+	std::optional<std::string> search;		//題名・URL・要約の部分一致
+};
+
+struct Page {
+	double limit = 0;
+	double offset = 0;
+};
+
+//sort は created_desc・created_asc・accessed_desc・accessed_asc・title_asc。知らない名前は created_desc
+//  page が無ければ全部。1 件は表の全部の列 + categories
+[[nodiscard]] portus::Json list(db::Database& db, const Filter& filter = {}, std::string_view sort = {}, const std::optional<Page>& page = {});
+[[nodiscard]] std::int64_t count(db::Database& db, const Filter& filter);
+
+//1 件 (list と同じ形)。無ければ null。id は要求から来た数のまま渡す (NaN はどれにも当たらない)
+[[nodiscard]] portus::Json find(db::Database& db, double id);
+//同じ URL が何件かあれば、いちばん新しいもの
+[[nodiscard]] std::optional<std::int64_t> find_by_url(db::Database& db, std::string_view url);
+
+struct NewBookmark {
+	std::string url;
+	std::string title;
+	std::string html_file;
+};
+//作った時を、最初に開いた時として数える
+std::int64_t insert(db::Database& db, const NewBookmark& bookmark);
+
+struct ImportedBookmark {
+	std::string url;
+	std::string title;
+	std::optional<std::string> summary;
+	std::string memo;
+	std::vector<std::string> categories;
+	std::string html_file;		//本文が無ければ空
+};
+std::int64_t insert_imported(db::Database& db, const ImportedBookmark& bookmark);
+
+void update(db::Database& db, double id, const std::optional<std::string>& memo, const std::optional<std::vector<std::string>>& categories);
+//いまの要約を見せたまま、作り直しを待つ印を付ける
+void mark_summary_pending(db::Database& db, double id);
+//消した行の HTML のファイル名。行が無ければ nullopt
+std::optional<std::string> remove(db::Database& db, double id);
+
+void record_access(db::Database& db, std::int64_t id);
+[[nodiscard]] portus::Json list_accesses(db::Database& db, double id);
+
+//そのブックマークから作った、いちばん新しいワードクラウド。無ければ null
+[[nodiscard]] portus::Json latest_word_cloud(db::Database& db, double id);
+
+}

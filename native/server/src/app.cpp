@@ -5,6 +5,10 @@
 #include <memoria/shared/env.hpp>
 
 #include "attendance/routes.hpp"
+#include "bookmarks/fetch_page.hpp"
+#include "bookmarks/routes.hpp"
+#include "bookmarks/share_routes.hpp"
+#include "bookmarks/transfer_routes.hpp"
 #include "db/open.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
@@ -12,7 +16,9 @@
 #include "http/middleware.hpp"
 #include "http/reply.hpp"
 #include "http/route_table.hpp"
+#include "http/same_machine.hpp"
 #include "implementation_notes/routes.hpp"
+#include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
@@ -24,6 +30,8 @@ namespace memoria::server {
 namespace {
 
 constexpr std::size_t kWorkerThreads = 8;
+constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
+constexpr std::size_t kMaxOpenBodyBytes = 16 * 1024 * 1024;		//これより大きな本文は、同じ端末からと確かめてから読む
 
 db::Database open_current(const ServerConfig& config) {
 	db::Database database = db::open_database(config.data_dir);
@@ -31,10 +39,32 @@ db::Database open_current(const ServerConfig& config) {
 	return database;
 }
 
+//要約の待ち行列は C1 で作る。それまでは依頼を受けるだけで、何も作らない
+bookmarks::SummaryQueue no_summaries() {
+	return { [](std::int64_t) {}, [] { return std::size_t{ 0 }; } };
+}
+
+std::string_view path_of(std::string_view target) {
+	return target.substr(0, target.find('?'));
+}
+
 }
 
 App::App(ServerConfig config, std::string version, portus::Logger log)
-	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_) {}
+	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_),
+	html_files_(config_.data_dir / "html"), background_saver_(bulk_save_deps(), log_) {}
+
+App::~App() {
+	stop();
+}
+
+void App::stop() {
+	*is_stopping_ = true;
+}
+
+bookmarks::BulkSaveDeps App::bulk_save_deps() {
+	return { database_, html_files_, no_summaries(), [cancel = net::CancelFlag(is_stopping_)](const std::string& url) { return bookmarks::fetch_page(url, cancel); } };
+}
 
 std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
@@ -46,16 +76,33 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
 	http::append(local, settings::routes(database_, config_, shared::read_env));
+	http::append(local, bookmarks::transfer_routes(database_, html_files_));
+	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
 	http::append(local, staleness::routes(database_));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));
 
+	const bookmarks::BulkSaveDeps saving = bulk_save_deps();
 	http::Routes table;		//ここへ先に足すもの (しおり・日記・タスクなど) は、それぞれが自分の条件を持つ
+	http::append(table, bookmarks::routes({
+		.database = database_, .files = html_files_, .summaries = saving.summaries, .fetch_page = saving.fetch_page,
+		.remember_page = [this](const std::string& url, const std::string& title, const std::string& html) {
+			page_metadata::remember_sent_page(database_, url, title, html);
+		},
+		.env = shared::read_env,
+	}));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();
 	return table;
+}
+
+portus::Reply App::refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply) {
+	error_log::record_failure(error_log_, method, path, reply.status, log_);
+	http::add_security_headers(reply);
+	http::add_api_cors(reply, path);
+	return reply;
 }
 
 portus::HttpServerOptions App::http_options() {
@@ -66,6 +113,16 @@ portus::HttpServerOptions App::http_options() {
 	};
 	options.log = log_;
 	options.worker_threads = kWorkerThreads;
+	options.max_body_bytes = kMaxBodyBytes;
+	options.max_route_body_bytes = bookmarks::kMaxImportBytes;
+	options.body_too_large = [this](const portus::RequestHead& head) {
+		return refuse_before_body(head.method, path_of(head.target), http::payload_too_large_reply());
+	};
+	//大きな本文を、断ると決まっている相手のために溜めない
+	options.admit = [this](portus::RequestContext& ctx) -> std::optional<portus::Reply> {
+		if (ctx.route->max_body_bytes.value_or(0) <= kMaxOpenBodyBytes || http::is_same_machine(ctx)) return std::nullopt;
+		return refuse_before_body(ctx.method, ctx.path, http::same_machine_refusal());
+	};
 	options.routing.strict_paths = true;
 	options.routing.head_uses_get = true;
 	const auto outside_layers = [](portus::Reply (*make)()) {

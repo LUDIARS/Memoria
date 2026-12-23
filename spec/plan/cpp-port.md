@@ -157,7 +157,7 @@ Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使って�
 | **A1** | DB: 全部の表を作る・古い DB を今の形へ直す | `db.ts` の `openDb`、各 `schema.ts`、blackbox | 1,600 | Node 版が作った DB と、表・列・索引・既定値が文面まで同じ。途中の版の DB からも同じ形になる |
 | **A2** | サーバの骨組み: 設定・起動・停止・見出し・CORS・アクセスログ・失敗の記録・健康確認・静的配信、**見比べの道具** (6.2) | `index.ts`、`error-log/`、`metrics.ts`、`service-version.ts`、`local-request.ts` | 900 | 見比べの道具が CI で動き、移した経路の応答が Node 版と同じ |
 | **B1** | 設定と小さな表: 設定・プライバシー・拡張の規則・実装メモ・除外語・通知の購読・在席・外部チャット・目標・ロードマップ・鮮度 | `routes/{config,extension-rules,impl,push,attendance,staleness}`、`lib/privacy`、`goals`、`roadmap` | 1,900 | 応答と DB の行が Node 版と同じ |
-| **B2** | ブックマーク: 保存・一覧・編集・HTML・取り込み・書き出し・共有 (要約の依頼は待ち行列に置くだけ) | `routes/{bookmark,misc}`、`lib/{bulk-save,stored-html,fetch-page}` | 1,100 | 同上。Chrome 拡張の要求の形をそのまま流す |
+| **B2** | ブックマーク: 保存・一覧・編集・HTML・取り込み・書き出し・共有 (要約の依頼は待ち行列に置くだけ) | `routes/{bookmark,misc}`、`lib/{bulk-save,stored-html,fetch-page}`、`shared/public-*`、`url-preview` の一部 | 1,400 | 同上。Chrome 拡張の要求の形をそのまま流す |
 | **B3** | 閲覧の記録と傾向 | `routes/visit`、`db.ts` の trends | 1,700 | 同上 |
 | **B4** | 活動: 開発・アプリ・ゲーム・稼働・リポの監視 | `routes/{activity,repo}`、`lib/{activity-sampler,app-activity-sampler,steam-*,repo-watch}`、`local/uptime` | 2,300 | 同上。Windows の取得は本社PCで |
 | **B5** | 位置: 受信・一覧・圧縮・WebSocket・作業場所 | `routes/{location,workplace}`、`lib/{ws-locations,ingest-auth,wifi-info}`、`db.ts` の gps | 2,000 | 同上。圧縮の結果が Node 版と同じ |
@@ -171,7 +171,7 @@ Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使って�
 | **C7** | 天気と blackbox | `weather/`、`lib/weather`、`routes/{weather,blackbox}`、`@ludiars/blackbox` | 3,300 | 同じ予報から同じ判定。2 PR に分ける |
 | **C8** | ブリーフィング・鉄道・帰宅と出発 | `briefing/`、`rail-status/`、`home-presence/` | 1,600 | 同じ材料から同じ文面 |
 | **C9** | AI ハブ (記事・種・助言・取り込み・外へ出す前の検査) | `ai-hub/`、`routes/ai-hub`、`shared/{redaction,sensitive-content}` | 1,800 | 同上 |
-| **C10** | RSS (取得・解析・採点・まとめ)、外の URL を安全に取る部品 | `rss/`、`routes/rss`、`shared/public-*` | 2,200 | 同じフィードから同じ記事。私設アドレスを断る |
+| **C10** | RSS (取得・解析・採点・まとめ)。外の URL を安全に取る部品は B2 で移した | `rss/`、`routes/rss` | 2,000 | 同じフィードから同じ記事。私設アドレスを断る |
 | **D1** | タスクを Actio へ取り次ぐ受け口と読み手、作業の委託、通知の受け口 | `tasks/{store,actio}`、`routes/{task,agent,notifications}`、`agent-dispatch`、`concordia-*`、`goals` | 1,200 | Concordia・Genius の要求の形をそのまま流し、偽の Actio に届く要求が Node 版と同じ。整理 (`task-triage`)・確認 (`task-review`) は移さない |
 | **D2** | 本 (書誌・新刊・提案・取り込み) | `books/` | 2,840 | 2 PR に分ける |
 | **D3** | 買い物 | `shopping/`、`routes/shopping` | 990 | |

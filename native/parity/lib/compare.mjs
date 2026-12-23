@@ -1,12 +1,16 @@
 // 応答と DB を、時刻のような「毎回変わるもの」を除いて比べられる形にする。
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { request } from 'node:http';
+import { join } from 'node:path';
 
 const TIME = /\d{4}-\d{2}-\d{2}(?:T| )\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/g;
+// 保存した HTML のファイル名 (時刻 + 乱数)
+const HTML_FILE = /\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z_[0-9a-z]*\.html/g;
 const NOW_WINDOW_MS = 120_000;
 
-/** 今から 2 分以内の時刻だけを "<now>" にする。昔の時刻 (データの中身) はそのまま比べる。 */
+/** 今から 2 分以内の時刻だけを "<now>" にする。昔の時刻 (データの中身) はそのまま比べる。乱数の入ったファイル名も伏せる。 */
 export function maskNow(text) {
-  return text.replace(TIME, (found) => {
+  return text.replace(HTML_FILE, '<html>').replace(TIME, (found) => {
     const at = Date.parse(found.includes('T') ? found : `${found.replace(' ', 'T')}Z`);
     return Math.abs(Date.now() - at) < NOW_WINDOW_MS ? '<now>' : found;
   });
@@ -45,14 +49,19 @@ const NOT_PORTED = {
   app_settings: (row) => row.key === 'features.home_presence.migrated_gps_triggers', // C8: 在宅の判定
 };
 
-/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。 */
-export function dumpRows(db) {
+/** data の中のディレクトリにあるファイルの中身。名前には乱数が入るので、中身の順に並べる。 */
+export function dumpFiles(dir) {
+  return existsSync(dir) ? readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8')).sort() : [];
+}
+
+/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。 */
+export function dumpRows(db, fix = (_table, value) => value) {
   const out = {};
   const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name").all();
   for (const { name } of tables) {
     const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
     if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
-    if (rows.length > 0) out[name] = rows.map((row) => maskNow(JSON.stringify(row)));
+    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, value))));
   }
   return out;
 }

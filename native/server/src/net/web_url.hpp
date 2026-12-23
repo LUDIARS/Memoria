@@ -1,0 +1,20 @@
+#pragma once
+//ブラウザと同じ決まりの URL (new URL)。Lapilli の URL に、日本語などのホスト名の扱いを足したもの
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include <lapilli/url.hpp>
+
+namespace memoria::server::net {
+
+using WebUrl = lapilli::url::Url;
+
+//new URL(text)。解釈できなければ nullopt
+[[nodiscard]] std::optional<WebUrl> parse_web_url(std::string_view text);
+//new URL(reference, base)
+[[nodiscard]] std::optional<WebUrl> resolve_web_url(std::string_view reference, const WebUrl& base);
+
+[[nodiscard]] bool is_http(const WebUrl& url);
+
+}

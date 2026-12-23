@@ -59,6 +59,10 @@ void add_security_headers(Reply& reply) {
 	for (const auto& [name, value] : kSecurityHeaders) set_header(reply, name, value);
 }
 
+void add_api_cors(Reply& reply, std::string_view path) {
+	if (is_api_path(path)) set_header(reply, "access-control-allow-origin", "*");
+}
+
 Reply security_headers(RequestContext&, const Next& next) {
 	Reply reply = next();
 	add_security_headers(reply);
@@ -66,9 +70,8 @@ Reply security_headers(RequestContext&, const Next& next) {
 }
 
 Reply api_cors(RequestContext& ctx, const Next& next) {
-	if (!is_api_path(ctx.path)) return next();
-	Reply reply = ctx.method == "OPTIONS" ? preflight(ctx) : next();
-	set_header(reply, "access-control-allow-origin", "*");
+	Reply reply = is_api_path(ctx.path) && ctx.method == "OPTIONS" ? preflight(ctx) : next();
+	add_api_cors(reply, ctx.path);
 	return reply;
 }
 

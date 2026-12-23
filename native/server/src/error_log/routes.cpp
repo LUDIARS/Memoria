@@ -41,17 +41,20 @@ http::Routes routes(Store& store) {
 	return { portus::RouteDef("GET", kPath, [&store](RequestContext& ctx) { return list_entries(store, ctx); }) };
 }
 
+void record_failure(Store& store, const std::string& method, std::string_view path, int status, const portus::Logger& log) {
+	if (status < 400 || path == kPath) return;
+	try {
+		store.record(method, http::display_path(path), status, portus::iso_time(portus::now_ms()));
+	} catch (const std::exception& error) {
+		//記録のために元の要求を二重に失敗させない
+		log.warn(std::string("could not record the HTTP failure: ") + error.what());
+	}
+}
+
 portus::Middleware capture_failures(Store& store) {
 	return [&store](RequestContext& ctx, const portus::Next& next) {
 		Reply reply = next();
-		if (reply.status >= 400 && ctx.path != kPath) {
-			try {
-				store.record(ctx.method, http::display_path(ctx.path), reply.status, portus::iso_time(portus::now_ms()));
-			} catch (const std::exception& error) {
-				//記録のために元の要求を二重に失敗させない
-				ctx.log.warn(std::string("could not record the HTTP failure: ") + error.what());
-			}
-		}
+		record_failure(store, ctx.method, ctx.path, reply.status, ctx.log);
 		return reply;
 	};
 }
