@@ -87,6 +87,10 @@ const rides = (query = '') => ({ path: `/api/transit/rides${query}` });
 const remove = (id) => ({ method: 'DELETE', path: `/api/transit/rides/${id}` });
 const day = (n) => new Date(START + n * DAY_MS).toISOString();
 
+// 見つけた乗車は同じ秒に記録されるので、秒をまたいだかどうかで並びが変わる。番号の順に直して、全部を比べる
+const allRides = { ...rides('?limit=-1'), rewrite: (json) => JSON.stringify(JSON.parse(json).items.toSorted((a, b) => a.id - b.id)) };
+const listed = ['', '?limit=200', '?limit=3', '?limit=0', '?limit=', '?limit=-1', '?limit=2.5', '?limit=x', '?limit=1e9'].map(rides);
+
 const searches = [
   local(''), local('q='), search(' 　'), search('新宿'), search(' 新宿 '), search('宿', at(spot('新宿'))), search('東', at(spot('品川'))), search('白川', at([35, 135.7])), search('白川', '&lat=37&lon=140'), search('%', at([35, 139])), search('_', '&lat=35&lon=139&limit=3'),
   search('NORTH', at([35, 139])), search('n', '&lat=&lon='), search('東京', '&lat=x&lon=1'), search('東京', '&lat=35'), search('東京', '&lat=1e999&lon=1'), search('なし', at([1, 2])), search("'"), search('線'),
@@ -109,9 +113,9 @@ export const setup = async () => {
     seed: (db) => { seed(db); db.exec("INSERT INTO app_settings (key, value) VALUES ('maps.api_key', 'k&y 1')"); },
     requests: [
       { path: '/api/transit/config' }, ...SUGGESTED.map(suggest), { ...suggest('壊れた'), rewrite: (json) => json.replace(/"error":"[^"]*(\\"[^"]*)*"/, '"error":"<理由>"') },
-      ...searches,
+      ...searches, ...listed,
       detect(), detect(day(3)), detect(day(9999)), detect(day(3)), detect('2026-01-12'), detect(''), detect(''), detect('いつか'),
-      rides(), rides('?limit=200'), rides('?limit=3'), rides('?limit=0'), rides('?limit='), rides('?limit=-1'), rides('?limit=2.5'), rides('?limit=x'), rides('?limit=1e9'),
+      allRides, { ...rides('?limit=1e9'), rewrite: (json) => String(JSON.parse(json).items.length) },
       ...['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-02-01', 'x', ''].map((date) => rides(`?date=${date}`)),
       remove(5), remove(5), remove(7), remove('x'), remove('1.5'), remove('%31'), detect(''),
       record({ from_station: '東京', to_station: '品川' }),
@@ -119,7 +123,7 @@ export const setup = async () => {
         segments: [{ line: '山手線', 2: 'b', 1: 'a', travel_mode: 'TRANSIT', num_stops: 5 }], from_lat: 35.6, from_lon: 139.7, arrival_lat: 35.5, arrival_lon: 139.6, notes: '混んでいた 😀' }),
       record({ from_station: 1, to_station: 2, fare_yen: '180', duration_min: 'x', transfer_count: null, segments: 'なし', notes: 0 }), record({ from_station: 'a', to_station: 'b', segments: [], notes: '' }), record({ from_station: 'a', to_station: 'b', segments: 0 }),
       record({ from_station: '', to_station: 'b' }), record({ from_station: 'a' }), record({}), record('壊れた'), record('[]'), record('5'), record({ from_station: true, to_station: 'b' }), record({ from_station: 'a', to_station: 'b', fare_yen: {} }),
-      rides('?date=2026-03-04'), rides('?limit=8'),
+      rides('?date=2026-03-04'), allRides,
     ],
   };
 };
@@ -132,7 +136,7 @@ const byCodePoint = (name) => (json) => {
 const recent = (minutesAgo) => new Date(Date.now() - minutesAgo * MINUTE * 1000).toISOString();
 
 export const variants = [
-  inUtc({ seed, requests: [detect(''), rides('?limit=200'), rides('?date=2026-01-06'), rides('?date=2026-01-07')] }),
+  inUtc({ seed, requests: [detect(''), allRides, rides('?date=2026-01-06'), rides('?date=2026-01-07')] }),
   {
     name: 'no-key-no-gps', seed: seedStations,
     requests: [{ path: '/api/transit/config' }, suggest('渋谷'), suggest(''), ...['新宿', '宿', '東', '白川', '線', 'n'].map((name) => ({ ...search(name), intended: byCodePoint(name) })), detect(), rides()],
