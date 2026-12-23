@@ -12,6 +12,7 @@
 #include "activity/samplers.hpp"
 #include "ai_hub/routes.hpp"
 #include "ai_hub/schedule.hpp"
+#include "agents/runs.hpp"
 #include "applications/application_jobs.hpp"
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
@@ -24,6 +25,7 @@
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "goals/evaluations.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "llm/runner.hpp"
@@ -41,6 +43,8 @@
 #include "rss/editor.hpp"
 #include "steam/collector.hpp"
 #include "tabula/client.hpp"
+#include "tasks/actio_tasks.hpp"
+#include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
 #include "wifi/locator.hpp"
@@ -90,6 +94,7 @@ private:
 	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
 	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
+	[[nodiscard]] goals::GoalSource goal_source();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -123,6 +128,10 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
+	agents::Runs agent_runs_;
+	tasks::Reminder task_reminder_;
+	goals::DailyEvaluation goal_evaluation_;
 	const tabula::Client tabula_;
 	const ai_hub::Writer article_writer_;
 	ai_hub::Schedule article_schedule_;
