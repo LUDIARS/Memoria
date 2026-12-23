@@ -1,36 +1,94 @@
-//memoria-server: Memoria の本体 (server/index.ts) の C++ 版。
-//いまは DB の用意だけができる: memoria-server migrate --data <data ディレクトリ>
+//memoria-server: Memoria の本体 (server/index.ts) の C++ 版。server/ を作業ディレクトリにして起動する
+//  memoria-server                       本体を動かす
+//  memoria-server migrate --data <dir>  DB だけを今の形にして終わる
 #include <cstdio>
 #include <exception>
+#include <filesystem>
+#include <string>
 #include <string_view>
 
+#include <memoria/shared/env.hpp>
 #include <memoria/shared/path_text.hpp>
+#include <portus/env.hpp>
+#include <portus/event_loop.hpp>
+#include <portus/log.hpp>
+#include <portus/stop_signal.hpp>
 
+#include "app.hpp"
+#include "config.hpp"
 #include "db/open.hpp"
+#include "health/service_version.hpp"
 
 namespace {
 
+using namespace memoria;
+
+constexpr int kDrainTimeoutMs = 5000;
+
 int usage() {
-	std::fputs("usage: memoria-server migrate --data <dir>\n", stderr);
+	std::fputs("usage: memoria-server [migrate --data <dir>]\n", stderr);
 	return 2;
 }
 
 int migrate(std::string_view data_dir) {
-	namespace db = memoria::server::db;
-	db::Database database = db::open_database(memoria::shared::path_from_utf8(data_dir));
-	db::ensure_all_schemas(database);
+	server::db::Database database = server::db::open_database(shared::path_from_utf8(data_dir));
+	server::db::ensure_all_schemas(database);
 	std::puts("[migrate] schema is up to date");
+	return 0;
+}
+
+//Node の listen(port) と同じ: IPv6 と IPv4 の両方で待ち、IPv6 の無い環境では IPv4 だけにする
+int listen_everywhere(portus::HttpServer& http, int port, const portus::Logger& log) {
+	try {
+		return http.listen(port, "::");
+	} catch (const std::exception& error) {
+		log.warn(std::string("cannot listen on IPv6, using IPv4 only: ") + error.what());
+		return http.listen(port, "0.0.0.0");
+	}
+}
+
+int serve(const portus::Logger& log) {
+	const std::filesystem::path working_dir = std::filesystem::current_path();
+	const server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
+	server::App app(config, server::health::resolve_service_version(shared::read_env, working_dir), log);
+
+	portus::EventLoop loop;
+	portus::HttpServer http(loop, app.http_options());
+	portus::StopSignal stop(loop, [&](portus::StopReason reason) {
+		log.info(std::string("stopping (") + portus::stop_reason_name(reason) + ")");
+		http.drain(kDrainTimeoutMs, [&] { loop.stop(); });
+	});
+	const int port = listen_everywhere(http, config.port, log);
+	log.info("Memoria server listening on http://localhost:" + std::to_string(port));
+	log.info("  data dir: " + shared::utf8_from_path(config.data_dir));
+	loop.run();
+	http.close();
 	return 0;
 }
 
 }
 
 int main(int argc, char** argv) {
-	try {
-		if (argc == 4 && std::string_view(argv[1]) == "migrate" && std::string_view(argv[2]) == "--data") return migrate(argv[3]);
-		return usage();
-	} catch (const std::exception& error) {
-		std::fprintf(stderr, "[memoria-server] %s\n", error.what());
-		return 1;
+	if (argc == 4 && std::string_view(argv[1]) == "migrate" && std::string_view(argv[2]) == "--data") {
+		try {
+			return migrate(argv[3]);
+		} catch (const std::exception& error) {
+			std::fprintf(stderr, "[memoria-server] %s\n", error.what());
+			return 1;
+		}
 	}
+	if (argc != 1) return usage();
+
+	//tsx --env-file-if-exists=.env.secrets と同じファイル。既に入っている環境変数は上書きしない
+	portus::load_env(".env.secrets");
+	portus::Logger log = portus::logger_from_env("memoria");
+	portus::install_terminate_handler(log);
+	int code = 1;
+	try {
+		code = serve(log);
+	} catch (const std::exception& error) {
+		log.error(std::string("failed to start: ") + error.what());
+	}
+	log.flush();
+	return code;
 }

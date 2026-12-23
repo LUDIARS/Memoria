@@ -2,7 +2,9 @@
 
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_server_core STATIC
+	src/app.cpp
 	src/blackbox/fingerprint.cpp
+	src/config.cpp
 	src/db/open.cpp
 	src/db/schema/activity.cpp
 	src/db/schema/ai_hub.cpp
@@ -34,9 +36,24 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/error_log/routes.cpp
+	src/error_log/store.cpp
+	src/health/resident_memory.cpp
+	src/health/routes.cpp
+	src/health/service_version.cpp
+	src/http/machine_names.cpp
+	src/http/middleware.cpp
+	src/http/reply.cpp
+	src/http/request_path.cpp
+	src/http/route_table.cpp
+	src/http/same_machine.cpp
+	src/static_ui/routes.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite)
+if(WIN32)
+	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi)
+endif()
 memoria_native_target_defaults(memoria_server_core)
 
 add_executable(memoria-server src/main.cpp)
@@ -47,6 +64,10 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/blackbox_fingerprint_test.cpp
 		tests/clever_search_schema_test.cpp
+		tests/config_test.cpp
+		tests/error_log_test.cpp
+		tests/request_path_test.cpp
+		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)

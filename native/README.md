@@ -7,7 +7,7 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 | ディレクトリ | 実行ファイル | 置き換える TS | 状態 |
 |---|---|---|---|
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
-| `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中。いまは DB の用意 (`migrate`) だけ |
+| `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中 (本番ではまだ使えない) |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
@@ -54,7 +54,8 @@ ctest --test-dir native/build --output-on-failure
 - `memoria_server_tests` — 本体の単体テスト。領域ごとに `server/tests/` に置く
 
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
-`npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server`
+`npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と
+`node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)
 
 ## memoria-owntracks
 
