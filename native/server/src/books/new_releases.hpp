@@ -8,7 +8,7 @@
 #include <portus/json.hpp>
 
 #include "books/candidate.hpp"
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "books/sources/access.hpp"
 #include "books/watch.hpp"
 #include "db/shared_database.hpp"

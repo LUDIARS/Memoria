@@ -5,7 +5,7 @@
 
 #include <portus/json.hpp>
 
-#include "books/config.hpp"
+#include "books/book_settings.hpp"
 #include "db/schema/schema.hpp"
 
 namespace memoria::server::books {
