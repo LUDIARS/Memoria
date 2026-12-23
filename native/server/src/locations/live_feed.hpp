@@ -35,6 +35,8 @@ public:
 	//黙っている接続を、間の中継 (Cloudflare は 100 秒ほど) に切られないようにする
 	void ping();
 	[[nodiscard]] std::size_t client_count() const;
+	//本体が終わるとき、イベントループより先に接続を手放す
+	void release();
 
 private:
 	using Client = std::shared_ptr<portus::WebSocket>;

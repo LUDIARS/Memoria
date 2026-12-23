@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <portus/util.hpp>
@@ -69,9 +71,9 @@ double number_query_as_written(const RequestContext& ctx, std::string_view name,
 
 Reply ingest(const RouteDeps& deps, const RequestContext& ctx) {
 	if (auto refused = refuse_sender(deps, ctx)) return *refused;
-	const auto fix = read_sent_fix(http::read_json(ctx).value_or(Json()), ctx.headers.combined("x-limit-d"), portus::now_ms());
-	if (!fix) return http::error_reply(fix.error(), 400);
-	const Stored stored = deps.inbox.accept(*fix);
+	const auto sent = read_sent_fix(http::read_json(ctx).value_or(Json()), ctx.headers.combined("x-limit-d"), portus::now_ms());
+	if (const auto* reason = std::get_if<std::string>(&sent)) return http::error_reply(*reason, 400);
+	const Stored stored = deps.inbox.accept(std::get<Fix>(sent));
 	Reply reply = http::json_reply(Json::array());		//OwnTracks は、友だちの位置などの配列が返るものと思っている
 	http::set_header(reply, "x-memoria-insert-id", std::to_string(stored.id));
 	http::set_header(reply, "x-memoria-insert-skipped", stored.outcome == Outcome::duplicate ? "true" : "false");

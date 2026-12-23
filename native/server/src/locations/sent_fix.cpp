@@ -39,11 +39,11 @@ std::string time_of(const Json& body, std::int64_t now_ms) {
 
 }
 
-std::expected<Fix, std::string> read_sent_fix(const Json& body, const std::optional<std::string>& header_device, std::int64_t now_ms) {
-	if (!body.is_object() && !body.is_array()) return std::unexpected("json body required");
+std::variant<Fix, std::string> read_sent_fix(const Json& body, const std::optional<std::string>& header_device, std::int64_t now_ms) {
+	if (!body.is_object() && !body.is_array()) return std::string("json body required");
 	const geo::Point at{ js::to_number(body.find("lat")), js::to_number(body.find("lon")) };
-	if (!std::isfinite(at.latitude) || !std::isfinite(at.longitude)) return std::unexpected("lat / lon required (number)");
-	if (std::fabs(at.latitude) > kMaxLatitude || std::fabs(at.longitude) > kMaxLongitude) return std::unexpected("lat / lon out of range");
+	if (!std::isfinite(at.latitude) || !std::isfinite(at.longitude)) return std::string("lat / lon required (number)");
+	if (std::fabs(at.latitude) > kMaxLatitude || std::fabs(at.longitude) > kMaxLongitude) return std::string("lat / lon out of range");
 	Fix fix;
 	if (const std::string& user = body.at("user_id").as_string(); !user.empty()) fix.user_id = user;
 	fix.device_id = device_of(body, header_device);

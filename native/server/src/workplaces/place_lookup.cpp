@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <exception>
 #include <stdexcept>
+#include <string>
 
 #include <portus/net.hpp>
 #include <portus/text.hpp>
@@ -62,7 +63,7 @@ Json describe(const Json& answer, const geo::Point& asked) {
 
 }
 
-std::expected<Json, std::string> look_up_place(const settings::Values& values, const geo::Point& at, const runtime::StopFlag& stop) {
+Json look_up_place(const settings::Values& values, const geo::Point& at, const runtime::StopFlag& stop) {
 	portus::FetchRequest request;
 	request.headers = {
 		{ "User-Agent", setting_or(values, "places.api.ua", "Memoria/0.2 (workplace resolver)") }, { "Accept", "application/json" }, { "Accept-Language", "ja,en;q=0.5" },
@@ -71,15 +72,17 @@ std::expected<Json, std::string> look_up_place(const settings::Values& values, c
 	request.max_response_bytes = kMaxAnswerBytes;
 	request.return_redirects = true;		//転送は追わず、その状態を失敗として返す
 	request.cancel = stop;
+	portus::FetchResponse response;
+	Json answer;
 	try {
-		const portus::FetchResponse response = portus::fetch(request_url(values, at), request);
-		if (!response.ok()) return std::unexpected("place api " + std::to_string(response.status));
-		const Json answer = Json::parse(portus::utf8_decode_lossy(response.body));
-		if (answer.is_null()) throw std::runtime_error("empty answer");
-		return describe(answer, at);
+		response = portus::fetch(request_url(values, at), request);
+		if (response.ok()) answer = Json::parse(portus::utf8_decode_lossy(response.body));
 	} catch (const std::exception& error) {
-		return std::unexpected(std::string("place api: ") + error.what());
+		throw std::runtime_error(std::string("place api: ") + error.what());
 	}
+	if (!response.ok()) throw std::runtime_error("place api " + std::to_string(response.status));
+	if (answer.is_null()) throw std::runtime_error("place api: empty answer");
+	return describe(answer, at);
 }
 
 }

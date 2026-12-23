@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <optional>
 #include <string>
 #include <utility>
@@ -106,8 +107,12 @@ Reply erase(const Deps& deps, const RequestContext& ctx) {
 Reply resolve_place(const Deps& deps, const RequestContext& ctx) {
 	const std::optional<geo::Point> at = sent_position(http::read_json_object(ctx));
 	if (!at) return position_required();
-	const auto found = look_up_place(deps.database.with(settings::load), *at, deps.stop);
-	return found ? http::json_reply(*found) : http::error_reply(found.error(), 502);
+	const settings::Values values = deps.database.with(settings::load);
+	try {
+		return http::json_reply(look_up_place(values, *at, deps.stop));
+	} catch (const std::exception& error) {
+		return http::error_reply(error.what(), 502);
+	}
 }
 
 Reply position_checkin(const Deps& deps, const RequestContext& ctx) {

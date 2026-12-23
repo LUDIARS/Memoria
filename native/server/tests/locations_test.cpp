@@ -88,7 +88,7 @@ TEST(gps_decimate, "位置: 近い点を間引く。上限は 2 点目から見�
 }
 
 TEST(sent_fix_time, "位置: 時刻は recorded_at・tst・受け取ったときの順。Date に収まらない tst は例外") {
-	const auto time_of = [](const char* body) { return locations::read_sent_fix(Json::parse(body), std::nullopt, 0)->recorded_at; };
+	const auto time_of = [](const char* body) { return std::get<locations::Fix>(locations::read_sent_fix(Json::parse(body), std::nullopt, 0)).recorded_at; };
 	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":1.0019,"recorded_at":"いつか"})"), "いつか");
 	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":1.0019,"recorded_at":""})"), "1970-01-01T00:00:01.001Z");
 	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":"5"})"), "1970-01-01T00:00:00.000Z");

@@ -16,6 +16,7 @@
 | C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
 | C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、分類し直しとアプリの一覧の口 (`routes/activity.ts`) → その段。`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
 | B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。残りは、おすすめを作る中身 (C3。`recommendations::Runs` の `Launch` に入れ、`parity/cases/recommendations.mjs` の `force` の `fixRow` を消す)、稼働の記録と `heartbeat.json` を書くほう (B4。`parity/cases/activity.mjs` の `withoutOwnStart` と `mask` を消す) |
+| B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、場所の名前を調べる中身 (B6。`app.cpp` の `not_ported_place_names` を入れ替え、`inbox_.follow` で新しい点を受け取り、`LiveFeed::publish_place` で知らせる。`parity/cases/locations.mjs` の `beforeResolving`・`fixRow`・`keep` を消して、`resolve-all` を足す)、本体の中の MQTT の受け口と WiFi からの位置 (B6。`Inbox::accept` に渡す) |
 | B4 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -87,6 +88,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C4 の日記の履歴でも使う。宛先は `MEMORIA_GITHUB_API_BASE` で変えられる (見比べの偽の相手のため) |
 | `activity::record` (`activity/events.hpp`) | 活動の記録を 1 件入れる。日記・タスク・Discord の段は `app.cpp` から関数として渡す |
 | `parity/lib/samples.mjs` | 見比べの種: 決まった並びの乱数、「n 日前」、同じ場面を UTC でもう一度 (`inUtc`) |
+| `locations/inbox.hpp` | 位置の受け口。`accept(点)` で書いて画面へ流し、`follow(関数)` で足した続きの処理 (場所の名前・乗車・在宅・観測) へ渡す |
+| `locations/live_feed.hpp` | `/ws/locations` に繋がっている相手へ流す |
+| `wifi/current.hpp`・`net/interfaces.hpp` | この PC の WiFi の名前・有線かどうか、ネットワークの差し込み口の一覧 |
+| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString` |
+| `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
+| `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
 ## Node 版との差 (わざと変えたもの)
@@ -136,3 +143,11 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 傾向: GitHub のコミット数は、同じ相手の中の転送 (名前の変わったリポ) にだけ従う。覚えておく結果は 32 通りまで。失敗の文面は違う
 - 傾向: 歩いた距離の三角関数は標準ライブラリのもの (V8 と最後の桁が違うことがある。応答は小数 2 桁なので、見比べでは差が出ていない)
 - おすすめ: 作る中身を移す (C3) まで、`/api/recommendations/run` で始めた回はすぐに失敗として残る
+- 位置: `/ws/locations` は、そのままのパス (クエリは可) だけを受ける (Node 版は、その文字で始まるパスを全部受ける)。
+  形の違う切り替え要求の失敗の本文と、ほかのパスへの切り替え要求の断り方 (Node 版は黙って切る) が違う。サブプロトコルは選ばない。
+  相手から届く 1 通は 4 KiB まで。送った文が 16 MiB 溜まった相手は切る
+- 位置: 送られてきた時刻やユーザーの名前が空文字列のとき、WebSocket でも DB に書いたのと同じ値を流す (Node 版は空のまま流す)
+- 作業場所: 場所の名前の問い合わせ (`resolve-place`) は転送を追わず `place api 302` のように返す。応答は 1 MiB まで。通信と JSON の失敗の文が違う
+- 作業場所: WiFi の名前の大文字と小文字は、英字だけを同じに扱う (Node 版は、アクセント付きの字や全角の英字も)
+- WiFi: `netsh` などは 10 秒で諦める。`SSID :` の後ろが空白だけなら、名前は無いものとする (Node 版は空白 1 文字の名前になる)。Mac は読まない
+- 仕事のまとまり: 時刻は ISO の形と、間が空白の形だけを読む (Node 版は `Mar 5 2026` のような V8 の書き方も読む)

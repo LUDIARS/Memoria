@@ -90,6 +90,7 @@ App::~App() {
 void App::stop() {
 	*is_stopping_ = true;
 	queues_.stop();
+	live_feed_.release();
 }
 
 void App::resume_jobs() {

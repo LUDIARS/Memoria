@@ -53,6 +53,12 @@ std::size_t LiveFeed::client_count() const {
 	return clients_.size();
 }
 
+void LiveFeed::release() {
+	std::vector<Client> released;
+	const std::lock_guard lock(mutex_);
+	released.swap(clients_);
+}
+
 void LiveFeed::publish(const Json& message) {
 	const std::vector<Client> listening = clients();	//送る間に閉じると remove が呼ばれるので、鍵を離してから送る
 	if (listening.empty()) return;
