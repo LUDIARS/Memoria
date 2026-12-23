@@ -27,7 +27,8 @@ public:
 
 	//同じく、scope の子孫の中で
 	[[nodiscard]] NodeId find_in(NodeId scope, const std::function<bool(NodeId)>& matches) const;
-	[[nodiscard]] std::vector<NodeId> find_all(const std::function<bool(NodeId)>& matches) const;
+	[[nodiscard]] std::vector<NodeId> find_all(const std::function<bool(NodeId)>& matches) const { return find_all_in(kRoot, matches); }
+	[[nodiscard]] std::vector<NodeId> find_all_in(NodeId scope, const std::function<bool(NodeId)>& matches) const;
 	//すぐ上の要素。根なら kNone
 	[[nodiscard]] NodeId parent_of(NodeId element) const { return nodes_[element].parent; }
 	//条件に合う要素の中にあるか (どれだけ上でもよい)
@@ -43,6 +44,9 @@ public:
 	[[nodiscard]] std::string text(NodeId element) const;
 	//同じく。ただし、is_skipped が真の要素は中身ごと飛ばす
 	[[nodiscard]] std::string text_without(NodeId element, const std::function<bool(NodeId)>& is_skipped) const;
+
+	//画面での改行と段落に合わせて行を分けた文字。前後の空白は除く。is_skipped が真の要素は中身ごと飛ばす
+	[[nodiscard]] std::string structured_text(NodeId element, const std::function<bool(NodeId)>& is_skipped) const;
 
 private:
 	friend class TreeBuilder;

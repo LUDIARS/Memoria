@@ -9,12 +9,14 @@
 //     patience: until を待つ長さ (ミリ秒。省けば 20 秒)
 //   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
-//   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
-//     requests はその中で作る。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
+//   setup({ serverDir }): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
+//     envs は [Node 版に足す環境変数, C++ 版に足す環境変数]。相手が状態を持つので、別々に立てるときに使う (省ける)
+//     requests と watch はその中で作れる。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
 //   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
 //   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
+//   notices: true なら、偽の Push サービス (lib/fake-push.mjs) と購読を 1 つ足し、届いた知らせも比べる (省ける)
 //   namedFiles: 同じく、名前も一緒に比べるディレクトリ (省ける)
-//   watch(ports): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
+//   watch(ports, servers): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
 //   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -26,6 +28,7 @@ import { execFileSync } from 'node:child_process';
 
 import { dumpFiles, dumpNamedFiles, dumpRows, maskNow, send } from './lib/compare.mjs';
 import { openWith } from './lib/db-shape.mjs';
+import { startPush } from './lib/fake-push.mjs';
 import { startNativeServer, startNodeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,13 +42,14 @@ const serverDir = resolve(args.server ?? join(here, '..', '..', 'server'));
 const open = openWith(serverDir);
 const names = positionals.length > 0 ? positionals : readdirSync(join(here, 'cases')).map((file) => file.replace(/\.mjs$/, '')).sort();
 
-function prepare(work, suite) {
+function prepare(work, suite, push) {
   const seedDir = join(work, 'seed');
   mkdirSync(seedDir);
   execFileSync(native, ['migrate', '--data', seedDir], { stdio: 'ignore' });
   const db = open(join(seedDir, 'memoria.db'));
   try {
     suite.seed?.(db, seedDir);
+    push?.seed(db, seedDir);
     db.pragma('wal_checkpoint(TRUNCATE)');
   } finally { db.close(); }
   return ['node', 'cpp'].map((side) => {
@@ -114,14 +118,16 @@ async function runSuite(name, suite) {
   const servers = [];
   let failures = 0;
   let outside = null;
+  const push = suite.notices ? await startPush() : null;
   try {
-    outside = await suite.setup?.() ?? null;
+    outside = await suite.setup?.({ serverDir }) ?? null;
     const requests = outside?.requests ?? suite.requests;
-    const [nodeDir, cppDir] = prepare(work, { ...suite, ...outside });
-    const env = { ...suite.env, ...outside?.env };
-    servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env }));
-    servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env }));
-    const watching = await suite.watch?.(servers.map((server) => server.port));
+    const [nodeDir, cppDir] = prepare(work, { ...suite, ...outside }, push);
+    const env = { ...suite.env, ...outside?.env, ...push?.env };
+    const [nodeEnv, cppEnv] = outside?.envs ?? [];
+    servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env: { ...env, ...nodeEnv } }));
+    servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env: { ...env, ...cppEnv } }));
+    const watching = await (outside?.watch ?? suite.watch)?.(servers.map((server) => server.port), servers);
     for (const item of requests) {
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
@@ -131,6 +137,7 @@ async function runSuite(name, suite) {
         failures += 1;
       } else if (args.verbose) console.log(`ok   ${title} → ${expected.status}`);
     }
+    await push?.settle();
     for (const problem of await watching?.finish() ?? []) {
       console.log(`FAIL ${name}: ${problem}`);
       failures += 1;
@@ -139,15 +146,17 @@ async function runSuite(name, suite) {
     failures += compareRows(servers.map((server) => server.dbPath), outside?.fixRow ?? suite.fixRow);
     failures += compareFiles([nodeDir, cppDir], suite.files ?? [], dumpFiles);
     failures += compareFiles([nodeDir, cppDir], suite.namedFiles ?? [], dumpNamedFiles);
-    for (const problem of outside?.check?.() ?? []) {
+    for (const problem of [...outside?.check?.() ?? [], ...push?.check() ?? []]) {
       console.log(`FAIL ${name}: 外への要求: ${problem}`);
       failures += 1;
     }
     if (failures > 0) console.log(`--- C++ のログ\n${servers[1].log().slice(-3000)}`);
-    console.log(`${failures === 0 ? 'ok  ' : 'FAIL'} ${name}: 要求 ${requests.length} 個、違い ${failures} 個`);
+    console.log(`${failures === 0 ? 'ok  ' : 'FAIL'} ${name}: 要求 ${requests.length} 個、違い ${failures} 個${push ? `、届いた知らせ ${push.received.length / 2} 件` : ''}`);
+    if (args.verbose) for (const notice of new Set(push?.received)) console.log(`     ${notice}`);
   } finally {
     await Promise.all(servers.map((server) => server.stop()));
     await outside?.stop();
+    await push?.stop();
     rmSync(work, { recursive: true, force: true });
   }
   return failures;
@@ -157,6 +166,6 @@ let failures = 0;
 for (const name of names) {
   const suite = await import(`./cases/${name}.mjs`);
   failures += await runSuite(name, suite);
-  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, namedFiles: suite.namedFiles, fixRow: suite.fixRow, watch: suite.watch, ...variant });
+  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, namedFiles: suite.namedFiles, fixRow: suite.fixRow, watch: suite.watch, notices: suite.notices, ...variant });
 }
 process.exitCode = failures === 0 ? 0 : 1;

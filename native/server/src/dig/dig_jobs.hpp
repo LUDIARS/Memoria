@@ -14,6 +14,7 @@
 #include "dig/web_search.hpp"
 #include "jobs/fifo_queue.hpp"
 #include "llm/runner.hpp"
+#include "push/notice.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::dig {
@@ -25,6 +26,7 @@ struct DigDeps {
 	SearchSites sites;
 	runtime::StopFlag stop;
 	portus::Logger log;
+	push::Notify notify;
 };
 
 //破棄する前に、待ち行列を止めておくこと (積んだ仕事がこれを使う)

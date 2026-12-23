@@ -62,7 +62,7 @@ TEST(dig_interrupted, "ディグ: 本体が終わるときに途中だった分�
 	jobs::FifoQueue queue{ portus::Logger{} };
 	{
 		//検索ページは、取りに行かない番地にしておく
-		dig::DigJobs digs({ database, llm, queue, { "http://127.0.0.1:9", "http://127.0.0.1:9" }, stop, {} });
+		dig::DigJobs digs({ database, llm, queue, { "http://127.0.0.1:9", "http://127.0.0.1:9" }, stop, {}, [](const push::Notice&) {} });
 		const auto id = static_cast<double>(database.with([](db::Database& own) { return dig::insert(own, "調べる", "テーマ", std::nullopt); }));
 		digs.enqueue(id, "調べる", "default", "テーマ");
 		while (silent.requests().empty()) std::this_thread::sleep_for(std::chrono::milliseconds(1));

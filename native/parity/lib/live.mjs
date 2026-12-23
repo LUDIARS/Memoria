@@ -29,10 +29,10 @@ async function listen(port, path, group) {
   const received = [];
   socket.addEventListener('message', ({ data }) => received.push({ group: group(JSON.parse(data)), text: maskNow(data).replace(/"ts":\d{13}/, '"ts":<now>') }));
   await once(socket, 'open');
-  return { texts: () => Object.values(Object.groupBy(received, (message) => message.group)).flat().map((message) => message.text), close: () => socket.close() };
+  return { texts: () => Object.values(Object.groupBy(received.filter((message) => message.group !== null), (message) => message.group)).flat().map((message) => message.text), close: () => socket.close() };
 }
 
-/** group(文) が同じ文どうしで順番を比べる (裏の処理が流す文は、ほかの文との前後が決まらない) */
+/** group(文) が同じ文どうしで順番を比べる (裏の処理が流す文は、ほかの文との前後が決まらない)。group が null を返した文は比べない */
 export function watchLive({ path, handshakes = [], group = () => '' }) {
   return async (ports) => {
     const problems = [];

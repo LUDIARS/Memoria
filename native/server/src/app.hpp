@@ -10,10 +10,15 @@
 #include <portus/log.hpp>
 
 #include "activity/samplers.hpp"
+#include "ai_hub/routes.hpp"
+#include "ai_hub/schedule.hpp"
+#include "agents/runs.hpp"
 #include "applications/application_jobs.hpp"
+#include "blackbox/engine.hpp"
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
+#include "bookmarks/summary_notices.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "diary/diary_jobs.hpp"
@@ -22,14 +27,19 @@
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "goals/evaluations.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
+#include "line/client.hpp"
+#include "line_relay/actions.hpp"
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
+#include "mqtt/service.hpp"
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
+#include "push/sender.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
@@ -38,8 +48,15 @@
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
 #include "steam/collector.hpp"
+#include "tabula/client.hpp"
+#include "tabula/routes.hpp"
+#include "tasks/actio_tasks.hpp"
+#include "tasks/journal.hpp"
+#include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "weather/morning_briefing.hpp"
+#include "weather/rain_alert.hpp"
 #include "wifi/locator.hpp"
 
 namespace memoria::server {
@@ -74,7 +91,7 @@ private:
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
 	[[nodiscard]] bookmarks::BulkSaveDeps bulk_save_deps();
-	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary }; }
+	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary, [this](const std::string& title) { summary_notices_.add(title); } }; }
 	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
@@ -82,8 +99,17 @@ private:
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
-	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_, notifier() }; }
+	[[nodiscard]] push::Notify notifier() { return [this](const push::Notice& notice) { push_.notify(notice); }; }
+	[[nodiscard]] line_relay::Actions line_relay_actions();
+	[[nodiscard]] tasks::JournalDeps task_journal();
+	[[nodiscard]] weather::WeatherDeps weather_deps() { return { database_, rule_engine_, llm_, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
+	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
+	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
+	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
+	[[nodiscard]] tabula::NoteRouteDeps note_deps();
+	[[nodiscard]] goals::GoalSource goal_source();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -100,6 +126,9 @@ private:
 	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);
 	llm::Runner llm_;
+	push::Sender push_;		//仕事が終わったことを知らせるので、下の待ち行列や定期の仕事より先に置く
+	bookmarks::SummaryNotices summary_notices_;
+	const line::Api line_api_;
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
 	dig::DigJobs dig_jobs_;
@@ -114,9 +143,21 @@ private:
 	place_names::Resolver place_names_;
 	transit::BackgroundJobs transit_jobs_;
 	wifi::Locator wifi_locator_;			//見つけた場所を inbox_ から place_names_ へ渡すので、その後に置く
+	mqtt::Service mqtt_;					//届いた位置を inbox_ から上のものへ渡すので、その後に置く
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
+	agents::Runs agent_runs_;
+	tasks::Reminder task_reminder_;
+	goals::DailyEvaluation goal_evaluation_;
+	const tabula::Client tabula_;
+	tabula::TextNotes text_notes_;
+	const ai_hub::Writer article_writer_;
+	ai_hub::Schedule article_schedule_;
+	blackbox::Engine rule_engine_;
+	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
+	weather::MorningBriefing morning_briefing_;
 };
 
 }

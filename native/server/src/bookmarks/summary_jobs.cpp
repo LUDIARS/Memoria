@@ -25,6 +25,7 @@ void make_summary(const SummaryDeps& deps, double id) {
 		if (!html) throw std::runtime_error("html file unreadable");
 		const Summary summary = summarize(deps.llm, { bookmark.at("url").as_string(), bookmark.at("title").as_string(), std::move(*html) });
 		deps.database.with([&](db::Database& db) { save_summary(db, id, summary); });
+		if (deps.on_done) deps.on_done(bookmark.at("title").as_string());
 	} catch (const std::exception& error) {
 		deps.database.with([&](db::Database& db) { fail_summary(db, id, js::slice_units(error.what(), kMaxError)); });
 		throw;

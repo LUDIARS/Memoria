@@ -12,7 +12,7 @@ struct Notice {
 	std::string url;		//押したときに開く画面
 };
 
-//登録された端末のすべてへ送る。届かなくても例外は投げない
+//登録された端末のすべてへ、裏で送る。届かなくても例外は投げない
 using Notify = std::function<void(const Notice&)>;
 
 }

@@ -1,11 +1,13 @@
 #include "diary/diary_jobs.hpp"
 
+#include <cstddef>
 #include <exception>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
 
+#include <lapilli/url.hpp>
 #include <portus/text.hpp>
 
 #include "diary/day_metrics.hpp"
@@ -27,9 +29,23 @@ namespace {
 
 constexpr int kReplyTimeoutMs = 600'000;
 constexpr std::size_t kErrorUnits = 500;
+constexpr std::size_t kNoticeUnits = 140;
 
 std::string trimmed(const std::string& text) {
 	return std::string(portus::ecma_trim(text));
+}
+
+//2 行目までを 1 行にして見せる
+push::Notice done_notice(const std::string& date, const std::string& highlights) {
+	const std::size_t first_end = highlights.find('\n');
+	std::string head = highlights.substr(0, first_end == std::string::npos ? first_end : highlights.find('\n', first_end + 1));
+	if (first_end != std::string::npos) head[first_end] = ' ';
+	return {
+		.title = "📝 " + date + " の日記が完成しました",
+		.body = highlights.empty() ? "作業内容とハイライトが揃いました" : js::slice_units(head, kNoticeUnits),
+		.tag = "memoria-diary-" + date,
+		.url = "/?tab=diary&date=" + lapilli::url::encode_uri_component(date),
+	};
 }
 
 //1 日分の仕事が、順に書き込んで受け渡すもの
@@ -78,6 +94,7 @@ public:
 			patch.highlights = highlights;
 			patch.status = "done";
 			save(patch);
+			deps_.notify(done_notice(date_, highlights));
 		});
 	}
 

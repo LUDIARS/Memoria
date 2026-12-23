@@ -113,6 +113,7 @@ async function setupWith(scene, requests) {
 
 const FIRST_ID = 4;
 const expectations = QUERIES.map(([name], index) => finished(FIRST_ID + index, { preview: !['DDG が空', 'どちらも空', 'null が混ざる', '空の返事', 'null だけ'].includes(name), raw: name !== 'どちらも空' }));
+export const notices = true;
 export const setup = () => setupWith('scripted', [
   ...BAD_STARTS, ...QUERIES.map(start), allJobsDone, ...expectations, ...THEMES.map((query) => post('/api/dig', { query })), { ...allJobsDone },
   ...THEMES.filter((query) => query).map((_, index) => finished(FIRST_ID + QUERIES.length + index, { preview: false })), ...READS,

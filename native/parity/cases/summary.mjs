@@ -36,6 +36,7 @@ const finished = { path: '/api/queue', note: '全部終わるまで待つ', unti
 // 時刻だけを伏せて、題名・URL・失敗の文を比べる。JSON の部品が違うので、読めなかった理由の文は比べない
 const maskReason = (text) => text.replace(/(parse Claude output as JSON: )(?!Unexpected end).*?(?=(?:\\n|\n)Raw \(first)/gs, '$1<理由>');
 
+export const notices = true;
 export async function setup() {
   const api = await startFakeApi();
   return {
@@ -54,3 +55,24 @@ export async function setup() {
     stop: async () => api.close(),
   };
 }
+
+// 5 件溜まるごとに、まとめて知らせる。残りの 1 件は、比べている間には届かない
+const TITLES = ['一つ目', '', `長い題名${'あ'.repeat(70)}`, `${'x'.repeat(59)}😀`, '改行の\n入った題名', '残り'];
+export const variants = [{
+  name: 'notices',
+  setup: async () => {
+    const api = await startFakeApi();
+    return {
+      seed: (db, dir) => {
+        mkdirSync(join(dir, 'html'), { recursive: true });
+        db.exec(`INSERT INTO app_settings (key, value) VALUES ('llm.summarize.provider', 'gamma'), ('llm.gamma.base_url', '${api.base}/scripted/v1')`);
+        const add = db.prepare("INSERT INTO bookmarks (id, url, title, html_path, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)");
+        TITLES.forEach((title, index) => {
+          writeFileSync(join(dir, 'html', `${index}.html`), `<p>${replyMark({ summary: `要約 ${index}`, categories: ['x'] })}</p>`);
+          add.run(index + 1, `https://a.test/${index}`, title, `${index}.html`, `2025-01-01 00:00:0${9 - index}`);
+        });
+      },
+      requests: [finished], check: api.unpaired, stop: async () => api.close(),
+    };
+  },
+}];

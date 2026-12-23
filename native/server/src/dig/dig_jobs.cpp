@@ -8,6 +8,7 @@
 #include "dig/reply.hpp"
 #include "dig/store.hpp"
 #include "js/coerce.hpp"
+#include "js/text.hpp"
 
 namespace memoria::server::dig {
 
@@ -20,9 +21,20 @@ constexpr int kResearchTimeoutMs = 600'000;
 constexpr std::size_t kSearchWorkers = 2;
 constexpr std::size_t kPreviewWorkers = 2;		//下見が長引いて、次のディグの下見と重なることがある
 constexpr std::size_t kMaxWaiting = 64;
+constexpr std::size_t kNoticeQueryUnits = 40;
 
 std::vector<std::string> web_tools() {
 	return { "WebSearch", "WebFetch" };
+}
+
+push::Notice done_notice(double id, const std::string& query, const std::optional<std::string>& theme) {
+	const std::string number = js::to_string(Json(id));
+	return {
+		.title = "🔍 ディグ完了: " + js::slice_units(query, kNoticeQueryUnits),
+		.body = theme ? "テーマ: " + *theme : "AI 分析が出揃いました",
+		.tag = "memoria-dig-" + number,
+		.url = "/?tab=dig&dig=" + number,
+	};
 }
 
 std::string label_of(double id) {
@@ -57,6 +69,7 @@ void DigJobs::research(double id, const std::string& query, const std::string& e
 			.task = llm::Task::dig, .prompt = research_prompt(query, engine, known), .tools = web_tools(), .timeout_ms = kResearchTimeoutMs,
 		}));
 		deps_.database.with([&](db::Database& db) { save_research(db, id, result); });
+		deps_.notify(done_notice(id, query, theme));
 	} catch (const std::exception& error) {
 		deps_.database.with([&](db::Database& db) { fail(db, id, error.what()); });
 		throw;

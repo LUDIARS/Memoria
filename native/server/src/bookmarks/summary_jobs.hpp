@@ -1,6 +1,8 @@
 #pragma once
 //ブックマークの要約を待ち行列で作る (server/lib/queues.ts の enqueueSummary)
 #include <cstddef>
+#include <functional>
+#include <string>
 
 #include "bookmarks/html_files.hpp"
 #include "db/shared_database.hpp"
@@ -14,6 +16,7 @@ struct SummaryDeps {
 	const HtmlFiles& files;
 	llm::Runner& llm;
 	jobs::FifoQueue& queue;
+	std::function<void(const std::string& title)> on_done = {};		//要約が済んで行に書いた後に呼ぶ
 };
 
 void enqueue_summary(const SummaryDeps& deps, double bookmark_id);
