@@ -1,6 +1,7 @@
 #include "diary/work_content.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>

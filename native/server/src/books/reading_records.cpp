@@ -1,6 +1,7 @@
 #include "books/reading_records.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <span>
 #include <utility>

@@ -1,6 +1,7 @@
 #include "http/same_machine.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <string_view>
 
 #include <portus/url.hpp>

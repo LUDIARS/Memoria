@@ -1,5 +1,6 @@
 #include "code_volume/command.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <optional>
 #include <stdexcept>
