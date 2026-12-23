@@ -6,7 +6,7 @@
 
 namespace memoria::server::trends {
 
-//for (let i = days - 1; i >= 0; i--) today.setDate(today.getDate() - i) が指す日を、今日からのずれで並べる (古い順。最後が 0)
+//for (let i = days - 1; i >= 0; i--) today.setDate(today.getDate() - i) が指す日を、今日からのずれで並べる (古い順。days が整数なら最後は 0)
 [[nodiscard]] std::vector<int> day_offsets(double days, std::int64_t now_ms);
 
 //上の日付 ("2026-01-02"、この PC の時間帯)

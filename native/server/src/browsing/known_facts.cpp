@@ -39,7 +39,7 @@ const Json* find_fact(const Facts& facts, const std::optional<std::string>& key)
 Json pick(const Json* row, std::initializer_list<Pick> columns) {
 	if (!row) return Json();
 	Json out = Json::object();
-	for (const Pick& pick : columns) out.set(pick.name, row->at(pick.column));
+	for (const auto& [name, column] : columns) out.set(name, row->at(column));
 	return out;
 }
 

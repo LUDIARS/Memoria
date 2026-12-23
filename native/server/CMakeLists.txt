@@ -158,10 +158,12 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/github_commits_test.cpp
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/llm_config_test.cpp
@@ -169,11 +171,13 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/maps_key_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
+		tests/recommendation_runs_test.cpp
 		tests/request_path_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
 		tests/text_decoding_test.cpp
+		tests/trends_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)
 	memoria_native_target_defaults(memoria_server_tests)
