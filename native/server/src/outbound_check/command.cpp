@@ -4,12 +4,10 @@
 #include <cstdio>
 #include <stdexcept>
 
-#include "js/indented_json.hpp"
+#include "js/pretty_json.hpp"
 #include "outbound_check/note_transfer.hpp"
 
 namespace memoria::server::outbound_check {
-
-using portus::Json;
 
 namespace {
 
@@ -36,7 +34,7 @@ int run_command(const std::vector<std::string>& args) {
 	if (std::ranges::find(args, "--json") == args.end()) {
 		text = show_transfer_report(checked.report);
 	} else {
-		text = js::indented_json(checked.report) + "\n";
+		text = js::pretty_json(checked.report) + "\n";
 	}
 	std::fputs(text.c_str(), stdout);
 	return 0;

@@ -1,4 +1,4 @@
-#include "js/indented_json.hpp"
+#include "js/pretty_json.hpp"
 
 #include <cstddef>
 
@@ -37,7 +37,7 @@ void append_indented(std::string& out, const Json& value, std::size_t depth) {
 
 }
 
-std::string indented_json(const Json& value) {
+std::string pretty_json(const Json& value) {
 	std::string out;
 	append_indented(out, value, 0);
 	return out;

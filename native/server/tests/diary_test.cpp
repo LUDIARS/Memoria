@@ -1,5 +1,6 @@
 #include <cmath>
 #include <filesystem>
+#include <iterator>
 #include <string>
 
 #include <lapilli/fs.hpp>

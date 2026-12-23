@@ -8,7 +8,7 @@
 #include "html/document.hpp"
 #include "js/coerce.hpp"
 #include "js/text.hpp"
-#include "llm/reply_json.hpp"
+#include "llm/fenced_reply.hpp"
 #include "net/web_url.hpp"
 #include "release_watch/fetch_releases.hpp"
 #include "release_watch/text.hpp"
@@ -69,7 +69,7 @@ std::vector<Release> fetch_page_releases(const FetchDeps& deps, const Source& so
 		throw std::runtime_error("ページ本文が取得できません (JavaScript 描画ページの可能性)。 RSS か GitHub の URL に変えてください");
 	}
 	const std::string reply = deps.llm.run({ .task = llm::Task::release_extract, .prompt = extract_prompt(source, text, limit), .tools = std::nullopt });
-	const Json found = llm::find_json_array(reply);
+	const Json found = llm::array_in_reply(reply);
 	const VersionFilter filter(source);
 	std::vector<Release> out;
 	for (const Json& item : found.items()) {

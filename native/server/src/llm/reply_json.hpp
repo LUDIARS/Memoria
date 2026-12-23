@@ -15,7 +15,4 @@ namespace memoria::server::llm {
 //返事の全体を囲む ``` を外してから、json_part を読む。null は失敗にせず、そのまま返す
 [[nodiscard]] portus::Json parse_fenced(std::string_view reply);
 
-//「配列だけを返して」と頼んだ返事。最初の囲み (```) の中か全体の、最初の [ から最後の ] まで。読めなければ空の配列
-[[nodiscard]] portus::Json find_json_array(std::string_view reply);
-
 }

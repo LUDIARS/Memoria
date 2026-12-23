@@ -6,7 +6,7 @@
 #include <string>
 
 #include "js/date_parse.hpp"
-#include "llm/reply_json.hpp"
+#include "llm/fenced_reply.hpp"
 #include "memory_db.hpp"
 #include "release_watch/config_check.hpp"
 #include "release_watch/settings.hpp"
@@ -92,7 +92,7 @@ TEST(release_stop, "更新の監視: 本体が終わるときは、一覧を書�
 TEST(release_text, "更新の監視: 札を外した文と、返事の中の配列") {
 	CHECK_STR(release_watch::strip_html("&lt;p&gt;一&lt;/p&gt;<li>二</li><BR / >三<br >四 &amp;lt; 1 < 2"), "一\n二\n三\n四 &lt; 1 < 2");
 	CHECK_STR(release_watch::strip_html(std::string(200'000, '<')), std::string(200'000, '<'));
-	CHECK_STR(llm::find_json_array("前 [0] ```json\n[1,2]\n``` 後 [3]").dump(), "[1,2]");
-	CHECK_STR(llm::find_json_array("前 [1, [2]] 後").dump(), "[1,[2]]");
-	CHECK_STR(llm::find_json_array("[1] と [2]").dump(), "[]");
+	CHECK_STR(llm::array_in_reply("前 [0] ```json\n[1,2]\n``` 後 [3]").dump(), "[1,2]");
+	CHECK_STR(llm::array_in_reply("前 [1, [2]] 後").dump(), "[1,[2]]");
+	CHECK_STR(llm::array_in_reply("[1] と [2]").dump(), "[]");
 }

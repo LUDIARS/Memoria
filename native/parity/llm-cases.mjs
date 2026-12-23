@@ -1,3 +1,4 @@
+import { bookSamples } from './book-samples.mjs';
 import { checkSamples } from './check-samples.mjs';
 import { catalogGroup } from './catalog-cases.mjs';
 import { htmlSamples } from './html-samples.mjs';
@@ -126,6 +127,7 @@ export const groups = [
   { name: 'photo-meta', env: { TZ: 'Asia/Tokyo' }, runs: [], photos: photoSamples },
   { name: 'photo-meta/summer-time', env: { TZ: 'America/New_York' }, runs: [], photos: photoSamples.slice(0, 400) },
   { name: 'shopping', runs: [], shops: shopSamples, forms: formSamples },
+  { name: 'books', runs: [], books: bookSamples },
   { name: 'saved-pages', runs: [], savedPages: pageSamples },
   { name: 'patterns', runs: [], patterns: patternSamples },
   { name: 'outbound-check', runs: [], checks: checkSamples },

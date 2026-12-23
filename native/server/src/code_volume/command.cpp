@@ -15,7 +15,7 @@
 #include "code_volume/period.hpp"
 #include "code_volume/report.hpp"
 #include "github/cli_token.hpp"
-#include "js/indented_json.hpp"
+#include "js/pretty_json.hpp"
 #include "js/regexp.hpp"
 
 namespace memoria::server::code_volume {
@@ -128,7 +128,7 @@ int run_command(const std::vector<std::string>& args, const EnvLookup& env) {
 		.report = say,
 	});
 	const Json report = make_report(options.months, collected.commits, options.authors, portus::iso_time(portus::now_ms()));
-	if (options.json_path) write_file(*options.json_path, js::indented_json(with_overflow(report, collected.overflow_days)) + "\n");
+	if (options.json_path) write_file(*options.json_path, js::pretty_json(with_overflow(report, collected.overflow_days)) + "\n");
 	if (options.html_path) write_file(*options.html_path, render_html(report, { collected.overflow_days, find_private_repos(github, report) }));
 	const std::size_t searched = collected.commits.size();
 	say("commits=" + std::to_string(searched) + " fetched=" + std::to_string(collected.fetched) + " cached=" + std::to_string(searched - collected.fetched)
