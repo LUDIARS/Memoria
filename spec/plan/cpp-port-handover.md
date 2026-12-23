@@ -11,8 +11,8 @@
 | A0 土台 | **済**: Portus / Lapilli / Lorica を submodule に、C++23、SQLite を Node 版と同じ実体に、CI (`native.yml`) |
 | A1 DB | **済**: `native/server/src/db/` と `memoria-server migrate --data <dir>`。CI (`parity.yml`) が Node 版の作る DB と見比べる |
 | A2 骨組み | **済**: `memoria-server` が起動し、健康確認・失敗の記録・画面のファイルに答える。`native/parity/http.mjs` が両方の応答を比べる |
-| B1 | 次にやる |
-| B2 以降 | 未着手 |
+| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、LLM の設定・待ち行列・gcloud からの鍵の取得 → C1、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
+| B2 以降 | 未着手。互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
 
@@ -41,7 +41,18 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 2. `app.cpp` の表へ、Node 版の登録の順に足す
 3. `native/parity/cases/<領域>.mjs` に、始めの行 (`seed`) と送る要求を書く。応答と、終わりの DB の全部の行が比べられる
    (`node native/parity/http.mjs --native native/build/server/memoria-server <領域>`)
-4. まだ移していない常駐処理が書く行は `lib/compare.mjs` の `NOT_PORTED` にある。その段で消す
+4. わざと変えた応答は、その要求に `intended` を付けて Node 版の側を直してから比べ、下の「Node 版との差」にも書く
+5. まだ移していない常駐処理が書く行は `lib/compare.mjs` の `NOT_PORTED` にある。その段で消す
+
+共通の部品:
+
+| 部品 | 使い道 |
+|---|---|
+| `db/json_row.hpp` | 行をそのまま JSON にする (`select_all` / `select_one`)、値の束縛 (`execute`)。数は double で渡す (better-sqlite3 と同じ) |
+| `http/request.hpp`・`http/reply.hpp` | 本文・経路の変数・クエリの読み方と、Hono と同じ形の応答 |
+| `js/coerce.hpp`・`js/text.hpp`・`js/local_time.hpp` | `String(x)`・`Number(x)`・真偽・`slice`・この PC の時間帯の日付 |
+| `settings/store.hpp`・`settings/privacy.hpp` | `app_settings` の読み書きと、機能の入り切り (`feature_enabled`) |
+| `settings/ingest_key.hpp` | 端末や別サービスからの受け口の鍵 |
 
 ## Node 版との差 (わざと変えたもの)
 
@@ -53,6 +64,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   満たせない Range は 416 (Node 版は 500)
 - HTTP: アクセスログは Portus の 1 行 (`access method=… path=… status=…`)。Node 版の `[http] {json}` の形はやめた
 - HTTP: `/api/metrics/memory` は `rss` だけを返す (JS のヒープが無い)。読む側の Excubitor は、無い項目を空として扱う
+- 入れないもの (計画書の 7 章): Alexa、Legatus の古い経路。手引きの一覧と、プライバシーの設定の `legatus_enabled` からも外した
+- 本文が JSON のオブジェクトでないとき (`null` や配列) は、空のオブジェクトとして読む (Node 版は `null` で 500 になる所がある)
+- 受け口の鍵は、かかる時間から中身を推せない比べ方をする
 - DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
 - DB: 次の 3 つは中身を伴う移行なので、その機能の段で移す。日記の大きな列をファイルへ出す (C4)、在宅のトリガーの直し (C8)、
   Actio のタスク番号の表 `actio_task_ids` (D1)

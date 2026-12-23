@@ -16,7 +16,7 @@ Node + TypeScript の本体 (`server/`) を C++ の実行ファイル `memoria-s
 | 項目 | 前提 | 出どころ | 違ったときに変わる所 |
 |---|---|---|---|
 | 全体 | TS は全部無くす | K.M. の方針 (C++ 化を全体で進めて TS を全廃) | — |
-| 画面 | React も TS も使わず、C++ (Portus の `markup.hpp`) が HTML を返す。ブラウザに残すのは手書きの小さな JS だけ | Actio での K.M. の言葉「Reactも要らないよ」「TS全部撤廃だよ」。Memoria にも当てはまると読むのは**推測** | 今の画面を残すなら G 段 (画面) が丸ごと要らなくなり、esbuild で作った `app.js` をそのまま配信し続ける。A〜F は変わらない |
+| 画面 | React も TS も使わず、C++ (Portus の `markup.hpp`) が HTML を返す。ブラウザに残すのは手書きの小さな JS だけ | K.M. 2026-12-24「2はそれで」(7 章) | — |
 | DB | SQLite のまま。個人データは手元に閉じる | リポの `CLAUDE.md` | PostgreSQL にするなら A1 と各 repository の書き直し |
 | 土台 | Portus (HTTP・WebSocket・JSON・HTTP クライアント・ログ・WebPush・MQTT 購読)、Lapilli (`cpp/sqlite`、`native` の子プロセスと one-shot)、Lorica (守り) | Genius / Ostiarius / Actio の移行と同じ | — |
 | 言語の版 | C++23 (いまの Portus が要る) | Portus `cpp/README.md` | — |
@@ -121,7 +121,7 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 
 ## 5. 画面
 
-前提 (1 章) のとおりなら、`app.ts` を写すのではなく、タブごとに C++ が HTML を返す形に作り直す。
+`app.ts` を写すのではなく、タブごとに C++ が HTML を返す形に作り直す。
 
 - 土台は Portus の `markup.hpp` (ひな形をコンパイル時に検査し、入る場所に合わせてエスケープする)。操作はフォームの送信で行い、
   画面の一部だけの差し替え・地図・グラフ・キャンバスには手書きの JS を使う (Actio の画面と同じ作り)
@@ -129,6 +129,21 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 - **API の段が全部済むまで、C++ 版はいまの画面 (`server/public/` を束ねたもの) をそのまま配信する。** これで API だけ先に
   確かめられ、画面の段は 1 タブずつ入れ替えられる
 - 使っていないタブは移さない。どれを残すかを先に K.M. に聞く
+
+### 5.1 デスクトップ版 (H1)
+
+いまは Electron が Node の本体を子プロセスとして起こし、`http://localhost:5180/` を窓に出している。C++ では、同じ画面を OS に入っている
+ブラウザの部品 (WebView) に出す `memoria-desktop` を 1 つ作る。本体の `memoria-server` をそのまま使うので、画面はブラウザ版と 1 つで済む。
+
+| 役目 | Windows | 部品 |
+|---|---|---|
+| 窓 | Win32 の窓 + WebView2 (Windows 11 に入っている) | **新しい部品**: WebView2 SDK (Microsoft、NuGet の公式の配布物、版とハッシュを固定、静的なローダー)。リポにはまだ無いので、入れる前に確かめる |
+| 常駐の印・メニュー | `Shell_NotifyIcon` | 無し |
+| 二重起動の防止・ログイン時の起動 | 名前付き mutex、`HKCU\...\Run` | 無し |
+| 画面から呼ぶ口 (`window.memoria`: 自動起動・隠す・終わる・WiFi の名前) | WebView2 の `postMessage`。WiFi は B6 の部品 | 無し |
+| 更新 | 自動更新 (electron-updater) はやめ、Excubitor か GitHub Releases の知らせに任せる | 無し |
+
+Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使っている所が見つかるまで作らない。
 
 ## 6. 進め方
 
@@ -157,7 +172,7 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 | **C8** | ブリーフィング・鉄道・帰宅と出発 | `briefing/`、`rail-status/`、`home-presence/` | 1,600 | 同じ材料から同じ文面 |
 | **C9** | AI ハブ (記事・種・助言・取り込み・外へ出す前の検査) | `ai-hub/`、`routes/ai-hub`、`shared/{redaction,sensitive-content}` | 1,800 | 同上 |
 | **C10** | RSS (取得・解析・採点・まとめ)、外の URL を安全に取る部品 | `rss/`、`routes/rss`、`shared/public-*` | 2,200 | 同じフィードから同じ記事。私設アドレスを断る |
-| **D1** | タスク・整理・確認・作業の委託・通知の受け口 | `tasks/`、`task-triage/`、`task-review/`、`routes/{task,agent,notifications}`、`agent-dispatch`、`concordia-*` | 3,000 | **7 章の答え次第で縮む**。タスクの置き場は、今の Node 版でも既定が Actio (`tasks/store.ts` の `MEMORIA_TASK_BACKEND`) |
+| **D1** | タスクを Actio へ取り次ぐ受け口と読み手、作業の委託、通知の受け口 | `tasks/{store,actio}`、`routes/{task,agent,notifications}`、`agent-dispatch`、`concordia-*`、`goals` | 1,200 | Concordia・Genius の要求の形をそのまま流し、偽の Actio に届く要求が Node 版と同じ。整理 (`task-triage`)・確認 (`task-review`) は移さない |
 | **D2** | 本 (書誌・新刊・提案・取り込み) | `books/` | 2,840 | 2 PR に分ける |
 | **D3** | 買い物 | `shopping/`、`routes/shopping` | 990 | |
 | **D4** | 支出 | `spending-log/` | 1,940 | |
@@ -167,14 +182,14 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 | **D8** | Tabula・性格の共有・Tendentia | `tabula/`、`personality-export/`、`tendentia-link/` | 950 | |
 | **E1** | 内蔵の MQTT ブローカーと本体の中の購読 | `mqtt/`、`owntracks/` | 420 | OwnTracks 相当のクライアントと mosquitto_pub から入る |
 | **E2** | WebPush・LINE・LINE の中継 | `push.ts`、`line/`、`line-relay/` | 900 | |
-| **E3** | Alexa | `alexa/`、`routes/alexa` | 780 | 署名の検証を弱めない |
+| ~~E3~~ | Alexa | `alexa/`、`routes/alexa` | 780 | 移さない (7 章) |
 | **E4** | Discord の接続 (Gateway・REST) | `discord/{client,index,intents,process-guard,http,notifier}` | 500 + 自前の接続 | 偽の Gateway で再接続まで |
-| **E5** | Discord の機能 | `discord/` の残り、`routes/discord` | 2,350 | **7 章の答え次第で縮む**。タスクの置き場は、今の Node 版でも既定が Actio (`tasks/store.ts` の `MEMORIA_TASK_BACKEND`) |
-| **E6** | 通信の記録 (tshark) | `routes/packet-monitor`、`lib/packet-*` | 1,550 | **同上** |
-| **E7** | ユーザーアプリ | `plugins/`、memoria-plugin | 2,900 | **同上** |
+| **E5** | Discord の機能 | `discord/` の残り、`routes/discord` | 2,350 | タスクの通知は移さない |
+| **E6** | 通信の記録 (tshark) | `routes/packet-monitor`、`lib/packet-*` | 1,550 | 同じ `raw.tsv` から同じ集計。tshark の起動は本社PCで |
+| **E7** | ユーザーアプリ: ふるさと納税 (C++ の 1 機能として) | `plugins/`、memoria-plugin | 2,900 | 同じ DB から同じ応答。追加・更新の仕組みは移さない |
 | **F1** | MCP・CLI・フック | `mcp-server/`、`scripts/`、`hooks/` | 1,000 | `tools/list` と `tools/call` の応答が同じ |
 | **G1〜G8** | 画面。1 タブ (または近い 2〜3 タブ) ずつ | `public/` | 19,900 | タブごとに、同じ操作で DB の結果が同じ。画像を並べて見せる |
-| **H1** | デスクトップ (Electron) の扱い | `desktop/` | 700 | **7 章の答え次第** |
+| **H1** | デスクトップ版 (5.1) | `desktop/` | 700 | Windows で窓・常駐の印・自動起動が動く (確認は本社PC) |
 | **I1** | 切り替え (起動定義・本社PCでの確認・並走) | `excubitor.catalog.yaml` | — | K.M. の返事をもらってから |
 | **J1** | Node 版を消す | 全部 | — | 同上 |
 
@@ -206,12 +221,18 @@ Node 版の側を変える PR は、移した部分なら同じ PR で C++ 版�
 - Windows のビルドは CI で通す。使用中アプリ・WiFi・tshark・`claude` の起動など Windows だけの動きは、本社PCで確かめる
 - `memoria-owntracks` の Windows の実機確認も本社PCで行う
 
-## 7. K.M. に決めてもらうこと
+## 7. K.M. が決めたこと (2026-12-24)
 
-返事が無くても A〜C10 は進められる。
+1. **タスク:** 「1はActio使う」。タスク機能は移さない。残すのは、Concordia・Genius が読む `/api/tasks` を Actio へ取り次ぐ薄い受け口だけ (D1)。
+   タスクを材料にする所 (日記・目標の評価・ブリーフィングなど) も Actio から読む
+2. **画面:** 「2はそれで」。React も TS も使わず、C++ が HTML を返す
+3. **使っているか:** 「Alexa使ってないので削除、買い物今後使うので連携で残し、通信の記録とふるさと納税はつか(っ)てる。LINEはつかうので残し。Legatusは消して良い」、
+   買い物について「Memoria に残す」
+   - 移さない: Alexa (E3)、Legatus の古い経路 — WebSocket の購読 (`MEMORIA_LEGATUS_WS`)、`/api/legatus/*`、DNS / SNI の記録を送り込む
+     `/api/visits/external` と `/stats` (呼ぶのは Legatus だけ)、設定の `legatus_enabled` と手引き
+   - 残す: `/api/attendance/ingest`。Aedilis の出席の知らせが、中継 (Legatus か Imperativus) を通って届く。`/api/locations/ingest` も OwnTracks が使う
+   - 移す: 買い物 (D3)、通信の記録 (E6)、ふるさと納税 (E7)、LINE (E2)
+   - 動いている Node 版のコードは、本番の切り替えまで触らない
+4. **デスクトップ版:** 「C++化することで両方作れるからやろうよ」。続ける (5.1)
 
-1. **移さずに済ませる機能:** タスク (D1)・タスクの Discord 通知は、Actio と Duet へ移す話が進んでいる。移すなら、残すのは
-   Concordia と Genius が読む `/api/tasks` を Actio へ取り次ぐ薄い受け口だけにできる (約 3,000 行 → 約 400 行)
-2. **使っているか:** Alexa、買い物、通信の記録 (tshark)、ふるさと納税のユーザーアプリ、LINE、Legatus の古い経路。使っていないものは移さない
-3. **画面:** 前提 (C++ が HTML を返し、React も TS も無し) でよいか。残すタブはどれか
-4. **デスクトップ版 (Electron):** 続けるか。続けないなら、ブラウザと Excubitor からの起動だけにする
+残っている問い: なし。本番の切り替え・本社PCでの確認・Node 版の削除は、その時に聞く。

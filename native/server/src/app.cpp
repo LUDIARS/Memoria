@@ -2,12 +2,21 @@
 
 #include <utility>
 
+#include <memoria/shared/env.hpp>
+
+#include "attendance/routes.hpp"
 #include "db/open.hpp"
 #include "error_log/routes.hpp"
+#include "extension_rules/rules.hpp"
 #include "health/routes.hpp"
 #include "http/middleware.hpp"
 #include "http/reply.hpp"
 #include "http/route_table.hpp"
+#include "implementation_notes/routes.hpp"
+#include "push/subscriptions.hpp"
+#include "roadmap/routes.hpp"
+#include "settings/routes.hpp"
+#include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 
 namespace memoria::server {
@@ -28,12 +37,22 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_) {}
 
 std::vector<portus::RouteDef> App::route_table() {
-	http::Routes table;
-	//Node 版と同じ順。ここより前 (しおり・日記・タスクなど) は、それぞれが自分の条件を持つ
-	http::append(table, http::same_machine_only(health::routes(version_)));
-	http::append(table, http::same_machine_only(error_log::routes(error_log_)));
-	http::append(table, http::same_machine_only(health::corpus_manifest_routes()));
-	http::append(table, http::same_machine_only(static_ui::routes(config_.public_dir())));
+	//並びは Node 版 (server/index.ts) の登録の順
+	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
+	http::append(local, health::routes(version_));
+	http::append(local, attendance::routes(database_, shared::read_env));
+	http::append(local, implementation_notes::routes(database_));
+	http::append(local, push::subscription_routes(database_));
+	http::append(local, extension_rules::routes(database_));
+	http::append(local, error_log::routes(error_log_));
+	http::append(local, settings::routes(database_, config_, shared::read_env));
+	http::append(local, staleness::routes(database_));
+	http::append(local, roadmap::routes(shared::read_env));
+	http::append(local, health::corpus_manifest_routes());
+	http::append(local, static_ui::routes(config_.public_dir()));
+
+	http::Routes table;		//ここへ先に足すもの (しおり・日記・タスクなど) は、それぞれが自分の条件を持つ
+	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();
 	return table;

@@ -2,6 +2,8 @@
 
 #include <cstddef>
 
+#include "js/text.hpp"
+
 namespace memoria::server::error_log {
 
 namespace {
@@ -14,24 +16,10 @@ bool is_token_char(char c) {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
 }
 
-//先頭から kMaxPathUnits 単位まで。文字の途中では切らない (サロゲートの片割れを作らない)
-std::string_view cut_path(std::string_view path) {
-	std::size_t units = 0;
-	std::size_t i = 0;
-	while (i < path.size()) {
-		const auto lead = static_cast<unsigned char>(path[i]);
-		const std::size_t bytes = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
-		units += bytes == 4 ? 2 : 1;
-		if (units > kMaxPathUnits) return path.substr(0, i);
-		i += bytes;
-	}
-	return path;
 }
 
-}
-
-std::string safe_path(std::string_view path) {
-	path = cut_path(path.substr(0, path.find_first_of("?#")));
+std::string safe_path(std::string_view raw_path) {
+	const std::string path = js::slice_units(raw_path.substr(0, raw_path.find_first_of("?#")), kMaxPathUnits);
 	std::string out;
 	std::size_t i = 0;
 	while (i < path.size()) {
@@ -42,7 +30,7 @@ std::string safe_path(std::string_view path) {
 			continue;
 		}
 		if (end - i >= kTokenLength) out += ":id";
-		else out += path.substr(i, end - i);
+		else out.append(path, i, end - i);
 		i = end;
 	}
 	return out;

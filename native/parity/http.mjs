@@ -2,7 +2,11 @@
 //   node native/parity/http.mjs --native <memoria-server> [--server <server ディレクトリ>] [領域 ...]
 // 要求は cases/<領域>.mjs に書く。export するもの:
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
+//     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
+//     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //   seed(db): 始める前の DB に入れる行 (省ける)
+//   env: 両方のサーバに渡す環境変数 (省ける)
+//   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,7 +46,13 @@ function prepare(work, suite) {
   });
 }
 
-const comparable = (response) => ({ ...response, body: maskNow(response.body) });
+function maskKeys(body, keys) {
+  const parsed = JSON.parse(body);
+  for (const key of keys) if (key in parsed) parsed[key] = `<${typeof parsed[key]}>`;
+  return JSON.stringify(parsed);
+}
+
+const comparable = (response, item) => ({ ...response, body: maskNow(item.mask ? maskKeys(response.body, item.mask) : response.body) });
 
 function report(title, expected, actual) {
   console.log(`FAIL ${title}`);
@@ -63,17 +73,17 @@ function compareRows(paths) {
   return failures;
 }
 
-async function runSuite(name) {
-  const suite = await import(`./cases/${name}.mjs`);
-  const work = mkdtempSync(join(tmpdir(), `memoria-parity-${name}-`));
+async function runSuite(name, suite) {
+  const work = mkdtempSync(join(tmpdir(), `memoria-parity-`));
   const servers = [];
   let failures = 0;
   try {
     const [nodeDir, cppDir] = prepare(work, suite);
-    servers.push(await startNodeServer({ serverDir, dataDir: nodeDir }));
-    servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir }));
+    servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env: suite.env }));
+    servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env: suite.env }));
     for (const item of suite.requests) {
-      const [expected, actual] = (await Promise.all(servers.map((server) => send(server.port, item)))).map(comparable);
+      const [expected, actual] = (await Promise.all(servers.map((server) => send(server.port, item)))).map((response) => comparable(response, item));
+      if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;
       if (!isDeepStrictEqual(expected, actual)) {
         report(title, expected, actual);
@@ -92,5 +102,9 @@ async function runSuite(name) {
 }
 
 let failures = 0;
-for (const name of names) failures += await runSuite(name);
+for (const name of names) {
+  const suite = await import(`./cases/${name}.mjs`);
+  failures += await runSuite(name, suite);
+  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, ...variant });
+}
 process.exitCode = failures === 0 ? 0 : 1;

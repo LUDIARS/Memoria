@@ -1,0 +1,61 @@
+#include "http/request.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+
+#include <portus/text.hpp>
+
+namespace memoria::server::http {
+
+namespace {
+
+constexpr std::size_t kMaxJsonDepth = 256;
+constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+
+}
+
+std::optional<portus::Json> read_json(const portus::RequestContext& ctx) {
+	portus::JsonParseLimits limits;
+	limits.max_depth = kMaxJsonDepth;
+	try {
+		return portus::Json::parse(portus::utf8_decode_lossy(ctx.body), limits);
+	} catch (const portus::JsonError&) {
+		return std::nullopt;
+	}
+}
+
+portus::Json read_json_object(const portus::RequestContext& ctx) {
+	std::optional<portus::Json> body = read_json(ctx);
+	return body && body->is_object() ? std::move(*body) : portus::Json::object();
+}
+
+double number_param(const portus::RequestContext& ctx, std::string_view name) {
+	return portus::js_number(text_param(ctx, name)).value_or(kNaN);
+}
+
+std::string text_param(const portus::RequestContext& ctx, std::string_view name) {
+	return ctx.params.at(name).as_string();
+}
+
+double number_query(const portus::RequestContext& ctx, std::string_view name, double fallback) {
+	const std::optional<std::string> text = text_query(ctx, name);
+	return text ? portus::js_number(*text).value_or(kNaN) : fallback;
+}
+
+std::optional<std::string> text_query(const portus::RequestContext& ctx, std::string_view name) {
+	std::optional<std::string> text = ctx.query_first(name);
+	if (text && text->empty()) return std::nullopt;
+	return text;
+}
+
+double js_min(double a, double b) {
+	return std::isnan(a) || std::isnan(b) ? kNaN : std::min(a, b);
+}
+
+double js_max(double a, double b) {
+	return std::isnan(a) || std::isnan(b) ? kNaN : std::max(a, b);
+}
+
+}

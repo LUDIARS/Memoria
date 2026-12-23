@@ -45,12 +45,13 @@ const NOT_PORTED = {
   app_settings: (row) => row.key === 'features.home_presence.migrated_gps_triggers', // C8: 在宅の判定
 };
 
-/** DB の全部の行 (表ごと)。 */
+/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。 */
 export function dumpRows(db) {
   const out = {};
   const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name").all();
   for (const { name } of tables) {
     const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
+    if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
     if (rows.length > 0) out[name] = rows.map((row) => maskNow(JSON.stringify(row)));
   }
   return out;
