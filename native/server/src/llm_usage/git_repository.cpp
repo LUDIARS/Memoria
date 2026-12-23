@@ -27,7 +27,7 @@ bool is_slash(char c) {
 }
 
 //調べられないときは、無いものとして進む
-bool exists(const fs::path& path) {
+bool is_there(const fs::path& path) {
 	std::error_code error;
 	return fs::exists(path, error);
 }
@@ -58,7 +58,7 @@ std::optional<fs::path> root_of_marker(const fs::path& directory, const fs::path
 	if (!git_dir) return std::nullopt;
 	const fs::path git_path = resolved(directory, *git_dir);
 	const fs::path common_file = git_path / "commondir";
-	if (!exists(common_file)) return directory;
+	if (!is_there(common_file)) return directory;
 	const fs::path common = resolved(git_path, trimmed_file(common_file));
 	return common.filename() == ".git" ? common.parent_path() : directory;
 }
@@ -73,10 +73,10 @@ bool looks_absolute(const std::string& path) {
 std::optional<std::string> repository_root(const std::string& path) {
 	if (!looks_absolute(path)) return std::nullopt;
 	try {
-		if (!exists(shared::path_from_utf8(path))) return std::nullopt;
+		if (!is_there(shared::path_from_utf8(path))) return std::nullopt;
 		fs::path directory = resolved(fs::current_path(), path);
 		for (int depth = 0; depth < kMaxDepth; ++depth) {
-			if (const fs::path marker = directory / ".git"; exists(marker)) {
+			if (const fs::path marker = directory / ".git"; is_there(marker)) {
 				const std::optional<fs::path> root = root_of_marker(directory, marker);
 				return root ? std::optional(shared::utf8_from_path(*root)) : std::nullopt;
 			}
