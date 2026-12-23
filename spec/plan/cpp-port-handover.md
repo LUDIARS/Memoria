@@ -25,6 +25,7 @@
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
+| C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/{connection,client,local_access,article_document}`。残りの Tabula は D8)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`)。残りは、助言の材料のタスク → D1 (`App::advice_deps` の `.unfinished_tasks` を `tasks_.unfinished(limit)` にする。それまで助言は失敗になり、見比べの `ai-hub/advice*` も通らない) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -128,7 +129,11 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `portus/http_multipart.hpp` | 写真などの受け取り (multipart)。`meals/upload.cpp` が手本。上限は経路の `with_body_limit` と `MultipartLimits` の両方に書く |
 | `photo_meta/photo_meta.hpp` | 写真 (JPEG・PNG・HEIC・AVIF・TIFF) に書かれた撮影日時と位置。見比べの写真は `parity/photo-samples.mjs` (壊したものも含めて約 4,150 枚)、`llm.mjs … photo-meta` だけでも動かせる |
 | `parity/lib/fake-llm-api.mjs` の `startFakeApi({ replyTo, mask })` | 依頼文を見て返事を決める相手 (`/custom`)。毎回変わる番地などは `mask` で伏せてから、同じ要求が 2 つずつ届いたかを見る |
-| `js/nfkc.hpp` | `normalize('NFKC')`。表は `server/tools/generate_tables.mjs` が作る (全部の文字を `llm.mjs … shopping` で Node と比べている)。C9 の秘密を伏せる所と検索でも使う |
+| `js/nfkc.hpp` | `normalize('NFKC')`。表は `server/tools/generate_tables.mjs` が作る (全部の文字を `llm.mjs … shopping` で Node と比べている)。禁止語の検査 (`outbound_check/forbidden_terms`) でも使う |
+| `js/pattern_case.hpp` | 正規表現の `i` と `u` の付いた比べ方 (`fold_case`) と `[\p{L}\p{N}_]`。表は `server/tools/generate_tables.mjs` が作る |
+| `outbound_check/scan_text.hpp` | 文を 1 文字ずつ見て、正規表現と同じ所に当てる道具。見つけた場所は UTF-16 の単位で返す |
+| `parity/check-samples.mjs` | 外へ出す前の検査の例。規則 1 つごとに、当たる・当たらない・境目の文を並べた表と、それを並べ替え・壊して作った 6,000 個 (`llm.mjs … outbound-check`) |
+| `tabula/client.hpp` | Tabula に文書を作る (`Client::import`)。同じ中身なら何度送っても 1 つの文書になる |
 | `parity/shop-samples.mjs` | 店のページの見本と、部品を並べ替えて作った 2,500 個 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
@@ -227,7 +232,6 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   (Node 版は ICU の日本語の順。漢字どうしや、濁点・小さい字のあるカナで並びが違うことがある)
 - 買い物: 保存した一覧は、日付と 2 つの並びがあることだけを確かめて返す (Node 版は 1 件ずつ形を確かめ、違えば 500)
 - 買い物: `<?xml … encoding="">` に書かれた文字コードも見る (Node 版は見ない)
-- NFKC: 1 文字に結合文字が 2 つ以上続くとき、その並びの順までは直さない
 - 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
   C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を null (分からない) として集計する。見比べでは、種で列を足してから比べる
 - 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
@@ -238,3 +242,11 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 日記の生成: 依頼文や本文を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
 - 日記と週報の失敗の文: 通信・JSON・DB の失敗の理由が違う (その前後の文は同じ)
 - `diary.ts` の `generateDiary` と `composeSummary` は、どこからも呼ばれていないので移していない (同じ働きをする `lib/queues.ts` のほうを移した)
+- 禁止語の検査: 語の終わりの Σ の小文字 (ς) も σ とみなす (Node 版は、語を続けて書かれると見逃すことがある)。ほかの規則は、当たる文も場所も Node 版と同じ
+- AI ハブ: 作業の記録のファイル (`MEMORIA_SESSION_LOG_DIR`) は、日付が `2026-01-02` の形のときだけ探す。16 MiB を超えるものは無いものとする
+- AI ハブ: 依頼文・Tabula へ送る題名やタグ・ファイルの名前を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+  (Node 版は片割れが残り、Markdown の書き出しは 500 になることがある)
+- AI ハブ: ネタの出所の `repo` が文字列でないときは、無いものとする (Node 版は、LLM に書かせたあとで失敗する。行を手で直したときにしか起きない)
+- AI ハブ: ナレッジの記事の受け取り (`/api/ai/articles/imports/:key`) は 16 MiB まで (Node 版は上限なし)
+- AI ハブ: 記事と助言は別々に時刻を見る。片方が動いている間に来た同じ仕事の回は、終わってから見る (Node 版は重なる)
+- Tabula: 返事は 4 MiB まで。通信に失敗したときの文は違う

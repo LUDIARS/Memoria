@@ -357,6 +357,7 @@ memoria_native_target_defaults(memoria-server)
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/activity_samples_test.cpp
+		tests/ai_hub_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/browser_page_test.cpp
@@ -377,6 +378,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/meals_test.cpp
+		tests/outbound_check_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp

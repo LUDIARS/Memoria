@@ -45,7 +45,7 @@ const diary = (date, more = {}) => ({ date, status: 'done', summary: `要約 ${d
 function seedRows(db) {
   insert(db, 'ai_articles', ARTICLES);
   insert(db, 'ai_article_seeds', SEEDS);
-  insert(db, 'diary_entries', [diary('2025-12-26'), diary('2025-12-27', { summary: '長'.repeat(599) + '😀' }), diary('2025-12-31', { summary: '', work_content: '作業の中身' }), diary('2026-01-01', { summary: null, status: 'pending' }), diary(DAY), diary('2026-01-03')]);
+  insert(db, 'diary_entries', [diary('2025-12-26'), diary('2025-12-27', { summary: '長'.repeat(600) + '続き' }), diary('2025-12-31', { summary: '', work_content: '作業の中身' }), diary('2026-01-01', { summary: null, status: 'pending' }), diary(DAY), diary('2026-01-03')]);
 }
 
 // 続けて作った行は、同じミリ秒に入ったかどうかで並びが変わる
@@ -149,7 +149,7 @@ const recent = (hours) => new Date(Date.now() - hours * HOUR).toISOString().slic
 const adviceRows = (reply, isEmpty) => (db) => {
   if (isEmpty) return;
   seedRows(db);
-  insert(db, 'activity_events', [event(recent(2), 'git_commit', 'Memoria', `助言 ${replyMark(reply)}`.slice(0, 119) + '😀'), event(recent(1), 'git_commit', null, ''), ...Array.from({ length: 90 }, (_, index) => event(recent(3 + index / 10), 'git_commit', 'r', `変更 ${index}`)), event(recent(200), 'git_commit', 'old', 'x')]);
+  insert(db, 'activity_events', [event(recent(2), 'git_commit', 'Memoria', `助言 ${replyMark(reply)}`.slice(0, 119) + '長い'), event(recent(1), 'git_commit', null, ''), ...Array.from({ length: 90 }, (_, index) => event(recent(3 + index / 10), 'git_commit', 'r', `変更 ${index}`)), event(recent(200), 'git_commit', 'old', 'x')]);
   insert(db, 'recommendation_runs', [{ started_at: '2026-01-01 00:00:00', status: 'done', results_json: '[1]' }, { started_at: '2026-01-02 00:00:00', status: 'done', results_json: `[${'"長い"'.repeat(600)}]` }, { started_at: '2026-01-03 00:00:00', status: 'error', results_json: 'x' }]);
   insert(db, 'rss_digests', [{ date: '2026-01-01', content: '古い' }, { date: '2026-01-02', content: `ニュース ${replyMark(reply)}` }]);
 };
