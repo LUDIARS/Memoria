@@ -6,12 +6,14 @@
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
 //     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
+//     patience: until を待つ長さ (ミリ秒。省けば 20 秒)
 //   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
 //   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
 //     requests はその中で作る。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
 //   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
 //   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
+//   namedFiles: 同じく、名前も一緒に比べるディレクトリ (省ける)
 //   watch(ports): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
 //   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
@@ -22,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { execFileSync } from 'node:child_process';
 
-import { dumpFiles, dumpRows, maskNow, send } from './lib/compare.mjs';
+import { dumpFiles, dumpNamedFiles, dumpRows, maskNow, send } from './lib/compare.mjs';
 import { openWith } from './lib/db-shape.mjs';
 import { startNativeServer, startNodeServer } from './lib/servers.mjs';
 
@@ -66,13 +68,13 @@ const comparable = (response, item) => {
 
 function report(title, expected, actual) {
   console.log(`FAIL ${title}`);
-  console.log(`--- Node\n${JSON.stringify(expected, null, 1).slice(0, 4000)}\n--- C++\n${JSON.stringify(actual, null, 1).slice(0, 4000)}`);
+  console.log(`--- Node\n${JSON.stringify(expected, null, 1).slice(0, Number(process.env.PARITY_SHOWN ?? 4000))}\n--- C++\n${JSON.stringify(actual, null, 1).slice(0, Number(process.env.PARITY_SHOWN ?? 4000))}`);
 }
 
-const UNTIL_TIMEOUT_MS = 20_000;
+const DEFAULT_PATIENCE_MS = 20_000;
 
 async function sendUntil(port, item) {
-  const deadline = Date.now() + UNTIL_TIMEOUT_MS;
+  const deadline = Date.now() + (item.patience ?? DEFAULT_PATIENCE_MS);
   for (;;) {
     const response = await send(port, item);
     if (!item.until || item.until(JSON.parse(response.body))) return response;
@@ -81,10 +83,10 @@ async function sendUntil(port, item) {
   }
 }
 
-function compareFiles(dataDirs, names) {
+function compareFiles(dataDirs, names, dump) {
   let failures = 0;
   for (const name of names) {
-    const [expected, actual] = dataDirs.map((dir) => dumpFiles(join(dir, name)));
+    const [expected, actual] = dataDirs.map((dir) => dump(join(dir, name)));
     if (isDeepStrictEqual(expected, actual)) continue;
     report(`ファイル: ${name}/`, expected, actual);
     failures += 1;
@@ -135,7 +137,8 @@ async function runSuite(name, suite) {
     }
     await Promise.all(servers.map((server) => server.stop()));
     failures += compareRows(servers.map((server) => server.dbPath), outside?.fixRow ?? suite.fixRow);
-    failures += compareFiles([nodeDir, cppDir], suite.files ?? []);
+    failures += compareFiles([nodeDir, cppDir], suite.files ?? [], dumpFiles);
+    failures += compareFiles([nodeDir, cppDir], suite.namedFiles ?? [], dumpNamedFiles);
     for (const problem of outside?.check?.() ?? []) {
       console.log(`FAIL ${name}: 外への要求: ${problem}`);
       failures += 1;
@@ -154,6 +157,6 @@ let failures = 0;
 for (const name of names) {
   const suite = await import(`./cases/${name}.mjs`);
   failures += await runSuite(name, suite);
-  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, fixRow: suite.fixRow, watch: suite.watch, ...variant });
+  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, namedFiles: suite.namedFiles, fixRow: suite.fixRow, watch: suite.watch, ...variant });
 }
 process.exitCode = failures === 0 ? 0 : 1;

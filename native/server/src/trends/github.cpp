@@ -9,6 +9,7 @@
 
 #include "github/api_client.hpp"
 #include "github/user_commits.hpp"
+#include "github/watched_repos.hpp"
 #include "js/local_time.hpp"
 #include "settings/store.hpp"
 #include "trends/day_series.hpp"
@@ -26,14 +27,6 @@ constexpr std::size_t kDateLength = 10;		//"2026-01-02"
 
 std::string either(std::string text, const std::optional<std::string>& fallback) {
 	return text.empty() ? fallback.value_or("") : std::move(text);
-}
-
-//作業一覧 (repo_watch) に登録した GitHub のリポ
-std::vector<std::string> watched_repos(db::Database& db) {
-	std::vector<std::string> repos;
-	db.prepare("SELECT owner, name FROM repo_watch WHERE provider = 'github' ORDER BY sort_order ASC, id ASC")
-		.for_each([&](const auto& row) { repos.push_back(row.column_text(0) + "/" + row.column_text(1)); });
-	return repos;
 }
 
 Json repo_view(const github::RepoCommits& repo) {
@@ -69,7 +62,7 @@ Json GithubTrend::read(double days) {
 		const settings::Values values = settings::load(db);
 		query.token = either(values.text("diary.github_token"), env_("MEMORIA_GH_TOKEN"));
 		query.user = either(values.text("diary.github_user"), env_("MEMORIA_GH_USER"));
-		query.repos = watched_repos(db);
+		query.repos = github::watched_repos(db);
 	});
 	if (query.user.empty() || query.repos.empty()) return Json::object({ { "enabled", false }, { "reason", "github_not_configured" } });
 	query.api_base = github::api_base(env_);

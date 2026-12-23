@@ -18,8 +18,8 @@ constexpr std::size_t kMaxOutput = 1024 * 1024;
 
 }
 
-std::optional<Wifi> current_wifi(const std::atomic<bool>& stop) {
-	const RunCommand run = [&stop](const std::vector<std::string>& argv) -> std::optional<std::string> {
+RunCommand os_commands(const std::atomic<bool>& stop) {
+	return [&stop](const std::vector<std::string>& argv) -> std::optional<std::string> {
 		lapilli::process::Spec spec;
 		spec.argv = argv;
 		spec.timeout = kTimeout;
@@ -29,6 +29,10 @@ std::optional<Wifi> current_wifi(const std::atomic<bool>& stop) {
 		if (!result.ok()) return std::nullopt;
 		return portus::utf8_decode_lossy(result.out, false);
 	};
+}
+
+std::optional<Wifi> current_wifi(const std::atomic<bool>& stop) {
+	const RunCommand run = os_commands(stop);
 #ifdef _WIN32
 	return windows_wifi(run);
 #else
