@@ -56,7 +56,7 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/transfer_routes.cpp
 	src/books/book_check.cpp
 	src/books/candidate.cpp
-	src/books/config.cpp
+	src/books/book_settings.cpp
 	src/books/enrich.cpp
 	src/books/import.cpp
 	src/books/jobs.cpp

@@ -76,7 +76,8 @@ function makeHome() {
         type: 'assistant', sessionId: random.pick([id, id, id, undefined, ` ${id} `]), timestamp: random.pick([stamp(), stamp(), stamp(), stamp(), 'x', null]), uuid: `u${id}-${index}`, requestId: random.pick([undefined, `req-${id}-${index}`]),
         ...random.pick([{}, { cwd: random.pick(CWDS) }]), ...(agent ? { isSidechain: true, agentId: agent } : random.pick([{}, { isSidechain: 'true', agentId: 'zz' }])), ...random.pick([{}, {}, { perTurnEffort: 'max' }]),
       };
-      const message = { id: random.pick([`msg-${id}-${index}`, `msg-${id}-${index}`, `msg-${id}-${index}`, undefined, '']), model: random.int(20) === 0 ? '<synthetic>' : random.pick(CLAUDE_MODELS), usage: claudeUsage(), content: [{ type: 'text', text: '行\u2028の区切り' }] };
+      // 本文に U+2028 は入れない: Node 24 の readline はそこで行を割り、その記録を落とす (C++ 版は読む。llm_usage_test.cpp)
+      const message = { id: random.pick([`msg-${id}-${index}`, `msg-${id}-${index}`, `msg-${id}-${index}`, undefined, '']), model: random.int(20) === 0 ? '<synthetic>' : random.pick(CLAUDE_MODELS), usage: claudeUsage(), content: [{ type: 'text', text: '行\nの区切り' }] };
       rows.push({ ...base, message });
       // 流れてくる途中の行: 同じ番号で、出力だけが増えていく。時刻が前後することもある
       for (let more = random.int(3); more > 0; more -= 1) {
