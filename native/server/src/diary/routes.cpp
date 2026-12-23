@@ -12,6 +12,7 @@
 
 #include "diary/calendar.hpp"
 #include "diary/day_metrics.hpp"
+#include "diary/diary_jobs.hpp"
 #include "diary/github_access.hpp"
 #include "diary/saved_things.hpp"
 #include "diary/section_routes.hpp"
@@ -138,6 +139,15 @@ Reply list_digs(const Deps& deps, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "items", std::move(items) }, { "total", all.size() }, { "offset", page.offset }, { "limit", page.limit } }));
 }
 
+Reply generate_day(const Deps& deps, const RequestContext& ctx) {
+	const std::string date = http::text_param(ctx, "date");
+	if (!http::looks_like_date(date)) return invalid_date();
+	//積んだ仕事はすぐに動き始めるので、積む前の数に足す
+	const std::size_t depth = deps->queued_diary_jobs() + kDiaryStages;
+	deps->enqueue_diary(date, js::string_only(http::read_json_object(ctx).at("improve")).value_or(""));
+	return http::json_reply(Json::object({ { "queued", true }, { "queue_depth", depth } }));
+}
+
 Reply change_day(const Deps& deps, const RequestContext& ctx) {
 	const std::string date = http::text_param(ctx, "date");
 	if (!http::looks_like_date(date)) return invalid_date();
@@ -180,6 +190,14 @@ Reply show_week(const Deps& deps, const RequestContext& ctx) {
 	}));
 }
 
+Reply generate_week(const Deps& deps, const RequestContext& ctx) {
+	const std::string start = http::text_param(ctx, "weekStart");
+	if (!http::looks_like_date(start)) return http::error_reply("invalid week_start", 400);
+	const DateRange range = week_of(start).range;
+	deps->enqueue_weekly(range.start);
+	return http::json_reply(Json::object({ { "queued", true }, { "week_start", range.start }, { "week_end", range.end } }));
+}
+
 Reply erase_week(const Deps& deps, const RequestContext& ctx) {
 	deps->database.with([&](db::Database& db) { remove_weekly(db, http::text_param(ctx, "weekStart")); });
 	return done();
@@ -201,10 +219,12 @@ http::Routes routes(RouteDeps route_deps) {
 		route("GET", "/api/diary/{date}", show_day),
 		route("GET", "/api/diary/{date}/bookmarks", list_bookmarks),
 		route("GET", "/api/diary/{date}/digs", list_digs),
+		route("POST", "/api/diary/{date}/generate", generate_day),
 		route("PATCH", "/api/diary/{date}", change_day),
 		route("DELETE", "/api/diary/{date}", erase_day),
 		route("GET", "/api/weekly", list_weeks),
 		route("GET", "/api/weekly/{weekStart}", show_week),
+		route("POST", "/api/weekly/{weekStart}/generate", generate_week),
 		route("DELETE", "/api/weekly/{weekStart}", erase_week),
 	});
 	return table;

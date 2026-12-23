@@ -20,7 +20,8 @@
 | B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、本体の中の MQTT の受け口 (E1。`Inbox::accept` に渡す) |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
 | B6 移動 | **済**: 駅の検索・乗車の記録・GPS からの乗車の検出 (起動の 30 秒後と 1 時間ごと)・駅の一覧の取り込み (`transit/`)、場所の名前 (`place_names/`。届いた点、起動の 5 秒後に 100 件、`resolve-all`)、周りの WiFi からの位置 (`wifi/locator`。Windows だけ)。残りは、`netsh wlan show networks` を読む所を Windows の実機で確かめること |
-| C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路。残りは、日記と週報を作る中身・`…/generate`・時刻の起動・起動時の積み直し → C5 |
+| C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
+| C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、日記が完成したときの通知 → E2 (`DiaryRun::write_highlights` の、`done` で保存したあとに 1 つ足す。題名は `📝 <日付> の日記が完成しました`。失敗しても日記はそのまま)、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -100,6 +101,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `diary/day_metrics.hpp` | 1 日の集計 (`aggregateDay`)。`Lists::all` は LLM に渡すとき。返すのは JSON なので、そのままファイルに残せる |
 | `diary/entries.hpp` | 日記の行の読み書き (`getDiary`・`upsertDiary`)。集計とコミットは `<data>/diary/<日付>.json` に入る。Discord・AI ハブなどの段は `app.cpp` から関数として渡す |
 | `diary/calendar.hpp` | 週の範囲と、月の何番目の月曜か (`weekRangeFor`・`weekOfMonth`) |
+| `diary/diary_jobs.hpp`・`weekly_jobs.hpp` | 日記と週報を積む。ほかの領域からは `requests_.diary(日付, 指示)`・`requests_.weekly(日付)` で頼む |
+| `weather/codes.hpp` | 天気の番号の読み方 (`describeCode`)。天気の段でも使う |
 | `js/parse_float.hpp` | `parseFloat` |
 | `parity/lib/day-samples.mjs` | 見比べの種: 1 日の集計が読む表の全部に、日付の境目・時差・壊れた JSON を混ぜた行 (`seedDays`) |
 | `parity/http.mjs` の `namedFiles` | 終わりのファイルを、名前も一緒に比べる |
@@ -201,3 +204,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 日記の大きな列のファイル: 日付の形 (`2026-01-02`) でない行のものは、読み書きも削除もしない。移行でも列に残す (経路は日付の形しか受けないので、どこからも読まれない)。
   書くときはディスクへ書き切ってから置き換え、全部済んでから DB を確定する (Node 版は書き切るのを待たない)
 - 日記の GitHub: 転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
+- 日記の生成: 材料の文のうち、入力の時間を記録していない DB では「(入力アクティブ: …)」を書かない (0 分と書くと、作業していなかったと読まれるため)
+- 日記の生成: 依頼文や本文を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- 日記と週報の失敗の文: 通信・JSON・DB の失敗の理由が違う (その前後の文は同じ)
+- `diary.ts` の `generateDiary` と `composeSummary` は、どこからも呼ばれていないので移していない (同じ働きをする `lib/queues.ts` のほうを移した)

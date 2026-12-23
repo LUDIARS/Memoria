@@ -19,6 +19,7 @@
 #include "browsing/routes.hpp"
 #include "db/open.hpp"
 #include "diary/routes.hpp"
+#include "diary/weekly_jobs.hpp"
 #include "dictionary/routes.hpp"
 #include "dig/routes.hpp"
 #include "dig/store.hpp"
@@ -95,7 +96,13 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_),
 	  steam_(steam_deps()), samplers_(sampler_deps()),
-	  place_names_(place_name_deps()), transit_jobs_(database_, shared::read_env, is_stopping_, log_), wifi_locator_(locator_deps()) {
+	  place_names_(place_name_deps()), transit_jobs_(database_, shared::read_env, is_stopping_, log_), wifi_locator_(locator_deps()),
+	  diary_schedule_({
+		  .database = database_,
+		  .enqueue_diary = [this](const std::string& date) { requests_.diary(date, ""); },
+		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
+		  .log = log_,
+	  }) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -109,6 +116,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	requests_.application = [deps = application_deps()](const std::string& name, const std::vector<std::string>& titles) {
 		applications::enqueue_new_application(deps, { name, titles });
 	};
+	requests_.diary = [deps = diary_deps(queues_.diary)](const std::string& date, const std::string& improve) { diary::enqueue_diary(deps, date, improve); };
+	requests_.weekly = [deps = diary_deps(queues_.weekly)](const std::string& week_start) { diary::enqueue_weekly(deps, week_start); };
 	move_diary_columns();
 	resume_jobs();
 }
@@ -119,6 +128,7 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	diary_schedule_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -133,6 +143,7 @@ void App::start_periodic_tasks() {
 	place_names_.start();
 	transit_jobs_.start();
 	wifi_locator_.start();
+	diary_schedule_.start();
 }
 
 steam::CollectorDeps App::steam_deps() {
@@ -183,6 +194,9 @@ wifi::LocatorDeps App::locator_deps() {
 void App::resume_jobs() {
 	if (const std::size_t count = bookmarks::enqueue_pending_summaries(summary_deps()); count > 0) {
 		log_.info("[startup] re-queuing " + std::to_string(count) + " pending summary job(s)");
+	}
+	if (const std::vector<std::string> dates = diary::enqueue_pending_diaries(diary_deps(queues_.diary)); !dates.empty()) {
+		log_.info("[startup] re-queuing " + std::to_string(dates.size()) + " pending diary job(s): " + dates.front() + (dates.size() > 1 ? " …" : ""));
 	}
 }
 
@@ -270,7 +284,10 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(table, dictionary::routes(database_));
 	http::append(table, domains::routes(domain_deps()));
-	http::append(table, diary::routes({ database_, diary_entries_, shared::read_env, is_stopping_ }));
+	http::append(table, diary::routes({
+		.database = database_, .entries = diary_entries_, .env = shared::read_env, .stop = is_stopping_,
+		.enqueue_diary = requests_.diary, .enqueue_weekly = requests_.weekly, .queued_diary_jobs = [this] { return queues_.diary.status().depth; },
+	}));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

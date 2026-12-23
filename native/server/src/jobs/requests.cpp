@@ -29,12 +29,8 @@ Requests not_ported_requests(Queues& queues) {
 		.summary = {},
 		.word_cloud = {},
 		.dig = {},
-		.diary = [&queues](const std::string& date, const std::string&) {
-			queues.diary.enqueue(Json::object({ { "kind", "diary_prepare" }, { "date", date }, { "title", "📅 " + date + " 集計" } }), not_ported("日記 (C5)"));
-		},
-		.weekly = [&queues](const std::string& week_start) {
-			queues.weekly.enqueue(Json::object({ { "kind", "weekly" }, { "weekStart", week_start }, { "title", week_start } }), not_ported("週報 (C5)"));
-		},
+		.diary = {},
+		.weekly = {},
 		.meal_vision = [&queues](double id) {
 			queues.meal.enqueue(Json::object({ { "kind", "meal-vision" }, { "meal_id", id }, { "title", "meal #" + number_text(id) } }), not_ported("食事の写真の解析 (C6)"));
 		},

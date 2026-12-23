@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include <memoria/shared/env.hpp>
 #include <portus/http.hpp>
 #include <portus/log.hpp>
 
@@ -15,7 +16,9 @@
 #include "bookmarks/summary_jobs.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
+#include "diary/schedule.hpp"
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
@@ -71,6 +74,7 @@ private:
 	[[nodiscard]] place_names::ResolverDeps place_name_deps();
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -97,6 +101,7 @@ private:
 	place_names::Resolver place_names_;
 	transit::BackgroundJobs transit_jobs_;
 	wifi::Locator wifi_locator_;			//見つけた場所を inbox_ から place_names_ へ渡すので、その後に置く
+	diary::Schedule diary_schedule_;
 };
 
 }
