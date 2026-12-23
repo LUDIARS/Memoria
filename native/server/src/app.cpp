@@ -19,6 +19,7 @@
 #include "bookmarks/store.hpp"
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
+#include "books/routes.hpp"
 #include "browsing/routes.hpp"
 #include "clever_search/routes.hpp"
 #include "db/open.hpp"
@@ -142,6 +143,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ } }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
 	  task_reminder_({
@@ -193,6 +195,7 @@ void App::stop() {
 	mqtt_.stop();
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	weekly_books_.stop();
 	article_schedule_.stop();
 	goal_evaluation_.stop();
 	task_reminder_.stop();
@@ -218,6 +221,7 @@ void App::start_periodic_tasks() {
 	mqtt_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	weekly_books_.start();
 	article_schedule_.start();
 	task_reminder_.start();
 	goal_evaluation_.start();
@@ -422,6 +426,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, books::routes(book_jobs_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
 	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));

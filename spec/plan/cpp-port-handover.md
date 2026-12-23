@@ -31,6 +31,7 @@
 | C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
+| D2 本 | **済**: `/api/books*` の全経路・本棚・書誌探し (Google Books・国会図書館・openBD・LLM)・空いた書誌を埋める・新刊・薦める本・読んだ本の取り込み・週に 1 度の見直し (`books/`)。残りは、Discord へ新刊と年に 1 度の取り込みの催促を流す所 → E5 (`books/releases.hpp` の `unannounced_releases`・`mark_announced`、`books/import.hpp` の `should_remind_import`・`mark_import_reminded` はもうある) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | D4 支出 | **済**: `/api/spending-logs*` の全経路 (Quaestor からの取り込み・一覧と日ごとのまとめ・GPS との突き合わせ・傾向の集計・手元の LLM の助言と本人の同意) (`spending_log/`)。定期の処理は、Node 版にも無い。中身 (金額・店・品名) はログに出さない |
 | D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
@@ -135,7 +136,11 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `parity/lib/fake-maps.mjs`・`parity/fixtures/maps-shim.mjs` | 偽の Google の地図と HeartRails。両方から同じ要求が届いたかも見る。立てない領域では、`servers.mjs` が誰も待っていない所へ向ける |
 | 見比べの `patience`・`watchLive` の `group` | 20 秒より長く待つ要求、裏の処理が流す文を種類ごとに順番を比べる |
 | `js/date_parse.hpp` | `Date.parse` (V8 と同じく、フィードの `Fri, 02 Jan 2026 03:04:05 +0900` や `2026/1/2 3:04 PM` も読む。時差の無い日時はこの PC の時間帯) と `toISOString`、時計の表示から UTC への読み直し (`local_wall_to_utc`) |
-| `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) と書誌 (D2) も同じ設定なので使える (書誌は CDATA を文に混ぜる設定なので、そこだけ足す) |
+| `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) も同じ設定。書誌は CDATA を文に混ぜる設定なので、`Cdata::as_text` を渡す |
+| `input_check/checker.hpp` | Node 版の zod で確かめている本文とクエリを、同じ知らせ方 (`issues`) で断る。`books/book_check.cpp`・`shopping/config_check.cpp` が手本 |
+| `js/sort_key.hpp` | 日本語の混ざる名前の並び (`localeCompare` の代わり)。大文字と小文字・ひらがなとカタカナ・全角と半角を同じ字とみなす |
+| `llm/fenced_reply.hpp` | 前置きの付いた返事から、最初の ``` の中身と、その中の JSON の配列を読む (`extractJsonArray`)。更新の監視 (D5) でも使える |
+| `books/names.hpp`・`parity/book-samples.mjs` | 題名をそろえた鍵・ISBN・日付・著者・シリーズの読み方と、Node 版と比べる文 11,000 個 (`llm.mjs … books`) |
 | `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
 | `push/notice.hpp` | 利用者への知らせの形。`app.cpp` の `notifier()` を渡すと、裏の 1 本のスレッドで全部の端末へ送る (待たせず、例外も投げない) |
 | `push/sender.hpp` | `send_to_all(payload)`: 端末がそのまま読む JSON を送り終わるまで待ち、`{ sent, revoked, errors }` を返す。`/api/notifications` (D1) のように結果を応答に入れるとき |
@@ -267,6 +272,14 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   (Node 版は ICU の日本語の順。漢字どうしや、濁点・小さい字のあるカナで並びが違うことがある)
 - 買い物: 保存した一覧は、日付と 2 つの並びがあることだけを確かめて返す (Node 版は 1 件ずつ形を確かめ、違えば 500)
 - 買い物: `<?xml … encoding="">` に書かれた文字コードも見る (Node 版は見ない)
+- 本: 新刊を追う著者とシリーズの、冊数と評価が同じものの順は、`js/sort_key.hpp` の順 (Node 版は動かしている PC の言語の並び)。
+  設定した数より多いときは、どれを追うかも変わることがある。薦める本の種にする著者と札も同じ
+- 本: 書誌の相手の返事で、題名などが文字列でないものは無いものとする (Node 版は途中で失敗する)。通信と JSON の失敗の文は違う。
+  宛先は `MEMORIA_GOOGLE_BOOKS_BASE`・`MEMORIA_NDL_SEARCH_BASE`・`MEMORIA_OPENBD_BASE`・`MEMORIA_RAKUTEN_BOOKS_BASE` で変えられる (見比べの偽の相手のため)
+- 本: 書誌の相手への要求は、Node 版と同じく公開のアドレスだけにつなぎ、転送を 5 回まで追う (`net/public_fetch.hpp`)
+- 本: 題名の終わりの Σ は σ にそろえる (Node 版は ς)。感想と理由を決まった長さで切るとき、楽天の ID の終わりの 4 文字を見せるときに、絵文字の途中に当たれば、その絵文字ごと落とす
+- 本: 取り込みの本文は 64 MiB まで (Node 版は 2,000 万文字までのほかに上限なし)。本体が終わるときに途中だった仕事は 503 `stopping`
+- 本: 週に 1 度の見直しの 2 回目からは、起動から 11 分・21 分…後に見る (Node 版は 10 分・20 分…後)
 - 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
   C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を null (分からない) として集計する。見比べでは、種で列を足してから比べる
 - 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)

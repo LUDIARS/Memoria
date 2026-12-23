@@ -54,6 +54,31 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/summary_jobs.cpp
 	src/bookmarks/summary_notices.cpp
 	src/bookmarks/transfer_routes.cpp
+	src/books/book_check.cpp
+	src/books/candidate.cpp
+	src/books/config.cpp
+	src/books/enrich.cpp
+	src/books/import.cpp
+	src/books/jobs.cpp
+	src/books/llm_bibliography.cpp
+	src/books/lookup.cpp
+	src/books/names.cpp
+	src/books/new_releases.cpp
+	src/books/reading_records.cpp
+	src/books/releases.cpp
+	src/books/routes.cpp
+	src/books/shelf.cpp
+	src/books/single_flight.cpp
+	src/books/suggest.cpp
+	src/books/suggest_prompt.cpp
+	src/books/suggestions.cpp
+	src/books/watch.cpp
+	src/books/weekly.cpp
+	src/books/sources/access.cpp
+	src/books/sources/google_books.cpp
+	src/books/sources/ndl.cpp
+	src/books/sources/openbd.cpp
+	src/books/sources/rakuten.cpp
 	src/browsing/day.cpp
 	src/browsing/known_facts.cpp
 	src/browsing/page_address.cpp
@@ -178,6 +203,7 @@ add_library(memoria_server_core STATIC
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp
 	src/implementation_notes/routes.cpp
+	src/input_check/checker.cpp
 	src/jobs/fifo_queue.cpp
 	src/jobs/queues.cpp
 	src/jobs/routes.cpp
@@ -195,6 +221,7 @@ add_library(memoria_server_core STATIC
 	src/js/plain_order.cpp
 	src/js/pretty_json.cpp
 	src/js/shape_check.cpp
+	src/js/sort_key.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/line/client.cpp
@@ -214,6 +241,7 @@ add_library(memoria_server_core STATIC
 	src/llm/chat_api.cpp
 	src/llm/codex_events.cpp
 	src/llm/concordia_forward.cpp
+	src/llm/fenced_reply.cpp
 	src/llm/llm_config.cpp
 	src/llm/personal_settings.cpp
 	src/llm/reply_json.cpp
@@ -466,6 +494,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp

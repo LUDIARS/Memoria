@@ -1,6 +1,7 @@
 #include "weather/ensemble.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <utility>
 

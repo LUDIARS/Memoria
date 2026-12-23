@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 const READY_TIMEOUT_MS = 60_000;
 const mapsShim = new URL('../fixtures/maps-shim.mjs', import.meta.url).href;
+const booksShim = new URL('../fixtures/books-shim.mjs', import.meta.url).href;
 const pushShim = new URL('../fixtures/push-shim.mjs', import.meta.url).href;
 // 場所の名前と駅の一覧は、どの領域でも起動して数秒で聞きに行く。偽の相手 (fake-maps.mjs) を立てない領域では、誰も待っていない所へ向ける
 const NOWHERE = 'http://127.0.0.1:9';
@@ -15,6 +16,8 @@ const NO_MAPS = { MEMORIA_GOOGLE_PLACES_BASE: NOWHERE, MEMORIA_GOOGLE_MAPS_BASE:
 const NO_MESSAGES = { MEMORIA_PUSH_SERVICE_BASE: NOWHERE, MEMORIA_LINE_API_BASE: NOWHERE };
 // 雨の知らせは起動の 15 秒後に予報を聞きに行く。偽の相手は fake-weather.mjs
 const NO_WEATHER = { MEMORIA_OPEN_METEO_BASE: NOWHERE, MEMORIA_METNO_BASE: NOWHERE, MEMORIA_OPENWEATHERMAP_BASE: NOWHERE, MEMORIA_WEATHERAPI_BASE: NOWHERE };
+// 本の巡回は起動の 1 分後に、週に 1 度の分がまだなら動く
+const NO_BOOKS = { MEMORIA_GOOGLE_BOOKS_BASE: NOWHERE, MEMORIA_NDL_SEARCH_BASE: NOWHERE, MEMORIA_OPENBD_BASE: NOWHERE, MEMORIA_RAKUTEN_BOOKS_BASE: NOWHERE };
 
 // OS が外向きの接続に使う番号 (Linux は 32768 から) を避ける。避けないと、調べてから本体が使うまでの間に取られることがある
 const FIRST_PORT = 20_000;
@@ -64,7 +67,7 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
     cwd: serverDir,
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', TZ: 'Asia/Tokyo',
-      MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0', ...NO_MAPS, ...NO_WEATHER, ...NO_MESSAGES,
+      MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0', ...NO_MAPS, ...NO_WEATHER, ...NO_BOOKS, ...NO_MESSAGES,
       ...env, ...mqttPort && { MEMORIA_MQTT_BROKER_HOST: '127.0.0.1', MEMORIA_MQTT_BROKER_PORT: String(mqttPort) },
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -82,5 +85,5 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
 }
 
 // tsx の CLI は node をもう 1 つ起こすので、止めやすいように --import で同じプロセスに載せる
-export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', '--import', mapsShim, '--import', pushShim, 'index.js'], options);
+export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', '--import', mapsShim, '--import', booksShim, '--import', pushShim, 'index.js'], options);
 export const startNativeServer = (binary, options) => start(binary, [], options);
