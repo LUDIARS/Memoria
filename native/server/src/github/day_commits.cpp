@@ -82,7 +82,7 @@ Json day_commits(const DayQuery& query) {
 		out.set("fetched_at", portus::iso_time(portus::now_ms()));
 		return out;
 	} catch (const portus::FetchCancelled&) {
-		throw;
+		throw runtime::Stopped{};
 	} catch (const std::exception& error) {
 		return Json::object({ { "error", error.what() } });
 	}

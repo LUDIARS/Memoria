@@ -56,7 +56,7 @@ public:
 			view.set("body", response.ok() ? "" : js::slice_units(portus::utf8_decode_lossy(response.body), kBodyUnits));
 			return { std::move(view), std::move(response) };
 		} catch (const portus::FetchCancelled&) {
-			throw;
+			throw runtime::Stopped{};
 		} catch (const std::exception& error) {
 			view.set("error", error.what());
 			return { std::move(view), std::nullopt };

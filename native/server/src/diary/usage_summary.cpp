@@ -43,19 +43,12 @@ struct KindTotal {
 	double active_minutes = 0;
 };
 
-Json describe_kinds(std::vector<KindTotal> kinds) {
-	std::ranges::stable_sort(kinds, std::greater<>(), &KindTotal::minutes);
-	Json out = Json::array();
-	for (const KindTotal& kind : kinds) {
-		out.push_back(Json::object({ { "kind", kind.kind }, { "minutes", kind.minutes }, { "active_minutes", kind.active_minutes } }));
-	}
-	return out;
-}
-
 }
 
 Json summarize_apps(db::Database& db, const std::string& date) {
-	const std::string active_seconds = records_input(db) ? "CASE WHEN s.input_active = 1 THEN s.sample_interval_sec ELSE 0 END" : "0";
+	const bool has_input = records_input(db);
+	const std::string active_seconds = has_input ? "CASE WHEN s.input_active = 1 THEN s.sample_interval_sec ELSE 0 END" : "0";
+	const auto active_or_unknown = [has_input](double active) { return has_input ? Json(active) : Json(); };
 	const Json rows = db::select_all(db, (R"sql(
 		SELECT
 		  s.process_name,
@@ -88,12 +81,17 @@ Json summarize_apps(db::Database& db, const std::string& date) {
 		if (top.items().size() == kTopApps) continue;
 		const std::string& process = row.at("process_name").as_string();
 		top.push_back(Json::object({
-			{ "process_name", process }, { "display_name", name_or(row.at("name"), process) }, { "kind", kind }, { "minutes", spent }, { "active_minutes", active },
+			{ "process_name", process }, { "display_name", name_or(row.at("name"), process) }, { "kind", kind }, { "minutes", spent }, { "active_minutes", active_or_unknown(active) },
 		}));
 	}
 	if (kinds.empty()) return {};
+	std::ranges::stable_sort(kinds, std::greater<>(), &KindTotal::minutes);
+	Json by_kind = Json::array();
+	for (const KindTotal& kind : kinds) {
+		by_kind.push_back(Json::object({ { "kind", kind.kind }, { "minutes", kind.minutes }, { "active_minutes", active_or_unknown(kind.active_minutes) } }));
+	}
 	return Json::object({
-		{ "total_minutes", all.minutes }, { "active_minutes", all.active_minutes }, { "by_kind", describe_kinds(std::move(kinds)) }, { "top", std::move(top) },
+		{ "total_minutes", all.minutes }, { "active_minutes", active_or_unknown(all.active_minutes) }, { "by_kind", std::move(by_kind) }, { "top", std::move(top) },
 	});
 }
 

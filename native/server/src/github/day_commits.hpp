@@ -19,7 +19,7 @@ struct DayQuery {
 };
 
 //日記に残す形: { commits, errors?, fetched_at }。読めないリポは errors に書いて続け、通信に失敗したら { error } だけ。
-//停止は portus::FetchCancelled
+//停止は runtime::Stopped
 [[nodiscard]] portus::Json day_commits(const DayQuery& query);
 
 }

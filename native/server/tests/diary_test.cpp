@@ -117,7 +117,7 @@ TEST(diary_apps_without_input, "日記: 手を動かしていたかの列が無�
 	db::Database db = diary_db();
 	db.exec("INSERT INTO app_samples (sampled_at, process_name, sample_interval_sec) VALUES ('2026-03-07 03:00:00', 'code', 600), ('2026-03-07 03:10:00', 'code', 20), ('2026-03-07 03:10:00', 'x', 20)");
 	CHECK_STR(diary::summarize_apps(db, "2026-03-07").dump(),
-		R"({"total_minutes":10,"active_minutes":0,"by_kind":[{"kind":"unknown","minutes":10,"active_minutes":0}],"top":[{"process_name":"code","display_name":"code","kind":null,"minutes":10,"active_minutes":0}]})");
+		R"({"total_minutes":10,"active_minutes":null,"by_kind":[{"kind":"unknown","minutes":10,"active_minutes":null}],"top":[{"process_name":"code","display_name":"code","kind":null,"minutes":10,"active_minutes":null}]})");
 	CHECK(diary::summarize_apps(db, "2026-03-09").is_null());
 }
 

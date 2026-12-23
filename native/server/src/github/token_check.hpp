@@ -8,7 +8,7 @@
 
 namespace memoria::server::github {
 
-//{ ok, login?, scopes?, status?, hint?, token_format, probes }。鍵そのものは含めない。停止は portus::FetchCancelled
+//{ ok, login?, scopes?, status?, hint?, token_format, probes }。鍵そのものは含めない。停止は runtime::Stopped
 [[nodiscard]] portus::Json check_token(const std::string& api_base, const std::string& token, const std::string& user, runtime::StopFlag stop);
 
 }
