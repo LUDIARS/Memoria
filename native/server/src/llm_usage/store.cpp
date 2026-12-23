@@ -1,5 +1,6 @@
 #include "llm_usage/store.hpp"
 
+#include <algorithm>
 #include <iterator>
 
 #include <portus/json.hpp>
