@@ -46,5 +46,7 @@ jobs:
         run: sudo ip addr add 198.51.100.7/32 dev lo
       - name: HTTP
         run: node native/parity/http.mjs --native build/server/memoria-server
+      - name: コード量の集計
+        run: node native/parity/code-volume.mjs --native build/server/memoria-server
       - name: LLM と待ち行列
         run: node native/parity/llm.mjs --probe build/parity/probe/memoria-parity-probe

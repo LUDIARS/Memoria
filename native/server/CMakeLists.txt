@@ -484,7 +484,9 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp
+		tests/code_volume_test.cpp
 		tests/config_test.cpp
+		tests/dev_throughput_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp
@@ -510,6 +512,8 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/public_fetch_test.cpp
 		tests/push_test.cpp
 		tests/recommendation_runs_test.cpp
+		tests/regexp_test.cpp
+		tests/release_watch_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
 		tests/rss_test.cpp

@@ -32,6 +32,7 @@
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
+| D5 リリース監視・開発量・コード量 | **済**: `/api/release-watch/*` の全経路・相手ごとの版の取り方 (GitHub・RSS / Atom・ページ)・要約・毎日の巡回 (起動の 40 秒後から毎分見る) (`release_watch/`)、`/api/dev-throughput*`・Revisor と GitHub から集める仕事 (起動時と 1 時間ごと) (`dev_throughput/`)、コード量の集計 `memoria-server code-volume …` (Node 版の `npm run code-volume`。`code_volume/`)。残りは、`gh auth token` を呼ぶ所を Windows の実機で確かめること |
 | D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
@@ -165,6 +166,13 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `runtime/live_process.hpp` | 長く動くプログラムを起こし、出力を届いた順に受け取る。番号 (pid) も分かる。止めると孫まで止まる。結果をまとめて受け取ればよい仕事は `lapilli/process.hpp` |
 | `js::last_units` (`js/text.hpp`) | `slice(-n)` |
 | `parity/lib/fake-actio.mjs` | タスクを覚えている偽の Actio。両方の本体に 1 つずつ立てて、届いた要求 (見出しの鍵・本文) を順番も含めて比べる |
+| `js/regexp.hpp` | 利用者が設定に書いた正規表現 (`new RegExp(…)`。フラグなし)。読み方と断り方は V8 と同じで、手間が掛かりすぎる組み合わせは失敗にする。自分で書く決まった形には使わない (手書きの走査のほうが速い)。見本は `parity/pattern-samples.mjs` (`llm.mjs … patterns`) |
+| `validation/checker.hpp` | 利用者が書いた設定の形を確かめ、zod と同じ `issues` を作る。`shopping/config_check.cpp`・`release_watch/config_check.cpp` が手本 |
+| `llm/reply_json.hpp` の `find_json_array` | 「配列だけを返して」と頼んだ返事を読む。書誌 (D2) の候補でも使う (Node 版の `extractJsonArray`) |
+| `github/cli_token.hpp`・`github/code_files.hpp` | この PC の GitHub の鍵 (`MEMORIA_GH_TOKEN`・`GITHUB_TOKEN`・`gh auth token`)、コードの行数に数えるファイルか |
+| `js/indented_json.hpp` | `JSON.stringify(value, null, 2)` |
+| `parity/code-volume.mjs` | コード量の集計を、両方のコマンドで動かして比べる (出力・ファイル・届いた要求) |
+| 見比べの `ownSettings` | 毎日の巡回 (買い物・更新の監視) は、どの領域でも設定で止めてある。既定のまま動かす領域は、その設定の名前を書く。GitHub の API は、どの領域でも誰も待っていない所へ向け、`gh` は偽物 (`fixtures/gh-bin`) を使わせる |
 | 見比べの `setup` が返す `envs` | Node 版と C++ 版に別々の環境変数を渡す。相手が状態を持つときに使う |
 | `parity/shop-samples.mjs` | 店のページの見本と、部品を並べ替えて作った 2,500 個 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
@@ -325,3 +333,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - Tabula: 保存した HTML のファイルが無い・置き場の外を指すときは、どちらも 502 にする (Node 版は、外を指すものだけ 400。無いときの文に、ファイルの場所が入る)
 - Tabula: 形の違う項目 (文字列でない題名など) の失敗の文は違う (状態コードは同じ)
 - Tendentia: 転送には従わない。題名などを 300 文字で切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+- 更新の監視: 設定の URL が読めないときは、理由を付けて 400 にする (Node 版は 500)
+- 更新の監視: 選ぶ正規表現の手間が掛かりすぎる版の名前は、その相手の失敗にする (Node 版は応答が返らなくなる)
+- 更新の監視: GitHub の返事で、文字列でないタグや説明は無いものとする (Node 版は、その相手が失敗する)。説明や依頼文を決まった長さで切るとき、
+  絵文字の途中に当たれば、その絵文字ごと落とす。通信と JSON の失敗の文は違う
+- 更新の監視: GitHub の鍵は `https://api.github.com` だけに付ける (Node 版は `http://` にも付ける)。宛先は `MEMORIA_GITHUB_API_BASE` で変えられるが、公開のアドレスに限る
+- 開発量: GitHub の転送は同じ相手の中だけで従い、Revisor の転送には従わない。返事は GitHub が 16 MiB、Revisor が 64 MiB まで (Node 版は上限なし)。通信と JSON の失敗の文は違う
+- 開発量: 頼まれて集めている間に 1 時間ごとの回が来たら、その回は飛ばす (Node 版と同じ)。本体が終わるときは途中で打ち切り、失敗として残さない。
+  検索の間 (2.5 秒) は `MEMORIA_GITHUB_SEARCH_GAP_MS` で変えられる (見比べのため)
+- コード量: `npm run code-volume -- …` の代わりに、`server/` で `memoria-server code-volume …`。引数・出力・控えのファイルは同じ。1 回の問い合わせは 60 秒で諦める (Node 版は上限なし)
