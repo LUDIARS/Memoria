@@ -8,6 +8,7 @@
 #include <portus/util.hpp>
 
 #include "http/reply.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::http {
 
@@ -81,6 +82,8 @@ Reply exceptions_to_500(RequestContext& ctx, const Next& next) {
 	} catch (const std::exception& error) {
 		ctx.log.error(std::string("handler failed: ") + error.what());
 		return internal_error_reply();
+	} catch (const runtime::Stopped&) {
+		return error_reply("stopping", 503);
 	}
 }
 

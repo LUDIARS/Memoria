@@ -34,6 +34,9 @@
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
 #include "shopping/daily_refresh.hpp"
+#include "rss/background.hpp"
+#include "rss/collector.hpp"
+#include "rss/editor.hpp"
 #include "steam/collector.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
@@ -77,6 +80,7 @@ private:
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
 	[[nodiscard]] place_names::ResolverDeps place_name_deps();
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
+	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
@@ -102,6 +106,9 @@ private:
 	recommendations::Runs recommendation_runs_;
 	recommendations::Maker recommendation_maker_;		//作っている途中の回が上の Runs を使うので、その後に置く
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
+	rss::Editor feed_editor_;
+	rss::Collector feed_collector_;
+	rss::Background feed_rounds_;		//上の 2 つを使うので後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く
 	place_names::Resolver place_names_;
