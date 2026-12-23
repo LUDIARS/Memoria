@@ -3,6 +3,8 @@
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_server_core STATIC
 	src/app.cpp
+	src/activity/event_routes.cpp
+	src/activity/events.cpp
 	src/applications/application_jobs.cpp
 	src/applications/classify.cpp
 	src/applications/store.cpp
@@ -19,13 +21,21 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/summarize.cpp
 	src/bookmarks/summary_jobs.cpp
 	src/bookmarks/transfer_routes.cpp
+	src/browsing/day.cpp
+	src/browsing/known_facts.cpp
+	src/browsing/page_address.cpp
+	src/browsing/routes.cpp
+	src/browsing/suggestions.cpp
+	src/browsing/visits.cpp
 	src/charset/decode.cpp
 	src/charset/japanese.cpp
 	src/charset/jis_table.cpp
 	src/charset/single_byte_tables.cpp
 	src/config.cpp
+	src/db/day_window.cpp
 	src/db/json_row.cpp
 	src/db/open.cpp
+	src/db/parsed_column.cpp
 	src/db/schema/activity.cpp
 	src/db/schema/ai_hub.cpp
 	src/db/schema/attendance.cpp
@@ -63,6 +73,9 @@ add_library(memoria_server_core STATIC
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
 	src/extension_rules/rules.cpp
+	src/external_sources/routes.cpp
+	src/geo/distance.cpp
+	src/github/user_commits.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
@@ -119,6 +132,9 @@ add_library(memoria_server_core STATIC
 	src/page_metadata/sent_page.cpp
 	src/page_metadata/store.cpp
 	src/push/subscriptions.cpp
+	src/recommendations/routes.cpp
+	src/recommendations/runs.cpp
+	src/recommendations/store.cpp
 	src/roadmap/aggregate.cpp
 	src/roadmap/public_goals.cpp
 	src/roadmap/routes.cpp
@@ -131,6 +147,15 @@ add_library(memoria_server_core STATIC
 	src/settings/store.cpp
 	src/staleness/routes.cpp
 	src/static_ui/routes.cpp
+	src/trends/bookmarks.cpp
+	src/trends/day_series.cpp
+	src/trends/github.cpp
+	src/trends/gps_walking.cpp
+	src/trends/keywords.cpp
+	src/trends/routes.cpp
+	src/trends/visited_domains.cpp
+	src/trends/work_hours.cpp
+	src/uptime/routes.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
@@ -148,10 +173,12 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/browser_page_test.cpp
+		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/github_commits_test.cpp
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/llm_config_test.cpp
@@ -159,12 +186,14 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/maps_key_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
+		tests/recommendation_runs_test.cpp
 		tests/request_path_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp
+		tests/trends_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)
 	memoria_native_target_defaults(memoria_server_tests)
