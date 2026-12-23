@@ -42,6 +42,7 @@
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "mqtt/service.hpp"
+#include "packet_monitor/routes.hpp"
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
@@ -181,6 +182,7 @@ private:
 	briefing::Schedule briefing_schedule_;
 	rail_status::Board rail_board_;
 	home_presence::Watcher home_watcher_;
+	packet_monitor::Monitor packet_monitor_;
 };
 
 }

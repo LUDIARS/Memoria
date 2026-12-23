@@ -41,6 +41,7 @@
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、天気の知らせ → C7・C8 (`notifier()`) |
+| E6 通信の記録 | **済**: `/api/packet-monitor/*` の全経路 (`packet_monitor/`): `raw.tsv` のまとめ・内蔵の辞書・登録した宛先・逆引き・AI の見立て・tshark で中身を見る口。Windows のソケットと Sysmon の読み取りは、PowerShell ではなく Win32 (`system_connections.cpp`)。定期の処理は Node 版にも無い。残りは、本社PC でソケット・Sysmon・本物の tshark を動かして確かめること。いまの画面で使っているのは辞書と登録の一覧だけで、まとめを出す画面はこのリポに無い |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
@@ -142,6 +143,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) も同じ設定。書誌は CDATA を文に混ぜる設定なので、`Cdata::as_text` を渡す |
 | `input_check/checker.hpp` | Node 版の zod で確かめている本文とクエリを、同じ知らせ方 (`issues`) で断る。`books/book_check.cpp`・`shopping/config_check.cpp` が手本 |
 | `js/sort_key.hpp` | 日本語の混ざる名前の並び (`localeCompare` の代わり)。大文字と小文字・ひらがなとカタカナ・全角と半角を同じ字とみなす |
+| `parity/packet-samples.mjs`・`parity/fixtures/bin/fake-tshark.sh` | PacketMonitor の記録の種と、宛先の名前で振る舞いを選ぶ偽の tshark |
 | `llm/fenced_reply.hpp` | 前置きの付いた返事から、最初の ``` の中身と、その中の JSON の配列を読む (`extractJsonArray`)。更新の監視 (D5) でも使える |
 | `books/names.hpp`・`parity/book-samples.mjs` | 題名をそろえた鍵・ISBN・日付・著者・シリーズの読み方と、Node 版と比べる文 11,000 個 (`llm.mjs … books`) |
 | `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
@@ -406,3 +408,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 使用量: Genius・手元の LLM・Concordia への要求は転送に従わない。Genius と手元の LLM は順番に聞くので、`source_errors_json` の並びがいつも同じになる
 - 使用量: 利用者のフォルダは `HOME` (Windows は `USERPROFILE`) だけから決める。無ければ、記録は無いものとする
 - 使用量: 本体が終わるときは読み取りを途中でやめる。読み終えた記録の分は残り、続きは次に押したときに読む
+- 通信の記録: プロセスとソケットは Win32 から読む (Node 版は PowerShell)。実行ファイルの場所は、Node 版では取れなかったプロセスの分も出ることがある。Sysmon の種類 (`tcp`) は大文字にそろえる
+  (Node 版は小文字のままなので、宛先の一覧に Sysmon から分かったプロセスが付かない)。記録が 1 件も無いだけのときは、失敗にしない (Node 版は「見つからない」を失敗と書く)。読めなかった理由の文は違う
+- 通信の記録: 逆引きは OS の名前解決に聞く (Node 版は DNS サーバへ直接)。同時に 32 個まで。hosts などに名前がいくつもあるとき、どれを答えるかは違うことがある
+- 通信の記録: 差し込み口の `meta.json` が `null` のものは飛ばす (Node 版は、まとめの全体が 500)。登録した宛先のうち ASCII でない名前の順は、文字コードの順
+- 通信の記録: tshark が時間内に終わらないときは、孫 (dumpcap) まで止める (Node 版は tshark だけ)。標準エラーは終わりの 64 KiB だけを見る。出力を長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+- 通信の記録 (Node 版と同じままにした所): 宛先が IPv6 のとき、番地を最初の `:` で切るので、番地とポートの欄が崩れる

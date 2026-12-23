@@ -351,6 +351,18 @@ add_library(memoria_server_core STATIC
 	src/outbound_check/secret_strings.cpp
 	src/outbound_check/sensitive_content.cpp
 	src/notifications/routes.cpp
+	src/packet_monitor/capture_log.cpp
+	src/packet_monitor/endpoint_groups.cpp
+	src/packet_monitor/identification.cpp
+	src/packet_monitor/inspection.cpp
+	src/packet_monitor/known_endpoints.cpp
+	src/packet_monitor/process_traffic.cpp
+	src/packet_monitor/registered_endpoints.cpp
+	src/packet_monitor/reverse_names.cpp
+	src/packet_monitor/routes.cpp
+	src/packet_monitor/summary.cpp
+	src/packet_monitor/sysmon_event.cpp
+	src/packet_monitor/system_connections.cpp
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
@@ -546,7 +558,7 @@ add_library(memoria_server_core STATIC
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
 if(WIN32)
-	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32)
+	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32 wevtapi)
 endif()
 memoria_native_target_defaults(memoria_server_core)
 
@@ -591,6 +603,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/meals_test.cpp
 		tests/mqtt_test.cpp
 		tests/outbound_check_test.cpp
+		tests/packet_monitor_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp
