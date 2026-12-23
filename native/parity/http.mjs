@@ -6,6 +6,7 @@
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
 //     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
+//     patience: until を待つ長さ (ミリ秒。省けば 20 秒)
 //   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
 //   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
@@ -69,10 +70,10 @@ function report(title, expected, actual) {
   console.log(`--- Node\n${JSON.stringify(expected, null, 1).slice(0, 4000)}\n--- C++\n${JSON.stringify(actual, null, 1).slice(0, 4000)}`);
 }
 
-const UNTIL_TIMEOUT_MS = 20_000;
+const DEFAULT_PATIENCE_MS = 20_000;
 
 async function sendUntil(port, item) {
-  const deadline = Date.now() + UNTIL_TIMEOUT_MS;
+  const deadline = Date.now() + (item.patience ?? DEFAULT_PATIENCE_MS);
   for (;;) {
     const response = await send(port, item);
     if (!item.until || item.until(JSON.parse(response.body))) return response;

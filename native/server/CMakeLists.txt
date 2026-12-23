@@ -141,7 +141,6 @@ add_library(memoria_server_core STATIC
 	src/locations/decimate.cpp
 	src/locations/inbox.cpp
 	src/locations/live_feed.cpp
-	src/locations/place_names.cpp
 	src/locations/routes.cpp
 	src/locations/sent_fix.cpp
 	src/locations/store.cpp
@@ -150,6 +149,7 @@ add_library(memoria_server_core STATIC
 	src/net/host_name.cpp
 	src/net/interfaces.cpp
 	src/net/ip_address.cpp
+	src/net/known_service.cpp
 	src/net/lookup.cpp
 	src/net/patience.cpp
 	src/net/pinned_connection.cpp
@@ -161,6 +161,10 @@ add_library(memoria_server_core STATIC
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
+	src/place_names/google_places.cpp
+	src/place_names/recent_errors.cpp
+	src/place_names/resolver.cpp
+	src/place_names/store.cpp
 	src/page_metadata/store.cpp
 	src/push/subscriptions.cpp
 	src/recommendations/analysts.cpp
@@ -194,6 +198,15 @@ add_library(memoria_server_core STATIC
 	src/steam/store.cpp
 	src/steam/vdf.cpp
 	src/steam/web_api.cpp
+	src/transit/background_jobs.cpp
+	src/transit/nearest_station.cpp
+	src/transit/ride_detection.cpp
+	src/transit/ride_windows.cpp
+	src/transit/rides.cpp
+	src/transit/routes.cpp
+	src/transit/station_import.cpp
+	src/transit/station_search.cpp
+	src/transit/station_suggestions.cpp
 	src/trends/bookmarks.cpp
 	src/trends/day_series.cpp
 	src/trends/github.cpp
@@ -204,7 +217,10 @@ add_library(memoria_server_core STATIC
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/wifi/access_points.cpp
 	src/wifi/current.cpp
+	src/wifi/geolocation.cpp
+	src/wifi/locator.cpp
 	src/wifi/report.cpp
 	src/wifi/wired.cpp
 	src/word_clouds/cloud_jobs.cpp
@@ -254,6 +270,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/periodic_task_test.cpp
+		tests/place_names_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
 		tests/recommendation_runs_test.cpp
@@ -265,8 +282,10 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp
+		tests/transit_test.cpp
 		tests/trends_test.cpp
 		tests/uptime_tracker_test.cpp
+		tests/wifi_locator_test.cpp
 		tests/workplaces_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)

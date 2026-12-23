@@ -23,10 +23,13 @@
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
+#include "place_names/resolver.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "steam/collector.hpp"
+#include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "wifi/locator.hpp"
 
 namespace memoria::server {
 
@@ -62,6 +65,8 @@ private:
 	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
+	[[nodiscard]] place_names::ResolverDeps place_name_deps();
+	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -85,6 +90,9 @@ private:
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く
+	place_names::Resolver place_names_;
+	transit::BackgroundJobs transit_jobs_;
+	wifi::Locator wifi_locator_;			//見つけた場所を inbox_ から place_names_ へ渡すので、その後に置く
 };
 
 }
