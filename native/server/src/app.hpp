@@ -23,6 +23,8 @@
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
+#include "meals/meal_jobs.hpp"
+#include "meals/photo_files.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "steam/collector.hpp"
@@ -63,6 +65,7 @@ private:
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
+	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -73,6 +76,7 @@ private:
 	uptime::Tracker uptime_;				//起動の記録は、ほかの仕事より先に書く
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
+	meals::PhotoFiles meal_photos_;
 	locations::LiveFeed live_feed_;
 	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);

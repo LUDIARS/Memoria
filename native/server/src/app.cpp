@@ -35,6 +35,7 @@
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
 #include "locations/routes.hpp"
+#include "meals/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
@@ -77,6 +78,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
 	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
+	  meal_photos_(config_.data_dir / "meals"),
 	  inbox_(database_, live_feed_, log_),
 	  llm_({
 		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
@@ -99,6 +101,10 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	};
 	requests_.application = [deps = application_deps()](const std::string& name, const std::vector<std::string>& titles) {
 		applications::enqueue_new_application(deps, { name, titles });
+	};
+	requests_.meal_vision = [deps = meal_deps()](double id) { meals::enqueue_photo_analysis(deps, id); };
+	requests_.meal_calorie = [deps = meal_deps()](double id, int addition_index, const std::string& food_name) {
+		meals::enqueue_calorie_estimate(deps, id, addition_index, food_name);
 	};
 	resume_jobs();
 }
@@ -142,6 +148,7 @@ void App::resume_jobs() {
 	if (const std::size_t count = bookmarks::enqueue_pending_summaries(summary_deps()); count > 0) {
 		log_.info("[startup] re-queuing " + std::to_string(count) + " pending summary job(s)");
 	}
+	meals::enqueue_unanalyzed(meal_deps());
 }
 
 bookmarks::BulkSaveDeps App::bulk_save_deps() {
@@ -222,6 +229,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(table, dictionary::routes(database_));
 	http::append(table, domains::routes(domain_deps()));
+	http::append(table, meals::routes(meal_deps()));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

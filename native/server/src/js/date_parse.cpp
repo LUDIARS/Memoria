@@ -8,14 +8,15 @@
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "js/local_time.hpp"
+
 namespace memoria::server::js {
 
 namespace {
 
 constexpr double kMaxDateMs = 8.64e15;
 
-//時計の表示 (それを UTC とみなしたミリ秒) を、この PC の時間帯の時刻として読み直す
-std::optional<std::int64_t> local_wall_to_utc(std::int64_t wall_ms) {
+std::optional<std::int64_t> wall_to_utc_by_mktime(std::int64_t wall_ms) {
 	using namespace std::chrono;
 	const sys_time<milliseconds> wall{ milliseconds(wall_ms) };
 	const auto midnight = floor<days>(wall);
@@ -29,11 +30,24 @@ std::optional<std::int64_t> local_wall_to_utc(std::int64_t wall_ms) {
 	parts.tm_min = static_cast<int>(time.minutes().count());
 	parts.tm_sec = static_cast<int>(time.seconds().count());
 	parts.tm_isdst = -1;
-	const std::time_t seconds = std::mktime(&parts);
-	if (seconds == static_cast<std::time_t>(-1)) return std::nullopt;
-	return static_cast<std::int64_t>(seconds) * 1000 + time.subseconds().count();
+	parts.tm_wday = -1;		//読めたときだけ曜日が入る (戻り値の -1 は 1969-12-31T23:59:59Z でもある)
+	std::int64_t utc_ms = static_cast<std::int64_t>(std::mktime(&parts)) * 1000;
+	if (parts.tm_wday == -1) return std::nullopt;
+
+	//夏時間の終わりに 2 度ある時刻は、JavaScript と同じく先のほう (まだ夏時間) にする
+	constexpr std::int64_t kHourMs = 3'600'000;
+	if (parts.tm_isdst == 0 && local_time(utc_ms - kHourMs).hour == parts.tm_hour) utc_ms -= kHourMs;
+	return utc_ms + time.subseconds().count();
 }
 
+}
+
+std::optional<std::int64_t> local_wall_to_utc(std::int64_t wall_ms) {
+	if (const auto utc = wall_to_utc_by_mktime(wall_ms)) return utc;
+	//Windows の mktime は 1970 年より前を読まない。暦は 400 年で一巡するので、その先の同じ日の時差を使う
+	constexpr std::int64_t kCalendarCycleMs = 146'097LL * 86'400'000;
+	const auto later = wall_to_utc_by_mktime(wall_ms + kCalendarCycleMs);
+	return later ? std::optional(*later - kCalendarCycleMs) : std::nullopt;
 }
 
 std::optional<std::int64_t> parse_date(std::string_view text) {

@@ -19,6 +19,7 @@
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
 | B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、場所の名前を調べる中身 (B6。`app.cpp` の `not_ported_place_names` を入れ替え、`inbox_.follow` で新しい点を受け取り、`LiveFeed::publish_place` で知らせる。`parity/cases/locations.mjs` の `beforeResolving`・`fixRow`・`keep` を消して、`resolve-all` を足す)、本体の中の MQTT の受け口と WiFi からの位置 (B6。`Inbox::accept` に渡す) |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
+| C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | B6 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -101,9 +102,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `locations/inbox.hpp` | 位置の受け口。`accept(点)` で書いて画面へ流し、`follow(関数)` で足した続きの処理 (場所の名前・乗車・在宅・観測) へ渡す |
 | `locations/live_feed.hpp` | `/ws/locations` に繋がっている相手へ流す |
 | `wifi/current.hpp`・`net/interfaces.hpp` | この PC の WiFi の名前・有線かどうか、ネットワークの差し込み口の一覧 |
-| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString` |
+| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString`、時計の表示から UTC への読み直し (`local_wall_to_utc`) |
 | `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
 | `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
+| `portus/http_multipart.hpp` | 写真などの受け取り (multipart)。`meals/upload.cpp` が手本。上限は経路の `with_body_limit` と `MultipartLimits` の両方に書く |
+| `photo_meta/photo_meta.hpp` | 写真 (JPEG・PNG・HEIC・AVIF・TIFF) に書かれた撮影日時と位置。見比べの写真は `parity/photo-samples.mjs` (壊したものも含めて約 4,150 枚)、`llm.mjs … photo-meta` だけでも動かせる |
+| `parity/lib/fake-llm-api.mjs` の `startFakeApi({ replyTo, mask })` | 依頼文を見て返事を決める相手 (`/custom`)。毎回変わる番地などは `mask` で伏せてから、同じ要求が 2 つずつ届いたかを見る |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
 ## Node 版との差 (わざと変えたもの)
@@ -176,3 +180,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業一覧: GitHub の返事は 1 つ 30 秒・16 MiB まで (Node 版は上限なし)。転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
 - 稼働の記録: 停止の記録は、合図を受けてすぐに書く (送りかけの応答を待つ時間は入らない)。Ctrl+Break・ログオフ・シャットダウンでも残す。
   Windows 以外の SIGHUP では残らない (Node 版は残す)
+- 食事: 起動時の解析の積み直しは、写真のあるものだけ。写真の無いもののやり直し (`/reanalyze`) は「photo file missing」の失敗にする
+  (Node 版は、写真の置き場のディレクトリを見せて解析させ、手で入れた内容とカロリーを上書きすることがある)
+- 食事: 写真の要求の本文は 16 MiB・部分は 32 個・文字の欄は 1 MiB まで。超えたら 413 (Node 版は、写真の 12 MiB のほかに上限なし)。
+  同じ名前の欄が 2 つあれば後のものを使う (Node 版は先のもの)。写真を書けなかったときの理由の文が違う
+- 食事: 写真の名前がディレクトリの外を指す行は、写真が無いものとして扱う (Node 版は調べない)
+- 食事: 食べた時刻は ISO の形と、間が空白の形だけを読む。写真の日時の年は 3 万まで
+- 写真の位置: 度と分しか無く、向きの札が数で書かれたものは、位置が無いものとする (Node 版は、向きの数を秒として読む)。
+  `meta` の箱が無い HEIC は、Exif が無いものとする (Node 版は、応答が返らなくなるものがある)
+- 時刻: 夏時間の終わりに 2 度ある時刻は、どの領域でも先のほうにする (Node 版と同じ。前は後のほうになることがあった)

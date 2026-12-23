@@ -1,5 +1,6 @@
 import { catalogGroup } from './catalog-cases.mjs';
 import { htmlSamples } from './html-samples.mjs';
+import { photoSamples } from './photo-samples.mjs';
 
 // llm.mjs が両方に頼む仕事。設定の中の <api> は偽の API の番地、<work> は作業用のディレクトリに置き換わる
 const roles = { LUDIARS_MODEL_ROLES_FILE: '<work>/roles.json' };
@@ -118,6 +119,8 @@ export const groups = [
     },
   },
   { name: 'page-text', runs: [], texts: htmlSamples },
+  { name: 'photo-meta', env: { TZ: 'Asia/Tokyo' }, runs: [], photos: photoSamples },
+  { name: 'photo-meta/summer-time', env: { TZ: 'America/New_York' }, runs: [], photos: photoSamples.slice(0, 400) },
   catalogGroup,
 ];
 for (const group of groups) for (const run of group.runs) run.settings ??= {};

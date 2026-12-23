@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "texts": [html], "photos": [写真のファイル], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -9,13 +9,16 @@
 #include <future>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include <memoria/shared/env.hpp>
+#include <memoria/shared/file_text.hpp>
 #include <memoria/shared/path_text.hpp>
 #include <portus/json.hpp>
 
@@ -25,8 +28,10 @@
 #include "domains/domain_jobs.hpp"
 #include "jobs/fifo_queue.hpp"
 #include "jobs/queues.hpp"
+#include "js/date_parse.hpp"
 #include "llm/runner.hpp"
 #include "page_metadata/page_jobs.hpp"
+#include "photo_meta/photo_meta.hpp"
 #include "settings/store.hpp"
 
 namespace {
@@ -103,6 +108,20 @@ Json page_texts(const Json& htmls) {
 	return out;
 }
 
+Json photo_metas(const Json& paths) {
+	Json out = Json::array();
+	for (const Json& path : paths.items()) {
+		const std::optional<std::string> file = memoria::shared::read_file(memoria::shared::path_from_utf8(path.as_string()), std::numeric_limits<std::size_t>::max());
+		if (!file) throw std::runtime_error("cannot read " + path.as_string());
+		const photo_meta::PhotoMeta meta = photo_meta::read_photo_meta(*file);
+		out.push_back(Json::object({
+			{ "capturedAt", meta.taken_at_ms ? Json(js::iso_string(static_cast<double>(*meta.taken_at_ms))) : Json() },
+			{ "lat", meta.lat ? Json(*meta.lat) : Json() }, { "lon", meta.lon ? Json(*meta.lon) : Json() },
+		}));
+	}
+	return out;
+}
+
 db::Database open_seeded(const Json& input) {
 	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
 	std::filesystem::create_directories(data_dir);
@@ -161,6 +180,7 @@ int main() {
 		Json out = Json::object({ { "runs", run_llm(input) } });
 		if (const Json* queue = input.find("queue")) out.set("queue", run_queue(*queue));
 		if (const Json* texts = input.find("texts")) out.set("texts", page_texts(*texts));
+		if (const Json* photos = input.find("photos")) out.set("photos", photo_metas(*photos));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;
