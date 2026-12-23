@@ -1,0 +1,3 @@
+#!/bin/sh
+# 見比べ用の偽の ps。偽の xdotool が返した番号だけを知っている
+[ "$*" = '-p 1234 -o comm=' ] && [ "$FAKE_FOREGROUND" != no-process ] && echo 'エディタ app'
