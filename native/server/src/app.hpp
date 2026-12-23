@@ -31,6 +31,7 @@
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "furusato/gift_app.hpp"
 #include "goals/evaluations.hpp"
 #include "home_presence/watcher.hpp"
 #include "jobs/queues.hpp"
@@ -125,6 +126,7 @@ private:
 	[[nodiscard]] briefing::Materials briefing_materials();
 	[[nodiscard]] static briefing::DiscordOutlet briefing_to_discord() { return {}; }		//Discord の段 (E5) で入れる
 	[[nodiscard]] home_presence::NoticeDeps home_notice_deps();
+	[[nodiscard]] furusato::GiftAppDeps gift_app_deps();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -183,6 +185,7 @@ private:
 	rail_status::Board rail_board_;
 	home_presence::Watcher home_watcher_;
 	packet_monitor::Monitor packet_monitor_;
+	furusato::GiftApp gift_app_;
 };
 
 }

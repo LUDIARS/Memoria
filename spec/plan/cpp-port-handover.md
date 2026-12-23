@@ -42,6 +42,7 @@
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、天気の知らせ → C7・C8 (`notifier()`) |
 | E6 通信の記録 | **済**: `/api/packet-monitor/*` の全経路 (`packet_monitor/`): `raw.tsv` のまとめ・内蔵の辞書・登録した宛先・逆引き・AI の見立て・tshark で中身を見る口。Windows のソケットと Sysmon の読み取りは、PowerShell ではなく Win32 (`system_connections.cpp`)。定期の処理は Node 版にも無い。残りは、本社PC でソケット・Sysmon・本物の tshark を動かして確かめること。いまの画面で使っているのは辞書と登録の一覧だけで、まとめを出す画面はこのリポに無い |
+| E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。残りは、発送の知らせを Discord へ流す所 → E5 (`App::gift_app_deps` の `.announce` に、届いたかを返す関数を入れる。それまでは知らせず、印も付けない)、画面を作り直すこと → G (それまでは `server/plugins/memoria-plugin` の `index.html` と `app.js` をそのまま配る) |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
@@ -143,7 +144,10 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) も同じ設定。書誌は CDATA を文に混ぜる設定なので、`Cdata::as_text` を渡す |
 | `input_check/checker.hpp` | Node 版の zod で確かめている本文とクエリを、同じ知らせ方 (`issues`) で断る。`books/book_check.cpp`・`shopping/config_check.cpp` が手本 |
 | `js/sort_key.hpp` | 日本語の混ざる名前の並び (`localeCompare` の代わり)。大文字と小文字・ひらがなとカタカナ・全角と半角を同じ字とみなす |
+| `js/grouped_number.hpp` | 整数の `toLocaleString('ja-JP')` (3 桁ごとの `,`) |
+| `user_apps/trends.hpp` | ユーザーアプリの傾向 (`plugin_trends`) への書き込みと一覧。書く側は `app.cpp` から関数として渡す |
 | `parity/packet-samples.mjs`・`parity/fixtures/bin/fake-tshark.sh` | PacketMonitor の記録の種と、宛先の名前で振る舞いを選ぶ偽の tshark |
+| 見比べの `intendedHeaders` | わざと変えた見出しを、Node 版の側で直してから比べる |
 | `llm/fenced_reply.hpp` | 前置きの付いた返事から、最初の ``` の中身と、その中の JSON の配列を読む (`extractJsonArray`)。更新の監視 (D5) でも使える |
 | `books/names.hpp`・`parity/book-samples.mjs` | 題名をそろえた鍵・ISBN・日付・著者・シリーズの読み方と、Node 版と比べる文 11,000 個 (`llm.mjs … books`) |
 | `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
@@ -414,3 +418,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 通信の記録: 差し込み口の `meta.json` が `null` のものは飛ばす (Node 版は、まとめの全体が 500)。登録した宛先のうち ASCII でない名前の順は、文字コードの順
 - 通信の記録: tshark が時間内に終わらないときは、孫 (dumpcap) まで止める (Node 版は tshark だけ)。標準エラーは終わりの 64 KiB だけを見る。出力を長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
 - 通信の記録 (Node 版と同じままにした所): 宛先が IPv6 のとき、番地を最初の `:` で切るので、番地とポートの欄が崩れる
+- ふるさと納税: 気になる品を直すとき、書かれていない項目は変えない (Node 版は、`memo` を書かずに `status` を変えるとメモを消し、`status` を書かないと必ず 500)
+- ふるさと納税: 発送の知らせは、届けられなかったら印を付けず、6 時間後の回でもう一度知らせる (Node 版は、Discord につながっていなくても「知らせた」とする)
+- ふるさと納税: 桁あふれの数 (`1e999`) は、書かれていないものとする。応答には、ほかの経路と同じく `cache-control: no-store` が付く (Node 版はこのアプリだけ付かない)
+- ふるさと納税: AI の提案を待つ間も、ほかの要求に答える (Node 版は、このアプリの要求を 1 つずつ通すので待たせる)
+- ユーザーアプリ: 一覧に出るのは本体に入っている「ふるさと納税」だけ。`MemoriaPlugin-Local` と、配信元から足したアプリは読み込まない
+  (足す・版を変える・外すの経路 `/api/plugin-packages/*` は移さず、画面が呼ぶ `catalog` だけは「配信先はまだ設定されていません」と答える)。⟳ (`/reload`) は、今の様子を返すだけ

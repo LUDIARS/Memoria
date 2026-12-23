@@ -199,6 +199,17 @@ add_library(memoria_server_core STATIC
 	src/extension_rules/rules.cpp
 	src/external_chat/routes.cpp
 	src/external_sources/routes.cpp
+	src/furusato/arrival_notice.cpp
+	src/furusato/bookmark_routes.cpp
+	src/furusato/gift_app.cpp
+	src/furusato/gift_routes.cpp
+	src/furusato/limit_estimate.cpp
+	src/furusato/page_routes.cpp
+	src/furusato/planning_routes.cpp
+	src/furusato/records.cpp
+	src/furusato/request_body.cpp
+	src/furusato/schema.cpp
+	src/furusato/suggestion_prompt.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
 	src/github/cli_token.cpp
@@ -244,6 +255,7 @@ add_library(memoria_server_core STATIC
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
 	src/js/date_tokens.cpp
+	src/js/grouped_number.cpp
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
@@ -511,6 +523,8 @@ add_library(memoria_server_core STATIC
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/user_apps/routes.cpp
+	src/user_apps/trends.cpp
 	src/weather/asked_location.cpp
 	src/weather/briefing.cpp
 	src/weather/codes.cpp
@@ -588,6 +602,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/dig_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/furusato_test.cpp
 		tests/github_commits_test.cpp
 		tests/home_presence_test.cpp
 		tests/html_document_test.cpp

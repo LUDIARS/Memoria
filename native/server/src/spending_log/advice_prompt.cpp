@@ -1,12 +1,12 @@
 #include "spending_log/advice_prompt.hpp"
 
-#include <cmath>
 #include <utility>
 #include <vector>
 
 #include <lapilli/js_math.hpp>
 
 #include "js/coerce.hpp"
+#include "js/grouped_number.hpp"
 
 namespace memoria::server::spending_log {
 
@@ -15,13 +15,6 @@ using portus::Json;
 namespace {
 
 constexpr const char* kUnknownPlace = "(店名不明)";
-
-//整数の value.toLocaleString('ja-JP')。3 桁ごとに , を入れる
-std::string grouped(double value) {
-	std::string digits = js::to_string(std::fabs(value));
-	for (std::size_t at = digits.size(); at > 3; at -= 3) digits.insert(at - 3, 1, ',');
-	return (value < 0 ? "-" : "") + digits;
-}
 
 std::string percent(const Json& ratio) {
 	return js::to_string(lapilli::js_math::js_round(ratio.as_number() * 100)) + "%";
@@ -40,7 +33,7 @@ public:
 
 private:
 	void line(std::string text) { lines_.push_back(std::move(text)); }
-	std::string money(const Json& value) const { return grouped(value.as_number()) + " " + currency_; }
+	std::string money(const Json& value) const { return js::grouped_number(value.as_number()) + " " + currency_; }
 	std::string count(const Json& bucket) const { return js::to_string(bucket.at("count")); }
 
 	void shares(const char* heading, const char* list);
