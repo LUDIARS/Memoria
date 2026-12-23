@@ -16,6 +16,7 @@
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "llm/runner.hpp"
+#include "recommendations/runs.hpp"
 
 namespace memoria::server {
 
@@ -49,6 +50,7 @@ private:
 	llm::Runner llm_;
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
+	recommendations::Runs recommendation_runs_;
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 };
 

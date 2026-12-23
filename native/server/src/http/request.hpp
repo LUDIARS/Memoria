@@ -20,8 +20,14 @@ namespace memoria::server::http {
 
 //Number(c.req.query(name) || fallback)。数でなければ NaN
 [[nodiscard]] double number_query(const portus::RequestContext& ctx, std::string_view name, double fallback);
+//Number(c.req.query(name)) || fallback。0 と、数でないものも fallback になる
+[[nodiscard]] double number_query_or(const portus::RequestContext& ctx, std::string_view name, double fallback);
+//「直近何日か」(days)。1970 年より前へ出ないように、前後 20000 日で止める
+[[nodiscard]] double days_query(const portus::RequestContext& ctx, double fallback);
 //c.req.query(name)。空文字列は無いものとして扱う
 [[nodiscard]] std::optional<std::string> text_query(const portus::RequestContext& ctx, std::string_view name);
+//"2026-01-02" の形のクエリ (日付として正しいかは見ない)。違う形なら nullopt
+[[nodiscard]] std::optional<std::string> date_query(const portus::RequestContext& ctx, std::string_view name);
 
 //Math.min / Math.max。どちらかが NaN なら NaN (std::min は NaN を消してしまう)
 [[nodiscard]] double js_min(double a, double b);

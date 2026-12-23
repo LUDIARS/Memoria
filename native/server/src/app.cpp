@@ -4,14 +4,18 @@
 
 #include <memoria/shared/env.hpp>
 
+#include "activity/event_routes.hpp"
 #include "attendance/routes.hpp"
 #include "bookmarks/fetch_page.hpp"
 #include "bookmarks/routes.hpp"
 #include "bookmarks/share_routes.hpp"
+#include "bookmarks/store.hpp"
 #include "bookmarks/transfer_routes.hpp"
+#include "browsing/routes.hpp"
 #include "db/open.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
+#include "external_sources/routes.hpp"
 #include "health/routes.hpp"
 #include "http/middleware.hpp"
 #include "http/reply.hpp"
@@ -23,11 +27,14 @@
 #include "llm/routes.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
+#include "recommendations/routes.hpp"
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
+#include "trends/routes.hpp"
+#include "uptime/routes.hpp"
 
 namespace memoria::server {
 
@@ -57,7 +64,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .stop = is_stopping_,
 		  .log = log_,
 	  }),
-	  queues_(log_), requests_(jobs::not_ported_requests(queues_)), background_saver_(bulk_save_deps(), log_) {}
+	  queues_(log_), requests_(jobs::not_ported_requests(queues_)),
+	  recommendation_runs_(database_, recommendations::not_ported_launch), background_saver_(bulk_save_deps(), log_) {}
 
 App::~App() {
 	stop();
@@ -104,6 +112,22 @@ std::vector<portus::RouteDef> App::route_table() {
 		},
 		.env = shared::read_env,
 	}));
+	http::append(table, trends::routes(database_, shared::read_env, is_stopping_));
+	http::append(table, recommendations::routes(database_, recommendation_runs_, shared::read_env));
+	http::append(table, browsing::routes({
+		.database = database_,
+		.open_bookmark = [](db::Database& db, const std::string& url) {
+			const std::optional<std::int64_t> id = bookmarks::find_by_url(db, url);
+			if (id) bookmarks::record_access(db, *id);
+			return id;
+		},
+		.save_urls = [saving](const portus::Json& urls) { return bookmarks::save_urls(saving, urls); },
+		.look_up_domain = [this](const std::string& url) { requests_.domain(url); },
+		.look_up_page = [this](const std::string& url) { requests_.page_metadata(url); },
+	}));
+	http::append(table, external_sources::routes(database_, shared::read_env));
+	http::append(table, activity::event_routes(database_));
+	http::append(table, uptime::routes(database_, config_.data_dir));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

@@ -3,6 +3,8 @@
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_server_core STATIC
 	src/app.cpp
+	src/activity/event_routes.cpp
+	src/activity/events.cpp
 	src/attendance/routes.cpp
 	src/blackbox/fingerprint.cpp
 	src/bookmarks/background_saver.cpp
@@ -14,13 +16,21 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/share_routes.cpp
 	src/bookmarks/store.cpp
 	src/bookmarks/transfer_routes.cpp
+	src/browsing/day.cpp
+	src/browsing/known_facts.cpp
+	src/browsing/page_address.cpp
+	src/browsing/routes.cpp
+	src/browsing/suggestions.cpp
+	src/browsing/visits.cpp
 	src/charset/decode.cpp
 	src/charset/japanese.cpp
 	src/charset/jis_table.cpp
 	src/charset/single_byte_tables.cpp
 	src/config.cpp
+	src/db/day_window.cpp
 	src/db/json_row.cpp
 	src/db/open.cpp
+	src/db/parsed_column.cpp
 	src/db/schema/activity.cpp
 	src/db/schema/ai_hub.cpp
 	src/db/schema/attendance.cpp
@@ -54,6 +64,9 @@ add_library(memoria_server_core STATIC
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
 	src/extension_rules/rules.cpp
+	src/external_sources/routes.cpp
+	src/geo/distance.cpp
+	src/github/user_commits.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
@@ -105,6 +118,9 @@ add_library(memoria_server_core STATIC
 	src/page_metadata/sent_page.cpp
 	src/page_metadata/store.cpp
 	src/push/subscriptions.cpp
+	src/recommendations/routes.cpp
+	src/recommendations/runs.cpp
+	src/recommendations/store.cpp
 	src/roadmap/aggregate.cpp
 	src/roadmap/public_goals.cpp
 	src/roadmap/routes.cpp
@@ -117,6 +133,15 @@ add_library(memoria_server_core STATIC
 	src/settings/store.cpp
 	src/staleness/routes.cpp
 	src/static_ui/routes.cpp
+	src/trends/bookmarks.cpp
+	src/trends/day_series.cpp
+	src/trends/github.cpp
+	src/trends/gps_walking.cpp
+	src/trends/keywords.cpp
+	src/trends/routes.cpp
+	src/trends/visited_domains.cpp
+	src/trends/work_hours.cpp
+	src/uptime/routes.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
