@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include <portus/text.hpp>
 
@@ -53,10 +54,8 @@ Material collect(const AdviceDeps& deps, const std::string& date) {
 		material.recommendation = deps.sources.latest_recommendation(db);
 		material.news = deps.sources.latest_news_digest(db);
 	});
-	for (const char* const status : { "todo", "doing" }) {
-		const Json tasks = deps.sources.tasks(status, kMaxTasksPerStatus);
-		for (const Json& task : tasks.items()) material.tasks.push_back(task);
-	}
+	const std::vector<Json> tasks = deps.sources.unfinished_tasks(kMaxTasksPerStatus);
+	for (const Json& task : tasks) material.tasks.push_back(task);
 	return material;
 }
 

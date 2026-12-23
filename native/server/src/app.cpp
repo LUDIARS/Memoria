@@ -195,7 +195,7 @@ ai_hub::AdviceDeps App::advice_deps() {
 			.diaries = diary::list_entries,
 			.commits = [](db::Database& db) { return recommendations::recent_activity(db, "git_commit"); },
 			.latest_recommendation = recommendations::latest_done, .latest_news_digest = rss::latest_digest,
-			.tasks = [](const std::string&, int) -> portus::Json { throw std::runtime_error("reading tasks from Actio is not ported yet"); },
+			.unfinished_tasks = [](int) -> std::vector<portus::Json> { throw std::runtime_error("reading tasks from Actio is not ported yet"); },
 		},
 		.log = log_,
 	};

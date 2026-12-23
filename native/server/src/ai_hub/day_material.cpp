@@ -43,7 +43,7 @@ std::optional<std::string> read_session_log(const EnvLookup& env, const std::str
 	const std::string dir = env("MEMORIA_SESSION_LOG_DIR").value_or("");
 	const std::optional<std::string> bytes = shared::read_file(shared::path_from_utf8(dir.empty() ? kDefaultSessionLogDir : dir) / (date + ".md"), kMaxSessionLogBytes);
 	if (!bytes) return std::nullopt;
-	std::string text = portus::utf8_decode_lossy(*bytes);
+	std::string text = portus::utf8_decode_lossy(*bytes, false);
 	return portus::ecma_trim(text).empty() ? std::nullopt : std::optional(std::move(text));
 }
 
