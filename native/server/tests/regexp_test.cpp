@@ -46,5 +46,6 @@ TEST(regexp_refusal, "正規表現: 書き方が違えば、V8 と同じ文で�
 
 TEST(regexp_effort, "正規表現: 手間が掛かりすぎる組み合わせは、待たせずに失敗にする") {
 	CHECK_THROWS(RegExp("^(a+)+$").test(std::string(100, 'a') + "b"));
+	for (const char* newer : { "(?i:a)", "(?-i:a)", "(?<n>a)|(?<n>b)" }) CHECK_THROWS(RegExp(newer));		//Node 24 からの書き方
 	CHECK(RegExp("^a*$").test(std::string(100'000, 'a')));
 }

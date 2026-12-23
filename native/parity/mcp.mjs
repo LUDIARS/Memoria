@@ -33,7 +33,8 @@ const received = [];
 const memoria = createServer(async (req, res) => {
   const body = await text(req);
   const path = new URL(req.url, 'http://fake.test').pathname;
-  received.push(JSON.stringify([req.method, req.url, req.method === 'POST' ? req.headers['content-type'].split(';')[0] : '', body]));
+  // 空の検索の "?" を残すかは Node の版で変わる
+  received.push(JSON.stringify([req.method, req.url.replace(/\?$/, ''), req.method === 'POST' ? req.headers['content-type'].split(';')[0] : '', body]));
   const page = PAGES[req.method === 'GET' ? path : `${req.method} ${path}`];
   if (page === undefined) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(`{"error":"${'無い'.repeat(150)}"}`); return; }
   res.writeHead(200, { 'content-type': typeof page === 'string' ? 'text/html; charset=utf-8' : 'application/json' });
