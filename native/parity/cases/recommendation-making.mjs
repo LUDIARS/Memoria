@@ -78,7 +78,7 @@ const scenario = ({ name, synthesis = '', scene = 'scripted', settings = SCRIPTE
 });
 
 const cancel = { method: 'POST', path: '/api/recommendations/cancel' };
-export const setup = scenario({ synthesis: GOOD, requests: [start(), made, run(1), start(true), made, run(2)] }).setup;
+export const setup = scenario({ synthesis: GOOD, requests: [start(), made, run(1), start(true), { ...made, note: '同じ秒に始めたか次の秒かで、最新とみなす回が変わる', mask: ['run'] }, run(2)] }).setup;
 export const variants = [
   ...Object.entries({
     fenced: `どうぞ\n\`\`\`json\n${JSON.stringify(GOOD.slice(0, 2))}\n\`\`\`\n以上 [注]`, 'broken-fence': `\`\`\`json\n{oops}\n\`\`\` ${JSON.stringify(GOOD.slice(0, 1))}`, 'open-fence': `\`\`\`json\n${JSON.stringify(GOOD.slice(0, 3))}`, bare: `前 ${JSON.stringify(GOOD.slice(0, 1))} 後`,

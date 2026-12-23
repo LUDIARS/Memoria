@@ -78,6 +78,10 @@ std::string host_name_of(std::string_view text) {
 	return url ? url->hostname : "";
 }
 
+bool has_web_scheme(std::string_view text) {
+	return text.starts_with("https://") || text.starts_with("http://");
+}
+
 bool is_http(const WebUrl& url) {
 	return url.protocol == "http:" || url.protocol == "https:";
 }

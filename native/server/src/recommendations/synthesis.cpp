@@ -10,6 +10,7 @@
 
 #include "js/coerce.hpp"
 #include "js/text.hpp"
+#include "net/web_url.hpp"
 
 namespace memoria::server::recommendations {
 
@@ -131,7 +132,7 @@ std::string_view axis_of(const Json& written, const Json& kinds) {
 std::optional<Recommendation> read_item(const Json& written) {
 	Recommendation item;
 	item.url = portus::ecma_trim(written.at("url").as_string());
-	if (!item.url.starts_with("https://") && !item.url.starts_with("http://")) return std::nullopt;
+	if (!net::has_web_scheme(item.url)) return std::nullopt;
 	item.title = written.at("title").is_string() ? js::trimmed(written.at("title")) : item.url;
 	item.why = portus::ecma_trim(written.at("why").as_string());
 	item.expected_value = portus::ecma_trim(written.at("expected_value").as_string());

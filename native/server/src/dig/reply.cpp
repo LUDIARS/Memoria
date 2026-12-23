@@ -28,10 +28,6 @@ Json parse(const std::string& reply, std::string_view what) {
 	}
 }
 
-bool is_web_address(std::string_view url) {
-	return url.starts_with("https://") || url.starts_with("http://");
-}
-
 Json topics_of(const Json& topics) {
 	Json out = Json::array();
 	for (const Json& topic : topics.items()) {
@@ -50,7 +46,7 @@ Json read_preview(const std::string& reply) {
 		const std::string url = js::trimmed(js::property(item, "url"));
 		std::string domain = js::trimmed(item.at("domain"));
 		if (domain.empty()) domain = net::host_name_of(url);
-		if (!is_web_address(url)) continue;
+		if (!net::has_web_scheme(url)) continue;
 		results.push_back(Json::object({
 			{ "title", js::trimmed(item.at("title")) }, { "url", url }, { "snippet", js::trimmed(item.at("snippet")) }, { "domain", std::move(domain) },
 		}));
@@ -67,7 +63,7 @@ Json read_research(const std::string& reply) {
 	for (const Json& item : found.items()) {
 		++position;
 		const std::string url = js::trimmed(js::property(item, "url"));
-		if (!is_web_address(url)) continue;
+		if (!net::has_web_scheme(url)) continue;
 		std::string title = js::trimmed(item.at("title"));
 		if (title.empty()) title = "source-" + std::to_string(position);
 		sources.push_back(Json::object({

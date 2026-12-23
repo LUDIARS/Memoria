@@ -39,13 +39,9 @@ std::string text_in(const Document& page, Document::NodeId element) {
 	return element == Document::kNone ? "" : std::string(portus::ecma_trim(page.text(element)));
 }
 
-bool is_web_address(std::string_view url) {
-	return url.starts_with("https://") || url.starts_with("http://");
-}
-
 //結果 1 つを足す。題名が無いもの、行き先が Web でないもの (広告の飛び先など) は載せない
 void add_result(Json& results, const std::string& title, const std::string& url, const std::string& snippet) {
-	if (results.items().size() >= kMaxResults || title.empty() || !is_web_address(url)) return;
+	if (results.items().size() >= kMaxResults || title.empty() || !net::has_web_scheme(url)) return;
 	results.push_back(Json::object({
 		{ "title", title }, { "url", url }, { "snippet", js::slice_units(snippet, kMaxSnippetUnits) }, { "domain", net::host_name_of(url) },
 	}));
