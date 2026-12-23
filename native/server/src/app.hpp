@@ -15,6 +15,7 @@
 #include "bookmarks/summary_jobs.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "diary/entries.hpp"
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
@@ -57,6 +58,8 @@ public:
 	void ping_live_clients() { live_feed_.ping(); }
 
 private:
+	//古い版の日記の大きな列を、ファイルへ出す
+	void move_diary_columns();
 	//前に終わったときに途中だった仕事を積み直す
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
@@ -78,6 +81,7 @@ private:
 	uptime::Tracker uptime_;				//起動の記録は、ほかの仕事より先に書く
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
+	const diary::Entries diary_entries_;
 	locations::LiveFeed live_feed_;
 	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);

@@ -74,6 +74,23 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/diary/activity_summary.cpp
+	src/diary/calendar.cpp
+	src/diary/calorie_balance.cpp
+	src/diary/day_metrics.cpp
+	src/diary/entries.cpp
+	src/diary/github_access.cpp
+	src/diary/gps_summary.cpp
+	src/diary/meal_summary.cpp
+	src/diary/routes.cpp
+	src/diary/saved_things.cpp
+	src/diary/section_routes.cpp
+	src/diary/sections.cpp
+	src/diary/sidecars.cpp
+	src/diary/stored_time.cpp
+	src/diary/usage_summary.cpp
+	src/diary/visit_summary.cpp
+	src/diary/weekly_reports.cpp
 	src/dictionary/routes.cpp
 	src/dictionary/stopwords.cpp
 	src/dictionary/store.cpp
@@ -94,7 +111,10 @@ add_library(memoria_server_core STATIC
 	src/external_sources/routes.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
+	src/github/day_commits.cpp
+	src/github/token_check.cpp
 	src/github/user_commits.cpp
+	src/github/watched_repos.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
@@ -124,6 +144,7 @@ add_library(memoria_server_core STATIC
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
+	src/js/parse_float.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/llm/catalog.cpp
@@ -258,6 +279,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
+		tests/diary_test.cpp
 		tests/dig_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp

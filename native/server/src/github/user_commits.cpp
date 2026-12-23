@@ -31,6 +31,8 @@ const std::string& either(const std::string& a, const std::string& b) {
 	return a.empty() ? b : a;
 }
 
+}
+
 Commit read_commit(const std::string& repo, const Json& item) {
 	const Json& commit = item.at("commit");
 	const std::string& message = commit.at("message").as_string();
@@ -42,8 +44,6 @@ Commit read_commit(const std::string& repo, const Json& item) {
 		.created_at = either(commit.at("author").at("date").as_string(), commit.at("committer").at("date").as_string()),
 		.url = item.at("html_url").as_string(),
 	};
-}
-
 }
 
 std::vector<Commit> user_commits(const CommitQuery& query) {

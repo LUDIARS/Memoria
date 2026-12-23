@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include <portus/json.hpp>
+
 #include "runtime/stop.hpp"
 
 namespace memoria::server::github {
@@ -26,6 +28,9 @@ struct Commit {
 	std::string created_at;
 	std::string url;
 };
+
+//GitHub の返す 1 件。repo は "owner/name"
+[[nodiscard]] Commit read_commit(const std::string& repo, const portus::Json& item);
 
 //リポごとに新しい 100 件まで。読めないリポは飛ばし、通信の失敗と時間切れは例外にする
 [[nodiscard]] std::vector<Commit> user_commits(const CommitQuery& query);
