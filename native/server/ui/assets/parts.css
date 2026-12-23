@@ -1,0 +1,104 @@
+/* parts.hpp の部品と、いくつものタブで使う並べ方 */
+.panel { padding: 16px; margin-bottom: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.panel > h2:first-child, .panel > h3:first-child { margin-top: 0; }
+.muted { color: var(--muted); font-size: 12px; }
+.failure { color: var(--danger); }
+.empty { padding: 32px 16px; color: var(--muted); text-align: center; }
+.actions, .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions { margin-top: 12px; }
+.toolbar { margin-bottom: 12px; }
+.toolbar input[type="search"] { flex: 0 1 320px; min-width: 200px; }
+.grow { flex: 1 1 auto; }
+
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); font-size: 11px; white-space: nowrap; }
+.badge.plain { background: var(--hover); color: var(--muted); }
+.badge.good { background: var(--good-bg); color: var(--good); }
+.badge.busy { background: var(--busy-bg); color: var(--busy); }
+.badge.bad { background: var(--danger-bg); color: var(--danger); }
+
+/* 四角い札の一覧。札は <article class="card"> */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+.card:hover { border-color: var(--border-strong); }
+.card h3 { margin: 0; font-size: 14px; }
+/* 札のどこを押しても開く。ほかの押せるものは上に出す */
+.card .cover { color: inherit; text-decoration: none; }
+.card .cover::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+.card :is(a:not(.cover), button, input, label, summary) { position: relative; z-index: 1; }
+.card .url { font-size: 11px; color: var(--muted); }
+.card .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; font-size: 11px; color: var(--muted); }
+.card .foot + .foot { margin-top: 0; }
+
+/* 縦に並ぶ一覧。<ul class="rows"><li>…</li></ul> */
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rows > li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+
+.more-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; padding: 16px 8px 8px; }
+.day-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.picked { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; padding: 8px 12px; background: var(--accent-bg); border: 1px solid var(--accent); border-radius: 8px; }
+
+/* 左に絞り込み、右に一覧 */
+.with-side { display: flex; gap: 16px; align-items: flex-start; }
+.with-side > .side { flex: 0 0 190px; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.with-side > .main { flex: 1 1 auto; min-width: 0; }
+.side > summary { font-size: 12px; font-weight: 600; color: var(--muted); }
+.side-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.side-list a { display: flex; justify-content: space-between; gap: 6px; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 13px; text-decoration: none; }
+.side-list a:hover { background: var(--hover); }
+.side-list a.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.side-list .count { color: var(--muted); font-size: 11px; }
+
+/* 名前と値 */
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0; font-size: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+
+/* Markdown (markdown.hpp) */
+.md-h1, .md-h2 { font-size: 16px; }
+.md-h3, .md-h4, .md-h5, .md-h6 { font-size: 14px; }
+.md-code { padding: 10px 12px; background: var(--hover); border-radius: 6px; }
+.md-code code { padding: 0; background: none; }
+.md-blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border-strong); color: var(--muted); }
+.md-table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 13px; }
+.md-table th, .md-table td { padding: 4px 10px; border: 1px solid var(--border); }
+.md-center { text-align: center; }
+.md-right { text-align: right; }
+.md-left { text-align: left; }
+
+/* ことばの雲 (words.hpp)。大きさは 0〜9 の 10 段 */
+.words { padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; line-height: 1.9; text-align: center; }
+.word { display: inline-block; margin: 0 5px; color: var(--accent); font-weight: 500; text-decoration: none; }
+.word:hover { text-decoration: underline; }
+.word.dropped { color: var(--muted); font-weight: 400; font-style: italic; }
+.word.s0 { font-size: 12px; } .word.s1 { font-size: 15px; } .word.s2 { font-size: 18px; } .word.s3 { font-size: 21px; } .word.s4 { font-size: 24px; }
+.word.s5 { font-size: 27px; } .word.s6 { font-size: 30px; } .word.s7 { font-size: 34px; } .word.s8 { font-size: 38px; } .word.s9 { font-size: 42px; }
+
+/* グラフ (chart.hpp)。SVG の中 */
+.chart { display: block; width: 100%; height: auto; }
+.chart .grid { stroke: var(--border); stroke-dasharray: 2 3; }
+.chart .axis { stroke: var(--border-strong); }
+.chart text { fill: var(--muted); font-size: 11px; }
+.chart .bar, .chart .dot { fill: var(--accent); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart .second { fill: var(--second); }
+.chart .line.second { fill: none; stroke: var(--second); }
+.chart-box { margin: 0; }
+.chart-box figcaption { display: flex; gap: 16px; font-size: 11px; color: var(--muted); }
+.legend::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--accent); }
+.legend.second::before { background: var(--second); }
+.bars { display: grid; grid-template-columns: minmax(60px, max-content) 1fr max-content; gap: 4px 10px; align-items: center; margin: 0; font-size: 12px; }
+.bars dt { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars dd { margin: 0; }
+.bars progress { width: 100%; height: 12px; accent-color: var(--accent); }
+.bars .value { color: var(--muted); text-align: right; }
+
+/* まん中に浮かぶ小さな窓 (parts の popup_box) */
+.popup { position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, 0.55); }
+.popup-box { width: min(420px, 100%); max-height: 88vh; overflow-y: auto; padding: 14px 18px 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-raised); }
+
+@media (max-width: 760px) {
+	.cards { grid-template-columns: minmax(0, 1fr); }
+	.with-side { display: block; }
+	.with-side > .side { margin-bottom: 8px; padding: 8px 12px; }
+	.toolbar input[type="search"], .toolbar input[type="url"] { flex: 1 1 100%; min-width: 0; }
+}

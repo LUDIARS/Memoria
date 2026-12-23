@@ -1,0 +1,225 @@
+// 画面の小さな JS (native/server/ui/assets/ui.js) の動きを、ブラウザの代わりに jsdom で確かめる: 部分の差し替え・ページ送り・確かめ・検索・取り直し。
+//   MEMORIA_JSDOM=<jsdom を入れたディレクトリ> node native/parity/ui-script.mjs --native <memoria-server> [--server <server ディレクトリ>]
+// jsdom はリポの依存に入れない。無ければ何もせずに終わる。見た目は ui-shots.mjs で確かめる
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+import { openWith } from './lib/db-shape.mjs';
+import { startNativeServer } from './lib/servers.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const { values: args } = parseArgs({ options: { native: { type: 'string' }, server: { type: 'string' } } });
+assert(args.native, '--native <memoria-server> が要ります');
+const serverDir = resolve(args.server ?? join(here, '..', '..', 'server'));
+
+function loadJsdom() {
+  try {
+    return createRequire(join(resolve(process.env.MEMORIA_JSDOM ?? here), 'x.js'))('jsdom');
+  } catch {
+    console.log('skip ui-script: jsdom がありません (MEMORIA_JSDOM に、入れたディレクトリを書く)');
+    process.exit(0);
+  }
+}
+const { JSDOM } = loadJsdom();
+
+const LIST = '/ui/database/bookmarks';
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function until(ready, what) {
+  for (const deadline = Date.now() + 8000; Date.now() < deadline;) {
+    if (ready()) return;
+    await wait(20);
+  }
+  assert.fail(`起きなかったこと: ${what}`);
+}
+
+/** import と export の付いたファイルを、jsdom の中で動く 1 つの関数にする */
+function runModule(window, name) {
+  const source = readFileSync(join(here, '..', 'server', 'ui', 'assets', name), 'utf8');
+  const exported = [...source.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((found) => found[1]);
+  window.modules ??= {};
+  const code = source.replace(/^import \{([^}]+)\} from '\.\/([\w.-]+)';$/gm, "const {$1} = window.modules['$2'];").replace(/^export /gm, '');
+  window.eval(`(() => {${code}\nwindow.modules['${name}'] = { ${exported.join(', ')} };})()`);
+}
+
+/** 画面を 1 枚開いて、ui.js を動かす。fetch は本物のサーバへ送る (クッキーと Referer も、ブラウザと同じに付ける) */
+async function openWindow(base, path) {
+  const cookies = new Map();
+  const requests = [];
+  const go = async (address, options = {}) => {
+    const url = new URL(address, base);
+    requests.push(`${options.method ?? 'GET'} ${url.pathname}${url.search}`);
+    const body = options.body?.toString();
+    const response = await fetch(url, {
+      method: options.method ?? 'GET', body, redirect: 'manual', signal: undefined,
+      headers: {
+        ...options.headers, 'sec-fetch-site': 'same-origin', referer: options.referer, cookie: [...cookies.values()].join('; '),
+        ...body !== undefined && { 'content-type': 'application/x-www-form-urlencoded', origin: base },
+      },
+    });
+    for (const cookie of response.headers.getSetCookie()) cookies.set(cookie.split('=')[0], cookie.split(';')[0]);
+    if (response.status !== 303) return { response, url: url.href };
+    return { ...await go(response.headers.get('location'), { referer: options.referer }), redirected: true };
+  };
+  const first = await go(path, { referer: '' });
+  const dom = new JSDOM(await first.response.text(), { url: first.url, runScripts: 'outside-only', pretendToBeVisual: true });
+  const { window } = dom;
+  window.fetch = async (address, options = {}) => {
+    const { response, url, redirected = false } = await go(new URL(address, window.location.href).href, { ...options, referer: window.location.href });
+    return { ok: response.ok, status: response.status, url, redirected, text: () => response.text() };
+  };
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  window.asked = [];
+  window.confirm = (question) => { window.asked.push(question); return window.answer ?? true; };
+  window.CSS ??= {};
+  window.CSS.escape ??= (value) => value;
+  runModule(window, 'ui.js');
+  const { document } = window;
+  return {
+    window, document, requests, $: (selector) => document.querySelector(selector), all: (selector) => [...document.querySelectorAll(selector)],
+    click: (selector) => document.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })),
+    close: () => window.close(),
+  };
+}
+
+const CHECKS = {
+  '札を押すと、右の枠だけが差し替わり、番地が進む': async (open) => {
+    const page = await open(LIST);
+    const cards = page.$('#bookmark-cards');
+    page.click('#bookmark-60 .cover');
+    await until(() => !page.$('#detail').hidden, '詳細が開く');
+    assert.equal(page.$('#detail h2').textContent, '題名 60');
+    assert.equal(page.$('#bookmark-cards'), cards, '一覧はそのまま');
+    assert.match(page.window.location.search, /open=60/);
+    page.click('#detail [data-close]');
+    await until(() => page.$('#detail').hidden, '詳細が閉じる');
+    assert.equal(page.window.location.search, '');
+  },
+  '続きを足すと、一覧の後ろに並ぶ。選んだ印は残る': async (open) => {
+    const page = await open(LIST);
+    page.$('#bookmark-60 .pick').checked = true;
+    page.$('#bookmark-60 .pick').dispatchEvent(new page.window.Event('change', { bubbles: true }));
+    assert.equal(page.$('#picked').hidden, false);
+    assert.equal(page.$('#picked b').textContent, '1');
+    page.click('[data-append]');
+    await until(() => page.all('.card').length === 60, '60 枚になる');
+    assert.equal(page.$('[data-append]'), null);
+    assert.equal(page.$('#bookmark-60 .pick').checked, true);
+    assert.equal(page.window.location.search, '');
+  },
+  '保存すると、札と枠だけが新しくなり、ひと言が出る': async (open) => {
+    const page = await open(`${LIST}?open=59`);
+    page.$('#detail [name="memo"]').value = '1 行目\n2 行目';
+    page.$('#detail [name="categories"]').value = 'a, b';
+    page.$('#detail form.foundation-form').requestSubmit();
+    await until(() => page.$('.notice'), 'ひと言が出る');
+    assert.equal(page.$('.notice').textContent, '保存しました');
+    assert.equal(page.$('#detail [name="memo"]').value, '1 行目\n2 行目');
+    assert.deepEqual(page.all('#bookmark-59 .badge').map((label) => label.textContent), ['a', 'b']);
+    assert.match(page.window.location.search, /open=59/);
+  },
+  '後ろのページの札は、保存しても消えない': async (open) => {
+    const page = await open(`${LIST}`);
+    page.click('[data-append]');
+    await until(() => page.$('#bookmark-3'), '後ろのページが足される');
+    page.click('#bookmark-3 .cover');
+    await until(() => page.$('#detail h2')?.textContent === '題名 3', '詳細が開く');
+    page.$('#detail form.foundation-form').requestSubmit();
+    await until(() => page.$('.notice'), 'ひと言が出る');
+    assert.ok(page.$('#bookmark-3'));
+  },
+  '消す前に聞く。「いいえ」なら何も送らない': async (open) => {
+    const page = await open(`${LIST}?open=58`);
+    const form = page.$('#detail form[action$="/58/delete"]');
+    page.window.answer = false;
+    form.requestSubmit();
+    await wait(100);
+    assert.deepEqual([page.window.asked, page.requests.filter((one) => one.startsWith('POST'))], [['このブックマークを削除しますか？'], []]);
+    page.window.answer = true;
+    form.requestSubmit();
+    await until(() => !page.$('#bookmark-58'), '札が消える');
+    assert.equal(page.$('#detail').hidden, true);
+    assert.equal(page.$('.notice').textContent, '削除しました');
+  },
+  '断られたら、打った文字を残して、わけを出す': async (open) => {
+    const page = await open(LIST);
+    page.$('[name="url"]').value = 'ftp://x';
+    page.$('form[action$="/add"]').requestSubmit();
+    await until(() => page.$('.notice.warning'), '警告が出る');
+    assert.match(page.$('.notice').textContent, /http\/https/);
+    assert.equal(page.$('[name="url"]').value, 'ftp://x');
+    assert.equal(page.$('form[action$="/add"] button').textContent, '+ 追加');
+  },
+  '打つと探し、番地も変わる': async (open) => {
+    const page = await open(LIST);
+    page.$('[name="q"]').value = '題名 12';
+    page.$('[name="q"]').dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await until(() => page.all('.card').length === 1, '1 件になる');
+    assert.equal(new URLSearchParams(page.window.location.search).get('q'), '題名 12');
+    assert.equal(page.$('[name="q"]').value, '題名 12');
+  },
+  '要約を待つ札だけを取り直し、できたら止まる': async (open, db) => {
+    db.prepare("UPDATE bookmarks SET status = 'pending' WHERE id = 50").run();
+    const page = await open(LIST);
+    page.$('[name="q"]').value = '書きかけ';
+    db.prepare("UPDATE bookmarks SET status = 'done', summary = 'できた要約' WHERE id = 50").run();
+    await until(() => page.$('#bookmark-50 .summary').textContent === 'できた要約', '札が新しくなる');
+    assert.equal(page.$('#bookmark-50').dataset.refresh, '');
+    assert.equal(page.$('[name="q"]').value, '書きかけ');
+    const count = page.requests.length;
+    await wait(4500);
+    assert.equal(page.requests.length, count, '止まる');
+  },
+  '語の窓は浮かんで閉じ、番地は変わらない': async (open) => {
+    const page = await open(`${LIST}?open=1`);
+    page.click('.word');
+    await until(() => !page.$('#popup').hidden, '窓が開く');
+    assert.match(page.window.location.search, /^\?open=1$/);
+    page.$('#popup form[action$="/dictionary"]').requestSubmit();
+    await until(() => page.$('#popup').hidden, '押すと閉じる');
+    assert.match(page.$('.notice').textContent, /辞書に登録しました/);
+    page.click('.word');
+    await until(() => !page.$('#popup').hidden, 'もう一度開く');
+    page.document.dispatchEvent(new page.window.KeyboardEvent('keydown', { key: 'Escape' }));
+    assert.equal(page.$('#popup').hidden, true);
+  },
+  'あとから読み込む所が失敗したら、わけと「もう一度」を出す': async (open) => {
+    const page = await open('/ui/notes');
+    await until(() => page.$('#notes .failure'), 'わけが出る');
+    assert.ok(page.$('#notes button'));
+  },
+};
+
+function seed(db) {
+  const add = db.prepare("INSERT INTO bookmarks (id, url, title, html_path, status, created_at, updated_at) VALUES (?, ?, ?, '', 'done', ?, '2025-01-01 00:00:00')");
+  for (let id = 1; id <= 60; id += 1) add.run(id, `https://a.test/${id}`, `題名 ${id}`, `2025-01-01 00:${String(id - 1).padStart(2, '0')}:00`);
+  db.prepare("INSERT INTO word_clouds (origin, origin_bookmark_id, label, status, result_json) VALUES ('bookmark', 1, 'x', 'done', ?)").run(JSON.stringify({ words: [{ word: '語', weight: 5, kept: true }] }));
+}
+
+let failures = 0;
+for (const [title, check] of Object.entries(CHECKS)) {
+  const dataDir = mkdtempSync(join(tmpdir(), 'memoria-ui-script-'));
+  execFileSync(resolve(args.native), ['migrate', '--data', dataDir], { stdio: 'ignore' });
+  const db = openWith(serverDir)(join(dataDir, 'memoria.db'));
+  seed(db);
+  const server = await startNativeServer(resolve(args.native), { serverDir, dataDir });
+  const pages = [];
+  try {
+    await check(async (path) => { pages.push(await openWindow(`http://localhost:${server.port}`, path)); return pages.at(-1); }, db);
+    console.log(`ok   ${title}`);
+  } catch (error) {
+    failures += 1;
+    console.log(`FAIL ${title}\n${error.stack}`);
+  } finally {
+    for (const page of pages) page.close();
+    db.close();
+    await server.stop();
+    rmSync(dataDir, { recursive: true, force: true });
+  }
+}
+process.exit(failures === 0 ? 0 : 1);

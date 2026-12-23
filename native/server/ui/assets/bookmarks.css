@@ -1,0 +1,10 @@
+/* データベース > ブックマーク */
+.card .pick { position: absolute; top: 10px; right: 10px; }
+.card h3 { padding-right: 26px; }
+.card .summary { margin: 0; max-height: 5.4em; overflow: hidden; color: var(--soft-text); font-size: 12px; line-height: 1.5; }
+.card:has(.pick:checked) { outline: 2px solid var(--accent); }
+.labels { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.detail .url { margin: 4px 0; font-size: 12px; }
+.written { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.accesses { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow-y: auto; font-size: 12px; color: var(--muted); }
+.accesses li { padding: 2px 0; border-bottom: 1px solid var(--border); }

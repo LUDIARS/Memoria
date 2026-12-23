@@ -54,7 +54,7 @@ void record_failure(Store& store, const std::string& method, std::string_view pa
 portus::Middleware capture_failures(Store& store) {
 	return [&store](RequestContext& ctx, const portus::Next& next) {
 		Reply reply = next();
-		record_failure(store, ctx.method, ctx.path, reply.status, ctx.log);
+		if (!ctx.state.at(kAlreadyRecorded).as_bool()) record_failure(store, ctx.method, ctx.path, reply.status, ctx.log);
 		return reply;
 	};
 }

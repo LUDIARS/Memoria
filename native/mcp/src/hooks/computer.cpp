@@ -1,7 +1,7 @@
 #include "hooks/computer.hpp"
 
 #include <array>
-#include <stdexcept>
+#include <filesystem>
 
 #include <memoria/shared/path_text.hpp>
 #include <portus/socket.hpp>
@@ -12,9 +12,6 @@
 #else
 #include <pwd.h>
 #include <unistd.h>
-#endif
-#ifdef __APPLE__
-#include <mach-o/dyld.h>
 #endif
 
 namespace memoria::mcp::hooks {
@@ -39,14 +36,6 @@ std::string user_name() {
 	return GetUserNameW(name.data(), &size) ? shared::utf8_from_path(std::filesystem::path(name.data())) : "";
 }
 
-std::filesystem::path own_executable() {
-	std::wstring path(32'768, L'\0');		//Windows のパスの上限
-	const DWORD size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
-	if (size == 0 || size == path.size()) throw std::runtime_error("cannot find the path of this program");
-	path.resize(size);
-	return path;
-}
-
 #else
 
 std::string user_name() {
@@ -54,18 +43,6 @@ std::string user_name() {
 	passwd entry{};
 	passwd* found = nullptr;
 	return getpwuid_r(getuid(), &entry, buffer.data(), buffer.size(), &found) == 0 && found ? found->pw_name : "";
-}
-
-std::filesystem::path own_executable() {
-#ifdef __APPLE__
-	std::uint32_t size = 0;
-	_NSGetExecutablePath(nullptr, &size);
-	std::string path(size, '\0');
-	if (_NSGetExecutablePath(path.data(), &size) != 0) throw std::runtime_error("cannot find the path of this program");
-	return std::filesystem::canonical(path.c_str());
-#else
-	return std::filesystem::read_symlink("/proc/self/exe");
-#endif
 }
 
 #endif

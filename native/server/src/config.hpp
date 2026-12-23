@@ -23,6 +23,8 @@ struct ServerConfig {
 	std::filesystem::path server_dir;		//作業ディレクトリ (リポの server/)。画面のファイルと package.json をここから読む
 	std::filesystem::path data_dir;			//MEMORIA_DATA。既定は <server_dir>/../data
 
+	std::filesystem::path program_dir;		//実行ファイルのある所。新しい画面の CSS と JS (ui/assets/) をここから読む
+
 	std::filesystem::path public_dir() const { return server_dir / "public"; }
 };
 

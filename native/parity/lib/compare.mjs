@@ -61,14 +61,15 @@ export function dumpNamedFiles(dir) {
   return existsSync(dir) ? readdirSync(dir).sort().map((name) => [name, maskNow(readFileSync(join(dir, name), 'utf8'))]) : [];
 }
 
-/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。 */
+/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。null を返した行は比べない。 */
 export function dumpRows(db, fix = (_table, value) => value) {
   const out = {};
   const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name").all();
   for (const { name } of tables) {
     const rows = db.prepare(`SELECT * FROM "${name}"`).all();
     if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
-    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, maskResolvedAt(name, maskOwnPid(name, value))))));
+    const kept = rows.map((value) => fix(name, maskResolvedAt(name, maskOwnPid(name, value)))).filter((value) => value !== null);
+    if (kept.length > 0) out[name] = kept.map((value) => maskNow(JSON.stringify(value)));
   }
   return out;
 }

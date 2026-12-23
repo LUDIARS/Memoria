@@ -11,6 +11,7 @@
 
 #include <memoria/shared/env.hpp>
 #include <memoria/shared/path_text.hpp>
+#include <memoria/shared/program_path.hpp>
 #include <portus/env.hpp>
 #include <portus/event_loop.hpp>
 #include <portus/log.hpp>
@@ -68,7 +69,8 @@ const char* node_signal_name(portus::StopReason reason) {
 
 int serve(const portus::Logger& log) {
 	const std::filesystem::path working_dir = std::filesystem::current_path();
-	const server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
+	server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
+	config.program_dir = shared::program_path().parent_path();
 	server::App app(config, server::health::resolve_service_version(shared::read_env, working_dir), log);
 
 	portus::EventLoop loop;

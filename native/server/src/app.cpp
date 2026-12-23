@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -84,6 +85,8 @@
 #include "tendentia/routes.hpp"
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
+#include "ui/api.hpp"
+#include "ui/routes.hpp"
 #include "uptime/routes.hpp"
 #include "weather/place_judgement.hpp"
 #include "weather/rain_judgement.hpp"
@@ -554,6 +557,14 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, external_chat::routes(database_));
 	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
 	http::append(table, http::same_machine_only(std::move(local)));
+
+	//画面は、ここまでの API を同じプロセスの中で呼ぶ。何でも受ける上の最後の行 (404) より先に並べる
+	const auto api = std::make_shared<const ui::Api>(table, [this](const std::string& method, std::string_view path, int status, const portus::Logger& log) {
+		error_log::record_failure(error_log_, method, path, status, log);
+	});
+	http::Routes pages = http::same_machine_only(ui::routes(api, config_.program_dir, log_));
+	http::append(pages, std::move(table));
+	table = std::move(pages);
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();
 	return table;

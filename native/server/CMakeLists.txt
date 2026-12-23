@@ -497,6 +497,47 @@ add_library(memoria_server_core STATIC
 	src/trends/routes.cpp
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
+	#画面 (/ui/*)。タブは、自分の段の見出しの下へ足す
+	src/ui/address.cpp
+	src/ui/api.cpp
+	src/ui/chart.cpp
+	src/ui/entry_screens.cpp
+	src/ui/form.cpp
+	src/ui/format.cpp
+	src/ui/frame.cpp
+	src/ui/links.cpp
+	src/ui/markdown.cpp
+	src/ui/markdown_line.cpp
+	src/ui/notice.cpp
+	src/ui/parts.cpp
+	src/ui/routes.cpp
+	src/ui/screens.cpp
+	src/ui/tab_list.cpp
+	src/ui/visit.cpp
+	#G1
+	src/ui/bookmarks/detail_view.cpp
+	src/ui/bookmarks/help.cpp
+	src/ui/bookmarks/list_place.cpp
+	src/ui/bookmarks/list_view.cpp
+	src/ui/bookmarks/screens.cpp
+	src/ui/notes/screens.cpp
+	src/ui/settings/notice_screens.cpp
+	src/ui/words/screens.cpp
+	src/ui/words/word_list.cpp
+	#G2
+
+	#G3
+
+	#G4
+
+	#G5
+
+	#G6
+
+	#G7
+
+	#G8
+
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
 	src/weather/asked_location.cpp
@@ -553,6 +594,41 @@ memoria_native_target_defaults(memoria_server_core)
 add_executable(memoria-server src/main.cpp)
 target_link_libraries(memoria-server PRIVATE memoria_server_core)
 memoria_native_target_defaults(memoria-server)
+
+#画面の CSS と JS。実行ファイルの隣の ui/assets/ に置き、/ui/assets/ で配る
+set(memoria_ui_assets
+	base.css
+	frame.css
+	nav.js
+	parts.css
+	pwa.js
+	ui.js
+	#G1
+	bookmarks.css
+	notes.css
+	notices.js
+	#G2
+
+	#G3
+
+	#G4
+
+	#G5
+
+	#G6
+
+	#G7
+
+	#G8
+
+)
+list(TRANSFORM memoria_ui_assets PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/)
+#直しただけの CSS も写るように、いつも写す (変わっていなければ何もしない)
+add_custom_target(memoria_server_ui ALL
+	COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:memoria-server>/ui/assets
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different ${memoria_ui_assets} $<TARGET_FILE_DIR:memoria-server>/ui/assets
+	VERBATIM)
+add_dependencies(memoria-server memoria_server_ui)
 
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
@@ -617,6 +693,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp
+		tests/ui_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp

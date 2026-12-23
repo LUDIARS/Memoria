@@ -1,0 +1,123 @@
+/* 色・文字・ボタン・入力欄。どの画面にも効く。色は必ずここの変数で書く (暗い画面でも読めるように) */
+:root {
+	color-scheme: light dark;
+	--bg: #f6f7f9;
+	--panel: #ffffff;
+	--border: #e3e5ea;
+	--border-strong: #c5cad4;
+	--text: #1d2230;
+	--soft-text: #2c3344;
+	--muted: #6b7280;
+	--hover: #f0f2f7;
+	--accent: #2a6df4;
+	--accent-strong: #1f56c0;
+	--accent-bg: #e8f0ff;
+	--danger: #c0392b;
+	--danger-bg: #fae6e6;
+	--good: #1e6b3a;
+	--good-bg: #e6f4ec;
+	--busy: #8a5a00;
+	--busy-bg: #fff5e1;
+	--busy-border: #f0c97a;
+	--second: #f0a04b;		/* グラフの 2 本目 */
+	--on-accent: #ffffff;
+	--shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+	--shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #14171d;
+		--panel: #1c2029;
+		--border: #2f3542;
+		--border-strong: #4a5262;
+		--text: #e4e7ee;
+		--soft-text: #cdd2dc;
+		--muted: #98a1b2;
+		--hover: #272d39;
+		--accent: #6d9cff;
+		--accent-strong: #8fb3ff;
+		--accent-bg: #22304f;
+		--danger: #ff8a7d;
+		--danger-bg: #3f2222;
+		--good: #7fd3a0;
+		--good-bg: #1d3327;
+		--busy: #f2c56b;
+		--busy-bg: #3a2f17;
+		--busy-border: #6d5a2b;
+		--second: #f0a04b;
+		--on-accent: #10131a;
+		--shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+		--shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.6);
+	}
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+	background: var(--bg);
+	color: var(--text);
+	overflow-wrap: anywhere;
+}
+
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; }
+code { background: var(--hover); padding: 1px 4px; border-radius: 3px; font-size: 0.92em; }
+pre { overflow-x: auto; white-space: pre-wrap; }
+img { max-width: 100%; }
+
+/* ── ボタン ── */
+button, .button {
+	display: inline-block;
+	padding: 6px 12px;
+	border: 1px solid var(--accent);
+	border-radius: 6px;
+	background: var(--accent);
+	color: var(--on-accent);
+	font: inherit;
+	font-size: 13px;
+	line-height: 1.4;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+button:hover, .button:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+button.ghost, .button.ghost { background: var(--panel); color: var(--text); border-color: var(--border); }
+button.ghost:hover, .button.ghost:hover { background: var(--hover); }
+button.danger, .button.danger { background: var(--panel); color: var(--danger); border-color: var(--danger); }
+button.danger:hover, .button.danger:hover { background: var(--danger); color: var(--on-accent); }
+button.small, .button.small { padding: 2px 8px; font-size: 11px; }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── 入力欄。フォームには class="foundation-form" を付ける (縦に並ぶ幅いっぱいの欄) ── */
+input, textarea, select { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; padding: 0; accent-color: var(--accent); }
+textarea { resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+.foundation-form input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), .foundation-form textarea, .foundation-form select {
+	width: 100%;
+	padding: 10px 12px;
+	border-radius: 8px;
+	font-size: 14px;
+}
+.foundation-form textarea { min-height: 120px; }
+input:focus, textarea:focus, select:focus {
+	outline: none;
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+form.inline { display: inline; }
+label.field { display: grid; gap: 4px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; }
+
+@media (max-width: 760px) {
+	/* 16px より小さいと、iOS が欄を押したときに画面を拡大する */
+	input, textarea, select, .foundation-form input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), .foundation-form textarea, .foundation-form select { font-size: 16px; }
+}

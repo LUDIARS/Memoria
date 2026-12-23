@@ -7,12 +7,14 @@
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
 //     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
 //     patience: until を待つ長さ (ミリ秒。省けば 20 秒)
+//     screen: C++ 版へは、この要求の代わりに画面のフォームを送る ({ path, form, … }。lib/screens.mjs)。応答は比べず、終わりの DB が同じことを確かめる。
+//       path の無い要求なら、C++ 版の画面を開くだけ
 //   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
 //   setup({ serverDir }): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
 //     envs は [Node 版に足す環境変数, C++ 版に足す環境変数]。相手が状態を持つので、別々に立てるときに使う (省ける)
 //     requests と watch はその中で作れる。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
-//   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
+//   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす。null を返した行は比べない (省ける)
 //   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
 //   notices: true なら、偽の Push サービス (lib/fake-push.mjs) と購読を 1 つ足し、届いた知らせも比べる (省ける)
 //   namedFiles: 同じく、名前も一緒に比べるディレクトリ (省ける)
@@ -30,6 +32,7 @@ import { execFileSync } from 'node:child_process';
 import { dumpFiles, dumpNamedFiles, dumpRows, maskNow, send } from './lib/compare.mjs';
 import { openWith } from './lib/db-shape.mjs';
 import { startPush } from './lib/fake-push.mjs';
+import { visitScreen } from './lib/screens.mjs';
 import { startNativeServer, startNodeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -132,6 +135,16 @@ function compareRows(paths, fixRow) {
   return failures;
 }
 
+/** 同じ操作を、Node 版は API へ、C++ 版は画面へ送る。見つけた違いの数を返す */
+async function runScreen(name, [node, cpp], item) {
+  if (item.path) await sendUntil(node.port, item);
+  const problems = await visitScreen(cpp.port, item.screen);
+  const title = `${name}: 画面 ${item.screen.form || item.screen.files ? 'POST' : 'GET'} ${item.screen.path}${item.note ? ` (${item.note})` : ''}`;
+  for (const problem of problems) console.log(`FAIL ${title}: ${problem}`);
+  if (problems.length === 0 && args.verbose) console.log(`ok   ${title}`);
+  return problems.length;
+}
+
 async function runSuite(name, suite) {
   const work = mkdtempSync(join(tmpdir(), `memoria-parity-`));
   const servers = [];
@@ -148,6 +161,10 @@ async function runSuite(name, suite) {
     servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env: { ...env, ...cppEnv } }));
     const watching = await (outside?.watch ?? suite.watch)?.(servers.map((server) => server.port), servers);
     for (const item of requests) {
+      if (item.screen) {
+        failures += await runScreen(name, servers, item);
+        continue;
+      }
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;

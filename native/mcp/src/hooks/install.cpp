@@ -12,9 +12,8 @@
 #include <memoria/shared/env.hpp>
 #include <memoria/shared/file_text.hpp>
 #include <memoria/shared/path_text.hpp>
+#include <memoria/shared/program_path.hpp>
 #include <portus/text.hpp>
-
-#include "hooks/computer.hpp"
 
 namespace memoria::mcp::hooks {
 
@@ -96,7 +95,7 @@ std::string post_commit_script(std::string program) {
 
 int install_git_hook(const std::vector<std::string>& args) {
 	const Options options = read_options(args);
-	const std::string script = post_commit_script(shared::utf8_from_path(own_executable()));
+	const std::string script = post_commit_script(shared::utf8_from_path(shared::program_path()));
 	if (options.is_print_only) {
 		std::printf("# %s (chmod +x)\n%s", kFileName, script.c_str());
 		return 0;
