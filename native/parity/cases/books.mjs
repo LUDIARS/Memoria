@@ -115,12 +115,12 @@ const rakuten = (base) => (req, res) => {
 };
 
 function answerOf(prompt) {
-  if (!prompt.includes('書誌データベースの司書')) return prompt.includes('s:none') ? '薦める本はありません' : `前置き\n\`\`\`json\n${JSON.stringify(proposals)}\n\`\`\``;
+  if (!prompt.includes('書誌データベースの司書')) return `前置き\n\`\`\`json\n${JSON.stringify(prompt.includes('失敗する本') ? [...proposals, { title: '薦める g:limit n:fails' }] : proposals)}\n\`\`\``;
   const title = prompt.match(/^タイトル: (.*)$/m)[1];
   const scenes = { ok: { title: ` ${title} `, authors: ['山田 太郎／著'], isbn13: null, publisher: '間違い', publishedOn: '2026' }, isbn: { title: '違う題', authors: ['推定'], isbn13: '978-4-00-000001-1' }, empty: { title, authors: [], isbn13: '9784000000042' }, lost: { title, authors: ['推定'], isbn13: '9784999999999' }, broken: { title, authors: ['推定'], isbn13: '9784000000500' }, object: { title, authors: ['推定'], isbn13: '9784000000509' }, nobody: { title, authors: [] } };
   return JSON.stringify(scenes[sceneOf(title, 'a')] ?? null);
 }
-const proposals = [{ title: '薦める g:same', author: '山田', reason: '理由 1' }, { title: '薦める g:longer', author: '', reason: '' }, { title: '薦める g:other n:same', author: '田中' }, { title: '薦める g:limit n:fails' }, { title: '架空 g:other' }, { title: '本 1 g:same' }, { title: '!!!' }, null, { title: '薦める g:known', reason: '長'.repeat(300) }, { title: '薦める g:limit n:volume' }, { title: '薦める g:html n:same2' }];
+const proposals = [{ title: '薦める g:same', author: '山田', reason: '理由 1' }, { title: '薦める g:longer', author: '', reason: '' }, { title: '薦める g:other n:same', author: '田中' }, { title: '架空 g:other' }, { title: '本 1 g:same' }, { title: '!!!' }, null, { title: '薦める g:known', reason: '長'.repeat(300) }, { title: '薦める g:limit n:volume' }, { title: '薦める g:html n:same2' }];
 
 const lookup = (query, author) => post('/lookup', { query, author });
 const lookupRequests = [
@@ -163,7 +163,7 @@ async function makingSetup(requests, seed) {
   const llm = Object.fromEntries(['book_bib_lookup', 'book_suggest'].map((task) => [`llm.${task}.provider`, 'gamma']));
   return {
     requests,
-    seed: (db) => { saveSettings(db, { ...llm, 'llm.gamma.base_url': `${api.base}/custom/v1`, 'books.last_weekly_run': '2999-01-01' }); seed(db); },
+    seed: (db) => { saveSettings(db, { ...llm, 'llm.gamma.base_url': `${api.base}/custom/v1` }); seed(db); },
     env: { MEMORIA_GOOGLE_BOOKS_BASE: `${outside.base}/google`, MEMORIA_NDL_SEARCH_BASE: `${outside.base}/ndl`, MEMORIA_OPENBD_BASE: `${outside.base}/openbd`, MEMORIA_RAKUTEN_BOOKS_BASE: `${outside.base}/rakuten` },
     check: () => [...outside.check(), ...api.unpaired()],
     stop: async () => { api.close(); await outside.stop(); },
@@ -178,13 +178,18 @@ function seedEnriching(db) {
   add({ title: 'ISBN のある本 g:same', isbn13: '9784061234567' });
   for (let i = 0; i < 12; i += 1) add({ title: `後ろの本 ${i} g:other`, at: '2026-02-01T00:00:00.000Z' });
 }
+// 2 回目の順は、1 回目に見た時刻が同じミリ秒に入るかで変わる
+const byId = (json) => {
+  const { result } = JSON.parse(json);
+  return JSON.stringify({ ...result, results: result.results.sort((a, b) => a.id - b.id) });
+};
 const enriching = () => makingSetup([
-  ...['x', '0', '999'].map((id) => post(`/${id}/enrich`)), post('/11/enrich'), post('/12/enrich'), post('/11/enrich'), post('/enrich-missing'), post('/enrich-missing'), get('?limit=1000'), post('/3/enrich'), config({}, { googleBooks: false, openbd: false }), post('/24/enrich'), config({}, { googleBooks: false, ndl: false }), post('/23/enrich'),
+  ...['x', '0', '999'].map((id) => post(`/${id}/enrich`)), post('/11/enrich'), post('/12/enrich'), post('/11/enrich'), post('/enrich-missing'), post('/enrich-missing', undefined, { rewrite: byId }), get('?limit=1000'), post('/3/enrich'), config({}, { googleBooks: false, openbd: false }), post('/24/enrich'), config({}, { googleBooks: false, ndl: false }), post('/23/enrich'),
 ], seedEnriching);
 
 const making = () => makingSetup([
   get('/new-releases'), get('/suggestions'), config({}, { rakuten: false }), check, check, get('/new-releases'), refresh, refresh, get('/suggestions'), config({}), check, refresh, get('/new-releases'), get('/suggestions'),
-  ...['/new-releases', '/suggestions'].flatMap((path) => ['x', '0', '999', '1', '3', '3'].map((id) => post(`${path}/${id}/dismiss`))), get('/new-releases'), get('/suggestions'), refresh, config({ maxWatchTargets: 2, suggestionCount: 3 }, { openbd: false }), get('/new-releases'), refresh, weekly,
+  ...['/new-releases', '/suggestions'].flatMap((path) => ['x', '0', '999', '1', '25', '27', '27'].map((id) => post(`${path}/${id}/dismiss`))), get('/new-releases'), get('/suggestions'), refresh, config({ maxWatchTargets: 2, suggestionCount: 3 }, { openbd: false }), get('/new-releases'), refresh, weekly,
   post('', { title: '失敗する本 1', authors: ['g:limit n:fails r:fails'], rating: 5, tags: ['r:fails'] }), post('', { title: '失敗する本 2', authors: ['g:limit n:fails r:fails'], rating: 5 }), patch(1, { rating: 1 }), patch(2, { rating: 1 }), patch(3, { rating: null }), config({ watchMinRating: 5 }), check, refresh, weekly, config({}, { googleBooks: false, ndl: false }), refresh, config({ watchMinRating: 5 }, { googleBooks: false, ndl: false }), refresh, get('/suggestions'),
   config({ enabled: false }, { googleBooks: false, ndl: false, rakuten: false, openbd: false }), check, refresh, weekly, get('/suggestions'),
 ], seedShelf);

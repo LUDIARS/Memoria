@@ -12,7 +12,7 @@ namespace {
 
 constexpr const char* kLastRunKey = "books.last_weekly_run";
 
-std::optional<std::string> last_week(db::Database& db) {
+std::optional<std::string> read_last_week(db::Database& db) {
 	return js::string_only(db::select_one(db, "SELECT value FROM app_settings WHERE key = ?", { kLastRunKey }).at("value"));
 }
 
@@ -43,7 +43,7 @@ void WeeklySchedule::start() {
 
 void WeeklySchedule::run() {
 	const std::int64_t now = portus::now_ms();
-	const auto [config, week] = jobs_.database().with([](db::Database& db) { return std::pair(load_config(db), last_week(db)); });
+	const auto [config, week] = jobs_.database().with([](db::Database& db) { return std::pair(load_config(db), read_last_week(db)); });
 	if (!is_weekly_due(config, week, now, last_attempt_ms_)) return;
 	last_attempt_ms_ = now;
 	if (!jobs_.run_weekly(now)) return;		//画面からの巡回が動いている

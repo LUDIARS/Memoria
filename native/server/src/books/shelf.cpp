@@ -48,8 +48,8 @@ Json list_column(const Json& written) {
 std::vector<std::string> read_list(const std::string& json) {
 	std::vector<std::string> out;
 	try {
-		const Json list = Json::parse(json);
-		for (const Json& item : list.items()) {
+		const Json parsed = Json::parse(json);
+		for (const Json& item : parsed.items()) {
 			if (item.is_string()) out.push_back(item.as_string());
 		}
 	} catch (const portus::JsonError&) {

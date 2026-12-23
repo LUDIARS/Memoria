@@ -41,11 +41,11 @@ struct Taste {
 };
 
 std::vector<std::string> most_common(const std::vector<Book>& books, const std::vector<std::string> Book::* field, std::size_t limit) {
-	std::map<std::string, int> counts;
+	std::map<std::string, int> tally;
 	for (const Book& book : books) {
-		for (const std::string& name : book.*field) ++counts[name];
+		for (const std::string& name : book.*field) ++tally[name];
 	}
-	std::vector<std::pair<std::string, int>> ranked(counts.begin(), counts.end());
+	std::vector<std::pair<std::string, int>> ranked(tally.begin(), tally.end());
 	std::ranges::sort(ranked, [](const auto& left, const auto& right) { return left.second != right.second ? left.second > right.second : js::sorts_before(left.first, right.first); });
 	std::vector<std::string> names;
 	for (std::size_t i = 0; i < std::min(limit, ranked.size()); ++i) names.push_back(ranked[i].first);
@@ -185,11 +185,11 @@ void add_covers(const Access& access, std::vector<Draft>& drafts) {
 }
 
 Json count_by_origin(const std::vector<Draft>& drafts) {
-	Json counts = Json::object();
+	Json by_origin = Json::object();
 	for (const Origin origin : { Origin::llm, Origin::rakuten_ranking, Origin::google_rating }) {
-		counts.set(name_of(origin), std::ranges::count_if(drafts, [&](const Draft& draft) { return draft.origin == origin; }));
+		by_origin.set(name_of(origin), std::ranges::count_if(drafts, [&](const Draft& draft) { return draft.origin == origin; }));
 	}
-	return counts;
+	return by_origin;
 }
 
 }
