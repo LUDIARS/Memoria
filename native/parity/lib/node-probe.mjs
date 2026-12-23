@@ -71,7 +71,14 @@ const pages = input.pages && await Promise.all([load('parsers/index.ts'), load('
   ...['chatgpt', 'claude', 'gemini', 'other'].map((chat_source) => reparseHtml('', html, { kind: 'chat', chat_source })).map(({ title, messages }) => [title, messages]),
   ...[reparseHtml('', html, { kind: 'notion' })].map(({ title, blocks }) => [title, blocks]), bookmarkDocument({ url: 'u', title: 't', memo: '', summary: null }, html).elements,
 ]));
+// 発売日と出版社は使われないので、題名・著者・ISBN だけを比べる
+const books = input.books && await Promise.all(['bib', 'import-parse', 'llm-bib', 'suggest-prompt'].map((name) => load(`books/${name}.ts`))).then(([bib, { parseReadingRecords }, { parseBibOutput }, { parseSuggestOutput }]) => input.books.map(({ name, file, reply }) => {
+  if (name !== undefined) return [bib.titleKey(name), bib.guessSeries(name), bib.normalizeDate(name), bib.normalizeIsbn13(name), bib.cleanAuthors([name])];
+  if (file !== undefined) return ['auto', 'csv', 'clippings'].map((format) => parseReadingRecords(file, format));
+  const guess = parseBibOutput(reply, '聞いた題名');
+  return [guess && [guess.title, guess.authors, guess.isbn13], parseSuggestOutput(reply)];
+}));
 const background = input.background && await runBackground(input.background);
-const out = { runs, texts, photos, shops, forms, checks, pages, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+const out = { runs, texts, photos, shops, forms, checks, pages, books, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

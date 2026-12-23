@@ -8,8 +8,7 @@
 #include <portus/util.hpp>
 
 #include "js/local_time.hpp"
-#include "js/lower_case.hpp"
-#include "js/nfkc.hpp"
+#include "js/sort_key.hpp"
 #include "shopping/crawl.hpp"
 #include "shopping/settings.hpp"
 
@@ -23,26 +22,10 @@ std::size_t max_per_source(const Json& config) {
 	return static_cast<std::size_t>(config.at("maxItemsPerSource").as_number());
 }
 
-//店の名前の順。大文字と小文字、ひらがなとカタカナ、全角と半角は同じ字とみなす
-std::string name_key(const std::string& name) {
-	std::string key = js::to_lower_case(js::nfkc(name));
-	//カタカナ (E3 82 A1〜E3 83 B6) は、同じ並びのひらがなに 0x60 を足した位置にある
-	for (std::size_t at = 0; at + 2 < key.size(); ++at) {
-		const auto byte = [&](std::size_t i) { return static_cast<unsigned char>(key[at + i]); };
-		if (byte(0) != 0xE3 || (byte(1) != 0x82 && byte(1) != 0x83)) continue;
-		const unsigned code = ((byte(1) & 0x3Fu) << 6) | (byte(2) & 0x3Fu);
-		if (code < 0xA1 || code > 0xF6) continue;
-		const unsigned hiragana = code - 0x60;
-		key[at + 1] = static_cast<char>(0x80 | (hiragana >> 6));
-		key[at + 2] = static_cast<char>(0x80 | (hiragana & 0x3F));
-	}
-	return key;
-}
-
 void sort_by_source(std::vector<Offer>& offers) {
 	std::ranges::stable_sort(offers, [](const Offer& left, const Offer& right) {
 		if (left.source_name == right.source_name) return is_cheaper(left, right);
-		return std::pair(name_key(left.source_name), left.source_name) < std::pair(name_key(right.source_name), right.source_name);
+		return js::sorts_before(left.source_name, right.source_name);
 	});
 }
 
