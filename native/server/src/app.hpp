@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include <memoria/shared/env.hpp>
 #include <portus/http.hpp>
 #include <portus/log.hpp>
 
@@ -15,7 +16,9 @@
 #include "bookmarks/summary_jobs.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
+#include "diary/schedule.hpp"
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
@@ -66,6 +69,7 @@ private:
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -89,6 +93,7 @@ private:
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く
+	diary::Schedule diary_schedule_;
 };
 
 }

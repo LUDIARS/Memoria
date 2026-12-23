@@ -75,22 +75,32 @@ add_library(memoria_server_core STATIC
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
 	src/diary/activity_summary.cpp
+	src/diary/activity_text.cpp
 	src/diary/calendar.cpp
 	src/diary/calorie_balance.cpp
 	src/diary/day_metrics.cpp
+	src/diary/diary_jobs.cpp
 	src/diary/entries.cpp
 	src/diary/github_access.cpp
+	src/diary/github_by_repo.cpp
 	src/diary/gps_summary.cpp
+	src/diary/highlights.cpp
+	src/diary/material_text.cpp
 	src/diary/meal_summary.cpp
 	src/diary/routes.cpp
 	src/diary/saved_things.cpp
+	src/diary/schedule.cpp
 	src/diary/section_routes.cpp
 	src/diary/sections.cpp
 	src/diary/sidecars.cpp
 	src/diary/stored_time.cpp
 	src/diary/usage_summary.cpp
 	src/diary/visit_summary.cpp
+	src/diary/weather_section.cpp
+	src/diary/weekly_jobs.cpp
 	src/diary/weekly_reports.cpp
+	src/diary/weekly_text.cpp
+	src/diary/work_content.cpp
 	src/dictionary/routes.cpp
 	src/dictionary/stopwords.cpp
 	src/dictionary/store.cpp
@@ -225,6 +235,7 @@ add_library(memoria_server_core STATIC
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/weather/codes.cpp
 	src/wifi/current.cpp
 	src/wifi/report.cpp
 	src/wifi/wired.cpp
@@ -263,6 +274,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
+		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp
 		tests/error_log_test.cpp
