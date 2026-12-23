@@ -32,6 +32,8 @@
 #include "meals/photo_files.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
+#include "shopping/collector.hpp"
+#include "shopping/daily_refresh.hpp"
 #include "steam/collector.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
@@ -106,6 +108,8 @@ private:
 	transit::BackgroundJobs transit_jobs_;
 	wifi::Locator wifi_locator_;			//見つけた場所を inbox_ から place_names_ へ渡すので、その後に置く
 	diary::Schedule diary_schedule_;
+	shopping::Collector shopping_;
+	shopping::DailyRefresh daily_shopping_;
 };
 
 }

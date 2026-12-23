@@ -102,6 +102,35 @@ function lowerCaseTable() {
     + `const std::size_t kLowerCaseRunCount = std::size(kLowerCaseRuns);\n\n}\n`;
 }
 
+// ---- 互換文字をそろえた形 (normalize('NFKC'))。1 文字ずつの置き換えと、2 文字を 1 文字にする組 ----
+function nfkcTable() {
+  const hex = (code) => `0x${code.toString(16).toUpperCase()}`;
+  const only = (text) => ([...text].length === 1 ? text.codePointAt(0) : null);
+  const [runs, texts, pairs] = [[], [], []];
+  for (let code = 0; code <= LAST_CODE_POINT; code += 1) {
+    if (code >= 0xd800 && code <= 0xdfff) continue;
+    const char = String.fromCodePoint(code);
+    const form = char.normalize('NFKC');
+    if (form !== char && only(form) === null) texts.push(`\t{ ${hex(code)}, "${literal(form)}" },`);
+    else if (form !== char) {
+      const delta = only(form) - code;
+      const run = runs.at(-1);
+      if (run && run.delta === delta && run.last === code - 1) run.last = code;
+      else runs.push({ first: code, last: code, delta });
+    }
+    const parts = [...char.normalize('NFD')];
+    const first = only(parts.slice(0, -1).join('').normalize('NFC'));
+    const isSyllable = code >= 0xac00 && code <= 0xd7a3; // ハングルは計算で出す
+    if (parts.length > 1 && !isSyllable && first !== null && (String.fromCodePoint(first) + parts.at(-1)).normalize('NFC') === char) pairs.push([first, parts.at(-1).codePointAt(0), code]);
+  }
+  pairs.sort(([a, b], [c, d]) => a - c || b - d);
+  return `${NOTE}#include "js/nfkc_table.hpp"\n\nnamespace memoria::server::js {\n\n`
+    + `const NfkcRun kNfkcRuns[] = {\n${runs.map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.delta} },`).join('\n')}\n};\nconst std::size_t kNfkcRunCount = std::size(kNfkcRuns);\n\n`
+    + `const NfkcText kNfkcTexts[] = {\n${texts.join('\n')}\n};\nconst std::size_t kNfkcTextCount = std::size(kNfkcTexts);\n\n`
+    + `const NfkcPair kNfkcPairs[] = {\n${pairs.map((pair) => `\t{ ${pair.map(hex).join(', ')} },`).join('\n')}\n};\nconst std::size_t kNfkcPairCount = std::size(kNfkcPairs);\n\n}\n`;
+}
+
+writeFileSync(join(src, 'js', 'nfkc_table.cpp'), nfkcTable());
 writeFileSync(join(src, 'js', 'lower_case_table.cpp'), lowerCaseTable());
 writeFileSync(join(src, 'charset', 'jis_table.cpp'), jisTable());
 writeFileSync(join(src, 'charset', 'single_byte_tables.cpp'), singleByteTables());

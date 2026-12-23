@@ -153,6 +153,8 @@ add_library(memoria_server_core STATIC
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
+	src/js/nfkc.cpp
+	src/js/nfkc_table.cpp
 	src/js/parse_float.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
@@ -235,6 +237,15 @@ add_library(memoria_server_core STATIC
 	src/settings/routes.cpp
 	src/settings/setup_docs.cpp
 	src/settings/store.cpp
+	src/shopping/collector.cpp
+	src/shopping/config_check.cpp
+	src/shopping/crawl.cpp
+	src/shopping/daily_refresh.cpp
+	src/shopping/offer_text.cpp
+	src/shopping/page_offers.cpp
+	src/shopping/routes.cpp
+	src/shopping/settings.cpp
+	src/shopping/source.cpp
 	src/staleness/routes.cpp
 	src/static_ui/routes.cpp
 	src/steam/collector.cpp
@@ -329,6 +340,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/shopping_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp

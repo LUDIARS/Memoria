@@ -48,6 +48,7 @@
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
+#include "shopping/routes.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
@@ -104,7 +105,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .enqueue_diary = [this](const std::string& date) { requests_.diary(date, ""); },
 		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
 		  .log = log_,
-	  }) {
+	  }),
+	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -135,6 +137,7 @@ App::~App() {
 void App::stop() {
 	*is_stopping_ = true;
 	diary_schedule_.stop();
+	daily_shopping_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -150,6 +153,7 @@ void App::start_periodic_tasks() {
 	transit_jobs_.start();
 	wifi_locator_.start();
 	diary_schedule_.start();
+	daily_shopping_.start();
 }
 
 steam::CollectorDeps App::steam_deps() {
@@ -244,6 +248,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, jobs::routes(queues_));
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));
+	http::append(local, shopping::routes(database_, shopping_));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));
