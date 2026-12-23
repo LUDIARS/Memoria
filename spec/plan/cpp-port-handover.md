@@ -26,6 +26,7 @@
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、知らせの配送 → E2 (`app.cpp` の `notifications::routes` に渡す関数と `task_reminder_` の `notify` を入れ替える)、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
+| D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -259,3 +260,4 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業の委託: 本体が終わるときは、走っている作業を止めて `cancelled` にする (Node 版は、行が `running` のまま残り、CLI は走り続けることがある)。
   再起動での続きはしない (依頼を 2 度実行しないため)
 - 作業の委託: 要約を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- 全体検索: 言葉の終わりの Σ は σ にする (Node 版は ς)。抜き書きは、絵文字の途中で切れたら Node 版と同じく片割れを `\ud83d` の形で残す
