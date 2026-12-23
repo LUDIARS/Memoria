@@ -41,6 +41,7 @@
 #include "recommendations/routes.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
+#include "rss/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "staleness/routes.hpp"
@@ -87,6 +88,13 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_ }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_),
+	  feed_editor_(feed_editor_deps()),
+	  feed_collector_({
+		  .database = database_, .editor = feed_editor_,
+		  .notify = [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.tag); },
+		  .stop = is_stopping_, .log = log_,
+	  }),
+	  feed_rounds_({ database_, feed_collector_, is_stopping_, log_ }),
 	  steam_(steam_deps()), samplers_(sampler_deps()) {
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -111,12 +119,22 @@ void App::stop() {
 	*is_stopping_ = true;
 	samplers_.stop();
 	steam_.stop();
+	feed_rounds_.stop();
 	queues_.stop();
 	live_feed_.release();
 }
 
 void App::start_periodic_tasks() {
 	samplers_.configure();
+	feed_rounds_.start();
+}
+
+rss::EditorDeps App::feed_editor_deps() {
+	return {
+		.database = database_, .llm = llm_,
+		.fetch_page = [cancel = net::CancelFlag(is_stopping_)](const std::string& url, std::chrono::milliseconds timeout) { return bookmarks::fetch_page(url, cancel, {}, timeout).html; },
+		.stop = is_stopping_, .log = log_,
+	};
 }
 
 steam::CollectorDeps App::steam_deps() {
@@ -175,6 +193,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, staleness::routes(database_));
+	const rss::RouteDeps feeds{ database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_ };
+	http::append(local, rss::feed_routes(feeds));
+	http::append(local, rss::article_routes(feeds));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));

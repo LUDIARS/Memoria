@@ -25,6 +25,9 @@
 #include "locations/live_feed.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
+#include "rss/background.hpp"
+#include "rss/collector.hpp"
+#include "rss/editor.hpp"
 #include "steam/collector.hpp"
 #include "uptime/tracker.hpp"
 
@@ -62,6 +65,7 @@ private:
 	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
+	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -83,6 +87,9 @@ private:
 	recommendations::Runs recommendation_runs_;
 	recommendations::Maker recommendation_maker_;		//作っている途中の回が上の Runs を使うので、その後に置く
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
+	rss::Editor feed_editor_;
+	rss::Collector feed_collector_;
+	rss::Background feed_rounds_;		//上の 2 つを使うので後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く
 };

@@ -17,7 +17,7 @@ void add_api_cors(portus::Reply& reply, std::string_view path);
 //"/api/" の下だけ、どの出所からも読めるようにする。preflight はここで答える
 [[nodiscard]] portus::Reply api_cors(portus::RequestContext& ctx, const portus::Next& next);
 
-//いちばん内側。ハンドラの例外をログに残して 500 にする (外側の層が普通の応答と同じに扱えるように)
+//いちばん内側。ハンドラの例外をログに残して 500 に、本体が終わるための打ち切りは 503 にする (外側の層が普通の応答と同じに扱えるように)
 [[nodiscard]] portus::Reply exceptions_to_500(portus::RequestContext& ctx, const portus::Next& next);
 
 }

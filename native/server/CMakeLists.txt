@@ -121,6 +121,7 @@ add_library(memoria_server_core STATIC
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
+	src/js/date_tokens.cpp
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
@@ -177,6 +178,21 @@ add_library(memoria_server_core STATIC
 	src/roadmap/aggregate.cpp
 	src/roadmap/public_goals.cpp
 	src/roadmap/routes.cpp
+	src/rss/article_routes.cpp
+	src/rss/articles.cpp
+	src/rss/background.cpp
+	src/rss/collector.cpp
+	src/rss/discover.cpp
+	src/rss/editor.cpp
+	src/rss/feed_routes.cpp
+	src/rss/feed_settings.cpp
+	src/rss/feeds.cpp
+	src/rss/fetch_feed.cpp
+	src/rss/interests.cpp
+	src/rss/parse_feed.cpp
+	src/rss/presets.cpp
+	src/rss/prompts.cpp
+	src/rss/text.cpp
 	src/runtime/periodic_task.cpp
 	src/runtime/temp_dir.cpp
 	src/runtime/wait.cpp
@@ -221,6 +237,10 @@ add_library(memoria_server_core STATIC
 	src/workplaces/routes.cpp
 	src/workplaces/store.cpp
 	src/workplaces/work_sessions.cpp
+	src/xml/attributes.cpp
+	src/xml/doctype.cpp
+	src/xml/loose_parser.cpp
+	src/xml/node.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
@@ -259,6 +279,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/recommendation_runs_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
+		tests/rss_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp

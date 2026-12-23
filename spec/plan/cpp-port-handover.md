@@ -19,6 +19,7 @@
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
 | B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、場所の名前を調べる中身 (B6。`app.cpp` の `not_ported_place_names` を入れ替え、`inbox_.follow` で新しい点を受け取り、`LiveFeed::publish_place` で知らせる。`parity/cases/locations.mjs` の `beforeResolving`・`fixRow`・`keep` を消して、`resolve-all` を足す)、本体の中の MQTT の受け口と WiFi からの位置 (B6。`Inbox::accept` に渡す) |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
+| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | B6 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -101,7 +102,10 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `locations/inbox.hpp` | 位置の受け口。`accept(点)` で書いて画面へ流し、`follow(関数)` で足した続きの処理 (場所の名前・乗車・在宅・観測) へ渡す |
 | `locations/live_feed.hpp` | `/ws/locations` に繋がっている相手へ流す |
 | `wifi/current.hpp`・`net/interfaces.hpp` | この PC の WiFi の名前・有線かどうか、ネットワークの差し込み口の一覧 |
-| `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString` |
+| `js/date_parse.hpp` | `Date.parse` (V8 と同じく、フィードの `Fri, 02 Jan 2026 03:04:05 +0900` や `2026/1/2 3:04 PM` も読む。時差の無い日時はこの PC の時間帯) と `toISOString` |
+| `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) と書誌 (D2) も同じ設定なので使える (書誌は CDATA を文に混ぜる設定なので、そこだけ足す) |
+| `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
+| `push/notice.hpp` | 利用者への知らせの形。E2 が中身を入れる |
 | `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
 | `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
@@ -165,7 +169,6 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業場所: 場所の名前の問い合わせ (`resolve-place`) は転送を追わず `place api 302` のように返す。応答は 1 MiB まで。通信と JSON の失敗の文が違う
 - 作業場所: WiFi の名前の大文字と小文字は、英字だけを同じに扱う (Node 版は、アクセント付きの字や全角の英字も)
 - WiFi: `netsh` などは 10 秒で諦める。`SSID :` の後ろが空白だけなら、名前は無いものとする (Node 版は空白 1 文字の名前になる)。Mac は読まない
-- 仕事のまとまり: 時刻は ISO の形と、間が空白の形だけを読む (Node 版は `Mar 5 2026` のような V8 の書き方も読む)
 - 使ったアプリ (Windows): PowerShell を起こさず、Win32 を直接読む。Node 版の台本は、書き換えられない変数 `$PID` に代入するので、
   実際には 1 行も入っていなかった見込み (実機では未確認)。C++ 版では、設定を入れてあれば入り始める。名前は `Get-Process` と同じ、`.exe` の付かないもの
 - 使ったアプリ (Linux・macOS): `xdotool`・`ps` は 10 秒で諦める (Node 版は上限なし)
@@ -176,3 +179,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業一覧: GitHub の返事は 1 つ 30 秒・16 MiB まで (Node 版は上限なし)。転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
 - 稼働の記録: 停止の記録は、合図を受けてすぐに書く (送りかけの応答を待つ時間は入らない)。Ctrl+Break・ログオフ・シャットダウンでも残す。
   Windows 以外の SIGHUP では残らない (Node 版は残す)
+- RSS: 5 MiB を超えるフィードは、そこで受け取るのをやめて `feed too large (over 5242880 bytes)` にする (Node 版は全部受け取ってから、その大きさを書く)
+- RSS: 登録した直後の取得は 4 つまで同時 (待ちが 256 個を超えたら、次の決まった回に任せる)。その後の採点は 1 本にまとめるので、
+  続けて登録しても同じ記事を 2 度採点しない (Node 版は登録ごとに採点が走り、重なった記事を重ねて頼む)
+- RSS: 本体が終わるときに途中だった取得と採点は、失敗として行に残さない
+- RSS: 相手のいないサロゲートの番号 (`&#xD800;` など) は、その場で U+FFFD にする (Node 版は、トレンドの語なら `URI malformed` で全体が失敗し、`meta_json` の中では `\ud800` と書く)

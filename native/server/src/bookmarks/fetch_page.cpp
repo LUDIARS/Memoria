@@ -95,8 +95,9 @@ std::string page_title(std::string_view html) {
 	return js::collapse_whitespace(decode_common_entities(html.substr(open_end + 1, close - open_end - 1)));
 }
 
-FetchedPage fetch_page(const std::string& url, const net::CancelFlag& cancel, const net::PublicNetwork& network) {
+FetchedPage fetch_page(const std::string& url, const net::CancelFlag& cancel, const net::PublicNetwork& network, std::chrono::milliseconds timeout) {
 	net::PublicFetchOptions options;
+	options.timeout = timeout;
 	options.cancel = cancel;
 	net::PublicText page = net::fetch_public_text(url, options, network);
 	const std::string type = portus::to_lower(page.content_type);

@@ -7,7 +7,8 @@
 
 namespace memoria::server::js {
 
-//Date.parse(text)。ISO の形と、日付と時刻の間が空白の形を読む。時差の無い日時は、この PC の時間帯として読む
+//Date.parse(text)。V8 と同じく、ISO の形のほかに "Fri, 02 Jan 2026 03:04:05 +0900" や "2026/1/2 3:04 PM" なども読む。
+//時差の無い日時は、この PC の時間帯として読む
 [[nodiscard]] std::optional<std::int64_t> parse_date(std::string_view text);
 
 //new Date(epoch_ms).toISOString()。Date に収まらない数は std::out_of_range (JS の RangeError)
