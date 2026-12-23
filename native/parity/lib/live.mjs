@@ -23,27 +23,28 @@ export function handshake(port, { path, headers = {} }) {
   });
 }
 
-/** 届いた文を溜める。keep(文) が偽のものは捨てる */
-async function listen(port, path, keep) {
+/** 届いた文を、group(文) ごとに溜める */
+async function listen(port, path, group) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
   const received = [];
-  socket.addEventListener('message', ({ data }) => { if (keep(JSON.parse(data))) received.push(maskNow(data).replace(/"ts":\d{13}/, '"ts":<now>')); });
+  socket.addEventListener('message', ({ data }) => received.push({ group: group(JSON.parse(data)), text: maskNow(data).replace(/"ts":\d{13}/, '"ts":<now>') }));
   await once(socket, 'open');
-  return { received, close: () => socket.close() };
+  return { texts: () => Object.values(Object.groupBy(received, (message) => message.group)).flat().map((message) => message.text), close: () => socket.close() };
 }
 
-export function watchLive({ path, keep = () => true, handshakes = [] }) {
+/** group(文) が同じ文どうしで順番を比べる (裏の処理が流す文は、ほかの文との前後が決まらない) */
+export function watchLive({ path, handshakes = [], group = () => '' }) {
   return async (ports) => {
     const problems = [];
     for (const item of handshakes) {
       const [expected, actual] = await Promise.all(ports.map((port) => handshake(port, item)));
       if (!isDeepStrictEqual(expected, actual)) problems.push(`WebSocket の切り替え ${JSON.stringify(item)}: Node ${JSON.stringify(expected)} / C++ ${JSON.stringify(actual)}`);
     }
-    const clients = await Promise.all(ports.map((port) => listen(port, path, keep)));
+    const clients = await Promise.all(ports.map((port) => listen(port, path, group)));
     return {
       async finish() {
         await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-        const [expected, actual] = clients.map((client) => client.received);
+        const [expected, actual] = clients.map((client) => client.texts());
         for (const client of clients) client.close();
         const at = Array.from({ length: Math.max(expected.length, actual.length) }).findIndex((_, i) => expected[i] !== actual[i]);
         if (at >= 0) problems.push(`WebSocket の ${at + 1} 通目 (Node ${expected.length} 通、C++ ${actual.length} 通)\n--- Node\n${expected[at]}\n--- C++\n${actual[at]}`);

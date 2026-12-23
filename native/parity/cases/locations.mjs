@@ -4,6 +4,7 @@ import { watchLive } from '../lib/live.mjs';
 
 const KEY = 'secret-鍵 1';
 const DAY = '2026-03-05';
+const SEEDED = 900 + 300 + 200 + 100 + 60 + 50 + 2; // 始めに入れておく行。名前の無いものもある
 const START = Date.parse(`${DAY}T10:00:00Z`); // 日本では 19 時。途中で日をまたぐ
 
 /** 止まる・歩く・車・飛んだ点・同じ時刻が混ざった、1 台の 1 日。one(時刻, 緯度, 経度) で受け取る */
@@ -43,9 +44,9 @@ export function seed(db) {
   ride.run(`${DAY}T07:00:00.000Z`, '品川', '', null, null, null, null, null);
 }
 
-// Node 版は、書いたあと裏で場所の名前を調べて「失敗」と書く (C++ 版は B6)
-const beforeResolving = (text) => text.replaceAll('"place_source":"failed"', '"place_source":null');
-const read = (path) => ({ path, rewrite: beforeResolving });
+const read = (path) => ({ path });
+// 場所の名前は裏で調べる (鍵が無いので、どれもすぐ「失敗」になる)。中身は place-names.mjs
+const allNamed = (seeded) => ({ path: '/api/locations/recent?limit=500', note: '名前を調べ終わるまで待つ', until: (body) => body.points.every((point) => point.place_source !== null || point.id <= seeded) });
 const send = (body, extra = {}) => ({ method: 'POST', path: '/api/locations/ingest', body, ...extra });
 const patch = (body) => ({ method: 'PATCH', path: '/api/tracks/settings', body });
 const compress = (body) => ({ method: 'POST', path: '/api/locations/compress', body });
@@ -71,15 +72,13 @@ const listed = [
 
 export const watch = watchLive({
   path: '/ws/locations',
-  keep: (message) => message.type !== 'location.resolved', // B6
+  group: (message) => message.type,
   handshakes: [
     { path: '/ws/locations' }, { path: '/ws/locations?x=1' }, { path: '/ws/locations', headers: { origin: 'http://localhost:5180' } },
     { path: '/ws/locations', headers: { 'sec-websocket-extensions': 'permessage-deflate' } },
     { path: '/ws/locations', headers: { 'sec-websocket-key': 'short' } },
   ],
 });
-
-export const fixRow = (table, row) => (table === 'gps_locations' && row.place_source === 'failed' ? { ...row, place_source: null, place_resolved_at: null } : row);
 
 export const requests = [
   ...listed,
@@ -100,7 +99,7 @@ export const requests = [
   send({ lat: null, lon: true, tst: '1770000000', device_id: 'odd' }), send({ lat: [3], lon: 4, tst: -1.5, device_id: 'odd' }), send({ lat: -90, lon: 180, tst: 1e10, device_id: 'odd' }), send({ lat: 90, lon: -180, device_id: 'odd', recorded_at: 'いつか' }),
   send({ lat: 1, lon: 2, tst: 1e300 }), send({ lat: 90.0001, lon: 2 }), send({ lat: 1, lon: -181 }), send({ lat: 'x', lon: 2 }), send({ lat: 1 }), send({ lat: 1, lon: '1e999' }),
   send({}), send('[]'), send('null'), send('5'), send('"x"'), send(''), send('壊れた'), send('[1,2]'),
-  { path: '/api/locations/recent?limit=20', rewrite: beforeResolving },
+  allNamed(SEEDED), read('/api/locations/recent?limit=20'),
   read('/api/locations?date=2026-03-10'), read('/api/locations/latest'),
 
   compress({ device_id: '時計' }), compress({ device_id: 'two' }), compress({ device_id: 'なし' }), compress({ threshold: 5, device_id: 'phone' }), compress({ threshold: 'x' }), compress(), compress('壊れた'),
@@ -119,7 +118,7 @@ const locked = [
     { 'x-memoria-ingest-key': 'x', authorization: basic('user', 'k') }].map((headers, i) => send(owntracks(TST + i * 1000, i, i), { headers })),
   send('壊れた', { headers: { authorization: 'Bearer k' } }), send('壊れた'),
   { method: 'DELETE', path: '/api/locations?older_than=2020-01-01' }, { method: 'DELETE', path: '/api/locations?older_than=2020-01-01', headers: { authorization: 'Bearer k' } },
-  { method: 'POST', path: '/api/locations/compress' },
+  { method: 'POST', path: '/api/locations/compress' }, allNamed(0),
 ];
 export const variants = [
   inUtc({ seed, requests: [...listed, compress(), read('/api/locations/days')] }),
@@ -127,6 +126,6 @@ export const variants = [
   { name: 'hidden', seed: off('visible'), requests: [...listed, send(owntracks(TST, 1, 2))] },
   { name: 'key', seed: (db) => db.exec("INSERT INTO app_settings (key, value) VALUES ('locations.ingest_key', ' k ')"), env: { LOCATIONS_INGEST_KEY: 'x' }, requests: locked },
   { name: 'key-env', seed: () => {}, env: { LOCATIONS_INGEST_KEY: 'k' }, requests: locked },
-  { name: 'key-kanji', seed: (db) => db.prepare("INSERT INTO app_settings (key, value) VALUES ('locations.ingest_key', ?)").run(KEY), requests: [send(owntracks(TST, 1, 2), { headers: { authorization: basic('ユーザー', KEY) } }), send(owntracks(TST, 1, 2), { headers: { authorization: basic('u', '鍵') } })] },
+  { name: 'key-kanji', seed: (db) => db.prepare("INSERT INTO app_settings (key, value) VALUES ('locations.ingest_key', ?)").run(KEY), requests: [send(owntracks(TST, 1, 2), { headers: { authorization: basic('ユーザー', KEY) } }), send(owntracks(TST, 1, 2), { headers: { authorization: basic('u', '鍵') } }), allNamed(0)] },
   { name: 'empty', seed: () => {}, requests: [...listed, compress()] },
 ];
