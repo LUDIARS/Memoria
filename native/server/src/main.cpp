@@ -1,6 +1,7 @@
 //memoria-server: Memoria の本体 (server/index.ts) の C++ 版。server/ を作業ディレクトリにして起動する
 //  memoria-server                       本体を動かす
 //  memoria-server migrate --data <dir>  DB だけを今の形にして終わる
+//  memoria-server check-ai-notes [--db <memoria.db>] [--json]  自動で書いた記事を外へ写してよいかを調べて終わる
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -18,6 +19,7 @@
 #include "config.hpp"
 #include "db/open.hpp"
 #include "health/service_version.hpp"
+#include "outbound_check/command.hpp"
 
 namespace {
 
@@ -27,7 +29,7 @@ constexpr int kDrainTimeoutMs = 5000;
 constexpr int kLivePingMs = 30'000;
 
 int usage() {
-	std::fputs("usage: memoria-server [migrate --data <dir>]\n", stderr);
+	std::fputs("usage: memoria-server [migrate --data <dir> | check-ai-notes [--db <memoria.db>] [--json]]\n", stderr);
 	return 2;
 }
 
@@ -91,6 +93,14 @@ int main(int argc, char** argv) {
 	if (argc == 4 && std::string_view(argv[1]) == "migrate" && std::string_view(argv[2]) == "--data") {
 		try {
 			return migrate(argv[3]);
+		} catch (const std::exception& error) {
+			std::fprintf(stderr, "[memoria-server] %s\n", error.what());
+			return 1;
+		}
+	}
+	if (argc >= 2 && std::string_view(argv[1]) == "check-ai-notes") {
+		try {
+			return server::outbound_check::run_command({ argv + 2, argv + argc });
 		} catch (const std::exception& error) {
 			std::fprintf(stderr, "[memoria-server] %s\n", error.what());
 			return 1;

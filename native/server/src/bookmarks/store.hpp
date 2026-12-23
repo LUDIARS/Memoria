@@ -39,6 +39,8 @@ struct NewBookmark {
 };
 //作った時を、最初に開いた時として数える
 std::int64_t insert(db::Database& db, const NewBookmark& bookmark);
+//開いたことにはしない
+std::int64_t insert_unopened(db::Database& db, const NewBookmark& bookmark);
 
 struct ImportedBookmark {
 	std::string url;

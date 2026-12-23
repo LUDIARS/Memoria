@@ -13,13 +13,13 @@ namespace {
 constexpr char32_t kDottedCapitalI = 0x130;		//小文字にすると i と結合文字の点の 2 文字
 constexpr char32_t kCombiningDot = 0x307;
 
-char32_t lower_of(char32_t code_point) {
+}
+
+char32_t to_lower_case(char32_t code_point) {
 	const std::span runs(kLowerCaseRuns, kLowerCaseRunCount);
 	const auto run = std::ranges::lower_bound(runs, code_point, {}, [](const LowerCaseRun& one) { return static_cast<char32_t>(one.last); });
 	if (run == runs.end() || code_point < run->first || (code_point - run->first) % run->step != 0) return code_point;
 	return static_cast<char32_t>(static_cast<std::int64_t>(code_point) + run->delta);
-}
-
 }
 
 std::string to_lower_case(std::string_view text) {
@@ -32,7 +32,7 @@ std::string to_lower_case(std::string_view text) {
 			out += 'i';
 			append_utf8(out, kCombiningDot);
 		} else {
-			append_utf8(out, lower_of(found.code_point));
+			append_utf8(out, to_lower_case(found.code_point));
 		}
 	}
 	return out;

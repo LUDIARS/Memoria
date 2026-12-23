@@ -10,6 +10,8 @@
 #include <portus/log.hpp>
 
 #include "activity/samplers.hpp"
+#include "ai_hub/routes.hpp"
+#include "ai_hub/schedule.hpp"
 #include "agents/runs.hpp"
 #include "applications/application_jobs.hpp"
 #include "bookmarks/background_saver.hpp"
@@ -40,6 +42,8 @@
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
 #include "steam/collector.hpp"
+#include "tabula/client.hpp"
+#include "tabula/routes.hpp"
 #include "tasks/actio_tasks.hpp"
 #include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
@@ -88,6 +92,10 @@ private:
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
+	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
+	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
+	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
+	[[nodiscard]] tabula::NoteRouteDeps note_deps();
 	[[nodiscard]] goals::GoalSource goal_source();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -126,6 +134,10 @@ private:
 	agents::Runs agent_runs_;
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
+	const tabula::Client tabula_;
+	tabula::TextNotes text_notes_;
+	const ai_hub::Writer article_writer_;
+	ai_hub::Schedule article_schedule_;
 };
 
 }
