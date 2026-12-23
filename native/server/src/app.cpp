@@ -644,7 +644,6 @@ std::vector<portus::RouteDef> App::route_table() {
 portus::Reply App::refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply) {
 	error_log::record_failure(error_log_, method, path, reply.status, log_);
 	http::add_security_headers(reply);
-	http::add_api_cors(reply, path);
 	return reply;
 }
 
@@ -652,7 +651,7 @@ portus::HttpServerOptions App::http_options() {
 	portus::HttpServerOptions options;
 	options.routes = route_table();
 	options.middlewares = {
-		error_log::capture_failures(error_log_), http::security_headers, http::api_cors, http::exceptions_to_500,
+		error_log::capture_failures(error_log_), http::security_headers, http::extension_cors, http::exceptions_to_500,
 	};
 	options.log = log_;
 	options.websocket_upgrade = live_feed_.upgrade_options();
@@ -662,9 +661,13 @@ portus::HttpServerOptions App::http_options() {
 	options.body_too_large = [this](const portus::RequestHead& head) {
 		return refuse_before_body(head.method, path_of(head.target), http::payload_too_large_reply());
 	};
-	//大きな本文を、断ると決まっている相手のために溜めない
+	//どの経路も、知っている所からの要求だけを受ける (http/same_machine.hpp)。
+	//大きな本文を受ける経路は、同じ端末からと確かめてから読む。断ると決まっている相手のために溜めない
 	options.admit = [this](portus::RequestContext& ctx) -> std::optional<portus::Reply> {
-		if (ctx.route->max_body_bytes.value_or(0) <= kMaxOpenBodyBytes || http::is_same_machine(ctx)) return std::nullopt;
+		const http::RequestOrigin request = http::request_origin(ctx);
+		const http::MachineNames machine = http::current_machine_names();
+		const bool has_large_body = ctx.route->max_body_bytes.value_or(0) > kMaxOpenBodyBytes;
+		if (http::is_known_source(request, machine) && (!has_large_body || http::is_same_machine(request, machine))) return std::nullopt;
 		return refuse_before_body(ctx.method, ctx.path, http::same_machine_refusal());
 	};
 	options.routing.strict_paths = true;

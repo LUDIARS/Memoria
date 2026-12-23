@@ -3,6 +3,7 @@
 import { gzipSync } from 'node:zlib';
 
 import { OUTSIDE_ADDRESS, startOutside, startOutsideTls } from '../lib/outside.mjs';
+import { refused } from '../lib/compare.mjs';
 
 export const files = ['html'];
 
@@ -37,7 +38,7 @@ const withoutOutside = [
   fromUrl(undefined, 'url なし'), fromUrl(''), fromUrl('ftp://a.test/'), fromUrl(5), fromUrl(' https://known.test/ ', 'もう保存してある'),
   { method: 'POST', path: '/api/bookmarks/from-url', body: 'null' }, { method: 'POST', path: '/api/bookmarks/from-url', body: '{' },
   { method: 'POST', path: '/api/bookmarks/from-url', body: 'url=x', headers: { 'content-type': 'application/x-www-form-urlencoded' } },
-  { method: 'POST', path: '/api/bookmarks/from-url', body: { url: 'https://known.test/' }, headers: { host: 'memoria.example' }, note: '鍵が無い' },
+  { method: 'POST', path: '/api/bookmarks/from-url', body: { url: 'https://known.test/' }, headers: { host: 'memoria.ai-run-do.com' }, note: '鍵が無い' },
   ...REFUSED.map((url) => fromUrl(url)),
   fromUrl('http://no-such-host.invalid/'),
   share({ url: 'https://known.test/' }, 'もう保存してある'),
@@ -100,7 +101,7 @@ export async function setup() {
       fromUrl(`${base}/missing`), fromUrl('http://198.51.100.7:1/', '誰も待っていない'), fromUrl(`${base}/plain`, '2 度目'), fromUrl(`${base}/plain?q=日本語 x#frag`),
       { method: 'POST', path: '/api/bookmarks/2/resummarize', mask: ['queueDepth'] },
       { method: 'POST', path: '/api/bookmarks/2/resummarize', body: 'x', headers: { 'content-type': 'text/plain' }, mask: ['queueDepth'], note: '本文の種類は問わない' },
-      { method: 'POST', path: '/api/bookmarks/2/resummarize', headers: { origin: 'https://evil.example' }, note: 'ほかのサイトから' },
+      refused({ method: 'POST', path: '/api/bookmarks/2/resummarize', headers: { origin: 'https://evil.example' }, note: 'ほかのサイトから' }),
       fromUrl(tls.url('trusted')),
       // 新しい Node.js は、起動の引数の案内を後ろに足す
       { ...fromUrl(tls.url('unknown'), '知らない証明書'), intended: (body) => ({ error: body.error.replace(/; if the root CA is installed locally.*/, '') }) },

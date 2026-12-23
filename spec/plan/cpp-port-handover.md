@@ -186,6 +186,7 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 | `js/coerce.hpp`・`js/text.hpp`・`js/local_time.hpp` | `String(x)`・`Number(x)`・真偽・`slice`・この PC の時間帯の日付 |
 | `settings/store.hpp`・`settings/privacy.hpp` | `app_settings` の読み書きと、機能の入り切り (`feature_enabled`) |
 | `settings/ingest_key.hpp` | 端末や別サービスからの受け口の鍵 |
+| `http/same_machine.hpp` | 要求がどこから来たか。`is_known_source` (全部の経路に掛かる)・`is_same_machine`・`is_direct_loopback`・`extension_origin` |
 | `http/scoped_access.hpp` | `require_scope(Scope::admin, env, { 経路… })`。Node 版の `requireScope` と同じ条件を、渡した経路の全部に掛ける |
 | `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
@@ -321,6 +322,10 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 
 (`memoria-owntracks` の差は `native/README.md`)
 
+- 接続元を絞る: 全部の経路と `/ws/locations` は、同じ端末・Tailscale・公開用の名前からだけ受ける (`app.cpp` の `admit` で全部に掛かるので、新しい経路に書き足す物は無い)。
+  よそのページが起こした要求は、リンクから開くときのほかは断る。拡張機能は、この端末のブラウザから `localhost` へのときだけ通し、応答を読んでよいと答える相手もこれだけにする。
+  「同じ端末だけ」の経路 (画面・設定など) は、これまでの条件のまま。使い方ごとの確かめは `parity/cases/known-sources.mjs`、アドレスの条件は `tests/same_machine_test.cpp`。
+  使えなくなる呼び方: Tailscale を通さない LAN の端末・コンテナや仮想マシンから別の名前で呼ぶもの・ほかのサービスの画面 (ブラウザ) から直接読むもの。MQTT の受け口は、まだ絞っていない (位置の端末の接続先を確かめてから)
 - HTTP: Node 版では、LLM 使用量の受け口より後ろに登録した全経路 (健康確認と画面のファイルも) が「同じ端末からだけ」の条件を負い、
   `cache-control: no-store` が付く。C++ 版は `http::same_machine_only()` で同じにした。新しい経路を足すときは `app.cpp` の並びを Node 版と揃える
 - HTTP: 画面のファイルは `public/` の直下だけを配る (Node 版は `public/src/*.ts` も出す)。GET と HEAD だけに答える (Node 版は POST などにも返す)。

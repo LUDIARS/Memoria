@@ -19,6 +19,9 @@ export function maskNow(text) {
 // 接続の都合で付くもの。x-request-id は Portus が足す
 const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'transfer-encoding', 'x-request-id', 'content-length', 'last-modified']);
 
+/** C++ 版だけが、接続元の条件で断る要求 (http.mjs の refused) */
+export const refused = (item) => ({ ...item, refused: true });
+
 /** fetch はパスを直してしまうので、書いたとおりに送る。 */
 export function send(port, { method = 'GET', path, headers = {}, body }) {
   const payload = body === undefined ? undefined : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);

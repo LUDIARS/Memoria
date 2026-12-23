@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { ECHO_CLAUDE, markedReply, replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
 import { allJobsDone, maskUnreadable } from '../lib/waiting.mjs';
 import { photoSamples } from '../photo-samples.mjs';
+import { refused } from '../lib/compare.mjs';
 
 const BOUNDARY = '----parity-photo';
 const part = (disposition, body, type) => Buffer.concat([Buffer.from(`--${BOUNDARY}\r\nContent-Disposition: form-data; ${disposition}\r\n${type === undefined ? '' : `Content-Type: ${type}\r\n`}\r\n`), Buffer.from(body), Buffer.from('\r\n')]);
@@ -70,7 +71,7 @@ const requests = [
   // 断る
   post('/api/meals', '{}', { headers: { 'content-type': 'application/json' } }), post('/api/meals'), post('/api/meals', 'a=1&photo=x', { headers: { 'content-type': 'application/x-www-form-urlencoded; charset=utf-8' } }), post('/api/meals', undefined, form(null, { photo: '文字' })), post('/api/meals', undefined, form(null)), post('/api/meals', undefined, form('')),
   post('/api/meals', 'x', { headers: { 'content-type': 'multipart/form-data' } }), post('/api/meals', '--b\r\n途中', { headers: { 'content-type': 'multipart/form-data; boundary=b' } }), upload(Buffer.alloc(12 * 1024 * 1024 + 1), {}, undefined, '大きすぎる'), upload(Buffer.alloc(12 * 1024 * 1024, 'x'), { eaten_at: kept }, undefined, '上限ちょうど'),
-  { method: 'POST', path: '/api/meals', headers: { ...form('x').headers, origin: 'https://other.example' }, body: form(null).body },
+  refused({ method: 'POST', path: '/api/meals', headers: { ...form('x').headers, origin: 'https://other.example' }, body: form(null).body }),
   // 手で入れる
   manual({ description: ` かけうどん ${estimate(400.6)}`, eaten_at: '2025-07-01T03:03:00Z', user_note: ' メモ ' }), manual({ description: '数つき', calories: 123.5, lat: 1.5, lon: -2, eaten_at: '2025-01-01T00:00:00+09:00' }), manual({ description: '文字の数', calories: ' 0x10 ', user_note: 5 }), manual({ description: '読めない数', calories: 'たくさん', lat: '1', lon: 2, eaten_at: kept }),
   manual({ description: `推定できない ${estimate(null)}`, eaten_at: kept }), manual({ description: `読めない返事 ${replyMark('わかりません')}`, eaten_at: kept }), manual({ description: `null ${replyMark('null')}`, eaten_at: kept }), manual({ description: '空の数', calories: '', eaten_at: 5 }), manual({ description: '負の数', calories: -0.5, eaten_at: kept }),

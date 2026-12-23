@@ -1,6 +1,7 @@
 // タスクを Actio へ取り次ぐ口・目標の記録・会話の控え・ほかのサービスからの知らせ。Actio は偽物 (lib/fake-actio.mjs)
 import { actioTask, startActioPair } from '../lib/fake-actio.mjs';
 import { makeRandom } from '../lib/samples.mjs';
+import { refused } from '../lib/compare.mjs';
 
 const TOKEN = 'actio-parity-token';
 const old = (n, more) => actioTask(`old-${n}`, { pluginId: 'memoria', pluginRef: `memoria:${n}`, pluginPayload: { memoria: { created_at: `2020-01-0${n} 00:00:00` } }, ...more });
@@ -54,7 +55,7 @@ const edits = [
   patch(3, { due_at: '' }), patch(3, { due_at: 5, title: 6, status: 'x', kind: 'x', category: 7 }), patch(3, '{'), patch(3, { kind: 'goal' }), patch(3, { title: '  目標の名前 ', status: 'done' }),
   patch(33, { due_at: '2026-01-05T09:00' }, '期日の無い AI のタスク'), patch(34, { status: 'done' }, '目標'), patch(32, { title: 'AI のタスクの題名' }), patch(32, { due_at: '2026-01-05T09:00' }, '同じ期日'), patch(32, { due_at: '2026-01-06' }, '期日を動かしたら人のもの'), patch(32, { status: 'done' }),
   patch(999, { title: 'x' }), patch('x', { title: 'x' }), patch(0, {}), patch(30, { title: 'Actio に無い' }), share(3), share(999), remove(4), remove(4), remove(999), remove(1.5), list('?kind=all'),
-  { path: '/api/tasks/3', note: '1 件を読む口は無い' }, { ...list(), headers: { origin: 'https://evil.example', host: 'evil.example' }, note: '端末の条件は無い' },
+  { path: '/api/tasks/3', note: '1 件を読む口は無い' }, refused({ ...list(), headers: { origin: 'https://evil.example', host: 'evil.example' } }),
 ];
 
 const categories = [

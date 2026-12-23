@@ -3,6 +3,7 @@
 // 要求は cases/<領域>.mjs に書く。export するもの:
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
 //     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
+//     refused: C++ 版だけが断る要求 (接続元の条件)。Node 版には送らず、断ることだけを確かめる
 //     intendedHeaders(headers): 同じく、見出しを直す
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
@@ -146,6 +147,22 @@ async function runScreen(name, [node, cpp], item) {
   return problems.length;
 }
 
+/** C++ 版が接続元の条件 (http/same_machine.hpp) で断る要求。Node 版には送らない */
+async function runRefused(name, cpp, item) {
+  const { status, body } = await send(cpp.port, item);
+  if (status === 403 && body === '{"error":"same-machine access required"}') return 0;
+  console.log(`FAIL ${name}: 断るはずの ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''} → ${status} ${body.slice(0, 200)}`);
+  return 1;
+}
+
+/** /api の応答を読んでよいと答える相手は、C++ 版ではこの端末の拡張機能だけ (接続元の条件) */
+function withKnownReaders(headers, item) {
+  const { 'access-control-allow-origin': open, ...rest } = headers;
+  const { origin = '', host = 'localhost' } = item.headers ?? {};
+  if (!open || !/^(chrome|moz)-extension:/.test(origin) || !/^(localhost|127\.|\[::1\])/.test(host)) return rest;
+  return { ...rest, 'access-control-allow-origin': origin, vary: [rest.vary, 'Origin'].filter(Boolean).join(', ') };
+}
+
 async function runSuite(name, suite) {
   const work = mkdtempSync(join(tmpdir(), `memoria-parity-`));
   const servers = [];
@@ -154,7 +171,12 @@ async function runSuite(name, suite) {
   const push = suite.notices ? await startPush() : null;
   try {
     outside = await suite.setup?.({ serverDir }) ?? null;
-    const requests = outside?.requests ?? suite.requests;
+    // 断る要求は最後にまとめる。C++ 版にだけ残る失敗の記録が、ほかの行の番号をずらさないように
+    const [refusals, usual] = [true, false].map((wanted) => (outside?.requests ?? suite.requests).filter((item) => Boolean(item.refused) === wanted));
+    const requests = [...usual, ...refusals];
+    const fixRow = outside?.fixRow ?? suite.fixRow ?? ((_table, row) => row);
+    const refusedPaths = new Set(refusals.map((item) => `${item.method ?? 'GET'} ${item.path.split('?')[0]}`));
+    const fixAll = (table, row) => (table === 'app_http_errors' && row.status === 403 && refusedPaths.has(`${row.method} ${row.path}`) ? null : fixRow(table, row));
     const [nodeDir, cppDir] = prepare(work, { ...suite, ...outside }, push);
     const env = { ...suite.env, ...outside?.env, ...push?.env };
     const [nodeEnv, cppEnv] = outside?.envs ?? [];
@@ -166,7 +188,12 @@ async function runSuite(name, suite) {
         failures += await runScreen(name, servers, item);
         continue;
       }
+      if (item.refused) {
+        failures += await runRefused(name, servers[1], item);
+        continue;
+      }
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
+      expected.headers = withKnownReaders(expected.headers, item);
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
       if (item.intendedHeaders) expected.headers = item.intendedHeaders(expected.headers);
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;
@@ -181,7 +208,7 @@ async function runSuite(name, suite) {
       failures += 1;
     }
     await Promise.all(servers.map((server) => server.stop()));
-    failures += compareRows(servers.map((server) => server.dbPath), outside?.fixRow ?? suite.fixRow);
+    failures += compareRows(servers.map((server) => server.dbPath), fixAll);
     failures += compareFiles([nodeDir, cppDir], suite.files ?? [], dumpFiles);
     failures += compareFiles([nodeDir, cppDir], suite.namedFiles ?? [], dumpNamedFiles);
     for (const problem of [...outside?.check?.() ?? [], ...push?.check() ?? []]) {

@@ -1,6 +1,7 @@
 // ブックマーク: 保存・一覧・編集・HTML・書き出しと取り込み (外のページの取得は fetch-page.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { refused } from '../lib/compare.mjs';
 
 const TOKEN = 'parity-bookmark-token';
 export const env = { MEMORIA_BOOKMARK_TOKEN: TOKEN };
@@ -91,10 +92,10 @@ export const requests = [
   save({ html: 'x', url: 'https://ext.test/no-token' }, { ...LOOPBACK, ...EXTENSION }),
   save({ html: 'x', url: 'https://ext.test/bad-token' }, { ...LOOPBACK, ...EXTENSION, 'x-memoria-bookmark-token': 'wrong' }),
   save({ html: page('<title>拡張</title>'), url: 'https://ext.test/token', title: '拡張' }, { ...LOOPBACK, ...EXTENSION, 'x-memoria-bookmark-token': TOKEN }),
-  save({ html: page('<title>中継</title>'), url: 'https://ext.test/proxy', title: '中継' }, { ...EXTENSION, host: 'memoria.example', 'x-memoria-bookmark-token': TOKEN }),
-  save({ html: 'x', url: 'https://ext.test/site' }, { ...LOOPBACK, 'content-type': 'application/json', origin: 'https://evil.example', 'x-memoria-bookmark-token': TOKEN }),
-  save({ html: 'x', url: 'https://ext.test/null-origin' }, { ...LOOPBACK, 'content-type': 'application/json', origin: 'null', 'x-memoria-bookmark-token': TOKEN }),
-  { method: 'OPTIONS', path: '/api/bookmark', headers: { ...EXTENSION, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-memoria-bookmark-token' }, note: '拡張の preflight' },
+  refused(save({ html: page('<title>中継</title>'), url: 'https://ext.test/proxy', title: '中継' }, { ...EXTENSION, host: 'memoria.example', 'x-memoria-bookmark-token': TOKEN })),
+  refused(save({ html: 'x', url: 'https://ext.test/site' }, { ...LOOPBACK, 'content-type': 'application/json', origin: 'https://evil.example', 'x-memoria-bookmark-token': TOKEN })),
+  refused(save({ html: 'x', url: 'https://ext.test/null-origin' }, { ...LOOPBACK, 'content-type': 'application/json', origin: 'null', 'x-memoria-bookmark-token': TOKEN })),
+  { method: 'OPTIONS', path: '/api/bookmark', headers: { ...LOOPBACK, ...EXTENSION, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-memoria-bookmark-token' }, note: '拡張の preflight' },
   save({ html: 'あ'.repeat(1_300_000), url: 'https://ext.test/big', title: '4 MiB に近いページ' }),
   save('{"html":"', { ...LOOPBACK, 'content-type': 'application/json', 'content-length': String(4 * 1024 * 1024 + 1) }),
   { path: '/api/bookmarks?q=ext.test&limit=200&sort=title_asc' },

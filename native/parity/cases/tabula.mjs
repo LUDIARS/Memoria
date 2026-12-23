@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
+import { refused } from '../lib/compare.mjs';
 
 const HOST = { host: 'localhost:9000' };
 const get = (path, headers = {}) => ({ path, headers: { ...HOST, ...headers } });
@@ -46,12 +47,12 @@ const RELAY = [
   ...['/tabula', '/tabula/', '/tabula/?a=1&b=%E3%81%82', '/tabula/index.html', '/tabula/app.js', '/tabula/%61pp.js', '/tabula/app.min.js', '/tabula/app.css', '/tabula/app.map', '/tabula/x/app.js', '/tabula/api/session', '/tabula/api/session?workspace=shared&x=%20&workspace=y&z', '/tabula/api/session/', '/tabula/api/login', '/tabula/api/local/imports',
     '/tabula/api/local/pages', '/tabula/api/local/pages/', '/tabula/api/local/pages//', '/tabula/api/local/pagesx', '/tabula/api/local/pages?q=日本'.replace('日本', '%E6%97%A5'), '/tabula/api/local/pages/a_b-1', '/tabula/api/local/pages/a.b', '/tabula/api/local/pages/a/', '/tabula/api/local/pages/a/snapshot', '/tabula/api/local/pages/a/snapshot/1', '/tabula/api/local/pages/a/history', '/tabula/api/local/pages/a/history/12', '/tabula/api/local/pages/a/history/x', '/tabula/api/local/pages/a/comments',
     '/tabula/api/local/pages/a/comments/c-1/', '/tabula/api/local/pages/a/comments/c/d', '/tabula/api/local/pages/a/other', '/tabula/%E3%81%82'].map((path) => get(path)),
-  get('/tabula/app.js', { cookie: 'secret', authorization: 'Bearer x', 'if-none-match': '"e"', 'if-match': 'm', 'x-secret': '1' }), get('/tabula/', { 'sec-fetch-site': 'cross-site' }), get('/tabula', { 'sec-fetch-site': 'same-site' }), get('/tabula/', { origin: 'https://evil.test' }),
+  get('/tabula/app.js', { cookie: 'secret', authorization: 'Bearer x', 'if-none-match': '"e"', 'if-match': 'm', 'x-secret': '1' }), refused(get('/tabula/', { 'sec-fetch-site': 'cross-site' })), refused(get('/tabula', { 'sec-fetch-site': 'same-site' })), get('/tabula/', { origin: 'https://evil.test' }),
   send('POST', '/tabula/api/local/pages', { title: '新しい' }), send('PUT', '/tabula/api/local/pages/a', '{"x":1}', { 'if-match': '"1"', 'content-type': 'application/json; charset=utf-8', cookie: 'x' }), send('DELETE', '/tabula/api/local/pages/a', undefined), send('PATCH', '/tabula/api/local/pages/a', '{}'), send('POST', '/tabula/api/session', '{}'), send('POST', '/tabula/', '{}'),
   { ...send('POST', '/tabula/api/local/pages', '{}'), headers: HOST }, { method: 'HEAD', path: '/tabula/', headers: HOST }, { method: 'HEAD', path: '/tabula/api/session', headers: HOST },
 ];
 const READING = [
-  get('/api/tabula'), get('/api/tabula', { 'x-forwarded-proto': 'https' }), get('/api/tabula', { 'sec-fetch-site': 'cross-site' }), ...['', '?offset=', '?offset=20&q=%E6%97%A5+x%26', '?offset=1e2', '?offset=-0', '?offset=-1', '?offset=1.5', '?offset=x', '?offset=9007199254740992', `?q=${'a'.repeat(250)}`].map((query) => get(`/api/tabula/pages${query}`)),
+  get('/api/tabula'), get('/api/tabula', { 'x-forwarded-proto': 'https' }), refused(get('/api/tabula', { 'sec-fetch-site': 'cross-site' })), ...['', '?offset=', '?offset=20&q=%E6%97%A5+x%26', '?offset=1e2', '?offset=-0', '?offset=-1', '?offset=1.5', '?offset=x', '?offset=9007199254740992', `?q=${'a'.repeat(250)}`].map((query) => get(`/api/tabula/pages${query}`)),
   ...['a-b_1', 'a.b', 'x'.repeat(100), 'x'.repeat(101), 'gone', '%E3%81%82', 'a%2Fb'].map((id) => get(`/api/tabula/pages/${id}`)), failing(get('/api/tabula/pages/broken')),
 ];
 
@@ -65,7 +66,7 @@ const NOTES = [
   post('/api/notes/from-notion', page()), post('/api/notes/from-notion', page({ page_id: 'p-1', memo: '覚え書き', also_bookmark: true, title: '短い' })), post('/api/notes/from-notion', page({ also_bookmark: 1, url: 'https://a.test/1', blocks: [] })), post('/api/notes/from-notion', page({ url: 5 })), post('/api/notes/from-notion', page({ title: undefined })), post('/api/notes/from-notion', page({ blocks: 'x' })), post('/api/notes/from-notion', page({ blocks: [null] })), failing(post('/api/notes/from-notion', page({ blocks: [5] }))),
   post('/api/notes/from-text', note()), post('/api/notes/from-text', note({ title: '別の題名' })), post('/api/notes/from-text', note({ external_id: ' ' })), post('/api/notes/from-text', note({ external_id: '😀'.repeat(101) })), post('/api/notes/from-text', note({ external_id: '長'.repeat(200) })), post('/api/notes/from-text', note({ source: 'My' })), post('/api/notes/from-text', note({ source: 'a'.repeat(65) })), post('/api/notes/from-text', note({ title: ' ' })), post('/api/notes/from-text', note({ title: '長'.repeat(201) })),
   post('/api/notes/from-text', note({ markdown: '' })), post('/api/notes/from-text', note({ markdown: 'あ'.repeat(68_267) })), post('/api/notes/from-text', note({ external_id: 'e-2', markdown: '\u0001'.repeat(204_800) })), post('/api/notes/from-text', '{oops'), post('/api/notes/from-text', note({ external_id: 'e-3', title: '断る' })), post('/api/notes/from-text', note({ external_id: 'e-3' })),
-  ...['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((method) => ({ method, path: '/api/notes/1/blocks', headers: HOST })), get('/api/notes'), get('/api/notes/'), post('/api/notes/from-text', note(), { 'sec-fetch-site': 'cross-site' }), post('/api/notes/from-text', note(), { origin: 'https://evil.test' }), get('/api/notes/x', { 'x-forwarded-proto': 'https' }),
+  ...['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((method) => ({ method, path: '/api/notes/1/blocks', headers: HOST })), get('/api/notes'), get('/api/notes/'), refused(post('/api/notes/from-text', note(), { 'sec-fetch-site': 'cross-site' })), post('/api/notes/from-text', note(), { origin: 'https://evil.test' }), get('/api/notes/x', { 'x-forwarded-proto': 'https' }),
 ];
 
 const PAGES = [
@@ -83,7 +84,7 @@ function seed(db, dir) {
 const reparse = (id, body = {}) => post(`/api/bookmarks/${id}/reparse`, body);
 const REPARSED = [
   ...[1, 2, 3, 4, 5, 6, 8, 99, 'x', 1.5, 1e300].map((id) => reparse(id)), failing(reparse(7)), reparse(1, { memo: '覚え書き' }), reparse(4, { memo: '覚え書き' }), reparse(5, { kind: 'chat', chat_source: 'gemini' }), reparse(5, { kind: 'chat' }), reparse(5, { kind: 'chat', chat_source: 'other' }), reparse(5, { kind: 'notion' }), reparse(1, { kind: 'notion', memo: 'x' }), reparse(1, { kind: 'other' }), reparse(1, { kind: '' }), reparse(3, { kind: 'chat', chat_source: '' }), failing(reparse(1, '{oops')), reparse(1, 'null'),
-  { ...reparse(1), headers: { ...HOST, 'sec-fetch-site': 'cross-site' } }, get('/api/bookmarks?limit=100'),
+  refused({ ...reparse(1), headers: { ...HOST, 'sec-fetch-site': 'cross-site' } }), get('/api/bookmarks?limit=100'),
 ];
 
 const scenario = (name, requests, env) => ({
