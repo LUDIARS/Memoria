@@ -36,7 +36,9 @@ public:
 	//フォームを片付けたあと、address の画面へ移る。notice は画面の下に出るひと言 (空なら出さない)
 	[[nodiscard]] portus::Reply go(const std::string& address, const std::string& notice = "") const;
 	//押したときに開いていた画面へ戻る。分からなければ fallback へ
-	[[nodiscard]] portus::Reply back(const std::string& fallback, const std::string& notice = "") const;
+	[[nodiscard]] portus::Reply back(const std::string& fallback, const std::string& notice = "") const { return go(opened_from(fallback), notice); }
+	//押したときに開いていた画面の番地
+	[[nodiscard]] std::string opened_from(const std::string& fallback) const;
 
 	[[nodiscard]] const portus::RequestContext& request() const { return ctx_; }
 

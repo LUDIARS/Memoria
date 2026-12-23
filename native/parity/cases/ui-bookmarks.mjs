@@ -80,7 +80,7 @@ const CHANGING = [
   both('POST', '/api/bookmarks/from-url', { url: 'ftp://x' }, { path: `${LIST}/add`, form: { url: 'ftp://x' }, status: 400, shows: ['http/https'] }),
   both('POST', '/api/bookmarks/1/resummarize', undefined, { path: `${LIST}/1/resummarize`, form: {}, from: `${LIST}?open=1` }), allJobsDone, open(`${LIST}?open=1`, { shows: ['新しい要約', '新しい分類'] }),
   both('POST', '/api/bookmarks/101/resummarize', undefined, { path: `${LIST}/101/resummarize`, form: {}, status: 404, shows: ['html file missing'] }),
-  both('POST', '/api/bookmarks/3/wordcloud', undefined, { path: `${LIST}/3/cloud`, form: {}, shows: ['id="bookmark-cloud"'] }), allJobsDone,
+  both('POST', '/api/bookmarks/3/wordcloud', undefined, { path: `${LIST}/3/cloud`, form: {}, from: `${LIST}?sort=title_asc&open=3`, shows: ['id="bookmark-cloud"', 'value="title_asc" selected'] }), allJobsDone,
   open(`${LIST}?open=3&cloud=1`, { shows: ['class="word s9 "', '隠した語', '&lt;b&gt;</a>'], hides: ['除いた語', '抽出中'] }), open(`${LIST}?open=1&cloud=1`, { shows: ['まだありません'], hides: ['class="word '] }),
   both('POST', '/api/bookmarks/1/reparse', {}, { path: `${LIST}/1/tabula`, form: {}, shows: ['登録済み — Tabulaで開く', '/tabula/'] }),
 

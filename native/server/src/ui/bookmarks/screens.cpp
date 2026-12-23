@@ -75,7 +75,7 @@ Reply erase(Visit& visit) {
 
 Reply make_cloud(Visit& visit) {
 	const Json made = visit.send("POST", api_of(visit) + "/wordcloud");
-	return visit.go(address(kPath, { { "open", visit.variable("id") }, { "cloud", plain(made.at("id")) } }));
+	return visit.go(with_query(visit.opened_from(opened_place(visit).address()), "cloud", plain(made.at("id"))));
 }
 
 //登録先へのリンクを中に出すので、移らずに答える

@@ -108,7 +108,9 @@ export async function openPart(address, parts, { options = {}, push = true } = {
     }
     const result = await fetchPage(address, options);
     showPage(result, parts);
-    if (push && movesTo(result, parts, options)) history.pushState(null, '', result.address);
+    if (!push || !movesTo(result, parts, options)) return;
+    history.pushState(null, '', result.address);
+    document.title = result.page.title;
   });
 }
 
@@ -166,14 +168,17 @@ function askedFields(form, submitter) {
   return fields;
 }
 
+/** 押したボタンの formaction などが、フォームのものより先。ボタンの formAction は、書いていないと今の番地を返すので使わない */
+const written = (form, submitter, name) => submitter?.getAttribute(`form${name}`) ?? form.getAttribute(name) ?? '';
+
 const hasFile = (fields) => [...fields.values()].some((value) => value instanceof File);
 
 document.addEventListener('submit', (event) => {
   const form = event.target;
-  if (event.defaultPrevented || form.target === '_blank') return;
   const submitter = event.submitter;
-  const address = submitter?.formAction || form.action;
-  if ((submitter?.formMethod || form.method) === 'get') {
+  if (event.defaultPrevented || written(form, submitter, 'target') === '_blank') return;
+  const address = new URL(written(form, submitter, 'action'), location.href).href;
+  if (written(form, submitter, 'method').toLowerCase() !== 'post') {
     if (!('part' in form.dataset)) return;
     event.preventDefault();
     const target = new URL(address);
@@ -292,6 +297,9 @@ enhance('[data-load]', async (element) => {
     element.replaceChildren(reason, again);
   }
 });
+
+// 中のタブが多いとき、開いているものを見える所へ
+enhance('.sub-tab.active', (tab) => tab.scrollIntoView?.({ block: 'nearest', inline: 'center' }));
 
 // 狭い画面では、左の絞り込みは押すまでたたんでおく
 enhance('details.side', (side) => {

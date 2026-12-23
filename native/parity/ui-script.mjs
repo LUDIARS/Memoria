@@ -146,6 +146,16 @@ const CHECKS = {
     assert.equal(page.$('#detail').hidden, true);
     assert.equal(page.$('.notice').textContent, '削除しました');
   },
+  '押したボタンで送っても、フォームの送り先へ届く。送っている間は文字が変わる': async (open) => {
+    const page = await open(`${LIST}?open=57`);
+    const button = page.$('#detail form.foundation-form button');
+    // ブラウザの button.formAction は、書いていなければ今の番地を返す
+    Object.defineProperty(button, 'formAction', { get: () => page.window.location.href });
+    button.click();
+    assert.equal(button.textContent, '保存中…');
+    await until(() => page.$('.notice'), 'ひと言が出る');
+    assert.ok(page.requests.includes(`POST ${LIST}/57/save`));
+  },
   '断られたら、打った文字を残して、わけを出す': async (open) => {
     const page = await open(LIST);
     page.$('[name="url"]').value = 'ftp://x';

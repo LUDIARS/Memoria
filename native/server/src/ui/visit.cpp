@@ -52,9 +52,9 @@ Reply Visit::go(const std::string& address, const std::string& notice) const {
 	return reply;
 }
 
-Reply Visit::back(const std::string& fallback, const std::string& notice) const {
+std::string Visit::opened_from(const std::string& fallback) const {
 	const std::string opened = ui_address_in(ctx_.headers.get("referer"), ctx_.headers.get("host"));
-	return go(opened.empty() ? fallback : opened, notice);
+	return opened.empty() ? fallback : opened;
 }
 
 }

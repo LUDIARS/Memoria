@@ -137,7 +137,7 @@ Reply save(Visit& visit) {
 | `ui/parts.hpp` | ボタン 1 つのフォーム (`action_button`)、選ぶ欄 (`choices`)、印 (`badge`)、何も無いとき (`empty_note`)、右の枠 (`detail_panel`)、浮かぶ窓 (`popup_box`)、ページ送り (`more_bar`)、日付の送り (`day_bar`) |
 | `ui/chart.hpp` | 横棒 (`bar_list`) と折れ線 (`line_chart`)。JS は要らない |
 | `ui/words/word_list.hpp` | ワードクラウドの語。押すと「ディグる・辞書に登録・今後出さない」の窓が開く。「ディグる」は `/ui/dig?word=<語>&source=<元の題>` を開く (下書きを入れるのは G2) |
-| `ui/address.hpp` | 空でない値だけのクエリ (`address`)、番地の区切りに入れる値 (`path_part`) |
+| `ui/address.hpp` | 空でない値だけのクエリ (`address`)、クエリの 1 つの置き換え (`with_query`)、番地の区切りに入れる値 (`path_part`) |
 | `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
 
 ### 部分の差し替えと JS

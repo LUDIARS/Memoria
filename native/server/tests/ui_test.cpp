@@ -109,6 +109,8 @@ TEST(ui_form_file, "画面: ファイル付きのフォーム。選ばなかっ�
 TEST(ui_address, "画面: 番地は、空でない値だけを付ける。戻り先は、同じサイトの /ui/ の下だけ") {
 	CHECK_STR(ui::address("/ui/x", { { "q", "あ&b" }, { "sort", "" } }), "/ui/x?q=%E3%81%82%26b");
 	CHECK_STR(ui::address("/ui/x", {}), "/ui/x");
+	CHECK_STR(ui::with_query("/ui/x?a=1&b=%E3%81%82&a=2", "a", "3 4"), "/ui/x?b=%E3%81%82&a=3+4");
+	CHECK_STR(ui::with_query("/ui/x", "a", "1"), "/ui/x?a=1");
 	CHECK_STR(ui::ui_address_in("http://localhost:5180/ui/a?b=1#c", "localhost:5180"), "/ui/a?b=1");
 	CHECK_STR(ui::ui_address_in("http://evil.test/ui/a", "localhost:5180"), "");
 	CHECK_STR(ui::ui_address_in("http://localhost:5180/api/a", "localhost:5180"), "");

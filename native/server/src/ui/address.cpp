@@ -1,7 +1,10 @@
 #include "ui/address.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include <lapilli/url.hpp>
 
@@ -14,6 +17,14 @@ std::string address(std::string path, std::initializer_list<QueryItem> query) {
 	}
 	if (kept.empty()) return path;
 	return std::move(path) + "?" + lapilli::url::serialize_query(kept);
+}
+
+std::string with_query(std::string_view address, std::string_view name, std::string_view value) {
+	const std::size_t mark = std::min(address.find('?'), address.size());
+	lapilli::url::QueryList items = lapilli::url::parse_query(address.substr(mark));
+	std::erase_if(items, [name](const auto& item) { return item.first == name; });
+	items.emplace_back(name, value);
+	return std::string(address.substr(0, mark)) + "?" + lapilli::url::serialize_query(items);
 }
 
 std::string path_part(std::string_view value) {

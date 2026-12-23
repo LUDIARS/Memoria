@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "error_log/routes.hpp"
-#include "ui/address.hpp"
 #include "ui/parts.hpp"
 #include "ui/tab_list.hpp"
 
@@ -28,8 +27,7 @@ const Tab* tab_of(const RequestContext& ctx) {
 
 Reply failure_page(const Visit& visit, int status, const std::string& reason) {
 	const Tab* const tab = tab_of(visit.request());
-	const std::string opened = ui_address_in(visit.request().headers.get("referer"), visit.request().headers.get("host"));
-	const std::string address = !opened.empty() ? opened : tab ? home_of(*tab) : "/ui/";
+	const std::string address = visit.opened_from(tab ? home_of(*tab) : "/ui/");
 	return visit.show({
 		.tab = tab ? tab->id : "", .title = "できませんでした",
 		//ui.js は id で理由を拾い、画面はそのままにして帯に出す
