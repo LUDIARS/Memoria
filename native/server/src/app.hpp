@@ -10,7 +10,11 @@
 #include <portus/log.hpp>
 
 #include "activity/samplers.hpp"
+#include "ai_hub/routes.hpp"
+#include "ai_hub/schedule.hpp"
+#include "agents/runs.hpp"
 #include "applications/application_jobs.hpp"
+#include "blackbox/engine.hpp"
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
@@ -23,6 +27,7 @@
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "goals/evaluations.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "line/client.hpp"
@@ -43,8 +48,15 @@
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
 #include "steam/collector.hpp"
+#include "tabula/client.hpp"
+#include "tabula/routes.hpp"
+#include "tasks/actio_tasks.hpp"
+#include "tasks/journal.hpp"
+#include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "weather/morning_briefing.hpp"
+#include "weather/rain_alert.hpp"
 #include "wifi/locator.hpp"
 
 namespace memoria::server {
@@ -90,7 +102,14 @@ private:
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_, notifier() }; }
 	[[nodiscard]] push::Notify notifier() { return [this](const push::Notice& notice) { push_.notify(notice); }; }
 	[[nodiscard]] line_relay::Actions line_relay_actions();
+	[[nodiscard]] tasks::JournalDeps task_journal();
+	[[nodiscard]] weather::WeatherDeps weather_deps() { return { database_, rule_engine_, llm_, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
+	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
+	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
+	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
+	[[nodiscard]] tabula::NoteRouteDeps note_deps();
+	[[nodiscard]] goals::GoalSource goal_source();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -128,6 +147,17 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
+	agents::Runs agent_runs_;
+	tasks::Reminder task_reminder_;
+	goals::DailyEvaluation goal_evaluation_;
+	const tabula::Client tabula_;
+	tabula::TextNotes text_notes_;
+	const ai_hub::Writer article_writer_;
+	ai_hub::Schedule article_schedule_;
+	blackbox::Engine rule_engine_;
+	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
+	weather::MorningBriefing morning_briefing_;
 };
 
 }

@@ -1,5 +1,7 @@
-// LINE の連携 (Concordia 経由)。タスクは、どちらの本体も Actio につながらない (ACTIO_URL が無い) ときの返事だけを比べる
+// LINE の連携 (Concordia 経由)。actio の組のほかは、どちらの本体も Actio につながらない (ACTIO_URL が無い)
 import { createHash } from 'node:crypto';
+
+import { actioTask, startActioPair } from '../lib/fake-actio.mjs';
 
 const TOKEN = 'dummy-relay-token';
 const LINKED = { type: 'group', groupId: 'Clinked', userId: 'Umember' };
@@ -79,7 +81,22 @@ const requests = [
 ];
 export { fixRow, requests, seed };
 
+const HOUR = 3_600_000;
+const fromNow = (hours) => new Date(Date.now() + hours * HOUR).toISOString();
+const localDay = (days) => new Date(Date.now() + (9 + days * 24) * HOUR).toISOString().slice(0, 10);
+const DUE_TASKS = [
+  actioTask('none'), actioTask('far', { deadline: '2099-01-01' }), actioTask('late', { deadline: '2020-01-02T03:04' }), actioTask('later', { deadline: '2026-01-01T00:00:00Z', status: 'in_progress' }),
+  actioTask('same', { deadline: '2020-01-02T03:04', status: 'blocked' }), actioTask('last-minute', { deadline: `${localDay(0)}T23:59` }), actioTask('next-minute', { deadline: `${localDay(1)}T00:00` }),
+  actioTask('today', { deadline: localDay(0) }), actioTask('tomorrow', { deadline: localDay(1) }), actioTask('odd', { deadline: '読めない' }), actioTask('empty', { deadline: '' }),
+  actioTask('done', { deadline: fromNow(-1), status: 'done' }), actioTask('goal', { deadline: fromNow(-1), kind: 'goal' }), actioTask('very-far', { deadline: '+012345-01-01T00:00:00Z' }),
+];
+
 export const variants = [
+  {
+    name: 'actio', setup: () => startActioPair({ tasks: DUE_TASKS }),
+    requests: [send(says('きょうのタスク')), send(press('c')), send(press('c')), send(press('d', 'no')), send(says('今日のタスク'))],
+  },
+  { name: 'actio-broken', setup: () => startActioPair({ answer: () => [500, { error: 'x' }] }), requests: [send(says('きょうのタスク')), send(press('c')), send(press('c'))] },
   {
     name: 'no-token', requests: [webhook({ events: [] }), relay, issue('token', { mask: ['token'] }), relay, { method: 'DELETE', path: '/api/line/relay/token' }, { method: 'DELETE', path: '/api/line/relay/token' }, webhook({ events: [] })],
   },

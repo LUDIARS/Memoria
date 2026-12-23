@@ -44,8 +44,11 @@ export const shopSamples = [
   ...mixed.map((html, index) => ({ html, source: SOURCES[index % SOURCES.length], ...index % 5 === 0 && { query: '名' } })),
 ];
 
-// 全部の文字を 1 つずつ (間に x を挟む) と、結合文字が 1 つ付いた並び
+// 全部の文字を 1 つずつ (間に x を挟む) と、結合文字が 1 つ付いた並び、いくつも付いた並び
 const everyChar = Array.from({ length: 0x110000 / 0x400 }, (_, block) => Array.from({ length: 0x400 }, (_, offset) => block * 0x400 + offset).filter((code) => code < 0xd800 || code > 0xdfff).map((code) => String.fromCodePoint(code)).join('x'));
 const BASES = [...'かカｶハﾊうワワヽaeAE\u1100\u1161\uac00\uac01漢①ア'];
 const MARKS = ['\u3099', '\u309a', 'ﾞ', 'ﾟ', '\u0301', '\u0302', '\u0327', '\u1161', '\u11a8', '\u11a7', ''];
-export const formSamples = [...everyChar, ...BASES.flatMap((base) => MARKS.map((mark) => `${base}${mark}x`)), 'e\u0302\u0301', '\u0301', ''];
+const PILED = [...BASES, 'ệ', 'ǖ', 'ở', '각', 'ᄒ', 'ᅡ', 'ᆫ', 'が', 'ばﾞ', '\u0f71', '\u09c7', '\u09be', '\u0344', 'ﷺ', '㌔', '\u{11099}', '\u{110ba}', ...MARKS,
+  '\u0323', '\u0304', '\u031b', '\u0328', '\u0334', '\u0338', '\u0345', '\u0315', '\u05b0', '\u064b', '\u0f72', '\u0f74', '\u302a', '\u{1d165}', '\u{1d16d}', '\u200d', 'x'];
+const piled = Array.from({ length: 6000 }, () => Array.from({ length: 2 + random.int(7) }, () => random.pick(PILED)).join(''));
+export const formSamples = [...piled, ...everyChar, ...BASES.flatMap((base) => MARKS.map((mark) => `${base}${mark}x`)), 'e\u0302\u0301', '\u0301', ''];

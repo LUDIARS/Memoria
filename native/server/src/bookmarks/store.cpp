@@ -100,10 +100,13 @@ std::optional<std::int64_t> find_by_url(db::Database& db, std::string_view url) 
 	return db.prepare("SELECT id FROM bookmarks WHERE url = ? ORDER BY id DESC LIMIT 1").bind_all(url).first([](const auto& row) { return row.column_int64(0); });
 }
 
+std::int64_t insert_unopened(db::Database& db, const NewBookmark& bookmark) {
+	return db.prepare("INSERT INTO bookmarks (url, title, html_path) VALUES (?, ?, ?)").bind_all(bookmark.url, bookmark.title, bookmark.html_file).run().last_insert_rowid;
+}
+
 std::int64_t insert(db::Database& db, const NewBookmark& bookmark) {
 	Transaction transaction(db);
-	const std::int64_t id = db.prepare("INSERT INTO bookmarks (url, title, html_path) VALUES (?, ?, ?)")
-		.bind_all(bookmark.url, bookmark.title, bookmark.html_file).run().last_insert_rowid;
+	const std::int64_t id = insert_unopened(db, bookmark);
 	record_access(db, id);
 	transaction.commit();
 	return id;
