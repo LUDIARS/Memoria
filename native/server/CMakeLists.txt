@@ -192,6 +192,9 @@ add_library(memoria_server_core STATIC
 	src/js/parse_float.cpp
 	src/js/pattern_case.cpp
 	src/js/pattern_case_table.cpp
+	src/js/plain_order.cpp
+	src/js/pretty_json.cpp
+	src/js/shape_check.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/line/client.cpp
@@ -338,6 +341,20 @@ add_library(memoria_server_core STATIC
 	src/shopping/settings.cpp
 	src/shopping/source.cpp
 	src/staleness/routes.cpp
+	src/spending_log/advice.cpp
+	src/spending_log/advice_prompt.cpp
+	src/spending_log/advice_routes.cpp
+	src/spending_log/analytics.cpp
+	src/spending_log/contract.cpp
+	src/spending_log/insight_routes.cpp
+	src/spending_log/local_llm.cpp
+	src/spending_log/loopback_url.cpp
+	src/spending_log/quaestor_client.cpp
+	src/spending_log/range_query.cpp
+	src/spending_log/relay_consent.cpp
+	src/spending_log/stay_match.cpp
+	src/spending_log/store.cpp
+	src/spending_log/sync_routes.cpp
 	src/static_ui/routes.cpp
 	src/steam/collector.cpp
 	src/steam/local_library.cpp
@@ -485,7 +502,9 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/shape_check_test.cpp
 		tests/shopping_test.cpp
+		tests/spending_log_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/tasks_test.cpp

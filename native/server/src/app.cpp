@@ -63,6 +63,7 @@
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "shopping/routes.hpp"
+#include "spending_log/routes.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
@@ -386,6 +387,10 @@ std::vector<portus::RouteDef> App::route_table() {
 		.diaries = diary::list_entries,
 		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
 	}));
+	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_ };
+	http::append(local, spending_log::insight_routes(spending));
+	http::append(local, spending_log::advice_routes(spending));
+	http::append(local, spending_log::sync_routes(spending));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::routes(database_, push_));
 	http::append(local, notifications::routes([this](const portus::Json& payload) { return push_.send_to_all(payload); }));
