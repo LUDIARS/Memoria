@@ -8,6 +8,7 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 |---|---|---|---|
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
 | `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中 (本番ではまだ使えない) |
+| `mcp/` | `memoria-mcp` | `mcp-server/index.js` (MCP)・`server/hooks/` (Claude Code・Codex・git のフック) | Linux で検証済み。Windows は未確認。使い方は `memoria-mcp hook …`・`memoria-mcp install-git-hook` |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 

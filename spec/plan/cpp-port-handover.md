@@ -37,6 +37,7 @@
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、帰宅・出発の知らせを LINE へ送る所 → C8 (`line::push_text`)、天気の知らせ → C7・C8 (`notifier()`) |
+| F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -176,6 +177,29 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | 見比べの `setup` が返す `envs` | Node 版と C++ 版に別々の環境変数を渡す。相手が状態を持つときに使う |
 | `parity/shop-samples.mjs` | 店のページの見本と、部品を並べ替えて作った 2,500 個 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
+
+| `parity/mcp.mjs` | MCP サーバとフックを、同じ偽の Memoria を相手に動かして比べる (`memoria-mcp` を渡す。`mcp-server/` で `npm ci` が要る) |
+
+## F1 の呼び方の変更 (本番の切り替えのときに行う)
+
+`memoria-mcp` は Memoria の本体とは別に、呼ぶ側が起こす。宛先は、どれも環境変数 `MEMORIA_URL` (既定は `http://localhost:5180`)。
+
+| いま (Node) | 変えた後 | 書き直す所 |
+|---|---|---|
+| `node <Memoria>/mcp-server/index.js` | `memoria-mcp` (引数なし) | Claude Desktop / Claude Code の MCP の設定の `command` と `args`。`npm start` が読んでいた `.env` は読まないので、`env` に `MEMORIA_URL` を書く |
+| `node …/server/hooks/claude-code-prompt.mjs` | `memoria-mcp hook claude-code` | `~/.claude/settings.json` の `UserPromptSubmit` |
+| `node …/server/hooks/codex-prompt.mjs` | `memoria-mcp hook codex` | `~/.codex/hooks.json` の `UserPromptSubmit` (codex の側でもう一度 trust する) |
+| `~/.memoria-hooks/post-commit` (+ `post-commit.mjs`) | `memoria-mcp hook post-commit` を呼ぶ 1 つのファイル | `memoria-mcp install-git-hook --force` を 1 回 (`--repo <path>`・`--print` も同じ)。前の `post-commit.mjs` は残っていても使われない |
+| `npm run code-volume -- …`・`npm run ai-notes:check-notion-transfer -- …` | `memoria-server code-volume …`・`memoria-server check-ai-notes …` | 手で打つ人の覚え書き |
+
+手引きの文 (`/api/config/setup-docs` の MCP の章、`README.md`、`docs/setup/`) も、そのときに直す。
+
+移さない台本:
+
+- `server/scripts/build-server.mjs`・`build-frontend.ts`: Node 版の本体と画面を束ねるためのもの。Node 版と一緒に無くなる
+- `server/scripts/migrate-tasks-to-actio.mjs`: 手元のタスクを Actio へ写す 1 回限りの引っ越し。タスクはもう Actio にある (計画書の 7 章)
+- `privacy.mcp_autostart_enabled` で MCP サーバを子プロセスとして起こす働き (`server/lib/mcp-server.ts`): 標準入力を閉じて起こすので、
+  Node 版でもすぐに終わり、誰も使えない。C++ 版では、設定の項目だけを残して何もしない (MCP の相手が自分で `memoria-mcp` を起こす)
 
 ## Node 版との差 (わざと変えたもの)
 
@@ -342,3 +366,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 開発量: 頼まれて集めている間に 1 時間ごとの回が来たら、その回は飛ばす (Node 版と同じ)。本体が終わるときは途中で打ち切り、失敗として残さない。
   検索の間 (2.5 秒) は `MEMORIA_GITHUB_SEARCH_GAP_MS` で変えられる (見比べのため)
 - コード量: `npm run code-volume -- …` の代わりに、`server/` で `memoria-server code-volume …`。引数・出力・控えのファイルは同じ。1 回の問い合わせは 60 秒で諦める (Node 版は上限なし)
+- MCP: 形の違う頼みごと (`name` が無い `tools/call` など) は `-32602` と短い文で断る (Node 版は `-32603` と、部品の出す長い文)。`task` 付きの呼び出しは、付いていないものとして扱う
+- MCP: 本体への要求は 1 つ 120 秒・返事は 256 MiB まで、同時に 4 つまで (Node 版は上限なし)。通信に失敗したときの文は違う
+- MCP: 10 MiB を超える行は、その行だけを捨てる (Node 版は、溜めていた分を全部捨てる)
+- MCP: 検索の語の終わりの Σ も σ とみなす。HTML の抜き書きを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+- フック: `MEMORIA_URL` の終わりの `/` は落とす。`MEMORIA_GIT_HOOK_DEBUG=1` は、依頼のフックでも理由を標準エラーに出す
+- git のフック: 入れるファイルは `post-commit` の 1 つだけで、実行ファイルの場所を書き込む (場所を変えたら入れ直す)。画面に出す文は英語
