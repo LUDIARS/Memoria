@@ -17,7 +17,7 @@ class Visit {
 public:
 	Visit(const Api& api, const portus::RequestContext& ctx) : api_(api), ctx_(ctx) {}
 
-	//経路の変数 ("/ui/dig/{id}" の id)
+	//経路の変数 ("/ui/dig/{id}" の id)。API の番地に入れるときは path_part を通す
 	[[nodiscard]] std::string variable(std::string_view name) const { return ctx_.params.at(name).as_string(); }
 	//クエリ。無ければ空
 	[[nodiscard]] std::string query(std::string_view name) const { return ctx_.query_first(name).value_or(""); }

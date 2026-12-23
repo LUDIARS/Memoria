@@ -42,6 +42,7 @@
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、天気の知らせ → C7・C8 (`notifier()`) |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
+| G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -79,7 +80,100 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
    本文の取り出しは `html-samples.mjs` (書いた HTML と、部品を並べ替えて作った 3,000 個)、待ち行列から動く辞書は `catalog-cases.mjs`。
    偽の LLM の返事は、偽のページや窓の題名に `replyMark(返事)` を書いて決める (`lib/fake-llm-api.mjs`)
 
-共通の部品:
+## 画面を 1 タブ作る (G2〜G8)
+
+割り振りは [cpp-port.md](cpp-port.md) の 5.0。C++ が HTML を返す。React・TypeScript・新しい第三者の JS は使わない。
+前の画面を写すのではなく、`server/public/` を読んで「何を見せて、何を押せるか」を拾い、下の形に作り直す。**手本は `native/server/src/ui/bookmarks/`** (一覧・詳細・フォーム・ファイル)、
+短いものは `ui/settings/notice_screens.cpp`。
+
+### 足すファイル
+
+1. `native/server/src/ui/<タブ>/screens.{hpp,cpp}`: 経路。`void add_<タブ>_screens(Screens&)` の中で `show` (GET) と `act` (POST) を足す
+2. `native/server/src/ui/<タブ>/*_view.{hpp,cpp}`: 見た目。1 ファイル 1 つのまとまり (一覧・詳細・グラフ)、300 行まで
+3. 要れば `native/server/ui/assets/<タブ>.css` と `<タブ>.js`
+4. 1 行ずつ足す所。どれも**自分の段の見出し (`//G3` や `#G3`) の下**に書く (合わせるときに衝突しない)
+   - `native/server/CMakeLists.txt` の `#画面` の並び (cpp) と `memoria_ui_assets` (css・js)
+   - `native/server/src/ui/routes.cpp` の `add_<タブ>_screens(screens);` と、上の `#include`
+5. `native/parity/cases/ui-<タブ>.mjs` (同じ操作で DB が同じこと) と `native/parity/shots/<タブ>.mjs` (見比べる画像)
+
+タブの名前と番地 (`/ui/<タブ>/<中のタブ>`) は `ui/tab_list.cpp` に全部入れてある。まだ作っていないものは「前の画面で開く」の案内が出て、`show` を足せばそちらに替わる。
+
+### 書き方
+
+```cpp
+Reply show(Visit& visit) {
+	const Json page = visit.get(address("/api/things", { { "q", visit.query("q") } }));	//断られたら、理由の画面に自動でなる
+	Html rows;
+	for (const Json& item : page.at("items").items()) rows += html(R"(<li id="thing-{}">{}</li>)", plain(item.at("id")), item.at("name").as_string());
+	return visit.show({ .tab = "dig", .body = html(R"(<ul id="things" class="rows">{}</ul>)", rows), .styles = { "dig.css" } });
+}
+Reply save(Visit& visit) {
+	visit.send("PATCH", "/api/things/" + path_part(visit.variable("id")), Json::object({ { "name", visit.form().trimmed("name") } }));
+	return visit.back("/ui/dig", "保存しました");	//押したときの画面へ戻り、下にひと言を出す
+}
+```
+
+- **読み書きは `visit.get`・`find`・`send` だけ。** API と同じ関数を、このプロセスの中で直に呼ぶ (DB や領域の関数を画面から触らない)。前の画面が送っていた本文と同じ形を渡す。
+  API が断れば、その理由と状態コードの画面になる。まだ移していない経路 (E5〜E7) を呼ぶと 500 になる
+- **値は全部 `html()` の `{}` に入れる。** エスケープは勝手に掛かる。文字列をそのまま HTML にする道は無い。`ui/markup.hpp` を読み込む (`portus/markup.hpp` を直に読まない)
+  - JSON の数は `plain(値)` か `grouped`・`fixed` を通す (直に渡すと `3.000000` になる)。時刻は `date_time`・`clock`・`calendar_day` (`ui/format.hpp`)
+  - `href="{}"` のように番地の全体を入れるのは `Link(文字列)`。途中に入れるのは `/` で始まる番地の続きだけ (`"/ui/dig/{}"`)
+  - ひな形の中に `)"`・`{`・`}`・本文の `>` は書けない。style 属性に値は入れられない。大きさや色はクラスで分け、棒は `<progress>` か `chart.hpp`
+  - 長いひな形 (4 KB より上) は分ける (コンパイル時に読むので、MSVC の上限に当たる)
+- **外から来た URL は `outside_link`・`outside_image`・`web_link` (`ui/links.hpp`) だけを通す。** http と https のほかはリンクにならない。`Link` に直に入れない (同じサイトの中のパスも通るため)
+- Markdown と LLM の文は `markdown()` (`ui/markdown.hpp`)。よその HTML を見せるときは、`sandbox` の付いた CSP の応答にして `<iframe>` で出す (`ui/notes/screens.cpp`)
+- **インラインの script・style・`onclick` は動かない** (CSP で止めている)。よそのサイトの JS も読めない。Google の地図の画面だけ `Page::outside = Outside::google_maps`
+- **消す操作には必ず確かめを付ける。** `action_button` の `.question` か、フォームに `confirm_field(文)`。JS が動かなくても、確かめの画面が出る
+- GET は何も書き換えない。書き換えは `act` (POST) だけ
+- フォームの欄は `visit.form()`。改行は LF に直してある。`text`・`trimmed`・`number`・`has` (チェック)・`all` (同じ名前)・`file`。
+  空の欄を null で送るなら `text_or_null`・`number_or_null`。前の画面が空文字列と null のどちらを送っていたかを、必ず確かめる
+- ファイルを受けるときは、`act` の 3 つ目に上限を書く (書かなければ 1 MiB)
+- ヘルプは `Page::help` に、前の画面の `page-help.ts` の文を入れる
+
+### 部品
+
+| 部品 | 使い道 |
+|---|---|
+| `ui/parts.hpp` | ボタン 1 つのフォーム (`action_button`)、選ぶ欄 (`choices`)、印 (`badge`)、何も無いとき (`empty_note`)、右の枠 (`detail_panel`)、浮かぶ窓 (`popup_box`)、ページ送り (`more_bar`)、日付の送り (`day_bar`) |
+| `ui/chart.hpp` | 横棒 (`bar_list`) と折れ線 (`line_chart`)。JS は要らない |
+| `ui/words/word_list.hpp` | ワードクラウドの語。押すと「ディグる・辞書に登録・今後出さない」の窓が開く。「ディグる」は `/ui/dig?word=<語>&source=<元の題>` を開く (下書きを入れるのは G2) |
+| `ui/address.hpp` | 空でない値だけのクエリ (`address`)、番地の区切りに入れる値 (`path_part`) |
+| `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
+
+### 部分の差し替えと JS
+
+書くのは属性だけで、ふつうは JS を書かない。サーバはいつも画面の全部を返し、`ui.js` が同じ id の所だけを差し替える。
+
+| 属性 | 働き |
+|---|---|
+| `data-part="a b"` (リンク・フォーム) | 返ってきた画面の `#a` と `#b` だけを差し替える。POST は、書かなければ `screen detail`。返ってきた画面に無ければ消え、`a?` と書けば残る |
+| `data-append="cards"` | 続きを `#cards` の後ろへ足す (`more_bar` が付ける) |
+| `data-auto` (GET のフォーム) | 欄を変えたらすぐ送る。検索・並び順・日付 |
+| `data-refresh="4"` | 4 秒ごとに取り直す。裏の仕事を待つ所に、待っている間だけ付ける。書きかけの欄のある所には付けず、小さく分ける。`data-from` で、軽い番地から取る |
+| `data-load="/ui/…"` | 開いたあとに取りに行く。相手の返事に時間の掛かる所 (Tabula・Actio・地図のデータ) |
+| `data-while="保存中…"` (ボタン) | 送っている間の文字 |
+| `data-picked="ids"` | 選んだ数が 1 つでもある間だけ出す |
+| `data-plain` (フォーム) | 差し替えずに送る (ファイルの書き出し) |
+
+地図・力学配置・`/ws/locations` のように、どうしても要る所だけ `<タブ>.js` を書く: `import { enhance, notify } from './ui.js'` と `enhance('.track-map', (element) => { … })`。
+差し替えで入れ替わった要素にも、もう一度呼ばれる。値は `data-…` の属性に JSON (`dump()`) で入れるか、大きければ `/api/…` を直に `fetch` する (読むだけ。書き換えはフォームで)。
+
+### 確かめ方
+
+```sh
+node native/parity/http.mjs --native <build>/server/memoria-server ui-<タブ>
+MEMORIA_JSDOM=<jsdom を入れた所> node native/parity/ui-script.mjs --native <build>/server/memoria-server
+MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs --native <build>/server/memoria-server --out <置き場> <タブ>
+```
+
+- `ui-<タブ>.mjs` の 1 つの要求は、Node 版に送る API (`method`・`path`・`body`) と、C++ 版に送るフォーム (`screen: { path, form, shows }`) の組。本文は**前の画面の TS が送っていたもの**を書く。
+  終わりの DB の全部の行が同じなら通る。`fixRow` は `lib/screens.mjs` のものを使う。`path` を書かなければ、画面を開いて `shows`・`hides` を見るだけ
+- 種には `<script>`・`&`・引用符・`javascript:` の URL・空の値・長い一覧を混ぜる
+- 全部のフォームについて、うまくいく場合と断られる場合を 1 つずつ
+- `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す
+- 画像は PC とスマホの幅で、前の画面と並ぶ。データは作り物だけ。横にはみ出したとき、CSP に止められたとき、JS が失敗したときも FAIL になる
+
+## 共通の部品
 
 | 部品 | 使い道 |
 |---|---|
@@ -406,3 +500,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 使用量: Genius・手元の LLM・Concordia への要求は転送に従わない。Genius と手元の LLM は順番に聞くので、`source_errors_json` の並びがいつも同じになる
 - 使用量: 利用者のフォルダは `HOME` (Windows は `USERPROFILE`) だけから決める。無ければ、記録は無いものとする
 - 使用量: 本体が終わるときは読み取りを途中でやめる。読み終えた記録の分は残り、続きは次に押したときに読む
+- 画面: `/ui/*` は C++ 版だけにある。画面が中で呼んだ API の失敗は、API の番地で「エラー」に残す
+- 画面 (ブックマーク): 「すべて」の横の数は、絞り込んでいても全部の件数 (前の画面は、絞り込んだ件数)。書き出しは「選んだもの」と「全部」の 2 つのボタンに分け、設定の「データ」からここへ移した
+- 画面 (ブックマーク): 詳細の番地は `?open=<番号>`。もう無い番号なら、何も開かない
+- 画面 (語): 「今後出さない」と決めた語は、次に開いたときも出さない (前の画面は、開き直すとまた出る)
+- 画面 (ノート): ほかのタブへ移ると Tabula の編集画面を閉じる (前の画面は、開いたまま隠していた)。よその Tabula を使う設定では、記事の一覧を出す (前の画面は、一覧を出す所が動いていなかった)
+- 画面 (Markdown): `mailto:` と `#` で始まるリンクは、文字のまま出す

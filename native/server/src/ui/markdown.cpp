@@ -192,6 +192,7 @@ private:
 		std::string text;
 		for (++at_; at_ < lines_.size() && !is_fence_end(lines_[at_]); ++at_) text += lines_[at_] + "\n";
 		if (at_ < lines_.size()) ++at_;
+		if (!text.empty()) text.pop_back();
 		return html(R"(<pre class="md-code"><code>{}</code></pre>)", text);
 	}
 

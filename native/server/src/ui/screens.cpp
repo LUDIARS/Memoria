@@ -21,6 +21,7 @@ constexpr int kBadRequest = 400;
 //"/ui/dig/3" → "dig"
 const Tab* tab_of(const RequestContext& ctx) {
 	constexpr std::string_view kRoot = "/ui/";
+	if (!ctx.path.starts_with(kRoot)) return nullptr;
 	const std::string_view rest = std::string_view(ctx.path).substr(kRoot.size());
 	return find_tab(rest.substr(0, rest.find('/')));
 }

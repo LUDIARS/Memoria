@@ -41,6 +41,7 @@ const SubTab* find_sub(const Tab& tab, std::string_view id) {
 //ほかのどの画面にも当たらなかった番地
 Reply show_rest(Visit& visit) {
 	const std::string path = visit.variable("path");
+	if (path.empty()) return open_first(visit);
 	const std::string_view tab_id = std::string_view(path).substr(0, path.find('/'));
 	const Tab* const tab = find_tab(tab_id);
 	if (tab && !tab->subs.empty() && path == tab->id) return visit.go(home_of(*tab));

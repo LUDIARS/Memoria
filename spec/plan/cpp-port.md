@@ -130,6 +130,29 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
   確かめられ、画面の段は 1 タブずつ入れ替えられる
 - 使っていないタブは移さない。どれを残すかを先に K.M. に聞く
 
+- 新しい画面は、全部のタブが揃うまで `/ui/<タブ>` に置き、`/` は前の画面のまま。土台と作り方は [cpp-port-handover.md](cpp-port-handover.md) の「画面を 1 タブ作る」
+- 画面の処理は、同じ API の関数を同じプロセスの中で呼ぶ。確かめ方・DB に書く行・積む仕事が、API を直に呼んだときと同じになる
+
+### 5.0 タブの割り振り (G1〜G8)
+
+いまの画面を読んで分けたもの。行は、対応する TS (`app.ts` の中の分を含む) のおおよその数。互いに同じファイルを触らない。
+「JS」は、サーバの HTML だけではできず、ブラウザの JS が要る所。
+
+| 段 | 画面 (`/ui/…`) | 主な操作 | 使う API | JS | 行 |
+|---|---|---|---|---|---|
+| **G1** | 土台、`database/bookmarks`、`notes`、`settings/notices`、語の窓 (`words`) | 一覧・検索・分類・並び・追加・メモと分類の編集・再要約・ワードクラウド・Tabula へ登録・削除・書き出しと取り込み / 編集画面を中に出す / 通知の登録と試し送り | `bookmarks*`・`categories`・`export`・`import`・`wordcloud/:id`・`tabula*`・`push/*`・`stopwords`・`dictionary` | 部分の差し替え (土台)・通知の登録 | 1,900 |
+| **G2** | `dig`、`database/dict`、`database/domain`、`clever-search`、`queue` | 調べる・3 段の途中経過・テーマ・結果からの保存・雲をまとめる / 辞書の編集と元へのリンク / ドメインの編集と分類し直し / 全体検索のレポート / 仕事の一覧 | `dig*`・`wordcloud*`・`dictionary*`・`stopwords`・`domains*`・`clever-search*`・`queue/items` | 語の関係の図 (力学配置)・雲の親子の図 | 2,000 |
+| **G3** | `diary`、`trends`、`goals` | 月の暦・1 日の詳細・メモ・生成と直しの依頼・週報・さかのぼりの AI ノート / 期間ごとの集計 / 目標の評価とロードマップ | `diary*`・`weekly*`・`activity/events`・`meals/:id/photo`・`weather/snapshot`・`work-sessions`・`locations`・`ai/digest/*`・`trends/*`・`goal-evals`・`public-goals`・`roadmaps` | 無し (グラフは `chart.hpp`)。円グラフは横棒にする | 2,100 |
+| **G4** | `worklog/tracks`、`meals`、場所を直す窓、地図の共通の JS | 1 日の軌跡・届いた点をすぐ描く・受け口の鍵・滞在 / 写真と手入力の登録・後から足した品・時刻と場所の直し・解析のやり直し | `locations*`・`tracks/settings`・`maps/config`・`work-sessions`・`wifi/current`・`external/stats`・`meals*` | Google の地図・`/ws/locations`・写真を選んで 1 枚ずつ確かめる・現在地 | 2,300 |
+| **G5** | `database/{workplace,apps,endpoints,weather,projects}`、`transit/{search,rides}`、`tasks` | 場所の登録とチェックイン / アプリの分類 / 接続先 / 天気と雨の確かめ・判断の可否 / リポの一覧 / 駅の候補・乗車の記録 / Actio のタスクの一覧・追加・編集・済み・共有・削除 | `work-locations*`・`activity/applications*`・`packet-monitor/{well-known,registered}`・`weather/*`・`blackbox/decisions*`・`repos*`・`transit/*`・`tasks*` | 現在地・駅名の候補・引いて「済み」にする | 2,300 |
+| **G6** | `worklog` の残り 14 個、`llm`、`books` | 日ごとの記録を見る・Steam を今すぐ・Gemini の調べものを貼る・支出の同期と助言 / 使用量と契約の残り / 本の登録・新刊・薦め・取り込み | `error-log`・`uptime`・`worklog/*`・`activity/*`・`external-chat/messages`・`spending-logs*`・`dev-throughput*`・`llm-usage*`・`books*` | 無し | 2,400 |
+| **G7** | `ai` の 6 個、`rss`、`shopping` | おすすめ・記事・ネタ・助言・更新の監視・トレンド / フィードと記事・採点・まとめ / 店の設定・今日の一覧・いちばん安い品 | `recommendations*`・`visits/bookmark`・`ai/*`・`release-watch/*`・`tendentia/summary`・`rss/*`・`shopping/*` | 無し | 2,000 |
+| **G8** | `settings` の残り 7 個、はじめての案内、`userapps` (通信の記録・ふるさと納税) | LLM・鍵・プロフィール・プライバシー・Discord・帰宅と出発・LINE・手引き / 6 枚の案内 / E6・E7 の画面 | `llm/config`・`privacy/settings`・`tracks/settings`・`maps/config*`・`diary/settings`・`activity/settings`・`personality-export/*`・`discord/*`・`home-presence*`・`line/*`・`setup-docs*`・`tutorial/*`・`extension/status`・E6 と E7 の経路 | きっかけの行を足す・消す、通信の記録のすぐ見る | 2,300 + E6・E7 |
+
+- 全部が揃ったら、まとめ役が `/` を新しい画面へ切り替え、`sw.js`・`manifest.webmanifest`・アイコンを `native/server/ui/` へ移す (`/ui/` の入り口は、もう `/?share=…` と同じ印を受ける)
+- **作らないもの:** Alexa の設定、Legatus の印と設定、タスクの整理 (`task-triage`) と確認 (`task-review`)、AI 実装の依頼 (前の画面でも休止中)、
+  前の画面で開けなくなっていた「アクセス履歴」と「共有の記事を混ぜる」、プラグインの追加と更新。「更新があります」の知らせも、画面を開くたびに新しくなるので要らない
+
 ### 5.1 デスクトップ版 (H1)
 
 いまは Electron が Node の本体を子プロセスとして起こし、`http://localhost:5180/` を窓に出している。C++ では、同じ画面を OS に入っている
@@ -188,7 +211,8 @@ Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使って�
 | **E6** | 通信の記録 (tshark) | `routes/packet-monitor`、`lib/packet-*` | 1,550 | 同じ `raw.tsv` から同じ集計。tshark の起動は本社PCで |
 | **E7** | ユーザーアプリ: ふるさと納税 (C++ の 1 機能として) | `plugins/`、memoria-plugin | 2,900 | 同じ DB から同じ応答。追加・更新の仕組みは移さない |
 | **F1** | MCP・CLI・フック | `mcp-server/`、`scripts/`、`hooks/` | 1,000 | `tools/list` と `tools/call` の応答が同じ |
-| **G1〜G8** | 画面。1 タブ (または近い 2〜3 タブ) ずつ | `public/` | 19,900 | タブごとに、同じ操作で DB の結果が同じ。画像を並べて見せる |
+| **G1** | 画面の土台・ブックマーク・ノート・通知の設定 (5.0) | `public/` | 1,900 | 同じ操作で DB の結果が同じ。画像を並べて見せる |
+| **G2〜G8** | 残りのタブ。割り振りは 5.0 | `public/` | 18,000 | 同上。G2〜G8 は同時に進めてよい |
 | **H1** | デスクトップ版 (5.1) | `desktop/` | 700 | Windows で窓・常駐の印・自動起動が動く (確認は本社PC) |
 | **I1** | 切り替え (起動定義・本社PCでの確認・並走) | `excubitor.catalog.yaml` | — | K.M. の返事をもらってから |
 | **J1** | Node 版を消す | 全部 | — | 同上 |
