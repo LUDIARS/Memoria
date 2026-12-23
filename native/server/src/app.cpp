@@ -13,9 +13,13 @@
 #include "http/reply.hpp"
 #include "http/route_table.hpp"
 #include "implementation_notes/routes.hpp"
+#include "jobs/routes.hpp"
+#include "llm/llm_config.hpp"
+#include "llm/routes.hpp"
 #include "push/subscriptions.hpp"
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
+#include "settings/store.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 
@@ -34,7 +38,22 @@ db::Database open_current(const ServerConfig& config) {
 }
 
 App::App(ServerConfig config, std::string version, portus::Logger log)
-	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_) {}
+	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_),
+	  llm_({
+		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
+		  .stop = is_stopping_,
+		  .log = log_,
+	  }),
+	  queues_(log_), requests_(jobs::not_ported_requests(queues_)) {}
+
+App::~App() {
+	stop();
+}
+
+void App::stop() {
+	*is_stopping_ = true;
+	queues_.stop();
+}
 
 std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
@@ -45,7 +64,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, push::subscription_routes(database_));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
-	http::append(local, settings::routes(database_, config_, shared::read_env));
+	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_));
+	http::append(local, llm::routes(database_, config_, shared::read_env));
+	http::append(local, jobs::routes(queues_));
 	http::append(local, staleness::routes(database_));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());

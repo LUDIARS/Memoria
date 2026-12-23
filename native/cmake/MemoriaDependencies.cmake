@@ -12,7 +12,7 @@ set(MEMORIA_PORTUS_DIR "${MEMORIA_LIB_DIR}/portus" CACHE PATH "Path to a Portus 
 set(MEMORIA_LAPILLI_DIR "${MEMORIA_LIB_DIR}/lapilli" CACHE PATH "Path to a Lapilli checkout (default: the lib/lapilli submodule)")
 
 #未初期化のサブモジュールは空のディレクトリとして残るので、中身の CMakeLists.txt で確かめる
-foreach(dep_check IN ITEMS "MEMORIA_LORICA_DIR;CMakeLists.txt" "MEMORIA_PORTUS_DIR;cpp/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;cpp/sqlite/CMakeLists.txt")
+foreach(dep_check IN ITEMS "MEMORIA_LORICA_DIR;CMakeLists.txt" "MEMORIA_PORTUS_DIR;cpp/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;cpp/sqlite/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;native/CMakeLists.txt")
 	list(GET dep_check 0 dep_var)
 	list(GET dep_check 1 dep_file)
 	if(NOT EXISTS "${${dep_var}}/${dep_file}")
@@ -73,6 +73,15 @@ FetchContent_MakeAvailable(SQLite3)
 set(LAPILLI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LAPILLI_LORICA_DIR "${MEMORIA_LORICA_DIR}" CACHE PATH "Forwarded from MEMORIA_LORICA_DIR" FORCE)
 add_subdirectory("${MEMORIA_LAPILLI_DIR}/cpp/sqlite" "${CMAKE_BINARY_DIR}/_deps/lapilli_sqlite" EXCLUDE_FROM_ALL)
+
+#--- Lapilli native (子プロセスと、CLI を 1 回だけ起こす決まり) ------------------------------------------------
+#使うのは core と one_shot だけ。HTTP・WebSocket・暗号は Portus にあるので、Boost を取り込む net と crypto は作らない。
+#中で使う nlohmann/json 3.11.3 は Lapilli が版とハッシュを固定して取得する (Memoria のコードからは使わない。JSON は portus::Json)
+set(LAPILLI_NATIVE_CRYPTO OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_ONE_SHOT ON CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${MEMORIA_LAPILLI_DIR}/native" "${CMAKE_BINARY_DIR}/_deps/lapilli_native" EXCLUDE_FROM_ALL)
 
 #--- Portus -----------------------------------------------------------------------------------------
 #Portus のテストと例は作らない (ctest に他リポのテストを混ぜない)。PostgreSQL の層も使わない

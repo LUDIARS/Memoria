@@ -62,6 +62,7 @@ int serve(const portus::Logger& log) {
 	log.info("Memoria server listening on http://localhost:" + std::to_string(port));
 	log.info("  data dir: " + shared::utf8_from_path(config.data_dir));
 	loop.run();
+	app.stop();
 	http.close();
 	return 0;
 }
