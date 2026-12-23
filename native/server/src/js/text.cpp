@@ -15,4 +15,17 @@ std::string slice_units(std::string_view text, std::size_t units) {
 	return std::string(text.substr(0, at));
 }
 
+std::string last_units(std::string_view text, std::size_t units) {
+	std::size_t used = 0;
+	std::size_t at = text.size();
+	while (at > 0) {
+		std::size_t start = at - 1;
+		while (start > 0 && (static_cast<unsigned char>(text[start]) & 0xC0) == 0x80) --start;
+		used += at - start == 4 ? 2 : 1;
+		if (used > units) break;
+		at = start;
+	}
+	return std::string(text.substr(at));
+}
+
 }

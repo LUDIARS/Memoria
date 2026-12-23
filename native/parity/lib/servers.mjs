@@ -13,6 +13,8 @@ const NOWHERE = 'http://127.0.0.1:9';
 const NO_MAPS = { MEMORIA_GOOGLE_PLACES_BASE: NOWHERE, MEMORIA_GOOGLE_MAPS_BASE: NOWHERE, MEMORIA_GOOGLE_GEOLOCATION_BASE: NOWHERE, MEMORIA_HEARTRAILS_BASE: NOWHERE };
 // 利用者へ届くもの (WebPush・LINE) も、本物へは決して送らない
 const NO_MESSAGES = { MEMORIA_PUSH_SERVICE_BASE: NOWHERE, MEMORIA_LINE_API_BASE: NOWHERE };
+// 雨の知らせは起動の 15 秒後に予報を聞きに行く。偽の相手は fake-weather.mjs
+const NO_WEATHER = { MEMORIA_OPEN_METEO_BASE: NOWHERE, MEMORIA_METNO_BASE: NOWHERE, MEMORIA_OPENWEATHERMAP_BASE: NOWHERE, MEMORIA_WEATHERAPI_BASE: NOWHERE };
 
 // OS が外向きの接続に使う番号 (Linux は 32768 から) を避ける。避けないと、調べてから本体が使うまでの間に取られることがある
 const FIRST_PORT = 20_000;
@@ -60,7 +62,7 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
     cwd: serverDir,
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', TZ: 'Asia/Tokyo',
-      MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0', ...NO_MAPS, ...NO_MESSAGES,
+      MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0', ...NO_MAPS, ...NO_WEATHER, ...NO_MESSAGES,
       ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
