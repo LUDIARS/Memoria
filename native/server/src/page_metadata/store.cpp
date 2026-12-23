@@ -1,0 +1,22 @@
+#include "page_metadata/store.hpp"
+
+namespace memoria::server::page_metadata {
+
+void insert_pending(db::Database& db, std::string_view url) {
+	db.prepare("INSERT OR IGNORE INTO page_metadata (url, status) VALUES (?, 'pending')").bind_all(url).run();
+}
+
+void update(db::Database& db, std::string_view url, const Patch& patch) {
+	db.prepare(R"sql(
+		UPDATE page_metadata
+		   SET title = COALESCE(?, title), meta_description = COALESCE(?, meta_description), og_title = COALESCE(?, og_title),
+		       og_description = COALESCE(?, og_description), og_image = COALESCE(?, og_image), og_type = COALESCE(?, og_type),
+		       content_type = COALESCE(?, content_type), http_status = COALESCE(?, http_status), summary = COALESCE(?, summary),
+		       kind = COALESCE(?, kind), status = COALESCE(?, status), error = ?, fetched_at = datetime('now')
+		 WHERE url = ?)sql")
+		.bind_all(patch.title, patch.meta_description, patch.og_title, patch.og_description, patch.og_image, patch.og_type,
+			patch.content_type, patch.http_status, patch.summary, patch.kind, patch.status, patch.error, url)
+		.run();
+}
+
+}

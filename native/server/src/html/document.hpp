@@ -1,0 +1,57 @@
+#pragma once
+//崩れた HTML も読む、小さな木。node-html-parser (既定の設定) と同じ形の木を作る
+//  <script> <noscript> <style> <pre> の中は、タグを読まずに 1 つの文字列として持つ。コメントは捨てる
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace memoria::server::html {
+
+class Document {
+public:
+	using NodeId = std::uint32_t;
+	static constexpr NodeId kNone = UINT32_MAX;
+	static constexpr NodeId kRoot = 0;
+
+	[[nodiscard]] static Document parse(std::string_view html);
+
+	//文書の順で、条件に合う最初の要素。無ければ kNone
+	[[nodiscard]] NodeId find_element(const std::function<bool(NodeId)>& matches) const;
+
+	//要素の名前 (小文字にそろえて比べる)
+	[[nodiscard]] bool is_named(NodeId element, std::string_view lower_name) const;
+	//属性の値 (実体参照を戻したもの)。無ければ nullopt、値が無ければ空文字列
+	[[nodiscard]] std::optional<std::string> attribute(NodeId element, std::string_view lower_name) const;
+	//中の文字を全部つないだもの (実体参照を戻したもの)。<br> は改行にする
+	[[nodiscard]] std::string text(NodeId element) const;
+
+private:
+	friend class TreeBuilder;
+
+	struct Range {
+		std::size_t start = 0;
+		std::size_t length = 0;
+	};
+	struct Node {
+		bool is_element = false;
+		Range name{};				//要素だけ
+		Range content{};			//要素は属性の並び、文字列はその中身
+		NodeId first_child = kNone;
+		NodeId last_child = kNone;
+		NodeId next_sibling = kNone;
+	};
+
+	[[nodiscard]] std::string_view view(Range range) const { return std::string_view(source_).substr(range.start, range.length); }
+	enum class Walk { enter, skip_children, stop };
+	//element の下のノードを文書の順に渡す
+	void walk(NodeId element, const std::function<Walk(NodeId)>& visit) const;
+
+	std::string source_;
+	std::vector<Node> nodes_;
+};
+
+}

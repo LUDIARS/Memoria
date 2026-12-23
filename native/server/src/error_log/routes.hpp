@@ -1,5 +1,9 @@
 #pragma once
+#include <string>
+#include <string_view>
+
 #include <portus/http.hpp>
+#include <portus/log.hpp>
 
 #include "error_log/store.hpp"
 #include "http/route_table.hpp"
@@ -11,5 +15,8 @@ namespace memoria::server::error_log {
 
 //400 以上の応答を記録する層。いちばん外側に置く。記録に失敗しても元の応答はそのまま返す
 [[nodiscard]] portus::Middleware capture_failures(Store& store);
+
+//層を通らない応答の失敗を記録する (層を通るものは capture_failures が記録する)
+void record_failure(Store& store, const std::string& method, std::string_view path, int status, const portus::Logger& log);
 
 }

@@ -1,0 +1,35 @@
+#pragma once
+//公開の http(s) の URL へ 1 往復する (server/shared/public-connection.ts)
+//  名前を引くのは 1 度だけ。公開でないアドレスが 1 つでも混ざっていれば断り、調べたアドレスそのものへつなぐ
+#include <cstddef>
+#include <string>
+
+#include <portus/http_message.hpp>
+
+#include "net/lookup.hpp"
+#include "net/patience.hpp"
+#include "net/pinned_connection.hpp"
+#include "net/web_url.hpp"
+
+namespace memoria::server::net {
+
+//外とのつながり。テストのときだけ差し替える
+struct PublicNetwork {
+	HostLookup lookup = system_lookup;
+	Connector connect = connect_to;
+};
+
+struct HopResponse {
+	int status = 0;
+	portus::Headers headers;
+	std::string body;		//2xx のときだけ
+};
+
+//url の行き先のアドレス。取りに行ってはいけない URL なら BlockedUrlError
+[[nodiscard]] IpAddress resolve_public_address(const WebUrl& url, const HostLookup& lookup);
+
+//GET を 1 つ送る。転送 (3xx) には従わず、見出しだけを返す。次の行き先へは、もう一度これを呼ぶ (そこでまた調べられる)
+[[nodiscard]] HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, std::size_t max_bytes, const Patience& patience,
+	const PublicNetwork& network = {});
+
+}

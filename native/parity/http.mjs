@@ -4,8 +4,13 @@
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
 //     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
-//   seed(db): 始める前の DB に入れる行 (省ける)
+//     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
+//   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
+//   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。
+//     requests はその中で作る。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
+//   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
+//   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
 //   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -15,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { execFileSync } from 'node:child_process';
 
-import { dumpRows, maskNow, send } from './lib/compare.mjs';
+import { dumpFiles, dumpRows, maskNow, send } from './lib/compare.mjs';
 import { openWith } from './lib/db-shape.mjs';
 import { startNativeServer, startNodeServer } from './lib/servers.mjs';
 
@@ -36,7 +41,7 @@ function prepare(work, suite) {
   execFileSync(native, ['migrate', '--data', seedDir], { stdio: 'ignore' });
   const db = open(join(seedDir, 'memoria.db'));
   try {
-    suite.seed?.(db);
+    suite.seed?.(db, seedDir);
     db.pragma('wal_checkpoint(TRUNCATE)');
   } finally { db.close(); }
   return ['node', 'cpp'].map((side) => {
@@ -59,10 +64,33 @@ function report(title, expected, actual) {
   console.log(`--- Node\n${JSON.stringify(expected, null, 1).slice(0, 4000)}\n--- C++\n${JSON.stringify(actual, null, 1).slice(0, 4000)}`);
 }
 
-function compareRows(paths) {
+const UNTIL_TIMEOUT_MS = 20_000;
+
+async function sendUntil(port, item) {
+  const deadline = Date.now() + UNTIL_TIMEOUT_MS;
+  for (;;) {
+    const response = await send(port, item);
+    if (!item.until || item.until(JSON.parse(response.body))) return response;
+    if (Date.now() > deadline) throw new Error(`${item.path}: 待っていた結果になりません\n${response.body.slice(0, 2000)}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+function compareFiles(dataDirs, names) {
+  let failures = 0;
+  for (const name of names) {
+    const [expected, actual] = dataDirs.map((dir) => dumpFiles(join(dir, name)));
+    if (isDeepStrictEqual(expected, actual)) continue;
+    report(`ファイル: ${name}/`, expected, actual);
+    failures += 1;
+  }
+  return failures;
+}
+
+function compareRows(paths, fixRow) {
   const [expected, actual] = paths.map((path) => {
     const db = open(path, { readonly: true });
-    try { return dumpRows(db); } finally { db.close(); }
+    try { return dumpRows(db, fixRow); } finally { db.close(); }
   });
   let failures = 0;
   for (const table of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
@@ -77,12 +105,16 @@ async function runSuite(name, suite) {
   const work = mkdtempSync(join(tmpdir(), `memoria-parity-`));
   const servers = [];
   let failures = 0;
+  let outside = null;
   try {
+    outside = await suite.setup?.() ?? null;
+    const requests = outside?.requests ?? suite.requests;
     const [nodeDir, cppDir] = prepare(work, suite);
-    servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env: suite.env }));
-    servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env: suite.env }));
-    for (const item of suite.requests) {
-      const [expected, actual] = (await Promise.all(servers.map((server) => send(server.port, item)))).map((response) => comparable(response, item));
+    const env = { ...suite.env, ...outside?.env };
+    servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env }));
+    servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env }));
+    for (const item of requests) {
+      const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;
       if (!isDeepStrictEqual(expected, actual)) {
@@ -91,11 +123,17 @@ async function runSuite(name, suite) {
       } else if (args.verbose) console.log(`ok   ${title} → ${expected.status}`);
     }
     await Promise.all(servers.map((server) => server.stop()));
-    failures += compareRows(servers.map((server) => server.dbPath));
+    failures += compareRows(servers.map((server) => server.dbPath), suite.fixRow);
+    failures += compareFiles([nodeDir, cppDir], suite.files ?? []);
+    for (const problem of outside?.check?.() ?? []) {
+      console.log(`FAIL ${name}: 外への要求: ${problem}`);
+      failures += 1;
+    }
     if (failures > 0) console.log(`--- C++ のログ\n${servers[1].log().slice(-3000)}`);
-    console.log(`${failures === 0 ? 'ok  ' : 'FAIL'} ${name}: 要求 ${suite.requests.length} 個、違い ${failures} 個`);
+    console.log(`${failures === 0 ? 'ok  ' : 'FAIL'} ${name}: 要求 ${requests.length} 個、違い ${failures} 個`);
   } finally {
     await Promise.all(servers.map((server) => server.stop()));
+    await outside?.stop();
     rmSync(work, { recursive: true, force: true });
   }
   return failures;
@@ -105,6 +143,6 @@ let failures = 0;
 for (const name of names) {
   const suite = await import(`./cases/${name}.mjs`);
   failures += await runSuite(name, suite);
-  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, ...variant });
+  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, fixRow: suite.fixRow, ...variant });
 }
 process.exitCode = failures === 0 ? 0 : 1;

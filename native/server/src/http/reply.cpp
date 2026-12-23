@@ -26,6 +26,10 @@ portus::Reply internal_error_reply() {
 	return text_reply("Internal Server Error", 500);
 }
 
+portus::Reply payload_too_large_reply() {
+	return portus::Reply(413, "Payload Too Large", { { "content-type", "text/plain;charset=UTF-8" } });
+}
+
 void set_header(portus::Reply& reply, std::string_view name, std::string value) {
 	for (auto& [existing, current] : reply.headers) {
 		if (portus::to_lower(existing) != name) continue;

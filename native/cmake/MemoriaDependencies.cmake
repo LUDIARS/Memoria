@@ -74,7 +74,7 @@ set(LAPILLI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LAPILLI_LORICA_DIR "${MEMORIA_LORICA_DIR}" CACHE PATH "Forwarded from MEMORIA_LORICA_DIR" FORCE)
 add_subdirectory("${MEMORIA_LAPILLI_DIR}/cpp/sqlite" "${CMAKE_BINARY_DIR}/_deps/lapilli_sqlite" EXCLUDE_FROM_ALL)
 
-#--- Lapilli native (子プロセスと、CLI を 1 回だけ起こす決まり) ------------------------------------------------
+#--- Lapilli native (子プロセス、CLI を 1 回だけ起こす決まり、URL の解釈) ------------------------------------------------
 #使うのは core と one_shot だけ。HTTP・WebSocket・暗号は Portus にあるので、Boost を取り込む net と crypto は作らない。
 #中で使う nlohmann/json 3.11.3 は Lapilli が版とハッシュを固定して取得する (Memoria のコードからは使わない。JSON は portus::Json)
 set(LAPILLI_NATIVE_CRYPTO OFF CACHE BOOL "" FORCE)
