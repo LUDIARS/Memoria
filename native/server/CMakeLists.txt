@@ -12,6 +12,24 @@ add_library(memoria_server_core STATIC
 	src/activity/samplers.cpp
 	src/activity/sampling_settings.cpp
 	src/activity/system_foreground.cpp
+	src/ai_hub/advice.cpp
+	src/ai_hub/article_routes.cpp
+	src/ai_hub/articles.cpp
+	src/ai_hub/day_material.cpp
+	src/ai_hub/digest.cpp
+	src/ai_hub/making_routes.cpp
+	src/ai_hub/markdown_export.cpp
+	src/ai_hub/reply_text.cpp
+	src/ai_hub/schedule.cpp
+	src/ai_hub/seeds.cpp
+	src/ai_hub/tags.cpp
+	src/ai_hub/writer.cpp
+	src/agents/assignment.cpp
+	src/agents/concordia_client.cpp
+	src/agents/routes.cpp
+	src/agents/run_log.cpp
+	src/agents/runs.cpp
+	src/agents/store.cpp
 	src/applications/application_jobs.cpp
 	src/applications/classify.cpp
 	src/applications/routes.cpp
@@ -45,6 +63,10 @@ add_library(memoria_server_core STATIC
 	src/charset/japanese.cpp
 	src/charset/jis_table.cpp
 	src/charset/single_byte_tables.cpp
+	src/clever_search/query.cpp
+	src/clever_search/report.cpp
+	src/clever_search/routes.cpp
+	src/clever_search/store.cpp
 	src/config.cpp
 	src/db/day_window.cpp
 	src/db/json_row.cpp
@@ -93,6 +115,7 @@ add_library(memoria_server_core STATIC
 	src/diary/highlights.cpp
 	src/diary/material_text.cpp
 	src/diary/meal_summary.cpp
+	src/diary/quick_note.cpp
 	src/diary/routes.cpp
 	src/diary/saved_things.cpp
 	src/diary/schedule.cpp
@@ -124,6 +147,7 @@ add_library(memoria_server_core STATIC
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
 	src/extension_rules/rules.cpp
+	src/external_chat/routes.cpp
 	src/external_sources/routes.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
@@ -131,6 +155,7 @@ add_library(memoria_server_core STATIC
 	src/github/token_check.cpp
 	src/github/user_commits.cpp
 	src/github/watched_repos.cpp
+	src/goals/evaluations.cpp
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
@@ -140,6 +165,7 @@ add_library(memoria_server_core STATIC
 	src/html/entity_table.cpp
 	src/html/open_graph.cpp
 	src/html/page_parts.cpp
+	src/html/structured_text.cpp
 	src/html/tag_scanner.cpp
 	src/html/tree_builder.cpp
 	src/http/machine_names.cpp
@@ -163,6 +189,8 @@ add_library(memoria_server_core STATIC
 	src/js/nfkc.cpp
 	src/js/nfkc_table.cpp
 	src/js/parse_float.cpp
+	src/js/pattern_case.cpp
+	src/js/pattern_case_table.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/llm/catalog.cpp
@@ -206,6 +234,17 @@ add_library(memoria_server_core STATIC
 	src/net/response_reader.cpp
 	src/net/tls_context.cpp
 	src/net/web_url.cpp
+	src/outbound_check/adult_content.cpp
+	src/outbound_check/command.cpp
+	src/outbound_check/environment_mentions.cpp
+	src/outbound_check/forbidden_terms.cpp
+	src/outbound_check/local_paths.cpp
+	src/outbound_check/note_transfer.cpp
+	src/outbound_check/project_mentions.cpp
+	src/outbound_check/scan_text.cpp
+	src/outbound_check/secret_strings.cpp
+	src/outbound_check/sensitive_content.cpp
+	src/notifications/routes.cpp
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
@@ -214,6 +253,9 @@ add_library(memoria_server_core STATIC
 	src/place_names/resolver.cpp
 	src/place_names/store.cpp
 	src/page_metadata/store.cpp
+	src/personality/features.cpp
+	src/personality/routes.cpp
+	src/personality/share_token.cpp
 	src/photo_meta/byte_view.cpp
 	src/photo_meta/containers.cpp
 	src/photo_meta/heif.cpp
@@ -250,6 +292,8 @@ add_library(memoria_server_core STATIC
 	src/rss/presets.cpp
 	src/rss/prompts.cpp
 	src/rss/text.cpp
+	src/runtime/live_process_posix.cpp
+	src/runtime/live_process_windows.cpp
 	src/runtime/periodic_task.cpp
 	src/runtime/temp_dir.cpp
 	src/runtime/wait.cpp
@@ -276,6 +320,27 @@ add_library(memoria_server_core STATIC
 	src/steam/store.cpp
 	src/steam/vdf.cpp
 	src/steam/web_api.cpp
+	src/tabula/article_document.cpp
+	src/tabula/bookmark_document.cpp
+	src/tabula/browser_routes.cpp
+	src/tabula/client.cpp
+	src/tabula/connection.cpp
+	src/tabula/extracted_document.cpp
+	src/tabula/local_access.cpp
+	src/tabula/note_routes.cpp
+	src/tabula/reader_routes.cpp
+	src/tabula/saved_chat.cpp
+	src/tabula/saved_notion.cpp
+	src/tabula/text_notes.cpp
+	src/tasks/actio_client.cpp
+	src/tasks/actio_tasks.cpp
+	src/tasks/journal.cpp
+	src/tasks/reminder.cpp
+	src/tasks/routes.cpp
+	src/tasks/task_ids.cpp
+	src/tasks/task_row.cpp
+	src/tendentia/overview.cpp
+	src/tendentia/routes.cpp
 	src/transit/background_jobs.cpp
 	src/transit/nearest_station.cpp
 	src/transit/ride_detection.cpp
@@ -353,12 +418,15 @@ memoria_native_target_defaults(memoria-server)
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/activity_samples_test.cpp
+		tests/agent_runs_test.cpp
+		tests/ai_hub_test.cpp
 		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
+		tests/clever_search_test.cpp
 		tests/config_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
@@ -369,11 +437,13 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/live_feed_test.cpp
+		tests/live_process_test.cpp
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/meals_test.cpp
+		tests/outbound_check_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp
@@ -389,6 +459,8 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/shopping_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
+		tests/tasks_test.cpp
+		tests/tabula_test.cpp
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp

@@ -87,6 +87,11 @@ constexpr const char* kCreate[] = {
       applied_at  TEXT
     );)sql",
 	R"sql(CREATE INDEX IF NOT EXISTS idx_task_reviews_status ON task_reviews(status, created_at DESC);)sql",
+	//Actio のタスク番号と、外へ見せる番号の対応 (server/tasks/identity.ts)
+	R"sql(CREATE TABLE IF NOT EXISTS actio_task_ids (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actio_id TEXT UNIQUE
+  ))sql",
 };
 
 }
@@ -109,6 +114,8 @@ void ensure_tasks_schema(Database& db) {
 		{ "mode", "TEXT NOT NULL DEFAULT 'local'" },
 		{ "concordia_session_id", "TEXT" },
 	});
+	//手元にタスクを置いていた頃の番号を、Actio で新しく作られたタスクに振らない
+	db.exec("INSERT OR IGNORE INTO actio_task_ids (id) SELECT id FROM tasks");
 }
 
 }

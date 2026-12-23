@@ -7,6 +7,7 @@
 
 #include "activity/app_routes.hpp"
 #include "activity/event_routes.hpp"
+#include "agents/routes.hpp"
 #include "applications/routes.hpp"
 #include "applications/store.hpp"
 #include "attendance/routes.hpp"
@@ -18,7 +19,9 @@
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
 #include "browsing/routes.hpp"
+#include "clever_search/routes.hpp"
 #include "db/open.hpp"
+#include "diary/quick_note.hpp"
 #include "diary/routes.hpp"
 #include "diary/weekly_jobs.hpp"
 #include "dictionary/routes.hpp"
@@ -27,6 +30,7 @@
 #include "domains/routes.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
+#include "external_chat/routes.hpp"
 #include "external_sources/routes.hpp"
 #include "health/routes.hpp"
 #include "http/middleware.hpp"
@@ -41,10 +45,14 @@
 #include "llm/routes.hpp"
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
+#include "notifications/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
+#include "personality/routes.hpp"
 #include "push/subscriptions.hpp"
+#include "recommendations/materials.hpp"
 #include "recommendations/routes.hpp"
+#include "recommendations/store.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
 #include "rss/routes.hpp"
@@ -54,6 +62,10 @@
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
+#include "tabula/article_document.hpp"
+#include "tabula/local_access.hpp"
+#include "tasks/routes.hpp"
+#include "tendentia/routes.hpp"
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
@@ -72,6 +84,7 @@ namespace {
 
 constexpr std::size_t kWorkerThreads = 8;
 constexpr std::int64_t kMsPerSecond = 1000;
+constexpr double kMaxSharedTasks = 5000;		//性格の傾向の計算に使うタスク
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
 constexpr std::size_t kMaxOpenBodyBytes = 16 * 1024 * 1024;		//これより大きな本文は、同じ端末からと確かめてから読む
 
@@ -119,6 +132,22 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  tasks_(database_, shared::read_env, is_stopping_),
+	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
+	  task_reminder_({
+		  .database = database_, .tasks = tasks_,
+		  .notify = [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.title); },
+		  .stop = is_stopping_, .log = log_,
+	  }),
+	  goal_evaluation_(database_, goal_source(), log_),
+	  tabula_(shared::read_env, is_stopping_),
+	  text_notes_(database_, [this](const tabula::Document& document) { return tabula_.import(document); }), article_writer_(llm_, log_),
+	  article_schedule_({
+		  .database = database_,
+		  .make_digest = [this](const std::string& date) { (void)ai_hub::make_digest(article_digest_deps(), date); },
+		  .make_advice = [this](const std::string& date) { (void)ai_hub::make_advice(advice_deps(), date); },
+		  .log = log_,
+	  }),
 	  rule_engine_(database_),
 	  rain_alert_(weather_deps(), [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.tag); }, log_),
 	  morning_briefing_(weather_deps(), [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.tag); }, log_) {
@@ -153,6 +182,10 @@ void App::stop() {
 	*is_stopping_ = true;
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	article_schedule_.stop();
+	goal_evaluation_.stop();
+	task_reminder_.stop();
+	agent_runs_.stop();
 	rain_alert_.stop();
 	morning_briefing_.stop();
 	samplers_.stop();
@@ -172,6 +205,9 @@ void App::start_periodic_tasks() {
 	wifi_locator_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	article_schedule_.start();
+	task_reminder_.start();
+	goal_evaluation_.start();
 	rain_alert_.start();
 	morning_briefing_.start();
 	feed_rounds_.start();
@@ -182,6 +218,42 @@ rss::EditorDeps App::feed_editor_deps() {
 		.database = database_, .llm = llm_,
 		.fetch_page = [cancel = net::CancelFlag(is_stopping_)](const std::string& url, std::chrono::milliseconds timeout) { return bookmarks::fetch_page(url, cancel, {}, timeout).html; },
 		.stop = is_stopping_, .log = log_,
+	};
+}
+
+ai_hub::AdviceDeps App::advice_deps() {
+	return {
+		.database = database_, .llm = llm_,
+		.sources = {
+			.diaries = diary::list_entries,
+			.commits = [](db::Database& db) { return recommendations::recent_activity(db, "git_commit"); },
+			.latest_recommendation = recommendations::latest_done, .latest_news_digest = rss::latest_digest,
+			.unfinished_tasks = [this](int limit) { return tasks_.unfinished(limit); },
+		},
+		.log = log_,
+	};
+}
+
+tabula::NoteRouteDeps App::note_deps() {
+	return {
+		.database = database_, .client = tabula_, .text_notes = text_notes_, .env = shared::read_env,
+		.keep_message = [](db::Database& db, const tabula::ChatMessage& message) {
+			external_chat::keep_message(db, { message.source, message.conversation_id, message.role, message.text, message.metadata });
+		},
+		.find_bookmark = bookmarks::find,
+		.ensure_bookmark = [](db::Database& db, const std::string& url, const std::string& title) {
+			const std::optional<std::int64_t> known = bookmarks::find_by_url(db, url);
+			return known ? *known : bookmarks::insert_unopened(db, { .url = url, .title = title, .html_file = {} });
+		},
+		.read_snapshot = [this](const std::string& name) { return html_files_.read(name); },
+	};
+}
+
+ai_hub::RouteDeps App::ai_hub_deps() {
+	const auto send_article = [this](const portus::Json& article) { return tabula_.import(tabula::article_document(article)); };
+	return {
+		.digest = article_digest_deps(), .advice = advice_deps(), .send_to_tabula = send_article,
+		.guard_tabula = [](http::Routes routes) { return tabula::local_only_with_links(shared::read_env, std::move(routes)); },
 	};
 }
 
@@ -230,6 +302,14 @@ wifi::LocatorDeps App::locator_deps() {
 	return { shared::read_env, wifi::os_commands(*is_stopping_), is_stopping_, report, log_ };
 }
 
+goals::GoalSource App::goal_source() {
+	constexpr double kMaxGoals = 200;
+	return {
+		.goals = [this] { return tasks_.list({ .kind = "goal", .limit = kMaxGoals }); },
+		.everything = [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); },
+	};
+}
+
 void App::resume_jobs() {
 	if (const std::size_t count = bookmarks::enqueue_pending_summaries(summary_deps()); count > 0) {
 		log_.info("[startup] re-queuing " + std::to_string(count) + " pending summary job(s)");
@@ -252,14 +332,30 @@ std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
 	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
 	http::append(local, health::routes(version_));
+	http::append(local, agents::routes({
+		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,
+	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
 	http::append(local, activity::app_routes(database_, samplers_));
 	http::append(local, applications::routes(application_deps()));
 	http::append(local, steam::routes(database_, steam_));
+	http::append(local, personality::routes({
+		.database = database_,
+		.tasks = [this] { return tasks_.list({ .kind = "all", .limit = kMaxSharedTasks }); },
+		.diaries = diary::list_entries,
+		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
+	}));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::subscription_routes(database_));
+	http::append(local, notifications::routes([this](const portus::Json& payload) {
+		log_.warn("[push] not ported yet, so nobody was notified: " + payload.at("title").as_string());
+		return portus::Json::object({ { "sent", 0 }, { "revoked", 0 }, { "errors", portus::Json::array() } });
+	}));
 	http::append(local, extension_rules::routes(database_));
+	http::append(local, tabula::browser_routes(shared::read_env, is_stopping_));
+	http::append(local, tabula::reader_routes(shared::read_env, is_stopping_));
+	http::append(local, tabula::note_routes(note_deps()));
 	http::append(local, error_log::routes(error_log_));
 	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
 	http::append(local, locations::routes({
@@ -284,7 +380,11 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
+	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));
+	http::append(local, ai_hub::article_routes(ai_hub_deps()));
+	http::append(local, ai_hub::making_routes(ai_hub_deps()));
 	http::append(local, health::corpus_manifest_routes());
 	http::append(local, static_ui::routes(config_.public_dir()));
 
@@ -336,6 +436,13 @@ std::vector<portus::RouteDef> App::route_table() {
 		.enqueue_diary = requests_.diary, .enqueue_weekly = requests_.weekly, .queued_diary_jobs = [this] { return queues_.diary.status().depth; },
 	}));
 	http::append(table, meals::routes(meal_deps()));
+	http::append(table, tasks::routes({
+		.database = database_, .tasks = tasks_,
+		.note_in_diary = [this](db::Database& db, const std::string& line, std::int64_t now_ms) { diary::append_note(db, diary_entries_, line, now_ms); },
+		.record = activity::record,
+	}));
+	http::append(table, external_chat::routes(database_));
+	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

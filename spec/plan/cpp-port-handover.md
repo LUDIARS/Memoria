@@ -11,21 +11,25 @@
 | A0 土台 | **済**: Portus / Lapilli / Lorica を submodule に、C++23、SQLite を Node 版と同じ実体に、CI (`native.yml`) |
 | A1 DB | **済**: `native/server/src/db/` と `memoria-server migrate --data <dir>`。CI (`parity.yml`) が Node 版の作る DB と見比べる |
 | A2 骨組み | **済**: `memoria-server` が起動し、健康確認・失敗の記録・画面のファイルに答える。`native/parity/http.mjs` が両方の応答を比べる |
-| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
+| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2 |
 | B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。要約は C2 |
-| C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
-| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
 | B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。 |
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
 | B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、本体の中の MQTT の受け口 (E1。`Inbox::accept` に渡す) |
-| C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
 | B6 移動 | **済**: 駅の検索・乗車の記録・GPS からの乗車の検出 (起動の 30 秒後と 1 時間ごと)・駅の一覧の取り込み (`transit/`)、場所の名前 (`place_names/`。届いた点、起動の 5 秒後に 100 件、`resolve-all`)、周りの WiFi からの位置 (`wifi/locator`。Windows だけ)。残りは、`netsh wlan show networks` を読む所を Windows の実機で確かめること |
+| C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
+| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
+| C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
 | C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
 | C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、日記が完成したときの通知 → E2 (`DiaryRun::write_highlights` の、`done` で保存したあとに 1 つ足す。題名は `📝 <日付> の日記が完成しました`。失敗しても日記はそのまま)、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
-| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
-| D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | C7 天気と判断ルール | **済**: 成長型の判断 (`blackbox/`。条件・ルール・判断の記録・育ち方・`/api/blackbox/*`)、天気のカードと取ってあった予報・いくつもの予報の突き合わせ・行きそうな場所・雨のまとめ・相手の設定 (`weather/`、`/api/weather/*` の全部)、雨の知らせ (起動の 15 秒後と 30 分ごと)、朝の雨のまとめ (毎分見て、設定した時の 0 分に 1 回)。残りは、2 つの知らせの送り先 → E2 (`app.cpp` の `rain_alert_` と `morning_briefing_` に渡している関数を入れ替える。いまはログに残すだけで、その日は送ったことになる)、ブリーフィング (C8) の天気の節は `weather/forecast.hpp`・`snapshots.hpp` を使う |
+| C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
+| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
+| D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、知らせの配送 → E2 (`app.cpp` の `notifications::routes` に渡す関数と `task_reminder_` の `notify` を入れ替える)、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
+| D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
+| D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
+| D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -132,7 +136,22 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `portus/http_multipart.hpp` | 写真などの受け取り (multipart)。`meals/upload.cpp` が手本。上限は経路の `with_body_limit` と `MultipartLimits` の両方に書く |
 | `photo_meta/photo_meta.hpp` | 写真 (JPEG・PNG・HEIC・AVIF・TIFF) に書かれた撮影日時と位置。見比べの写真は `parity/photo-samples.mjs` (壊したものも含めて約 4,150 枚)、`llm.mjs … photo-meta` だけでも動かせる |
 | `parity/lib/fake-llm-api.mjs` の `startFakeApi({ replyTo, mask })` | 依頼文を見て返事を決める相手 (`/custom`)。毎回変わる番地などは `mask` で伏せてから、同じ要求が 2 つずつ届いたかを見る |
+| `js/nfkc.hpp` | `normalize('NFKC')`。表は `server/tools/generate_tables.mjs` が作る (全部の文字を `llm.mjs … shopping` で Node と比べている)。禁止語の検査 (`outbound_check/forbidden_terms`) でも使う |
+| `js/pattern_case.hpp` | 正規表現の `i` と `u` の付いた比べ方 (`fold_case`) と `[\p{L}\p{N}_]`。表は `server/tools/generate_tables.mjs` が作る |
+| `outbound_check/scan_text.hpp` | 文を 1 文字ずつ見て、正規表現と同じ所に当てる道具。見つけた場所は UTF-16 の単位で返す |
+| `parity/check-samples.mjs` | 外へ出す前の検査の例。規則 1 つごとに、当たる・当たらない・境目の文を並べた表と、それを並べ替え・壊して作った 6,000 個 (`llm.mjs … outbound-check`) |
+| `html/document.hpp` の `structured_text`・`find_all_in` | 画面の改行と段落に合わせて行を分けた文字 (node-html-parser の `structuredText`)、ある要素の中の全部 |
+| `parity/page-samples.mjs` | 保存した会話・Notion のページの見本と、部品を並べ替えて作った 3,000 個 (`llm.mjs … saved-pages`) |
+| `external_chat::keep_message` | LLM との会話の控えに 1 件足す |
+| `tabula/client.hpp` | Tabula に文書を作る (`Client::import`)。同じ中身なら何度送っても 1 つの文書になる |
 | `js/nfkc.hpp` | `normalize('NFKC')`。表は `server/tools/generate_tables.mjs` が作る (全部の文字を `llm.mjs … shopping` で Node と比べている)。C9 の秘密を伏せる所と検索でも使う |
+| `tasks/actio_tasks.hpp` | タスクを読み書きする、ただ 1 つの口 (`App` の `tasks_`)。`list({ .status, .kind, .limit })`・`unfinished(20)` (「これから」と「進行中」を 20 件ずつ。ブリーフィング・助言・Discord の見せる分)・`find(番号)`。全部を読むなら `.kind = "all", .limit = tasks::kNoLimit` (全体検索・性格の共有)。返すのは Node 版の `TaskRow` と同じキーの行。Actio の返事を待つので **DB の鍵を離して**呼ぶ。届かなければ例外なので、材料の 1 つとして使う所は自分で受けて「無し」にする (Node 版の各領域と同じ)。ほかの領域は include せず、`app.cpp` から関数として受け取る |
+| `tasks/journal.hpp` | タスクを作る・直す (日記のメモと活動の記録も残す)。LINE の「タスク」(E2) と Discord (E5) はここを通す |
+| `diary/quick_note.hpp` | その日の日記のメモに「HH:MM 本文」を 1 行足す (`appendDiaryLine`)。LINE の「にっき」でも使う |
+| `runtime/live_process.hpp` | 長く動くプログラムを起こし、出力を届いた順に受け取る。番号 (pid) も分かる。止めると孫まで止まる。結果をまとめて受け取ればよい仕事は `lapilli/process.hpp` |
+| `js::last_units` (`js/text.hpp`) | `slice(-n)` |
+| `parity/lib/fake-actio.mjs` | タスクを覚えている偽の Actio。両方の本体に 1 つずつ立てて、届いた要求 (見出しの鍵・本文) を順番も含めて比べる |
+| 見比べの `setup` が返す `envs` | Node 版と C++ 版に別々の環境変数を渡す。相手が状態を持つときに使う |
 | `parity/shop-samples.mjs` | 店のページの見本と、部品を並べ替えて作った 2,500 個 |
 | `bookmarks/bulk_save.hpp` | URL をまとめて保存 (ディグ・履歴からの保存でも使う。`app.cpp` から関数として渡す) |
 
@@ -159,8 +178,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 待ち行列: 本体が終わるとき、動いている仕事を打ち切ってから終わる。`server/queue.ts` の `ConcurrentPool` は使われていないので移していない
 - gcloud: 1 回 60 秒で諦める。返ってきた鍵の名前が決まった形 (英数字と `/ - _ . :`) でなければ使わない (Windows では cmd.exe を通るため)
 - DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
-- DB: 次の 2 つは中身を伴う移行なので、その機能の段で移す。在宅のトリガーの直し (C8)、
-  Actio のタスク番号の表 `actio_task_ids` (D1)
+- DB: 在宅のトリガーの直しは中身を伴う移行なので、その機能の段 (C8) で移す
+- DB: Actio のタスク番号の表 `actio_task_ids` は起動時に作り、手元の古い表の番号を取っておく (Node 版は初めてタスクを引くとき。形と行は同じ)
 - DB: `word_clouds.origin_bookmark_id`・`transit_rides.gps_end_id`・`tasks.due_at` が無いほど古い DB は、Node 版でも起動できない
   (列を足す前に索引を作ろうとする)。C++ 版も直していない
 - 本文の大きさ: 上限を書いていない経路は 1 MiB まで (Node 版は無し)。取り込み (`/api/import`) は 256 MiB まで
@@ -231,7 +250,6 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
   (Node 版は ICU の日本語の順。漢字どうしや、濁点・小さい字のあるカナで並びが違うことがある)
 - 買い物: 保存した一覧は、日付と 2 つの並びがあることだけを確かめて返す (Node 版は 1 件ずつ形を確かめ、違えば 500)
 - 買い物: `<?xml … encoding="">` に書かれた文字コードも見る (Node 版は見ない)
-- NFKC: 1 文字に結合文字が 2 つ以上続くとき、その並びの順までは直さない
 - 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
   C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を null (分からない) として集計する。見比べでは、種で列を足してから比べる
 - 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
@@ -250,3 +268,30 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 判断ルール: 卒業の割合の集計 (`stats`) は、Memoria のどこからも呼ばれていないので移していない。撤回したルールの一覧は、依頼文に使われていないので渡していない
 - 天気 (Node 版と同じままにした所): `/api/weather/today` と `/api/weather/ensemble` は、`lat`・`lon` を書かないと緯度 0・経度 0 の天気を返す (`Number(null)` が 0 になるため、
   設定で決めた場所と GPS は使われない)。画面は書かずに呼んでいる。直すなら `weather/asked_location.cpp` の `asked_location` で、書いていない項目を「無い」と読む
+- 禁止語の検査: 語の終わりの Σ の小文字 (ς) も σ とみなす (Node 版は、語を続けて書かれると見逃すことがある)。ほかの規則は、当たる文も場所も Node 版と同じ
+- AI ハブ: 作業の記録のファイル (`MEMORIA_SESSION_LOG_DIR`) は、日付が `2026-01-02` の形のときだけ探す。16 MiB を超えるものは無いものとする
+- AI ハブ: 依頼文・Tabula へ送る題名やタグ・ファイルの名前を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす
+  (Node 版は片割れが残り、Markdown の書き出しは 500 になることがある)
+- AI ハブ: ネタの出所の `repo` が文字列でないときは、無いものとする (Node 版は、LLM に書かせたあとで失敗する。行を手で直したときにしか起きない)
+- AI ハブ: ナレッジの記事の受け取り (`/api/ai/articles/imports/:key`) は 16 MiB まで (Node 版は上限なし)
+- AI ハブ: 記事と助言は別々に時刻を見る。片方が動いている間に来た同じ仕事の回は、終わってから見る (Node 版は重なる)
+- Tabula: 返事は 4 MiB まで。通信に失敗したときの文は違う
+- タスク: Actio の設定 (`ACTIO_URL`) が無い・届かない・断られたときは、Node 版と同じく 500 (`Internal Server Error`)。手元の古い表には戻らず、
+  何も書かない。理由は本体のログにだけ残る (鍵と番地は入らない。通信の失敗の文は違う)。15 秒で諦め、転送には従わない。返事は 64 MiB まで
+- タスク: `MEMORIA_TASK_BACKEND` は `actio` だけ。`sqlite` (手元の表に置く古い動き) は、知らない名前と同じ扱いで失敗にする
+- タスク: 新しいタスクを Discord へ流す働きは移していない (`_skip_discord_notify` は受け取って無視する)
+- タスク: Actio の期日が文字列でないとき、並べられないので 500 にする (Node 版は、並べる順によっては通る)
+- 知らせの受け口: 応答の `alexa` はいつも `{ "status": "disabled" }` (Alexa は移さない。Node 版で設定していないときと同じ)
+- 作業の委託: 設定 `llm.task_runner` が `concordia` のとき、`llm.concordia.module_path` の JS の部品は読み込めないので、Concordia の HTTP の口
+  (`/v1/spawn`・`/v1/sessions`・`/inject`) を直接呼ぶ。宛先は `MEMORIA_CONCORDIA_URL` (既定は `http://127.0.0.1:17330`)。
+  要求の形と失敗の残し方は Node 版の `concordia-spawn-client.ts` と同じ。ログの 2 行は、部品の置き場所の代わりに番地になる
+- 作業の委託: 同時に 8 つまで。超えたら 400 (Node 版は上限なし)。止めるときと 30 分を過ぎたときは、孫のプロセスまで止める (Node 版は CLI だけ)
+- 作業の委託: 本体が終わるときは、走っている作業を止めて `cancelled` にする (Node 版は、行が `running` のまま残り、CLI は走り続けることがある)。
+  再起動での続きはしない (依頼を 2 度実行しないため)
+- 作業の委託: 要約を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- 全体検索: 言葉の終わりの Σ は σ にする (Node 版は ς)。抜き書きは、絵文字の途中で切れたら Node 版と同じく片割れを `\ud83d` の形で残す
+- Tabula: 保存した Notion のページのチェック欄は、印の付いたものだけを済みにする (Node 版は、印の無いものも済みとして写す)
+- Tabula: 中継・取り込みの本文は 16 MiB まで (`/tabula/*` は Node 版と同じ 12 MiB。超えたときの本文は、ほかの経路と同じ文)。中継する応答は 64 MiB、文書の読み取りは 32 MiB まで
+- Tabula: 保存した HTML のファイルが無い・置き場の外を指すときは、どちらも 502 にする (Node 版は、外を指すものだけ 400。無いときの文に、ファイルの場所が入る)
+- Tabula: 形の違う項目 (文字列でない題名など) の失敗の文は違う (状態コードは同じ)
+- Tendentia: 転送には従わない。題名などを 300 文字で切るとき、絵文字の途中に当たれば、その絵文字ごと落とす

@@ -102,34 +102,84 @@ function lowerCaseTable() {
     + `const std::size_t kLowerCaseRunCount = std::size(kLowerCaseRuns);\n\n}\n`;
 }
 
-// ---- 互換文字をそろえた形 (normalize('NFKC'))。1 文字ずつの置き換えと、2 文字を 1 文字にする組 ----
+// ---- 互換文字をそろえた形 (normalize('NFKC'))。1 文字ずつの分解と、結合文字の並びの順、2 文字を 1 文字にする組 ----
+const hex = (code) => `0x${code.toString(16).toUpperCase()}`;
+const only = (text) => ([...text].length === 1 ? text.codePointAt(0) : null);
+const everyCode = function* everyCode() {
+  for (let code = 0; code <= LAST_CODE_POINT; code += 1) if (code < 0xd800 || code > 0xdfff) yield code;
+};
+
+/** 結合文字の並びの順 (ccc)。JS からは値が読めないので、2 つ並べて入れ替わるかどうかで順番だけを決める (1 から)。並びに関わらない文字は入れない。 */
+function combiningRanks() {
+  const isAfter = (one, other) => (one + other).normalize('NFD') !== one.normalize('NFD') + other.normalize('NFD');
+  const [LOWEST, HIGHEST] = ['\u0334', '\u0345'];
+  const marks = [...everyCode()].map((code) => String.fromCodePoint(code)).filter((char) => only(char.normalize('NFD')) !== null && (isAfter(HIGHEST, char) || isAfter(char, LOWEST)));
+  const groups = [];
+  for (const mark of marks) {
+    const at = groups.findIndex(([first]) => !isAfter(mark, first));
+    if (at >= 0 && !isAfter(groups[at][0], mark)) groups[at].push(mark);
+    else groups.splice(at < 0 ? groups.length : at, 0, [mark]);
+  }
+  return new Map(groups.flatMap((group, index) => group.map((mark) => [mark.codePointAt(0), index + 1])));
+}
+
+/** 値の続く所を 1 行にまとめる。 */
+function rangesOf(entries) {
+  const runs = [];
+  for (const [code, value] of entries) {
+    const run = runs.at(-1);
+    if (run && run.value === value && run.last === code - 1) run.last = code;
+    else runs.push({ first: code, last: code, value });
+  }
+  return runs;
+}
+
 function nfkcTable() {
-  const hex = (code) => `0x${code.toString(16).toUpperCase()}`;
-  const only = (text) => ([...text].length === 1 ? text.codePointAt(0) : null);
-  const [runs, texts, pairs] = [[], [], []];
-  for (let code = 0; code <= LAST_CODE_POINT; code += 1) {
-    if (code >= 0xd800 && code <= 0xdfff) continue;
+  const [forms, texts, pairs] = [[], [], []];
+  for (const code of everyCode()) {
     const char = String.fromCodePoint(code);
-    const form = char.normalize('NFKC');
+    if (code >= 0xac00 && code <= 0xd7a3) continue; // ハングルは計算で出す
+    const form = char.normalize('NFKD');
     if (form !== char && only(form) === null) texts.push(`\t{ ${hex(code)}, "${literal(form)}" },`);
-    else if (form !== char) {
-      const delta = only(form) - code;
-      const run = runs.at(-1);
-      if (run && run.delta === delta && run.last === code - 1) run.last = code;
-      else runs.push({ first: code, last: code, delta });
-    }
+    else if (form !== char) forms.push([code, only(form) - code]);
     const parts = [...char.normalize('NFD')];
     const first = only(parts.slice(0, -1).join('').normalize('NFC'));
-    const isSyllable = code >= 0xac00 && code <= 0xd7a3; // ハングルは計算で出す
-    if (parts.length > 1 && !isSyllable && first !== null && (String.fromCodePoint(first) + parts.at(-1)).normalize('NFC') === char) pairs.push([first, parts.at(-1).codePointAt(0), code]);
+    if (parts.length > 1 && first !== null && (String.fromCodePoint(first) + parts.at(-1)).normalize('NFC') === char) pairs.push([first, parts.at(-1).codePointAt(0), code]);
   }
   pairs.sort(([a, b], [c, d]) => a - c || b - d);
+  const ranks = rangesOf([...combiningRanks()].sort(([a], [b]) => a - b));
   return `${NOTE}#include "js/nfkc_table.hpp"\n\nnamespace memoria::server::js {\n\n`
-    + `const NfkcRun kNfkcRuns[] = {\n${runs.map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.delta} },`).join('\n')}\n};\nconst std::size_t kNfkcRunCount = std::size(kNfkcRuns);\n\n`
+    + `const NfkcRun kNfkcRuns[] = {\n${rangesOf(forms).map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kNfkcRunCount = std::size(kNfkcRuns);\n\n`
     + `const NfkcText kNfkcTexts[] = {\n${texts.join('\n')}\n};\nconst std::size_t kNfkcTextCount = std::size(kNfkcTexts);\n\n`
+    + `const CombiningRank kCombiningRanks[] = {\n${ranks.map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kCombiningRankCount = std::size(kCombiningRanks);\n\n`
     + `const NfkcPair kNfkcPairs[] = {\n${pairs.map((pair) => `\t{ ${pair.map(hex).join(', ')} },`).join('\n')}\n};\nconst std::size_t kNfkcPairCount = std::size(kNfkcPairs);\n\n}\n`;
 }
 
+// ---- 正規表現の i と u の付いた比べ方: 小文字にしただけでは同じにならない文字と、[\p{L}\p{N}_] に当たる文字 ----
+function matchTable() {
+  const isSame = (one, other) => only(other) !== null && new RegExp(`^\\u{${one.codePointAt(0).toString(16)}}$`, 'iu').test(other);
+  const lowerOf = (char) => (only(char.toLowerCase()) === null ? char : char.toLowerCase());
+  // 大文字にすると 2 文字以上になるもの (ΐ が 2 つあるなど) は、同じ大文字になる最初の文字にそろえる
+  const firstOf = new Map();
+  const representative = (char) => {
+    const upper = char.toUpperCase();
+    if (only(upper) === null && !firstOf.has(upper)) firstOf.set(upper, char);
+    return [upper.toLowerCase(), char.toLowerCase(), firstOf.get(upper) ?? char].find((form) => form !== char && isSame(char, form)) ?? char;
+  };
+  const folds = [];
+  const words = [];
+  for (const code of everyCode()) {
+    const char = String.fromCodePoint(code);
+    const form = representative(representative(char));
+    if (form !== lowerOf(char)) folds.push([code, form.codePointAt(0) - code]);
+    if (/[\p{L}\p{N}_]/iu.test(char)) words.push([code, true]);
+  }
+  return `${NOTE}#include "js/pattern_case_table.hpp"\n\nnamespace memoria::server::js {\n\n`
+    + `const CaseFold kCaseFolds[] = {\n${rangesOf(folds).map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kCaseFoldCount = std::size(kCaseFolds);\n\n`
+    + `const CodeRange kLetterRanges[] = {\n${rangesOf(words).map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)} },`).join('\n')}\n};\nconst std::size_t kLetterRangeCount = std::size(kLetterRanges);\n\n}\n`;
+}
+
+writeFileSync(join(src, 'js', 'pattern_case_table.cpp'), matchTable());
 writeFileSync(join(src, 'js', 'nfkc_table.cpp'), nfkcTable());
 writeFileSync(join(src, 'js', 'lower_case_table.cpp'), lowerCaseTable());
 writeFileSync(join(src, 'charset', 'jis_table.cpp'), jisTable());
