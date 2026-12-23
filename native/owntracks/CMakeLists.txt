@@ -1,13 +1,20 @@
 #memoria-owntracks — server/owntracks-server.ts の C++ 版 (MQTT で OwnTracks の位置を受けて gps_locations へ書く)
 
+#OwnTracks の topic と本文の読み方だけ。本体 (memoria-server) の MQTT の受け口も、同じものを使う
+add_library(memoria_owntracks_message STATIC
+	message/payload.cpp
+	message/utf8_decode.cpp
+)
+target_include_directories(memoria_owntracks_message PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/message)
+target_link_libraries(memoria_owntracks_message PUBLIC portus::portus)
+memoria_native_target_defaults(memoria_owntracks_message)
+
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_owntracks_core STATIC
 	src/config.cpp
 	src/db_path.cpp
 	src/js_number.cpp
 	src/js_date.cpp
-	src/utf8_decode.cpp
-	src/payload.cpp
 	src/haversine.cpp
 	src/gps_schema.cpp
 	src/gps_store.cpp
@@ -16,7 +23,7 @@ add_library(memoria_owntracks_core STATIC
 	src/app.cpp
 )
 target_include_directories(memoria_owntracks_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(memoria_owntracks_core PUBLIC memoria_shared portus::portus lapilli::sqlite)
+target_link_libraries(memoria_owntracks_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite)
 memoria_native_target_defaults(memoria_owntracks_core)
 
 add_executable(memoria-owntracks src/main.cpp)

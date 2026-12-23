@@ -201,6 +201,13 @@ add_library(memoria_server_core STATIC
 	src/meals/routes.cpp
 	src/meals/store.cpp
 	src/meals/upload.cpp
+	src/mqtt/broker.cpp
+	src/mqtt/location_message.cpp
+	src/mqtt/packets.cpp
+	src/mqtt/service.cpp
+	src/mqtt/session.cpp
+	src/mqtt/settings.cpp
+	src/mqtt/subscriber.cpp
 	src/net/browser_page.cpp
 	src/net/declared_charset.cpp
 	src/net/host_name.cpp
@@ -335,7 +342,7 @@ add_library(memoria_server_core STATIC
 	src/xml/node.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
+target_link_libraries(memoria_server_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
 if(WIN32)
 	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32)
 endif()
@@ -369,6 +376,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/meals_test.cpp
+		tests/mqtt_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp

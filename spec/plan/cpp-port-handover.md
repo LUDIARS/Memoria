@@ -17,7 +17,7 @@
 | C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
 | B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。 |
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
-| B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、本体の中の MQTT の受け口 (E1。`Inbox::accept` に渡す) |
+| B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。MQTT で届く位置は E1 |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。 |
 | B6 移動 | **済**: 駅の検索・乗車の記録・GPS からの乗車の検出 (起動の 30 秒後と 1 時間ごと)・駅の一覧の取り込み (`transit/`)、場所の名前 (`place_names/`。届いた点、起動の 5 秒後に 100 件、`resolve-all`)、周りの WiFi からの位置 (`wifi/locator`。Windows だけ)。残りは、`netsh wlan show networks` を読む所を Windows の実機で確かめること |
 | C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
@@ -26,6 +26,7 @@
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、帰宅・出発の知らせを LINE へ送る所 → C8 (`line::push_text`)、天気の知らせ → C7・C8 (`notifier()`) |
+| E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -128,6 +129,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `net/public_hop.hpp` の `post_public_hop` | 外から来た https の URL へ POST を 1 つ (私設アドレスを断る) |
 | `line/client.hpp` の `push_text` | 設定してある LINE の送り先へ文を送る。長い文は 5000 字ごとに区切る |
 | `diary/memo_line.hpp` | 今日の日記のメモに `HH:MM …` を 1 行足す (`appendDiaryLine`)。タスクの登録の記録 (D1) でも使う |
+| `mqtt/session.hpp` | MQTT 3.1.1 の broker の側のやりとり (ソケットを知らない)。位置を受けるだけで、配る働きは無い |
+| 見比べの `MEMORIA_MQTT_BROKER: 'on'` | 領域の `env` に書くと、両方の本体に別々の番号の broker を立てる (`watch(ports, servers)` の `servers[i].mqttPort`)。端末の代わりは `lib/mqtt-phone.mjs` |
 | 見比べの `notices` | 領域に `export const notices = true;` と書くと、偽の Push サービス (`lib/fake-push.mjs`) が両方から届いた知らせを復号し、署名を確かめて比べる |
 | `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
 | `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
@@ -253,3 +256,10 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - LINE: 長い文を 5000 字で切るときに絵文字の途中に当たれば、その手前で切る (Node 版は割る)。転送には従わない。10 秒で諦める。
   宛先は `MEMORIA_LINE_API_BASE` で変えられる (見比べの偽の相手のため)
 - LINE の連携: 失敗の記録に、例外の名前も出さない (「何に失敗したか」だけ)。入れ子が 256 段を超える本文は 400 にする
+- MQTT の broker: 今の Node 版は、aedes 1.x で要るようになった `listen()` を呼んでいないので、つないできた端末に返事をせず、位置も届かない。
+  C++ 版は動く。見比べでは、Node 版の側でそれを呼んでから比べる (`parity/fixtures/aedes-shim.mjs`)
+- MQTT の broker: 位置を受けるだけで、ほかの端末へは配らない (Node 版は普通の broker として配る)。購読は QoS 0 で認めるが何も届かず、
+  retain・切れたときの伝言 (will)・前の続き (session) も持たない。友だちの位置を端末どうしで見せ合う使い方はできない
+- MQTT の broker: 1 つの文は 256 KiB、つなぐ端末は 64 台まで。待ち受けられないとき (番号がふさがっているなど) は、記録を残して本体は動き続ける (Node 版と同じ)
+- MQTT: 届いた位置の座標は記録に出さない (Node 版は `insert id=… (35.68120, 139.76710)` を出す)。購読のほうで届いた位置も、すぐに場所の名前を調べる (Node 版は次の起動まで調べない)
+- MQTT の購読: `mqtt://` だけ。本文の JSON の入れ子は 256 段まで。つなぎ直しの記録の文が違う

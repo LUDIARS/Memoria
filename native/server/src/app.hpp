@@ -30,6 +30,7 @@
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
+#include "mqtt/service.hpp"
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
@@ -123,6 +124,7 @@ private:
 	place_names::Resolver place_names_;
 	transit::BackgroundJobs transit_jobs_;
 	wifi::Locator wifi_locator_;			//見つけた場所を inbox_ から place_names_ へ渡すので、その後に置く
+	mqtt::Service mqtt_;					//届いた位置を inbox_ から上のものへ渡すので、その後に置く
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;

@@ -56,12 +56,14 @@ export async function stop(child) {
 
 async function start(command, args, { serverDir, dataDir, env = {} }) {
   const port = await freePort();
+  // 内蔵の MQTT broker はふだん止めておき、env で 'on' にした領域でだけ、別々の番号で待たせる
+  const mqttPort = env.MEMORIA_MQTT_BROKER === 'on' ? await freePort() : null;
   const child = spawn(command, args, {
     cwd: serverDir,
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', TZ: 'Asia/Tokyo',
       MEMORIA_PORT: String(port), MEMORIA_DATA: dataDir, MEMORIA_MQTT_BROKER: 'off', MEMORIA_RAG: '0', ...NO_MAPS, ...NO_MESSAGES,
-      ...env,
+      ...env, ...mqttPort && { MEMORIA_MQTT_BROKER_HOST: '127.0.0.1', MEMORIA_MQTT_BROKER_PORT: String(mqttPort) },
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -74,7 +76,7 @@ async function start(command, args, { serverDir, dataDir, env = {} }) {
     await stop(child);
     throw error;
   }
-  return { port, base: `http://127.0.0.1:${port}`, log: () => log, stop: () => stop(child), dbPath: join(dataDir, 'memoria.db') };
+  return { port, mqttPort, base: `http://127.0.0.1:${port}`, log: () => log, stop: () => stop(child), dbPath: join(dataDir, 'memoria.db') };
 }
 
 // tsx の CLI は node をもう 1 つ起こすので、止めやすいように --import で同じプロセスに載せる

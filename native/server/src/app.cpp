@@ -116,6 +116,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  feed_rounds_({ database_, feed_collector_, is_stopping_, log_ }),
 	  steam_(steam_deps()), samplers_(sampler_deps()),
 	  place_names_(place_name_deps()), transit_jobs_(database_, shared::read_env, is_stopping_, log_), wifi_locator_(locator_deps()),
+	  mqtt_(shared::read_env, [this](const locations::Fix& fix) { (void)inbox_.accept(fix); }, log_),
 	  diary_schedule_({
 		  .database = database_,
 		  .enqueue_diary = [this](const std::string& date) { requests_.diary(date, ""); },
@@ -152,6 +153,7 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	mqtt_.stop();
 	diary_schedule_.stop();
 	daily_shopping_.stop();
 	samplers_.stop();
@@ -170,6 +172,7 @@ void App::start_periodic_tasks() {
 	place_names_.start();
 	transit_jobs_.start();
 	wifi_locator_.start();
+	mqtt_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
 	feed_rounds_.start();

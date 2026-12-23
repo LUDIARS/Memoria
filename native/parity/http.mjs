@@ -9,13 +9,13 @@
 //     patience: until を待つ長さ (ミリ秒。省けば 20 秒)
 //   seed(db, dir): 始める前の DB に入れる行と、data に置くファイル (省ける)
 //   env: 両方のサーバに渡す環境変数 (省ける)
-//   setup(): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
-//     requests はその中で作る。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
+//   setup({ serverDir }): 偽の相手を立てる (省ける)。{ requests, env, check(), stop() } を返す。seed と fixRow も、相手の番地で変わるならここで返す
+//     requests と watch はその中で作れる。env は両方に足す環境変数、check は見つけた違いの並びを返す (どちらも省ける)
 //   fixRow(表, 行): 終わりの DB を比べる前に、まだ移していない処理が書く列を落とす (省ける)
 //   files: 終わりに中身を比べる data の中のディレクトリ (省ける)
 //   notices: true なら、偽の Push サービス (lib/fake-push.mjs) と購読を 1 つ足し、届いた知らせも比べる (省ける)
 //   namedFiles: 同じく、名前も一緒に比べるディレクトリ (省ける)
-//   watch(ports): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
+//   watch(ports, servers): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
 //   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -119,13 +119,13 @@ async function runSuite(name, suite) {
   let outside = null;
   const push = suite.notices ? await startPush() : null;
   try {
-    outside = await suite.setup?.() ?? null;
+    outside = await suite.setup?.({ serverDir }) ?? null;
     const requests = outside?.requests ?? suite.requests;
     const [nodeDir, cppDir] = prepare(work, { ...suite, ...outside }, push);
     const env = { ...suite.env, ...outside?.env, ...push?.env };
     servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env }));
     servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env }));
-    const watching = await suite.watch?.(servers.map((server) => server.port));
+    const watching = await (outside?.watch ?? suite.watch)?.(servers.map((server) => server.port), servers);
     for (const item of requests) {
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
