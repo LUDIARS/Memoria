@@ -58,7 +58,8 @@ int run_hook(const std::string& kind) {
 int serve() {
 	const MemoriaClient memoria(memoria_url());
 	std::fprintf(stderr, "[memoria-mcp] connected. backend: %s\n", memoria.base().c_str());
-	serve_stdio(memoria, stdin, stdout);
+	std::ios::sync_with_stdio(false);
+	serve_stdio(memoria, std::cin, std::cout);
 	return 0;
 }
 
