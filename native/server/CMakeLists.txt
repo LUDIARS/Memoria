@@ -101,6 +101,7 @@ add_library(memoria_server_core STATIC
 	src/jobs/requests.cpp
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
+	src/js/date_parse.cpp
 	src/js/local_time.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
@@ -115,9 +116,18 @@ add_library(memoria_server_core STATIC
 	src/llm/run_cli.cpp
 	src/llm/runner.cpp
 	src/llm/text_summary.cpp
+	src/locations/compress.cpp
+	src/locations/decimate.cpp
+	src/locations/inbox.cpp
+	src/locations/live_feed.cpp
+	src/locations/place_names.cpp
+	src/locations/routes.cpp
+	src/locations/sent_fix.cpp
+	src/locations/store.cpp
 	src/net/browser_page.cpp
 	src/net/declared_charset.cpp
 	src/net/host_name.cpp
+	src/net/interfaces.cpp
 	src/net/ip_address.cpp
 	src/net/lookup.cpp
 	src/net/patience.cpp
@@ -156,6 +166,15 @@ add_library(memoria_server_core STATIC
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
+	src/wifi/current.cpp
+	src/wifi/report.cpp
+	src/wifi/wired.cpp
+	src/workplaces/checkin.cpp
+	src/workplaces/match.cpp
+	src/workplaces/place_lookup.cpp
+	src/workplaces/routes.cpp
+	src/workplaces/store.cpp
+	src/workplaces/work_sessions.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
@@ -181,8 +200,10 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/github_commits_test.cpp
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
+		tests/live_feed_test.cpp
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
+		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
@@ -194,6 +215,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/summary_jobs_test.cpp
 		tests/text_decoding_test.cpp
 		tests/trends_test.cpp
+		tests/workplaces_test.cpp
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)
 	memoria_native_target_defaults(memoria_server_tests)
