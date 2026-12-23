@@ -19,6 +19,7 @@
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
 | B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、場所の名前を調べる中身 (B6。`app.cpp` の `not_ported_place_names` を入れ替え、`inbox_.follow` で新しい点を受け取り、`LiveFeed::publish_place` で知らせる。`parity/cases/locations.mjs` の `beforeResolving`・`fixRow`・`keep` を消して、`resolve-all` を足す)、本体の中の MQTT の受け口と WiFi からの位置 (B6。`Inbox::accept` に渡す) |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
+| C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路。残りは、日記と週報を作る中身・`…/generate`・時刻の起動・起動時の積み直し → C5 |
 | B6 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -93,7 +94,14 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `trends/day_series.hpp`・`trends/tally.hpp` | 日ごとの並び、名前ごとの数え上げ (JS の Map と安定な sort と同じ順) |
 | `geo/distance.hpp` | 2 点の距離 (haversine)。B5・B6 でも使う |
 | `github/api_client.hpp` | GitHub の API への GET (鍵・見出し・同じ相手の中の転送)。宛先は `MEMORIA_GITHUB_API_BASE` で変えられる (見比べの偽の相手のため) |
-| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C4 の日記の履歴でも使う |
+| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C5 の週報でも使う |
+| `github/day_commits.hpp`・`github/watched_repos.hpp` | 日記に残す 1 日のコミット (`fetchGithubActivity`)、作業一覧の GitHub のリポ (`diaryRepos`) |
+| `diary/day_metrics.hpp` | 1 日の集計 (`aggregateDay`)。`Lists::all` は LLM に渡すとき。返すのは JSON なので、そのままファイルに残せる |
+| `diary/entries.hpp` | 日記の行の読み書き (`getDiary`・`upsertDiary`)。集計とコミットは `<data>/diary/<日付>.json` に入る。Discord・AI ハブなどの段は `app.cpp` から関数として渡す |
+| `diary/calendar.hpp` | 週の範囲と、月の何番目の月曜か (`weekRangeFor`・`weekOfMonth`) |
+| `js/parse_float.hpp` | `parseFloat` |
+| `parity/lib/day-samples.mjs` | 見比べの種: 1 日の集計が読む表の全部に、日付の境目・時差・壊れた JSON を混ぜた行 (`seedDays`) |
+| `parity/http.mjs` の `namedFiles` | 終わりのファイルを、名前も一緒に比べる |
 | `activity::record` (`activity/events.hpp`) | 活動の記録を 1 件入れる。日記・タスク・Discord の段は `app.cpp` から関数として渡す |
 | `parity/lib/samples.mjs` | 見比べの種: 決まった並びの乱数、「n 日前」、同じ場面を UTC でもう一度 (`inUtc`) |
 | `parity/lib/waiting.mjs` | 見比べで、待ち行列が空になるまで待つ要求。JSON が読めなかった理由の文を伏せる |
@@ -129,7 +137,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 待ち行列: 本体が終わるとき、動いている仕事を打ち切ってから終わる。`server/queue.ts` の `ConcurrentPool` は使われていないので移していない
 - gcloud: 1 回 60 秒で諦める。返ってきた鍵の名前が決まった形 (英数字と `/ - _ . :`) でなければ使わない (Windows では cmd.exe を通るため)
 - DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
-- DB: 次の 3 つは中身を伴う移行なので、その機能の段で移す。日記の大きな列をファイルへ出す (C4)、在宅のトリガーの直し (C8)、
+- DB: 次の 2 つは中身を伴う移行なので、その機能の段で移す。在宅のトリガーの直し (C8)、
   Actio のタスク番号の表 `actio_task_ids` (D1)
 - DB: `word_clouds.origin_bookmark_id`・`transit_rides.gps_end_id`・`tasks.due_at` が無いほど古い DB は、Node 版でも起動できない
   (列を足す前に索引を作ろうとする)。C++ 版も直していない
@@ -176,3 +184,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業一覧: GitHub の返事は 1 つ 30 秒・16 MiB まで (Node 版は上限なし)。転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
 - 稼働の記録: 停止の記録は、合図を受けてすぐに書く (送りかけの応答を待つ時間は入らない)。Ctrl+Break・ログオフ・シャットダウンでも残す。
   Windows 以外の SIGHUP では残らない (Node 版は残す)
+- 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
+  C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を 0 として集計する。見比べでは、種で列を足してから比べる
+- 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- 日記の大きな列のファイル: 日付の形 (`2026-01-02`) でない行のものは、読み書きも削除もしない。移行でも列に残す (経路は日付の形しか受けないので、どこからも読まれない)。
+  書くときはディスクへ書き切ってから置き換え、全部済んでから DB を確定する (Node 版は書き切るのを待たない)
+- 日記の GitHub: 転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う

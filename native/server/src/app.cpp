@@ -17,6 +17,7 @@
 #include "bookmarks/transfer_routes.hpp"
 #include "browsing/routes.hpp"
 #include "db/open.hpp"
+#include "diary/routes.hpp"
 #include "dictionary/routes.hpp"
 #include "dig/routes.hpp"
 #include "dig/store.hpp"
@@ -77,6 +78,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
 	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
+	  diary_entries_(config_.data_dir),
 	  inbox_(database_, live_feed_, log_),
 	  llm_({
 		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
@@ -100,6 +102,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	requests_.application = [deps = application_deps()](const std::string& name, const std::vector<std::string>& titles) {
 		applications::enqueue_new_application(deps, { name, titles });
 	};
+	move_diary_columns();
 	resume_jobs();
 }
 
@@ -136,6 +139,11 @@ activity::SamplerDeps App::sampler_deps() {
 		.resolve_steam_names = [this] { steam_.resolve_names_in_background(); },
 		.log = log_,
 	};
+}
+
+void App::move_diary_columns() {
+	const std::size_t moved = database_.with([this](db::Database& db) { return diary_entries_.move_large_columns_to_files(db); });
+	if (moved > 0) log_.info("[diary] migrated " + std::to_string(moved) + " row(s) to sidecar JSON");
 }
 
 void App::resume_jobs() {
@@ -222,6 +230,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(table, dictionary::routes(database_));
 	http::append(table, domains::routes(domain_deps()));
+	http::append(table, diary::routes({ database_, diary_entries_, shared::read_env, is_stopping_ }));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

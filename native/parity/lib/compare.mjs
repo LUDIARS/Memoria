@@ -59,6 +59,11 @@ export function dumpFiles(dir) {
   return existsSync(dir) ? readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8')).sort() : [];
 }
 
+/** 名前に乱数が入らないファイルの、名前と中身。書いた時刻は伏せる。 */
+export function dumpNamedFiles(dir) {
+  return existsSync(dir) ? readdirSync(dir).sort().map((name) => [name, maskNow(readFileSync(join(dir, name), 'utf8'))]) : [];
+}
+
 /** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。 */
 export function dumpRows(db, fix = (_table, value) => value) {
   const out = {};
