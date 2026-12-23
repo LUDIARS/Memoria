@@ -30,7 +30,9 @@ export const fixRow = (table, row) => (table === 'agent_runs' ? { ...row, log_pa
 const get = (path, more) => ({ path, rewrite: steady, ...more });
 const start = (task, body, more) => ({ method: 'POST', path: `/api/tasks/${typeof task === 'string' ? taskId(task) : task}/agent-run`, body, rewrite: steady, ...more });
 const finished = (id) => get(`/api/agent-runs/${id}`, { until: (body) => body.running === false });
-const log = (id, query = '') => get(`/api/agent-runs/${id}/log${query}`);
+// Node 版は、行を書き終えたあとも、ログのファイルをまだ書き出していることがある
+const ENDINGS = ['----- finished -----', "を残します。", 'error] '];
+const log = (id, query = '') => get(`/api/agent-runs/${id}/log${query}`, query ? {} : { until: ({ log }) => log === undefined || log.endsWith('\n') && ENDINGS.some((ending) => log.includes(ending)) });
 const cancel = (id) => ({ method: 'POST', path: `/api/agent-runs/${id}/cancel` });
 const project = (method, id, body) => ({ method, path: `/api/agent-projects${id ? `/${id}` : ''}`, body });
 
@@ -51,7 +53,7 @@ const runs = [
   start('ok', { project_id: 1 }), finished(1), log(1), ...[35, 700, 701, 702].map((tail) => log(1, `?tail=${tail}`)), log(1, '?tail=0'), log(1, '?tail=-1'), log(1, '?tail=x'), log(1, '?tail=35.5'), cancel(1),
   start('fails', { project_id: '2', agent: 'x', model: '  ' }), finished(2), log(2), start('killed', { project_id: 1, agent: 'codex', model: 'codex-mini-latest' }), finished(3), log(3), start('long', { project_id: 1, model: ' opus ' }), finished(4),
   start('ok', { project_id: 3 }), finished(5), log(5), start('silent', { project_id: 1, model: 'claude-custom-1' }), finished(6), log(6), start('big', { project_id: 1 }), finished(7), log(7, '?tail=35'),
-  start('slow', { project_id: 1 }), get('/api/agent-runs/8', { until: (body) => body.running }), cancel(8), finished(8), log(8), cancel(99), cancel('x'), get('/api/agent-runs/99'), log(99),
+  start('slow', { project_id: 1 }), get('/api/agent-runs/8', { until: (body) => body.running }), cancel(8), finished(8), log(8), cancel(99), cancel('x'), get('/api/agent-runs/99'), log(99), get('/api/agent-runs/-1/log'),
   ...['', '?limit=1', '?limit=0', '?limit=x', '?task_id=1', '?task_id=x', '?project_id=1&limit=2', '?task_id=1&project_id=3', '?task_id='].map((query) => get(`/api/agent-runs${query}`, { rewrite: (body) => sameSecond(steady(body)) })),
   { path: '/api/activity/events?limit=50', rewrite: steady },
 ];
@@ -70,6 +72,8 @@ function suite({ requests, settings = {}, env = {}, seedMore = () => {} }) {
         for (const row of rows(dir)) insert.run(...row);
         const ids = db.prepare('INSERT INTO actio_task_ids (id, actio_id) VALUES (?, ?)');
         TASKS.forEach((task, index) => ids.run(index + 1, task.id));
+        // 始めた秒が同じ行の並びは決まらないので、件数を絞る要求には、いつも先頭に来る行を返させる
+        db.exec("INSERT INTO agent_runs (id, task_id, project_id, agent, started_at) VALUES (-1, 1, 1, 'codex', '2999-01-01 00:00:00'), (-2, NULL, 1, 'gemini', '2999-01-02 00:00:00')");
         saveSettings(db, { 'llm.bin.claude': FAKE_AGENT, 'llm.bin.codex': FAKE_AGENT, 'llm.bin.gemini': FAKE_AGENT, ...settings });
         seedMore(db);
       },
