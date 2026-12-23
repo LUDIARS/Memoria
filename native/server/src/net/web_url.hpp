@@ -15,6 +15,11 @@ using WebUrl = lapilli::url::Url;
 //new URL(reference, base)
 [[nodiscard]] std::optional<WebUrl> resolve_web_url(std::string_view reference, const WebUrl& base);
 
+//new URL(text).hostname。解釈できなければ空
+[[nodiscard]] std::string host_name_of(std::string_view text);
+
+//正規表現の /^https?:\/\// に当たるか。URL として読めるかは見ない
+[[nodiscard]] bool has_web_scheme(std::string_view text);
 [[nodiscard]] bool is_http(const WebUrl& url);
 
 }

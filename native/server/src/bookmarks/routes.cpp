@@ -113,7 +113,7 @@ Reply show(const Deps& deps, const RequestContext& ctx) {
 	return deps->database.with([&](db::Database& db) {
 		Json bookmark = find(db, id);
 		if (bookmark.is_null()) return http::error_reply("not found", 404);
-		bookmark.set("wordcloud", latest_word_cloud(db, id));
+		bookmark.set("wordcloud", deps->latest_word_cloud(db, id));
 		return http::json_reply(bookmark);
 	});
 }

@@ -18,6 +18,8 @@ struct RouteDeps {
 	PageFetcher fetch_page;
 	//ブラウザの拡張が送ってきた HTML から、リンクカードの材料を覚える。失敗しても保存は成功とする
 	std::function<void(const std::string& url, const std::string& title, const std::string& html)> remember_page;
+	//そのブックマークから作った、いちばん新しいワードクラウド。無ければ null
+	std::function<portus::Json(db::Database&, double id)> latest_word_cloud;
 	EnvLookup env;
 };
 

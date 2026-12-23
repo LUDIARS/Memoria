@@ -2,6 +2,7 @@
 //要求の本文 (JSON) を、JavaScript と同じ決まりで文字列や数にする。Node 版の経路が String(x) や Number(x) に頼っている所で使う
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include <portus/json.hpp>
 
@@ -20,6 +21,9 @@ namespace memoria::server::js {
 
 //String(value ?? '').trim()
 [[nodiscard]] std::string trimmed(const portus::Json& value);
+
+//value.key。null の中を読もうとしたら、JavaScript の TypeError と同じ文で失敗する (LLM の返事の配列に null が混ざることがある)
+[[nodiscard]] const portus::Json& property(const portus::Json& value, std::string_view key);
 
 //typeof value === 'string' のときだけ、その文字列
 [[nodiscard]] std::optional<std::string> string_only(const portus::Json& value);

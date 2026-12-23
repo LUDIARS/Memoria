@@ -114,6 +114,7 @@ public:
 			if (ended) close_element(markup->name);
 		}
 		dissolve_unclosed();
+		link_parents();
 		return std::move(document_);
 	}
 
@@ -192,6 +193,13 @@ private:
 		else node(node(to).last_child).next_sibling = first;
 		node(to).last_child = node(from).last_child;
 		node(from).first_child = node(from).last_child = Document::kNone;
+	}
+
+	//途中では付け替えが重なるので、形が決まってから 1 度だけ書く
+	void link_parents() {
+		for (NodeId id = 0; id < document_.nodes_.size(); ++id) {
+			for (NodeId child = node(id).first_child; child != Document::kNone; child = node(child).next_sibling) node(child).parent = id;
+		}
 	}
 
 	Document document_;

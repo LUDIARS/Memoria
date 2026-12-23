@@ -60,14 +60,14 @@ double days_query(const portus::RequestContext& ctx, double fallback) {
 	return std::clamp(number_query_or(ctx, "days", fallback), -kMaxDays, kMaxDays);
 }
 
-std::optional<std::string> date_query(const portus::RequestContext& ctx, std::string_view name) {
+bool looks_like_date(std::string_view text) {
 	constexpr std::string_view kForm = "dddd-dd-dd";
+	return std::ranges::equal(text, kForm, [](char c, char form) { return form == 'd' ? c >= '0' && c <= '9' : c == form; });
+}
+
+std::optional<std::string> date_query(const portus::RequestContext& ctx, std::string_view name) {
 	std::optional<std::string> text = text_query(ctx, name);
-	if (!text || text->size() != kForm.size()) return std::nullopt;
-	for (std::size_t i = 0; i < kForm.size(); ++i) {
-		const char c = (*text)[i];
-		if (kForm[i] == 'd' ? c < '0' || c > '9' : c != kForm[i]) return std::nullopt;
-	}
+	if (!text || !looks_like_date(*text)) return std::nullopt;
 	return text;
 }
 

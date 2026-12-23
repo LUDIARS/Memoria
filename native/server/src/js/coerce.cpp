@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 
 #include <portus/text.hpp>
 
@@ -53,6 +54,11 @@ bool truthy(const Json& value) {
 
 std::string trimmed(const Json& value) {
 	return value.is_null() ? "" : std::string(portus::ecma_trim(to_string(value)));
+}
+
+const Json& property(const Json& value, std::string_view key) {
+	if (value.is_null()) throw std::runtime_error("Cannot read properties of null (reading '" + std::string(key) + "')");
+	return value.at(key);
 }
 
 std::optional<std::string> string_only(const Json& value) {

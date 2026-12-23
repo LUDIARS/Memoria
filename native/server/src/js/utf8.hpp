@@ -20,6 +20,8 @@ struct DecodedChar {
 //at にある ECMAScript の空白 (正規表現の \s) のバイト数。空白でなければ 0
 [[nodiscard]] std::size_t whitespace_at(std::string_view text, std::size_t at);
 
+//text.replace(/\s+/g, ' ')
+[[nodiscard]] std::string single_spaced(std::string_view text);
 //text.replace(/\s+/g, ' ').trim()
 [[nodiscard]] std::string collapse_whitespace(std::string_view text);
 

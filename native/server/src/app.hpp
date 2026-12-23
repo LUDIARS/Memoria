@@ -16,12 +16,14 @@
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "domains/domain_jobs.hpp"
+#include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
+#include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "steam/collector.hpp"
 #include "uptime/tracker.hpp"
@@ -77,7 +79,9 @@ private:
 	llm::Runner llm_;
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
+	dig::DigJobs dig_jobs_;
 	recommendations::Runs recommendation_runs_;
+	recommendations::Maker recommendation_maker_;		//作っている途中の回が上の Runs を使うので、その後に置く
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く

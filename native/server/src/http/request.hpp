@@ -26,6 +26,8 @@ namespace memoria::server::http {
 [[nodiscard]] double days_query(const portus::RequestContext& ctx, double fallback);
 //c.req.query(name)。空文字列は無いものとして扱う
 [[nodiscard]] std::optional<std::string> text_query(const portus::RequestContext& ctx, std::string_view name);
+//"2026-01-02" の形か (日付として正しいかは見ない)
+[[nodiscard]] bool looks_like_date(std::string_view text);
 //"2026-01-02" の形のクエリ (日付として正しいかは見ない)。違う形なら nullopt
 [[nodiscard]] std::optional<std::string> date_query(const portus::RequestContext& ctx, std::string_view name);
 

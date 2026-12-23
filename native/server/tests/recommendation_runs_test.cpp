@@ -1,9 +1,15 @@
 #include "recommendations/runs.hpp"
 #include "recommendations/store.hpp"
 
+#include <atomic>
+#include <functional>
+#include <memory>
+#include <optional>
 #include <vector>
 
 #include "memory_db.hpp"
+#include "recommendations/maker.hpp"
+#include "settings/store.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -47,11 +53,29 @@ TEST(one_run_at_a_time, "おすすめ: 作っている間は始めず、replace 
 TEST(run_left_behind, "おすすめ: 前の起動で残った行も、作っている途中として扱い、取り消せる") {
 	db::SharedDatabase database(full_db());
 	database.with([](db::Database& db) { recommendations::insert_run(db); });
-	Runs runs(database, recommendations::not_ported_launch);
+	Runs runs(database, [](Runs& own, std::int64_t id) { own.fail(id, "失敗"); });
 	CHECK(!runs.start(false));
 	const Runs::Cancelled first = runs.cancel("user_cancelled");
 	CHECK_EQ(first.rows, std::int64_t{ 1 });
 	CHECK(!first.had_in_flight);
 	CHECK(runs.start(false).has_value());
 	CHECK(!runs.is_running());
+}
+
+TEST(making_interrupted, "おすすめ: 本体が終わるときに途中だった回は、作っている途中のまま残る") {
+	db::SharedDatabase database(full_db());
+	database.with([](db::Database& db) { db.exec("INSERT INTO app_settings (key, value) VALUES ('llm.recommendation_agent.provider', 'gamma')"); });
+	llm::RunnerOptions options;
+	options.config = [&] { return llm::load_config(database.with(settings::load), [](const char*) { return std::nullopt; }); };
+	options.stop = std::make_shared<const std::atomic<bool>>(true);
+	const std::function<llm::Config()> config = options.config;
+	llm::Runner llm(std::move(options));
+	{
+		std::optional<recommendations::Maker> maker;
+		Runs runs(database, [&](Runs& own, std::int64_t id) { maker->launch(own, id); });
+		maker.emplace(recommendations::MakerDeps{ database, llm, config });
+		CHECK(runs.start(false).has_value());
+		maker.reset();
+	}
+	CHECK_STR(states(database), "1:running:");
 }

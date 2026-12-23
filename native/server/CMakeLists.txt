@@ -74,6 +74,16 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/dictionary/routes.cpp
+	src/dictionary/stopwords.cpp
+	src/dictionary/store.cpp
+	src/dig/dig_jobs.cpp
+	src/dig/prompt.cpp
+	src/dig/reply.cpp
+	src/dig/routes.cpp
+	src/dig/store.cpp
+	src/dig/theme.cpp
+	src/dig/web_search.cpp
 	src/domains/classify.cpp
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
@@ -112,6 +122,8 @@ add_library(memoria_server_core STATIC
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
 	src/js/local_time.cpp
+	src/js/lower_case.cpp
+	src/js/lower_case_table.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/llm/catalog.cpp
@@ -151,9 +163,13 @@ add_library(memoria_server_core STATIC
 	src/page_metadata/sent_page.cpp
 	src/page_metadata/store.cpp
 	src/push/subscriptions.cpp
+	src/recommendations/analysts.cpp
+	src/recommendations/maker.cpp
+	src/recommendations/materials.cpp
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
+	src/recommendations/synthesis.cpp
 	src/repo_watch/github_summary.cpp
 	src/repo_watch/repo_input.cpp
 	src/repo_watch/routes.cpp
@@ -191,6 +207,14 @@ add_library(memoria_server_core STATIC
 	src/wifi/current.cpp
 	src/wifi/report.cpp
 	src/wifi/wired.cpp
+	src/word_clouds/cloud_jobs.cpp
+	src/word_clouds/documents.cpp
+	src/word_clouds/extract.cpp
+	src/word_clouds/graph.cpp
+	src/word_clouds/merge.cpp
+	src/word_clouds/related_pages.cpp
+	src/word_clouds/routes.cpp
+	src/word_clouds/store.cpp
 	src/workplaces/checkin.cpp
 	src/workplaces/match.cpp
 	src/workplaces/place_lookup.cpp
@@ -218,6 +242,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
+		tests/dig_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
 		tests/github_commits_test.cpp

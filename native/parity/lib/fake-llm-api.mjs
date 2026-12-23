@@ -2,10 +2,11 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { text } from 'node:stream/consumers';
+import { fileURLToPath } from 'node:url';
 
-/** 「この返事をして」という印。偽のページの中やアプリの窓の題名に置くと、依頼文に混ざって scripted へ届く。 */
+/** 「この返事をして」という印。偽のページの中やアプリの窓の題名に置くと、依頼文に混ざって scripted へ届く。いくつかあれば最後のものが効く。 */
 export const replyMark = (reply) => `REPLY[${Buffer.from(typeof reply === 'string' ? reply : JSON.stringify(reply)).toString('base64')}]`;
-const markedReply = (prompt) => Buffer.from(/REPLY\[([A-Za-z0-9+/=]*)\]/.exec(prompt)?.[1] ?? '', 'base64').toString();
+const markedReply = (prompt) => Buffer.from([...prompt.matchAll(/REPLY\[([A-Za-z0-9+/=]*)\]/g)].at(-1)?.[1] ?? '', 'base64').toString();
 
 /**
  * パスの頭で振る舞いを選べる。届いたものは calls に残す。
@@ -41,4 +42,13 @@ export async function startFakeApi() {
     return [...counts].filter(([, count]) => count % 2 !== 0).map(([key, count]) => `${key.slice(0, 1500)} が ${count} 回`);
   };
   return { calls, unpaired, base: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
+}
+
+/** 引数と依頼文をそのまま返す、偽の claude を使わせる設定。 */
+export const ECHO_CLAUDE = { 'llm.bin.claude': fileURLToPath(new URL('../fixtures/bin/echo-llm.mjs', import.meta.url)) };
+export const NO_CLAUDE = { 'llm.bin.claude': '/nonexistent/claude' };
+
+export function saveSettings(db, settings) {
+  const insert = db.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?)');
+  for (const entry of Object.entries(settings)) insert.run(...entry);
 }

@@ -1,4 +1,6 @@
-// おすすめ: 履歴・参考にならない印・始めと取り消し。作る中身 (LLM への依頼) は C3 で比べる
+// おすすめ: 履歴・参考にならない印・始めと取り消し。作る中身 (LLM への依頼) は recommendation-making.mjs で比べる
+import { saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
+
 const RUNS = `
   INSERT INTO recommendation_runs (id, started_at, finished_at, status, error, agent_logs_json, results_json, model_sonnet, model_opus, duration_ms, result_count) VALUES
     (1, '2026-01-01 00:00:00', '2026-01-01 00:01:00', 'done', NULL, '{"agents":[],"synthesis":{"input_agent_count":0,"output":"x"}}', '[{"title":"古い"}]', 'sonnet', 'opus[1m]', 60000, 1),
@@ -26,9 +28,7 @@ export const requests = [
   cancel,
 ];
 
-const settings = (rows) => (db) => {
-  for (const [key, value] of Object.entries(rows)) db.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?)').run(key, value);
-};
+const settings = (rows) => (db) => saveSettings(db, rows);
 const unavailable = (name, rows) => ({ name, seed: (db) => { seed(db); settings(rows)(db); }, requests: [latest, start({}), start({ force: true })] });
 // 途中のまま残った行がある
 const stuck = (db) => { seed(db); db.exec("INSERT INTO recommendation_runs (id, started_at, status) VALUES (8, datetime('now', '-1 hour'), 'running'), (9, datetime('now', '-2 hours'), 'running')"); };
@@ -39,9 +39,14 @@ export const variants = [
   unavailable('no-key', { 'llm.recommendation_synthesize.provider': 'openai' }),
   { name: 'stuck', seed: stuck, fixRow: timed, requests: [latest, start({}), start('null'), start(''), start({ force: 'yes' }), start({ force: false }), cancel, cancel, latest] },
   {
-    // 始めた回の中身は C3。ここでは、前の回の取り消しと、応答だけを比べる
-    name: 'force', seed: stuck, env: { MEMORIA_CLAUDE_BIN: '/nonexistent/claude' },
-    fixRow: (table, row) => (table === 'recommendation_runs' && row.id > 9 ? { id: row.id } : timed(table, row)),
-    requests: [start({ force: true }), start({ force: 'true' }), start({ force: 1 })],
+    // 途中の回を取り消して、新しく始める。返事の来ない相手に頼ませて、途中のままにしておく
+    name: 'force',
+    setup: async () => {
+      const api = await startFakeApi();
+      return {
+        seed: (db) => { stuck(db); settings({ 'llm.recommendation_agent.provider': 'gamma', 'llm.gamma.base_url': `${api.base}/hangs/v1` })(db); },
+        fixRow: timed, requests: [start({ force: true }), start({ force: 'true' }), start({ force: 1 }), latest], stop: async () => api.close(),
+      };
+    },
   },
 ];

@@ -1,6 +1,6 @@
 #pragma once
 //おすすめを作る回の始まりと終わり (server/recommendations-ai.ts の inFlight)。同時に作るのは 1 つだけ
-//  作る中身 (材料集めと LLM) は C3 が Launch として入れる
+//  作る中身 (材料集めと LLM) は maker.hpp
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -42,8 +42,5 @@ private:
 	std::mutex mutex_;		//DB の鍵より先に取る
 	std::optional<std::int64_t> in_flight_;
 };
-
-//C3 が済むまでの Launch。すぐに失敗させる
-void not_ported_launch(Runs& runs, std::int64_t id);
 
 }
