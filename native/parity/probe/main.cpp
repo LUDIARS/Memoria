@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "books": [{ "name" } か { "file" } か { "reply" }], "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -23,6 +23,10 @@
 #include <portus/json.hpp>
 
 #include "applications/application_jobs.hpp"
+#include "books/llm_bibliography.hpp"
+#include "books/names.hpp"
+#include "books/reading_records.hpp"
+#include "books/suggest_prompt.hpp"
 #include "bookmarks/summarize.hpp"
 #include "db/open.hpp"
 #include "domains/domain_jobs.hpp"
@@ -185,6 +189,37 @@ Json saved_pages(const Json& htmls) {
 	return out;
 }
 
+Json reading_records(const std::string& file, books::RecordFormat format) {
+	Json out = Json::array();
+	for (const books::ReadingRecord& record : books::read_records(file, format)) {
+		out.push_back(Json::object({ { "title", record.title }, { "authors", books::json_list(record.authors) }, { "isbn13", books::json_or_null(record.isbn13) }, { "asin", books::json_or_null(record.asin) },
+			{ "readOn", books::json_or_null(record.read_on) } }));
+	}
+	return out;
+}
+
+//本の名前の読み方・記録のファイル・LLM の返事
+Json book_texts(const Json& samples) {
+	Json out = Json::array();
+	for (const Json& sample : samples.items()) {
+		if (const Json* written = sample.find("name")) {
+			const std::string& name = written->as_string();
+			out.push_back(Json::array({ books::title_key(name), books::json_or_null(books::guess_series(name)), books::json_or_null(books::normalize_date(name)),
+				books::json_or_null(books::normalize_isbn13(name)), books::json_list(books::clean_authors({ name })) }));
+		} else if (const Json* file = sample.find("file")) {
+			using enum books::RecordFormat;
+			out.push_back(Json::array({ reading_records(file->as_string(), automatic), reading_records(file->as_string(), csv), reading_records(file->as_string(), clippings) }));
+		} else {
+			const std::string& reply = sample.at("reply").as_string();
+			const std::optional<books::Guess> guess = books::read_guess(reply, "聞いた題名");
+			Json proposals = Json::array();
+			for (const books::Proposal& one : books::read_proposals(reply)) proposals.push_back(Json::object({ { "title", one.title }, { "author", one.author }, { "reason", one.reason } }));
+			out.push_back(Json::array({ guess ? Json::array({ guess->title, books::json_list(guess->authors), books::json_or_null(guess->isbn13) }) : Json(), std::move(proposals) }));
+		}
+	}
+	return out;
+}
+
 db::Database open_seeded(const Json& input) {
 	const std::filesystem::path data_dir = memoria::shared::path_from_utf8(input.at("dataDir").as_string());
 	std::filesystem::create_directories(data_dir);
@@ -248,6 +283,7 @@ int main() {
 		if (const Json* forms = input.find("forms")) out.set("forms", compatibility_forms(*forms));
 		if (const Json* checks = input.find("checks")) out.set("checks", note_checks(*checks));
 		if (const Json* pages = input.find("pages")) out.set("pages", saved_pages(*pages));
+		if (const Json* samples = input.find("books")) out.set("books", book_texts(*samples));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
 		std::cout << out.dump() << std::endl;
 		return 0;

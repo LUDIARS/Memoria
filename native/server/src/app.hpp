@@ -19,6 +19,8 @@
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
 #include "bookmarks/summary_notices.hpp"
+#include "books/jobs.hpp"
+#include "books/weekly.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "diary/diary_jobs.hpp"
@@ -148,6 +150,8 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	books::Jobs book_jobs_;
+	books::WeeklySchedule weekly_books_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
 	agents::Runs agent_runs_;
 	llm_usage::UsageSync usage_sync_;
