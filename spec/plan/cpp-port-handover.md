@@ -33,6 +33,7 @@
 | D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | D4 支出 | **済**: `/api/spending-logs*` の全経路 (Quaestor からの取り込み・一覧と日ごとのまとめ・GPS との突き合わせ・傾向の集計・手元の LLM の助言と本人の同意) (`spending_log/`)。定期の処理は、Node 版にも無い。中身 (金額・店・品名) はログに出さない |
+| D6 LLM の使用量 | **済**: `/api/llm-usage*` の全経路 (`llm_usage/`)。Claude Code と Codex の記録の読み取り (押したときだけ、裏の 1 本で動く。定期の処理は Node 版にも無い)、値段の表と計算し直し、プロジェクトの見分け、集計、手元の道具の数、Concordia から読む契約の残量。値段を変えるときは `price.cpp` の表と `kPriceVersion` を一緒に変える (前の版で出した行は、次の読み取りで計算し直される)。Windows の実機では未確認 |
 | D7 全体検索 | **済**: `/api/clever-search`・控えの一覧と 1 件 (`clever_search/`)。手元の記録は A1 の写しと全文検索の索引、タスクは Actio から読む (`tasks_`)。同じ言葉の 2 度目は控えを返し、Actio へも聞かない |
 | D8 Tabula・性格・Tendentia | **済**: Tabula の編集画面の中継 (`/tabula/*`)・文書を読む口 (`/api/tabula*`)・会話と Notion と Markdown の取り込み (`/api/notes/*`)・保存したページの読み直し (`/api/bookmarks/:id/reparse`) (`tabula/`)、性格の傾向を Voluptas へ渡す口 (`personality/`)、Tendentia の要点 (`tendentia/`) |
 | E1 MQTT | **済**: 内蔵の broker (端末の OwnTracks が直接つなぐ。`mqtt/broker`・`session`・`packets`) と、よその broker の購読 (`MEMORIA_MQTT_URL` があるとき。`mqtt/subscriber`)。どちらも `locations::Inbox::accept` へ渡す。topic と本文の読み方は `memoria-owntracks` と同じもの (`native/owntracks/message/`) を使う |
@@ -332,3 +333,8 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 支出: `QUAESTOR_URL` と助言の番地に書いた利用者の名前とパスワードは送らない (Node 版は、書いてあれば必ず失敗する)
 - 支出: 助言の送り先は、番地の相手 (名前と番号) をそのままに、道だけを足して作る (ふつうの番地では同じ)
 - 支出: 時刻の無い記録と GPS を突き合わせるとき、同じ日の点は 1 度だけ引く (結果は同じ)
+- 使用量: 記録の 1 行は 64 MiB・JSON の入れ子は 256 段まで。超えた行は飛ばす (使用量の行は数 KB なので、金額は変わらない)
+- 使用量: 記録を開けなかったときに `llm_usage_sources.error` に残す文が違う (画面には数だけが出る)
+- 使用量: Genius・手元の LLM・Concordia への要求は転送に従わない。Genius と手元の LLM は順番に聞くので、`source_errors_json` の並びがいつも同じになる
+- 使用量: 利用者のフォルダは `HOME` (Windows は `USERPROFILE`) だけから決める。無ければ、記録は無いものとする
+- 使用量: 本体が終わるときは読み取りを途中でやめる。読み終えた記録の分は残り、続きは次に押したときに読む

@@ -46,6 +46,7 @@
 #include "line_relay/routes.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
+#include "llm_usage/routes.hpp"
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
 #include "notifications/routes.hpp"
@@ -144,6 +145,11 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
+	  usage_sync_({
+		  .database = database_, .env = shared::read_env,
+		  .llm_config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
+		  .stop = is_stopping_, .log = log_,
+	  }),
 	  task_reminder_({
 		  .database = database_, .tasks = tasks_,
 		  .notify = notifier(),
@@ -197,6 +203,7 @@ void App::stop() {
 	goal_evaluation_.stop();
 	task_reminder_.stop();
 	agent_runs_.stop();
+	usage_sync_.stop();
 	rain_alert_.stop();
 	morning_briefing_.stop();
 	samplers_.stop();
@@ -369,7 +376,8 @@ bookmarks::BulkSaveDeps App::bulk_save_deps() {
 
 std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
-	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
+	http::Routes local;		//LLM 使用量の受け口と、それより後ろ。同じ端末からだけ通す
+	http::append(local, llm_usage::routes({ database_, usage_sync_, shared::read_env, is_stopping_ }));
 	http::append(local, health::routes(version_));
 	http::append(local, agents::routes({
 		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,

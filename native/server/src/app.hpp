@@ -33,6 +33,7 @@
 #include "line/client.hpp"
 #include "line_relay/actions.hpp"
 #include "llm/runner.hpp"
+#include "llm_usage/sync.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "mqtt/service.hpp"
@@ -149,6 +150,7 @@ private:
 	shopping::DailyRefresh daily_shopping_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
 	agents::Runs agent_runs_;
+	llm_usage::UsageSync usage_sync_;
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
 	const tabula::Client tabula_;

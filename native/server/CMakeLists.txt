@@ -221,6 +221,23 @@ add_library(memoria_server_core STATIC
 	src/llm/run_cli.cpp
 	src/llm/runner.cpp
 	src/llm/text_summary.cpp
+	src/llm_usage/claude_log.cpp
+	src/llm_usage/codex_log.cpp
+	src/llm_usage/dashboard.cpp
+	src/llm_usage/git_repository.cpp
+	src/llm_usage/inventory.cpp
+	src/llm_usage/inventory_store.cpp
+	src/llm_usage/jst_calendar.cpp
+	src/llm_usage/log_files.cpp
+	src/llm_usage/log_lines.cpp
+	src/llm_usage/price.cpp
+	src/llm_usage/project_attribution.cpp
+	src/llm_usage/remaining.cpp
+	src/llm_usage/response_merge.cpp
+	src/llm_usage/routes.cpp
+	src/llm_usage/store.cpp
+	src/llm_usage/sync.cpp
+	src/llm_usage/weekly_trend.cpp
 	src/locations/compress.cpp
 	src/locations/decimate.cpp
 	src/locations/inbox.cpp
@@ -484,6 +501,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/live_process_test.cpp
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
+		tests/llm_usage_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/meals_test.cpp
