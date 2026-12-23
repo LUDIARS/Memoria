@@ -1,7 +1,7 @@
 #pragma once
 //公開の http(s) の URL へ 1 往復する (server/shared/public-connection.ts)
 //  名前を引くのは 1 度だけ。公開でないアドレスが 1 つでも混ざっていれば断り、調べたアドレスそのものへつなぐ
-#include <cstddef>
+#include <functional>
 #include <string>
 
 #include <portus/http_message.hpp>
@@ -9,6 +9,7 @@
 #include "net/lookup.hpp"
 #include "net/patience.hpp"
 #include "net/pinned_connection.hpp"
+#include "net/response_reader.hpp"
 #include "net/web_url.hpp"
 
 namespace memoria::server::net {
@@ -25,11 +26,14 @@ struct HopResponse {
 	std::string body;		//2xx のときだけ
 };
 
+//見出しを見て、本文を読むかを決める
+using BodyFilter = std::function<bool(const portus::Headers&)>;
+
 //url の行き先のアドレス。取りに行ってはいけない URL なら BlockedUrlError
 [[nodiscard]] IpAddress resolve_public_address(const WebUrl& url, const HostLookup& lookup);
 
 //GET を 1 つ送る。転送 (3xx) には従わず、見出しだけを返す。次の行き先へは、もう一度これを呼ぶ (そこでまた調べられる)
-[[nodiscard]] HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, std::size_t max_bytes, const Patience& patience,
-	const PublicNetwork& network = {});
+[[nodiscard]] HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, const BodyLimit& limit, const Patience& patience,
+	const PublicNetwork& network = {}, const BodyFilter& wants_body = {});
 
 }

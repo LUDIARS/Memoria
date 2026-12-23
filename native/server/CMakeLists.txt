@@ -3,6 +3,9 @@
 #main() 以外はすべて静的ライブラリに入れる (テストが同じコードをリンクできるように)
 add_library(memoria_server_core STATIC
 	src/app.cpp
+	src/applications/application_jobs.cpp
+	src/applications/classify.cpp
+	src/applications/store.cpp
 	src/attendance/routes.cpp
 	src/blackbox/fingerprint.cpp
 	src/bookmarks/background_saver.cpp
@@ -13,6 +16,8 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/saver.cpp
 	src/bookmarks/share_routes.cpp
 	src/bookmarks/store.cpp
+	src/bookmarks/summarize.cpp
+	src/bookmarks/summary_jobs.cpp
 	src/bookmarks/transfer_routes.cpp
 	src/charset/decode.cpp
 	src/charset/japanese.cpp
@@ -51,6 +56,10 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/domains/classify.cpp
+	src/domains/domain_jobs.cpp
+	src/domains/routes.cpp
+	src/domains/store.cpp
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
 	src/extension_rules/rules.cpp
@@ -62,6 +71,7 @@ add_library(memoria_server_core STATIC
 	src/html/entities.cpp
 	src/html/entity_table.cpp
 	src/html/open_graph.cpp
+	src/html/page_parts.cpp
 	src/html/tag_scanner.cpp
 	src/html/tree_builder.cpp
 	src/http/machine_names.cpp
@@ -87,10 +97,12 @@ add_library(memoria_server_core STATIC
 	src/llm/concordia_forward.cpp
 	src/llm/llm_config.cpp
 	src/llm/personal_settings.cpp
+	src/llm/reply_json.cpp
 	src/llm/routes.cpp
 	src/llm/run_cli.cpp
 	src/llm/runner.cpp
 	src/llm/text_summary.cpp
+	src/net/browser_page.cpp
 	src/net/declared_charset.cpp
 	src/net/host_name.cpp
 	src/net/ip_address.cpp
@@ -102,6 +114,8 @@ add_library(memoria_server_core STATIC
 	src/net/response_reader.cpp
 	src/net/tls_context.cpp
 	src/net/web_url.cpp
+	src/page_metadata/describe_page.cpp
+	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
 	src/page_metadata/store.cpp
 	src/push/subscriptions.cpp

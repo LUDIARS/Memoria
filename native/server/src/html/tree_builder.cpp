@@ -41,7 +41,8 @@ const std::vector<Closing>& closed_by_closing() {
 constexpr std::string_view kVoidNames[] = {
 	"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
 };
-constexpr std::string_view kPlainTextNames[] = { "script", "noscript", "style", "pre" };
+constexpr std::string_view kScriptNames[] = { "script", "noscript", "style" };
+constexpr std::string_view kPreformatted = "pre";
 
 char lower(char c) {
 	return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
@@ -82,7 +83,7 @@ bool has_visible_char(std::string_view text) {
 
 class TreeBuilder {
 public:
-	explicit TreeBuilder(std::string_view html) {
+	TreeBuilder(std::string_view html, Document::ScriptText script_text) : script_text_(script_text) {
 		document_.source_.reserve(html.size() + kFrameName.size() * 2 + 5);
 		document_.source_.append("<").append(kFrameName).append(">").append(html).append("</").append(kFrameName).append(">");
 		source_ = document_.source_;
@@ -101,8 +102,9 @@ public:
 			bool ended = markup->closing || markup->self_closing || contains_single_case(kVoidNames, markup->name);
 			if (!markup->closing) {
 				open_element(*markup);
-				if (std::ranges::any_of(kPlainTextNames, [&](std::string_view name) { return same_ignoring_case(name, markup->name); })) {
-					const std::optional<std::size_t> after = take_plain_text(*markup);
+				const bool is_script = std::ranges::any_of(kScriptNames, [&](std::string_view name) { return same_ignoring_case(name, markup->name); });
+				if (is_script || same_ignoring_case(kPreformatted, markup->name)) {
+					const std::optional<std::size_t> after = take_plain_text(*markup, !is_script || script_text_ == Document::ScriptText::keep);
 					//閉じるタグが無ければ、残りは全部この要素の中身
 					scanner.seek(after.value_or(source_.size()));
 					text_start = after;
@@ -142,11 +144,11 @@ private:
 	}
 
 	//閉じるタグまでを 1 つの文字列にする。閉じるタグが無ければ残り全部を入れて nullopt
-	std::optional<std::size_t> take_plain_text(const Markup& tag) {
+	std::optional<std::size_t> take_plain_text(const Markup& tag, bool is_kept) {
 		const std::string close = "</" + std::string(tag.name) + ">";
 		const std::size_t found = source_.find(close, tag.end);
 		const std::size_t end = found == std::string_view::npos ? std::max(content_end_, tag.end) : found;
-		if (has_visible_char(source_.substr(tag.end, end - tag.end))) add_text(tag.end, end);
+		if (is_kept && has_visible_char(source_.substr(tag.end, end - tag.end))) add_text(tag.end, end);
 		if (found == std::string_view::npos) return std::nullopt;
 		return found + close.size();
 	}
@@ -193,13 +195,14 @@ private:
 	}
 
 	Document document_;
+	const Document::ScriptText script_text_;
 	std::string_view source_;
 	std::size_t content_end_ = 0;
 	std::vector<NodeId> open_;		//開いている要素。先頭は根
 };
 
-Document Document::parse(std::string_view html) {
-	return TreeBuilder(html).build();
+Document Document::parse(std::string_view html, ScriptText script_text) {
+	return TreeBuilder(html, script_text).build();
 }
 
 }

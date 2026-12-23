@@ -24,11 +24,9 @@ FifoQueue::Job not_ported(std::string_view what) {
 }
 
 Requests not_ported_requests(Queues& queues) {
-	//見出しは Node 版と同じ形にしておく (DB を引いて付ける題名は、移すときに入れる)
+	//見出しは Node 版と同じ形にしておく
 	return {
-		.summary = [&queues](double id) {
-			queues.summary.enqueue(Json::object({ { "kind", "summary" }, { "bookmarkId", id }, { "title", "id=" + number_text(id) }, { "url", "" } }), not_ported("要約 (C2)"));
-		},
+		.summary = {},
 		.word_cloud = [&queues](double id, const std::string&, const std::string& label) {
 			queues.word_cloud.enqueue(Json::object({ { "kind", "wordcloud" }, { "cloudId", id }, { "title", label } }), not_ported("ワードクラウド (C3)"));
 		},
@@ -49,15 +47,9 @@ Requests not_ported_requests(Queues& queues) {
 			const std::string title = "kcal: " + js::slice_units(food_name, kFoodTitleUnits);
 			queues.meal.enqueue(Json::object({ { "kind", "meal-calorie" }, { "meal_id", id }, { "title", title } }), not_ported("カロリーの推定 (C6)"));
 		},
-		.page_metadata = [&queues](const std::string& url) {
-			queues.page.enqueue(Json::object({ { "kind", "page" }, { "url", url }, { "title", url } }), not_ported("ページ情報の取得 (C2)"));
-		},
-		.domain = [&queues](const std::string& url) {
-			queues.domain.enqueue(Json::object({ { "kind", "domain" }, { "domain", url }, { "title", url } }), not_ported("ドメインの分類 (C2)"));
-		},
-		.application = [&queues](const std::string& process_name, const std::vector<std::string>&) {
-			queues.application.enqueue(Json::object({ { "kind", "application" }, { "processName", process_name }, { "title", process_name } }), not_ported("アプリの分類 (C2)"));
-		},
+		.page_metadata = {},
+		.domain = {},
+		.application = {},
 	};
 }
 

@@ -4,12 +4,14 @@
 
 #include <memoria/shared/env.hpp>
 
+#include "applications/application_jobs.hpp"
 #include "attendance/routes.hpp"
 #include "bookmarks/fetch_page.hpp"
 #include "bookmarks/routes.hpp"
 #include "bookmarks/share_routes.hpp"
 #include "bookmarks/transfer_routes.hpp"
 #include "db/open.hpp"
+#include "domains/routes.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
 #include "health/routes.hpp"
@@ -21,6 +23,7 @@
 #include "jobs/routes.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
+#include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
 #include "roadmap/routes.hpp"
@@ -57,7 +60,17 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .stop = is_stopping_,
 		  .log = log_,
 	  }),
-	  queues_(log_), requests_(jobs::not_ported_requests(queues_)), background_saver_(bulk_save_deps(), log_) {}
+	  queues_(log_), requests_(jobs::not_ported_requests(queues_)), background_saver_(bulk_save_deps(), log_) {
+	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
+	requests_.domain = [deps = domain_deps()](const std::string& url) { domains::enqueue_new_domain(deps, url); };
+	requests_.page_metadata = [deps = page_metadata::PageDeps{ database_, llm_, queues_.page, is_stopping_, log_ }](const std::string& url) {
+		page_metadata::enqueue_new_page(deps, url);
+	};
+	requests_.application = [deps = applications::ApplicationDeps{ database_, llm_, queues_.application }](const std::string& name, const std::vector<std::string>& titles) {
+		applications::enqueue_new_application(deps, { name, titles });
+	};
+	resume_jobs();
+}
 
 App::~App() {
 	stop();
@@ -66,6 +79,12 @@ App::~App() {
 void App::stop() {
 	*is_stopping_ = true;
 	queues_.stop();
+}
+
+void App::resume_jobs() {
+	if (const std::size_t count = bookmarks::enqueue_pending_summaries(summary_deps()); count > 0) {
+		log_.info("[startup] re-queuing " + std::to_string(count) + " pending summary job(s)");
+	}
 }
 
 bookmarks::BulkSaveDeps App::bulk_save_deps() {
@@ -104,6 +123,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		},
 		.env = shared::read_env,
 	}));
+	http::append(table, domains::routes(domain_deps()));
 	http::append(table, http::same_machine_only(std::move(local)));
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();

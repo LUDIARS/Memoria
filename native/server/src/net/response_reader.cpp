@@ -58,14 +58,14 @@ portus::ResponseHead ResponseReader::read_head() {
 	}
 }
 
-std::string ResponseReader::read_body(const portus::ResponseHead& head, std::size_t max_bytes) {
-	if (portus::header_has_token(head.headers.get("transfer-encoding"), "chunked")) return read_chunks(max_bytes);
-	if (!head.headers.find("content-length")) return read_until_closed(max_bytes);
+std::string ResponseReader::read_body(const portus::ResponseHead& head, const BodyLimit& limit) {
+	if (portus::header_has_token(head.headers.get("transfer-encoding"), "chunked")) return read_chunks(limit);
+	if (!head.headers.find("content-length")) return read_until_closed(limit);
 	std::uint64_t length = 0;
 	if (!portus::parse_content_length(head.headers, length)) throw FetchError("invalid response");
-	if (length > max_bytes) throw FetchError("response too large: " + std::to_string(length) + " bytes");
+	if (length > limit.max_bytes && !limit.is_cut) throw FetchError("response too large: " + std::to_string(length) + " bytes");
 	std::string body;
-	take(static_cast<std::size_t>(length), body);
+	take(static_cast<std::size_t>(std::min<std::uint64_t>(length, limit.max_bytes)), body);
 	return body;
 }
 
@@ -92,10 +92,15 @@ std::string ResponseReader::take_line() {
 	}
 }
 
-std::string ResponseReader::read_chunks(std::size_t max_bytes) {
+std::string ResponseReader::read_chunks(const BodyLimit& limit) {
 	std::string body;
 	while (const std::size_t size = chunk_size(take_line())) {
-		if (size > max_bytes - body.size()) throw too_large(max_bytes);
+		const std::size_t room = limit.max_bytes - body.size();
+		if (size > room) {
+			if (!limit.is_cut) throw too_large(limit.max_bytes);
+			take(room, body);
+			return body;
+		}
 		take(size, body);
 		if (!take_line().empty()) throw FetchError("invalid chunk");
 	}
@@ -105,12 +110,16 @@ std::string ResponseReader::read_chunks(std::size_t max_bytes) {
 	return body;
 }
 
-std::string ResponseReader::read_until_closed(std::size_t max_bytes) {
+std::string ResponseReader::read_until_closed(const BodyLimit& limit) {
 	std::string body;
 	do {
 		body.append(buffered_, used_, std::string::npos);
 		used_ = buffered_.size();
-		if (body.size() > max_bytes) throw too_large(max_bytes);
+		if (body.size() > limit.max_bytes) {
+			if (!limit.is_cut) throw too_large(limit.max_bytes);
+			body.resize(limit.max_bytes);
+			return body;
+		}
 	} while (fill());
 	return body;
 }

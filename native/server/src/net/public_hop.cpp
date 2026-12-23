@@ -6,7 +6,6 @@
 #include <portus/util.hpp>
 
 #include "net/fetch_error.hpp"
-#include "net/response_reader.hpp"
 
 namespace memoria::server::net {
 
@@ -46,7 +45,8 @@ IpAddress resolve_public_address(const WebUrl& url, const HostLookup& lookup) {
 	return addresses.front();
 }
 
-HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, std::size_t max_bytes, const Patience& patience, const PublicNetwork& network) {
+HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, const BodyLimit& limit, const Patience& patience, const PublicNetwork& network,
+	const BodyFilter& wants_body) {
 	const std::string request = request_text(url, headers);
 	const IpAddress address = resolve_public_address(url, network.lookup);
 	PinnedConnection connection(network.connect(address, url.effective_port(), patience), patience);
@@ -59,7 +59,7 @@ HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& header
 	HopResponse response;
 	response.status = head.status;
 	const bool has_body = head.status >= 200 && head.status < 300 && head.status != kNoContent && head.status != kResetContent;
-	if (has_body) response.body = reader.read_body(head, max_bytes);
+	if (has_body && (!wants_body || wants_body(head.headers))) response.body = reader.read_body(head, limit);
 	response.headers = std::move(head.headers);
 	return response;
 }

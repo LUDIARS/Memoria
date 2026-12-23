@@ -1,3 +1,6 @@
+import { catalogGroup } from './catalog-cases.mjs';
+import { htmlSamples } from './html-samples.mjs';
+
 // llm.mjs が両方に頼む仕事。設定の中の <api> は偽の API の番地、<work> は作業用のディレクトリに置き換わる
 const roles = { LUDIARS_MODEL_ROLES_FILE: '<work>/roles.json' };
 const as = (provider, task = 'dig', more = {}) => ({ [`llm.${task}.provider`]: provider, ...more });
@@ -114,5 +117,7 @@ export const groups = [
       ],
     },
   },
+  { name: 'page-text', runs: [], texts: htmlSamples },
+  catalogGroup,
 ];
 for (const group of groups) for (const run of group.runs) run.settings ??= {};

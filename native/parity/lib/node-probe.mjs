@@ -39,6 +39,22 @@ async function runQueue({ historyLimit, jobs }) {
   return [during, queue.snapshot()];
 }
 
-const out = { runs, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
+async function runBackground({ dataDir, sql, jobs }) {
+  const [{ openDb, getAppSettings }, { makeQueues }] = [await load('db.ts'), await load('lib/queues.ts')];
+  console.log = () => {};
+  const db = openDb(join(dataDir, 'memoria.db'));
+  db.exec(sql);
+  loadLlmConfigFromSettings(getAppSettings(db));
+  const queues = makeQueues({ db, htmlDir: dataDir, mealDir: dataDir });
+  for (const [kind, ...args] of jobs) ({ page: queues.maybeQueuePageMetadata, domain: queues.maybeQueueDomain, application: queues.maybeQueueApplication })[kind](...args);
+  const working = [queues.pageMetadataQueue, queues.domainCatalogQueue, queues.applicationCatalogQueue];
+  while (working.some((queue) => queue.depth > 0)) await new Promise((resolve) => setTimeout(resolve, 5));
+  db.close();
+  return working.map((queue) => queue.snapshot().history.map(({ enqueuedAt, startedAt, finishedAt, ...rest }) => rest));
+}
+
+const texts = input.texts && await load('claude.ts').then(({ htmlToText }) => input.texts.map(htmlToText));
+const background = input.background && await runBackground(input.background);
+const out = { runs, texts, background, ...(input.queue ? { queue: await runQueue(input.queue) } : {}) };
 await Promise.allSettled(sent); // Concordia への転送は待たれないので、終わる前に出し切る
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));

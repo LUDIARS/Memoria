@@ -2,8 +2,8 @@
 
 namespace memoria::server::page_metadata {
 
-void insert_pending(db::Database& db, std::string_view url) {
-	db.prepare("INSERT OR IGNORE INTO page_metadata (url, status) VALUES (?, 'pending')").bind_all(url).run();
+bool insert_pending(db::Database& db, std::string_view url) {
+	return db.prepare("INSERT OR IGNORE INTO page_metadata (url, status) VALUES (?, 'pending')").bind_all(url).run().changes > 0;
 }
 
 void update(db::Database& db, std::string_view url, const Patch& patch) {
@@ -17,6 +17,10 @@ void update(db::Database& db, std::string_view url, const Patch& patch) {
 		.bind_all(patch.title, patch.meta_description, patch.og_title, patch.og_description, patch.og_image, patch.og_type,
 			patch.content_type, patch.http_status, patch.summary, patch.kind, patch.status, patch.error, url)
 		.run();
+}
+
+void remove(db::Database& db, std::string_view url) {
+	db.prepare("DELETE FROM page_metadata WHERE url = ?").bind_all(url).run();
 }
 
 }

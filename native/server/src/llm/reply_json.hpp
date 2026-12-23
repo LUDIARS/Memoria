@@ -1,0 +1,15 @@
+#pragma once
+//「JSON だけを返して」と頼んだ返事を読む。前置きやコードフェンスが付くことがあるので、最初の { から最後の } までを取り出す
+#include <string_view>
+
+#include <portus/json.hpp>
+
+namespace memoria::server::llm {
+
+//波括弧が無ければ、前後の空白を除いた全体
+[[nodiscard]] std::string_view json_part(std::string_view reply);
+
+//読めないか null なら、理由だけを書いた std::runtime_error。それ以外は何の値でもあり得る
+[[nodiscard]] portus::Json parse_json(std::string_view text);
+
+}
