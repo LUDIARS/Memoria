@@ -1,7 +1,6 @@
 #include "http/scoped_access.hpp"
 
-#include <optional>
-#include <string>
+#include <string_view>
 #include <utility>
 
 #include <portus/crypto.hpp>
@@ -16,10 +15,10 @@ namespace memoria::server::http {
 namespace {
 
 struct ScopeNames {
-	const char* scope;
-	const char* token_env;
-	const char* other_token_env;
-	const char* token_header;
+	const char* label;
+	const char* env;
+	const char* other_env;
+	const char* header;
 };
 
 ScopeNames names_of(Scope scope) {
@@ -27,53 +26,51 @@ ScopeNames names_of(Scope scope) {
 	return { "bookmark", "MEMORIA_BOOKMARK_TOKEN", "MEMORIA_ADMIN_TOKEN", "x-memoria-bookmark-token" };
 }
 
-bool is_extension_origin(std::string_view origin) {
-	return portus::starts_with(origin, "chrome-extension://") || portus::starts_with(origin, "moz-extension://");
-}
-
-//ほかのサイトのページから来た要求か。TLS を中継する代理の後ろでも使えるように、http と https の違いは見ない
-bool is_foreign_page(const RequestOrigin& request) {
-	const std::string origin = request.origin.value_or("");
-	if (origin.empty() || is_extension_origin(origin)) return false;
+//拡張機能の出所はここでは通し、鍵で確かめる (直接の loopback の判定では、同じ出所にならない)
+bool is_acceptable_origin(const RequestOrigin& request) {
+	if (!request.origin || request.origin->empty()) return true;
+	const std::string& origin = *request.origin;
+	if (origin == "null") return false;
+	if (portus::starts_with(origin, "chrome-extension://") || portus::starts_with(origin, "moz-extension://")) return true;
 	portus::Url page;
 	portus::Url target;
-	if (!portus::parse_url(origin, page) || !portus::parse_url("http://" + request.host + "/", target)) return true;
-	return (page.scheme != "http" && page.scheme != "https") || page.host_header() != target.host_header();
+	if (!portus::parse_url(origin, page) || !portus::parse_url("http://" + request.host + "/", target)) return false;
+	return (page.scheme == "http" || page.scheme == "https") && page.host_header() == target.host_header();
 }
 
-//"application/json" か "application/json; …"
-bool is_json(std::string_view content_type) {
-	constexpr std::string_view kJson = "application/json";
-	if (portus::to_lower(content_type.substr(0, kJson.size())) != kJson) return false;
-	const std::string_view rest = content_type.substr(kJson.size());
-	const std::string_view parameters = portus::ecma_trim(rest);
-	return rest.empty() || portus::starts_with(parameters, ";");
+bool has_valid_token(const std::optional<std::string>& offered, const ScopeNames& names, const EnvLookup& env) {
+	const std::string expected = env(names.env).value_or("");
+	//2 つの鍵が同じ値なら、用途を分けられていないので、どちらも使わせない
+	if (expected.empty() || !offered || offered->empty() || expected == env(names.other_env).value_or("")) return false;
+	return portus::constant_time_equal(expected, *offered);
+}
+
+bool is_json_content(const portus::Headers& headers) {
+	constexpr std::string_view kType = "application/json";
+	const std::string value = portus::to_lower(headers.combined("content-type").value_or(""));
+	if (!portus::starts_with(value, kType)) return false;
+	const std::string_view rest = std::string_view(value).substr(kType.size());
+	return rest.empty() || portus::starts_with(portus::ecma_trim(rest), ";");
 }
 
 bool needs_json(const portus::RequestContext& ctx) {
-	const bool writes = ctx.method == "POST" || ctx.method == "PATCH" || ctx.method == "PUT";
-	return writes && !portus::ends_with(ctx.path, "/resummarize");
+	return (ctx.method == "POST" || ctx.method == "PATCH" || ctx.method == "PUT") && !portus::ends_with(ctx.path, "/resummarize");
 }
 
 }
 
-bool has_scoped_access(const RequestOrigin& request, std::string_view token, Scope scope, const EnvLookup& env) {
-	if (is_foreign_page(request)) return false;
-	if (is_direct_loopback(request)) return true;
-	const ScopeNames names = names_of(scope);
-	const std::string expected = env(names.token_env).value_or("");
-	//2 つの鍵が同じ値だと、拡張の鍵で管理の口まで開いてしまう
-	if (expected.empty() || token.empty() || env(names.other_token_env) == expected) return false;
-	return portus::constant_time_equal(token, expected);
+bool has_scoped_access(const RequestOrigin& request, const std::optional<std::string>& offered_token, Scope scope, const EnvLookup& env) {
+	return is_acceptable_origin(request) && (is_direct_loopback(request) || has_valid_token(offered_token, names_of(scope), env));
 }
 
-Routes require_scope(Routes routes, Scope scope, EnvLookup env) {
+Routes require_scope(Scope scope, const EnvLookup& env, Routes routes) {
 	for (portus::RouteDef& route : routes) {
-		route.handler = [inner = std::move(route.handler), scope, env](portus::RequestContext& ctx) {
+		route.handler = [scope, env, inner = std::move(route.handler)](portus::RequestContext& ctx) {
 			const ScopeNames names = names_of(scope);
-			const std::string token = ctx.headers.combined(names.token_header).value_or("");
-			if (!has_scoped_access(request_origin(ctx), token, scope, env)) return error_reply(std::string(names.scope) + " authorization required", 403);
-			if (needs_json(ctx) && !is_json(ctx.headers.get("content-type"))) return error_reply("application/json required", 415);
+			if (!has_scoped_access(request_origin(ctx), ctx.headers.combined(names.header), scope, env)) {
+				return error_reply(std::string(names.label) + " authorization required", 403);
+			}
+			if (needs_json(ctx) && !is_json_content(ctx.headers)) return error_reply("application/json required", 415);
 			return inner(ctx);
 		};
 	}

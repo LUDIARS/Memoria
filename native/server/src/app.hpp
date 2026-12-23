@@ -13,6 +13,9 @@
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "error_log/store.hpp"
+#include "jobs/queues.hpp"
+#include "jobs/requests.hpp"
+#include "llm/runner.hpp"
 
 namespace memoria::server {
 
@@ -27,7 +30,7 @@ public:
 	//HTTP サーバへ渡す設定。App より先に HTTP サーバを破棄すること (ハンドラが App を参照する)
 	[[nodiscard]] portus::HttpServerOptions http_options();
 
-	//裏の仕事と、外の返事待ちを打ち切る。HTTP サーバの close (ハンドラを待つ) より先に呼ぶ
+	//裏の仕事と LLM の返事待ちを打ち切り、動いている仕事が終わるのを待つ。HTTP サーバの close (ハンドラを待つ) より先に呼ぶ
 	void stop();
 
 private:
@@ -43,7 +46,10 @@ private:
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);
-	bookmarks::BackgroundSaver background_saver_;		//DB とファイルを使うので、それらより後に置く
+	llm::Runner llm_;
+	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
+	jobs::Requests requests_;
+	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 };
 
 }

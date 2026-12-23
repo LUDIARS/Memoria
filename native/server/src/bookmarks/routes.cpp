@@ -186,7 +186,7 @@ http::Routes routes(RouteDeps route_deps) {
 		route("POST", "/api/bookmarks/from-url", save_from_url).with_body_limit(kMaxPageBytes),
 		route("POST", "/api/bookmarks/{id}/resummarize", resummarize).with_body_limit(kMaxPageBytes),
 	};
-	http::Routes table = http::require_scope(std::move(guarded), http::Scope::bookmark, env);
+	http::Routes table = http::require_scope(http::Scope::bookmark, env, std::move(guarded));
 	http::append(table, {
 		route("GET", "/api/bookmarks", list_page),
 		route("GET", "/api/bookmarks/{id}", show),

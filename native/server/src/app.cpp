@@ -18,10 +18,14 @@
 #include "http/route_table.hpp"
 #include "http/same_machine.hpp"
 #include "implementation_notes/routes.hpp"
+#include "jobs/routes.hpp"
+#include "llm/llm_config.hpp"
+#include "llm/routes.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
 #include "roadmap/routes.hpp"
 #include "settings/routes.hpp"
+#include "settings/store.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 
@@ -39,11 +43,6 @@ db::Database open_current(const ServerConfig& config) {
 	return database;
 }
 
-//要約の待ち行列は C1 で作る。それまでは依頼を受けるだけで、何も作らない
-bookmarks::SummaryQueue no_summaries() {
-	return { [](std::int64_t) {}, [] { return std::size_t{ 0 }; } };
-}
-
 std::string_view path_of(std::string_view target) {
 	return target.substr(0, target.find('?'));
 }
@@ -52,7 +51,13 @@ std::string_view path_of(std::string_view target) {
 
 App::App(ServerConfig config, std::string version, portus::Logger log)
 	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), error_log_(database_),
-	html_files_(config_.data_dir / "html"), background_saver_(bulk_save_deps(), log_) {}
+	  html_files_(config_.data_dir / "html"),
+	  llm_({
+		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
+		  .stop = is_stopping_,
+		  .log = log_,
+	  }),
+	  queues_(log_), requests_(jobs::not_ported_requests(queues_)), background_saver_(bulk_save_deps(), log_) {}
 
 App::~App() {
 	stop();
@@ -60,10 +65,15 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	queues_.stop();
 }
 
 bookmarks::BulkSaveDeps App::bulk_save_deps() {
-	return { database_, html_files_, no_summaries(), [cancel = net::CancelFlag(is_stopping_)](const std::string& url) { return bookmarks::fetch_page(url, cancel); } };
+	bookmarks::SummaryQueue summaries{
+		[this](std::int64_t bookmark_id) { requests_.summary(static_cast<double>(bookmark_id)); },
+		[this] { return queues_.summary.status().depth; },
+	};
+	return { database_, html_files_, std::move(summaries), [cancel = net::CancelFlag(is_stopping_)](const std::string& url) { return bookmarks::fetch_page(url, cancel); } };
 }
 
 std::vector<portus::RouteDef> App::route_table() {
@@ -75,9 +85,11 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, push::subscription_routes(database_));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
-	http::append(local, settings::routes(database_, config_, shared::read_env));
+	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_));
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
+	http::append(local, llm::routes(database_, config_, shared::read_env));
+	http::append(local, jobs::routes(queues_));
 	http::append(local, staleness::routes(database_));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, health::corpus_manifest_routes());

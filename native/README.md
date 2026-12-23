@@ -20,10 +20,12 @@ TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す
 - OpenSSL 3.x の開発パッケージ (Debian / Ubuntu: `libssl-dev`)
 - git サブモジュール (コミットを固定している):
   - `lib/portus` — [Portus](https://github.com/LUDIARS/Portus) の C++ 版 (HTTP・WebSocket・JSON・ログ・`.env`・MQTT の購読)
-  - `lib/lapilli` — [Lapilli](https://github.com/LUDIARS/Lapilli) の `cpp/sqlite` (`lapilli::sqlite`)
+  - `lib/lapilli` — [Lapilli](https://github.com/LUDIARS/Lapilli) の `cpp/sqlite` (`lapilli::sqlite`) と、`native` の `Lapilli::core` (子プロセス)・`Lapilli::one_shot` (LLM の CLI の起動)
   - `lib/lorica` — [Lorica](https://github.com/LUDIARS/Lorica) (ハードニングのフラグと入力の課金。Portus も使う)
 - SQLite 3.53.4 — Node 版が使う better-sqlite3 13.0.3 の配布物から、ハッシュを確かめて取り出し、同じコンパイル定義で静的リンクする
   (構成のときに npm の registry から取る。手元の展開先を使うなら `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<dir>`)
+- nlohmann/json 3.11.3 — Lapilli `native` の中で使うもの。Lapilli が版とハッシュを固定して取得する (手元の展開先は `-DFETCHCONTENT_SOURCE_DIR_JSON=<dir>`)。
+  Memoria のコードからは使わない
 
 ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`testing/`)。
 依存の取り込みは `cmake/MemoriaDependencies.cmake` にまとめてある。
@@ -55,7 +57,10 @@ ctest --test-dir native/build --output-on-failure
 
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
 `npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と
-`node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)
+`node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)。
+LLM の呼び出しと待ち行列は、偽の CLI と偽の API に届くものを比べる:
+`cmake --build native/build --target memoria-parity-probe` のあと
+`node native/parity/llm.mjs --probe native/build/parity/probe/memoria-parity-probe` (Linux / macOS だけ)
 
 ## memoria-owntracks
 

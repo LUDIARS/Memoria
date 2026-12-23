@@ -9,6 +9,15 @@ namespace memoria::server {
 
 using EnvLookup = std::function<std::optional<std::string>(const char*)>;
 
+//process.platform
+#ifdef _WIN32
+inline constexpr const char* kPlatform = "win32";
+#elif defined(__APPLE__)
+inline constexpr const char* kPlatform = "darwin";
+#else
+inline constexpr const char* kPlatform = "linux";
+#endif
+
 struct ServerConfig {
 	int port = 5180;						//MEMORIA_PORT
 	std::filesystem::path server_dir;		//作業ディレクトリ (リポの server/)。画面のファイルと package.json をここから読む

@@ -11,9 +11,10 @@
 | A0 土台 | **済**: Portus / Lapilli / Lorica を submodule に、C++23、SQLite を Node 版と同じ実体に、CI (`native.yml`) |
 | A1 DB | **済**: `native/server/src/db/` と `memoria-server migrate --data <dir>`。CI (`parity.yml`) が Node 版の作る DB と見比べる |
 | A2 骨組み | **済**: `memoria-server` が起動し、健康確認・失敗の記録・画面のファイルに答える。`native/parity/http.mjs` が両方の応答を比べる |
-| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、LLM の設定・待ち行列・gcloud からの鍵の取得 → C1、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
-| B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。残りは、**要約の待ち行列をつなぐ** (`app.cpp` の `no_summaries()` を C1 の待ち行列に替え、`parity/cases/fetch-page.mjs` の `LEFT_BY_SUMMARY` を消す)、起動時に途中の要約を積み直す (C1)、`url-preview.ts` の取得のほう (C2) |
-| B3 以降 | 未着手。互いにほとんど触らないので、並べて進めてよい |
+| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
+| B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。残りは、要約の中身 (C2。済んだら `parity/cases/fetch-page.mjs` の `LEFT_BY_SUMMARY` を消す)、起動時に途中の要約を積み直す (C2)、`url-preview.ts` の取得のほう (C2) |
+| C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
+| B3 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
 
@@ -45,7 +46,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 4. わざと変えた応答は、その要求に `intended` を付けて Node 版の側を直してから比べ、下の「Node 版との差」にも書く
 5. 外のページを取りに行くものは、偽の Web サーバ (`lib/outside.mjs`) で比べる。私設アドレスは本体が断るので、文書用の公開アドレスを端末に足しておく:
    `sudo ip addr add 198.51.100.7/32 dev lo` (無ければ、断られるものだけを比べて「note」を出す)
-6. まだ移していない常駐処理が書く行は `lib/compare.mjs` の `NOT_PORTED` にある。その段で消す
+6. LLM に頼む文や、外の CLI・API に届くものは、`native/parity/llm-cases.mjs` に足して `llm.mjs` で比べる
+   (`cmake --build native/build --target memoria-parity-probe`、`node native/parity/llm.mjs --probe native/build/parity/probe/memoria-parity-probe`)
+7. まだ移していない常駐処理が書く行は `lib/compare.mjs` の `NOT_PORTED` にある。その段で消す
 
 共通の部品:
 
@@ -56,7 +59,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `js/coerce.hpp`・`js/text.hpp`・`js/local_time.hpp` | `String(x)`・`Number(x)`・真偽・`slice`・この PC の時間帯の日付 |
 | `settings/store.hpp`・`settings/privacy.hpp` | `app_settings` の読み書きと、機能の入り切り (`feature_enabled`) |
 | `settings/ingest_key.hpp` | 端末や別サービスからの受け口の鍵 |
-| `http/scoped_access.hpp` | 拡張と管理の口の条件 (`requireScope`): 403・415 |
+| `http/scoped_access.hpp` | `require_scope(Scope::admin, env, { 経路… })`。Node 版の `requireScope` と同じ条件を、渡した経路の全部に掛ける |
+| `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
+| `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
+| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。いまは全部が「まだ移していない」と失敗する。移した段で、`app.cpp` で本物の関数に入れ替える |
+| `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
+| `llm/run_cli.hpp`・`lapilli/process.hpp` | CLI を 1 回起こす / そのほかのコマンド (`netsh`・`tshark` など) を起こす。どちらもシェルを通さず、時間切れでは孫まで止める |
 | `net/public_fetch.hpp` | 利用者や外から来た URL の文字列を取る。私設アドレスを断り、転送のたびに調べ直す。大きさ・時間・停止の印。**外の URL は必ずここか、次の 1 往復の部品を通す** (Portus の `fetch` は名前を引き直すので、決まった相手にだけ使う) |
 | `net/public_hop.hpp` | 上の 1 往復だけ。見出しや 304 を自分で見る RSS・買い物が使う |
 | `net/web_url.hpp` | `new URL(…)`。日本語のホスト名も読む |
@@ -79,6 +87,15 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 入れないもの (計画書の 7 章): Alexa、Legatus の古い経路。手引きの一覧と、プライバシーの設定の `legatus_enabled` からも外した
 - 本文が JSON のオブジェクトでないとき (`null` や配列) は、空のオブジェクトとして読む (Node 版は `null` で 500 になる所がある)
 - 受け口の鍵は、かかる時間から中身を推せない比べ方をする
+- LLM: 通信に失敗したときの文が違う (`fetch failed` ではなく `Gamma: cannot connect to …` のように、相手と理由が入る)。
+  相手が失敗の本文に API の鍵を写して返したら `***` に直す。転送 (3xx) には従わない (鍵を別の相手へ送らないため)
+- LLM: CLI の出力は 32 MiB まで (Node 版は上限なし)。時間切れでは CLI が起こした孫のプロセスも止める。
+  依頼文を読み切らずに終わった CLI は、その終了コードと標準エラーで失敗にする (Node 版は、間が悪いと `write EPIPE` になる)。
+  出力の途中で切れた文字も正しく繋ぐ (Node 版は、受け取りの切れ目の文字が化けることがある)
+- LLM: 設定は頼むたびに DB から読む (Node 版は起動と PATCH のときに読んで持っておく)。Concordia への転送は 1 本ずつ順に送り、64 件より多く溜まったら捨てる
+- LLM の設定の PATCH: `tasks` と `bins` がオブジェクトでないときは無視する (Node 版は、文字列を渡すと 1 文字ずつの設定を作る)
+- 待ち行列: 本体が終わるとき、動いている仕事を打ち切ってから終わる。`server/queue.ts` の `ConcurrentPool` は使われていないので移していない
+- gcloud: 1 回 60 秒で諦める。返ってきた鍵の名前が決まった形 (英数字と `/ - _ . :`) でなければ使わない (Windows では cmd.exe を通るため)
 - DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
 - DB: 次の 3 つは中身を伴う移行なので、その機能の段で移す。日記の大きな列をファイルへ出す (C4)、在宅のトリガーの直し (C8)、
   Actio のタスク番号の表 `actio_task_ids` (D1)

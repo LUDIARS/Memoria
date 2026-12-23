@@ -38,7 +38,7 @@ jobs:
       - name: Build memoria-server
         run: |
           cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMEMORIA_NATIVE_BUILD_TESTS=OFF
-          cmake --build build --target memoria-server
+          cmake --build build --target memoria-server memoria-parity-probe
       - name: DB schema
         run: node native/parity/schema.mjs --native build/server/memoria-server
       # 本体は私設アドレスへの取得を断るので、偽の Web サーバを文書用の公開アドレス (RFC 5737) で立てる (native/parity/lib/outside.mjs)
@@ -46,3 +46,5 @@ jobs:
         run: sudo ip addr add 198.51.100.7/32 dev lo
       - name: HTTP
         run: node native/parity/http.mjs --native build/server/memoria-server
+      - name: LLM と待ち行列
+        run: node native/parity/llm.mjs --probe build/parity/probe/memoria-parity-probe

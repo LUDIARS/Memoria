@@ -3,9 +3,10 @@
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "http/route_table.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::settings {
 
-[[nodiscard]] http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env);
+[[nodiscard]] http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env, runtime::StopFlag stop);
 
 }

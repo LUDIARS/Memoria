@@ -1,0 +1,21 @@
+#!/bin/sh
+# 見比べ用の偽の gcloud。FAKE_GCLOUD で場面を選ぶ
+case "$FAKE_GCLOUD:$*" in
+  broken:*) echo 'broken' >&2; exit 3 ;;
+  *:--version) echo 'Google Cloud SDK 0.0.0' ;;
+  no-account:'auth list'*) ;;
+  *:'auth list --filter=status:ACTIVE --format=value(account)') echo 'someone@example.com' ;;
+  no-project:'config get-value project') echo '(unset)' ;;
+  *:'config get-value project') echo ' parity-project ' ;;
+  list-fails:*'api-keys list'*) echo '  権限がありません  ' >&2; exit 1 ;;
+  list-fails-silently:*'api-keys list'*) exit 1 ;;
+  no-keys:*'api-keys list'*) echo '[]' ;;
+  not-json:*'api-keys list'*) echo 'oops' ;;
+  nameless:*'api-keys list'*) echo '[{"displayName":"x"}]' ;;
+  unrestricted:*'api-keys list'*) echo '[{"name":"k/other","restrictions":{"apiTargets":[{"service":"drive.googleapis.com"}]}},{"name":"k/free","restrictions":{}},{"name":"k/free2"}]' ;;
+  only-other:*'api-keys list'*) echo '[{"name":"k/other","displayName":"別の鍵","restrictions":{"apiTargets":[{"service":"drive.googleapis.com"}]}}]' ;;
+  *:'services api-keys list --format=json') echo '[{"name":"k/free","displayName":"free"},{"name":"projects/1/locations/global/keys/maps","displayName":"地図","restrictions":{"apiTargets":[{"service":"drive.googleapis.com"},{"service":"Places-Backend.googleapis.com"}]}}]' ;;
+  no-string:*'get-key-string'*) exit 0 ;;
+  *:'services api-keys get-key-string '*' --format=value(keyString)') echo "key-of-$4" ;;
+  *) echo "unexpected: $*" >&2; exit 9 ;;
+esac
