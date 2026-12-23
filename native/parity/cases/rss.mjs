@@ -111,6 +111,7 @@ const INTEREST_EDITS = [
   patch('/api/rss/interests/1', { label: ' 直した ', prompt: 5, weight: 0.5, enabled: false }), patch('/api/rss/interests/2', { weight: null, enabled: 0 }), patch('/api/rss/interests/999', { label: 'x' }), patch('/api/rss/interests/x', {}), remove('/api/rss/interests/2'), remove('/api/rss/interests/2'), remove('/api/rss/interests/x'),
 ];
 
+export const notices = true;
 export const setup = () => setupWith(SCORED_BY_API, (base, isReachable) => ({
   rows: INTERESTS,
   requests: isReachable

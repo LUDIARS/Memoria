@@ -87,6 +87,7 @@ async function fakeGithub(search = { status: 200, body: JSON.stringify(FOUND) })
 
 export const namedFiles = ['diary'];
 const memo = { 'diary.global_memo': ' いつものメモ \n' };
+export const notices = true;
 // 依頼文の全部を、そのまま返事にする
 export const setup = async () => ({
   ...await fakeGithub(),

@@ -14,6 +14,7 @@
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
+#include "bookmarks/summary_notices.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "diary/diary_jobs.hpp"
@@ -24,12 +25,15 @@
 #include "error_log/store.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
+#include "line/client.hpp"
+#include "line_relay/actions.hpp"
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
+#include "push/sender.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
@@ -74,7 +78,7 @@ private:
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
 	[[nodiscard]] bookmarks::BulkSaveDeps bulk_save_deps();
-	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary }; }
+	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary, [this](const std::string& title) { summary_notices_.add(title); } }; }
 	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
@@ -82,7 +86,9 @@ private:
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
-	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_, notifier() }; }
+	[[nodiscard]] push::Notify notifier() { return [this](const push::Notice& notice) { push_.notify(notice); }; }
+	[[nodiscard]] line_relay::Actions line_relay_actions();
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -100,6 +106,9 @@ private:
 	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);
 	llm::Runner llm_;
+	push::Sender push_;		//仕事が終わったことを知らせるので、下の待ち行列や定期の仕事より先に置く
+	bookmarks::SummaryNotices summary_notices_;
+	const line::Api line_api_;
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
 	dig::DigJobs dig_jobs_;

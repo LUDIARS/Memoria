@@ -11,20 +11,21 @@
 | A0 土台 | **済**: Portus / Lapilli / Lorica を submodule に、C++23、SQLite を Node 版と同じ実体に、CI (`native.yml`) |
 | A1 DB | **済**: `native/server/src/db/` と `memoria-server migrate --data <dir>`。CI (`parity.yml`) が Node 版の作る DB と見比べる |
 | A2 骨組み | **済**: `memoria-server` が起動し、健康確認・失敗の記録・画面のファイルに答える。`native/parity/http.mjs` が両方の応答を比べる |
-| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、VAPID の鍵と試し送り → E2、目標の評価 → D1 |
+| B1 設定と小さな表 | **済**: 手引き・プライバシー・地図の鍵・受け口の鍵・拡張の規則・実装メモ・通知の購読・在席・鮮度・ロードマップ。残りは、目標の評価 → D1 |
 | B2 ブックマーク | **済**: 保存・一覧・編集・HTML・書き出しと取り込み・スマホの共有と、外の URL を安全に取る部品 (`net/`)、HTML の読み取り (`html/`)、文字コード (`charset/`)。要約は C2 |
 | C1 LLM と待ち行列 | **済**: `/api/llm/config`・`/api/queue`・`/api/queue/items`・`/api/maps/config/auto-fetch`、LLM の呼び出し (`llm/`)、待ち行列の骨組み (`jobs/`)、鍵で守る経路の条件。行列の仕事の中身は C2・C3・C5・C6 で入れる |
-| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
+| C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
 | B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。 |
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
 | B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、本体の中の MQTT の受け口 (E1。`Inbox::accept` に渡す) |
-| C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
+| C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。 |
 | B6 移動 | **済**: 駅の検索・乗車の記録・GPS からの乗車の検出 (起動の 30 秒後と 1 時間ごと)・駅の一覧の取り込み (`transit/`)、場所の名前 (`place_names/`。届いた点、起動の 5 秒後に 100 件、`resolve-all`)、周りの WiFi からの位置 (`wifi/locator`。Windows だけ)。残りは、`netsh wlan show networks` を読む所を Windows の実機で確かめること |
 | C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
-| C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、日記が完成したときの通知 → E2 (`DiaryRun::write_highlights` の、`done` で保存したあとに 1 つ足す。題名は `📝 <日付> の日記が完成しました`。失敗しても日記はそのまま)、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
+| C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
-| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
+| C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
+| E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、帰宅・出発の知らせを LINE へ送る所 → C8 (`line::push_text`)、天気の知らせ → C7・C8 (`notifier()`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -122,7 +123,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `js/date_parse.hpp` | `Date.parse` (V8 と同じく、フィードの `Fri, 02 Jan 2026 03:04:05 +0900` や `2026/1/2 3:04 PM` も読む。時差の無い日時はこの PC の時間帯) と `toISOString`、時計の表示から UTC への読み直し (`local_wall_to_utc`) |
 | `xml/loose_parser.hpp` | 崩れた XML を、Node 版の fast-xml-parser と同じ木にする。更新の監視 (D5) と書誌 (D2) も同じ設定なので使える (書誌は CDATA を文に混ぜる設定なので、そこだけ足す) |
 | `rss/text.hpp` | 札と実体参照を外す・切って「…」を付ける・`slice` の片割れを Node 版が書いた行と同じ U+FFFD にする |
-| `push/notice.hpp` | 利用者への知らせの形。E2 が中身を入れる |
+| `push/notice.hpp` | 利用者への知らせの形。`app.cpp` の `notifier()` を渡すと、裏の 1 本のスレッドで全部の端末へ送る (待たせず、例外も投げない) |
+| `push/sender.hpp` | `send_to_all(payload)`: 端末がそのまま読む JSON を送り終わるまで待ち、`{ sent, revoked, errors }` を返す。`/api/notifications` (D1) のように結果を応答に入れるとき |
+| `net/public_hop.hpp` の `post_public_hop` | 外から来た https の URL へ POST を 1 つ (私設アドレスを断る) |
+| `line/client.hpp` の `push_text` | 設定してある LINE の送り先へ文を送る。長い文は 5000 字ごとに区切る |
+| `diary/memo_line.hpp` | 今日の日記のメモに `HH:MM …` を 1 行足す (`appendDiaryLine`)。タスクの登録の記録 (D1) でも使う |
+| 見比べの `notices` | 領域に `export const notices = true;` と書くと、偽の Push サービス (`lib/fake-push.mjs`) が両方から届いた知らせを復号し、署名を確かめて比べる |
 | `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
 | `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
 | `portus/http_multipart.hpp` | 写真などの受け取り (multipart)。`meals/upload.cpp` が手本。上限は経路の `with_body_limit` と `MultipartLimits` の両方に書く |
@@ -238,3 +244,12 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 日記の生成: 依頼文や本文を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
 - 日記と週報の失敗の文: 通信・JSON・DB の失敗の理由が違う (その前後の文は同じ)
 - `diary.ts` の `generateDiary` と `composeSummary` は、どこからも呼ばれていないので移していない (同じ働きをする `lib/queues.ts` のほうを移した)
+- WebPush: 公開の https の相手にだけ送る (Node 版は、購読に書かれた URL ならどこへでも送る)。1 台ごとに 10 秒で諦める (Node 版は上限なし)。転送には従わない (Node 版と同じ)。
+  宛先は `MEMORIA_PUSH_SERVICE_BASE` (`http://<IP アドレス>:<ポート>`) で差し替えられる (見比べの偽の相手のため)
+- WebPush: 本文が 4,079 バイトを超えたら送らずに失敗にする (Node 版は分けて暗号化して送るが、Push サービスは 4,096 バイトまでしか受けない)。
+  鍵の一部が 16 バイトより長い購読 (今のブラウザは作らない) も失敗にする。通信と暗号の失敗の文は違う
+- WebPush: `vapid.json` を作るときは、ほかの利用者から読めないようにする (Windows では、利用者のフォルダの権限のまま)
+- 知らせ: 送るのは裏の 1 本だけ。64 個を超えて溜まったら、記録を残して捨てる。長さで切るときに絵文字の途中に当たれば、その絵文字ごと落とす
+- LINE: 長い文を 5000 字で切るときに絵文字の途中に当たれば、その手前で切る (Node 版は割る)。転送には従わない。10 秒で諦める。
+  宛先は `MEMORIA_LINE_API_BASE` で変えられる (見比べの偽の相手のため)
+- LINE の連携: 失敗の記録に、例外の名前も出さない (「何に失敗したか」だけ)。入れ子が 256 段を超える本文は 400 にする

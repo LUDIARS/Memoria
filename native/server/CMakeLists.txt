@@ -28,6 +28,7 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/store.cpp
 	src/bookmarks/summarize.cpp
 	src/bookmarks/summary_jobs.cpp
+	src/bookmarks/summary_notices.cpp
 	src/bookmarks/transfer_routes.cpp
 	src/browsing/day.cpp
 	src/browsing/known_facts.cpp
@@ -87,6 +88,7 @@ add_library(memoria_server_core STATIC
 	src/diary/highlights.cpp
 	src/diary/material_text.cpp
 	src/diary/meal_summary.cpp
+	src/diary/memo_line.cpp
 	src/diary/routes.cpp
 	src/diary/saved_things.cpp
 	src/diary/schedule.cpp
@@ -159,6 +161,19 @@ add_library(memoria_server_core STATIC
 	src/js/parse_float.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
+	src/line/client.cpp
+	src/line/routes.cpp
+	src/line/settings.cpp
+	src/line_relay/commands.cpp
+	src/line_relay/conversation.cpp
+	src/line_relay/events.cpp
+	src/line_relay/links.cpp
+	src/line_relay/messages.cpp
+	src/line_relay/pending.cpp
+	src/line_relay/relay.cpp
+	src/line_relay/routes.cpp
+	src/line_relay/text.cpp
+	src/line_relay/token.cpp
 	src/llm/catalog.cpp
 	src/llm/chat_api.cpp
 	src/llm/codex_events.cpp
@@ -214,7 +229,11 @@ add_library(memoria_server_core STATIC
 	src/photo_meta/photo_meta.cpp
 	src/photo_meta/tiff.cpp
 	src/photo_meta/written_time.cpp
+	src/push/delivery.cpp
+	src/push/routes.cpp
+	src/push/sender.cpp
 	src/push/subscriptions.cpp
+	src/push/vapid_keys.cpp
 	src/recommendations/analysts.cpp
 	src/recommendations/maker.cpp
 	src/recommendations/materials.cpp
@@ -344,6 +363,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/live_feed_test.cpp
+		tests/line_test.cpp
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
 		tests/locations_test.cpp
@@ -354,6 +374,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/place_names_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
+		tests/push_test.cpp
 		tests/recommendation_runs_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp

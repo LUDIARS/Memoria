@@ -3,6 +3,7 @@
 //  名前を引くのは 1 度だけ。公開でないアドレスが 1 つでも混ざっていれば断り、調べたアドレスそのものへつなぐ
 #include <functional>
 #include <string>
+#include <string_view>
 
 #include <portus/http_message.hpp>
 
@@ -35,5 +36,8 @@ using BodyFilter = std::function<bool(const portus::Headers&)>;
 //GET を 1 つ送る。転送 (3xx) には従わず、見出しだけを返す。次の行き先へは、もう一度これを呼ぶ (そこでまた調べられる)
 [[nodiscard]] HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, const BodyLimit& limit, const Patience& patience,
 	const PublicNetwork& network = {}, const BodyFilter& wants_body = {});
+
+//POST を 1 つ送り、状態だけを返す。行き先の調べ方は上と同じ
+[[nodiscard]] int post_public_hop(const WebUrl& url, const portus::HeaderList& headers, std::string_view body, const Patience& patience, const PublicNetwork& network = {});
 
 }

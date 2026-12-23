@@ -10,6 +10,7 @@
 #include "diary/entries.hpp"
 #include "jobs/fifo_queue.hpp"
 #include "llm/runner.hpp"
+#include "push/notice.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::diary {
@@ -21,6 +22,7 @@ struct DiaryDeps {
 	jobs::FifoQueue& queue;
 	EnvLookup env;
 	runtime::StopFlag stop;
+	push::Notify notify;
 };
 
 inline constexpr std::size_t kDiaryStages = 4;

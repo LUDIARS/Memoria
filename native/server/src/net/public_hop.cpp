@@ -1,6 +1,8 @@
 #include "net/public_hop.hpp"
 
 #include <algorithm>
+#include <memory>
+#include <string>
 #include <vector>
 
 #include <portus/util.hpp>
@@ -19,14 +21,14 @@ bool is_own_header(std::string_view lower_name) {
 	return lower_name == "host" || lower_name == "connection" || lower_name == "accept-encoding" || lower_name == "content-length" || lower_name == "transfer-encoding";
 }
 
-std::string request_text(const WebUrl& url, const portus::HeaderList& headers) {
-	std::string out = "GET " + url.pathname + url.search + " HTTP/1.1\r\n";
+std::string request_head(const std::string& method, const WebUrl& url, const portus::HeaderList& headers) {
+	std::string out = method + " " + url.pathname + url.search + " HTTP/1.1\r\n";
 	for (const auto& [name, value] : headers) {
 		if (is_own_header(portus::to_lower(name))) continue;
 		if (!portus::is_valid_header_name(name) || !portus::is_valid_header_value(value)) throw FetchError("invalid request header: " + name);
 		out += name + ": " + value + "\r\n";
 	}
-	return out + "Accept-Encoding: identity\r\nHost: " + url.host() + "\r\nConnection: close\r\n\r\n";
+	return out + "Accept-Encoding: identity\r\nHost: " + url.host() + "\r\nConnection: close\r\n";
 }
 
 bool is_compressed(const portus::Headers& headers) {
@@ -45,12 +47,22 @@ IpAddress resolve_public_address(const WebUrl& url, const HostLookup& lookup) {
 	return addresses.front();
 }
 
+namespace {
+
+std::unique_ptr<PinnedConnection> connect_public(const WebUrl& url, const Patience& patience, const PublicNetwork& network) {
+	const IpAddress address = resolve_public_address(url, network.lookup);
+	auto connection = std::make_unique<PinnedConnection>(network.connect(address, url.effective_port(), patience), patience);
+	if (url.protocol == "https:") connection->start_tls(url.bare_hostname());
+	return connection;
+}
+
+}
+
 HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& headers, const BodyLimit& limit, const Patience& patience, const PublicNetwork& network,
 	const BodyFilter& wants_body) {
-	const std::string request = request_text(url, headers);
-	const IpAddress address = resolve_public_address(url, network.lookup);
-	PinnedConnection connection(network.connect(address, url.effective_port(), patience), patience);
-	if (url.protocol == "https:") connection.start_tls(url.bare_hostname());
+	const std::string request = request_head("GET", url, headers) + "\r\n";
+	const std::unique_ptr<PinnedConnection> opened = connect_public(url, patience, network);
+	PinnedConnection& connection = *opened;
 	connection.write(request);
 
 	ResponseReader reader([&](char* buffer, std::size_t size) { return connection.read(buffer, size); });
@@ -62,6 +74,15 @@ HopResponse fetch_public_hop(const WebUrl& url, const portus::HeaderList& header
 	if (has_body && (!wants_body || wants_body(head.headers))) response.body = reader.read_body(head, limit);
 	response.headers = std::move(head.headers);
 	return response;
+}
+
+int post_public_hop(const WebUrl& url, const portus::HeaderList& headers, std::string_view body, const Patience& patience, const PublicNetwork& network) {
+	const std::string head = request_head("POST", url, headers) + "Content-Length: " + std::to_string(body.size()) + "\r\n\r\n";
+	const std::unique_ptr<PinnedConnection> connection = connect_public(url, patience, network);
+	connection->write(head);
+	connection->write(body);
+	ResponseReader reader([&](char* buffer, std::size_t size) { return connection->read(buffer, size); });
+	return reader.read_head().status;
 }
 
 }

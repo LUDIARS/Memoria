@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include <stdexcept>
 #include <utility>
 
 #include <memoria/shared/env.hpp>
@@ -18,6 +19,7 @@
 #include "bookmarks/transfer_routes.hpp"
 #include "browsing/routes.hpp"
 #include "db/open.hpp"
+#include "diary/memo_line.hpp"
 #include "diary/routes.hpp"
 #include "diary/weekly_jobs.hpp"
 #include "dictionary/routes.hpp"
@@ -36,13 +38,16 @@
 #include "jobs/routes.hpp"
 #include "js/coerce.hpp"
 #include "js/date_parse.hpp"
+#include "line/routes.hpp"
+#include "line_relay/routes.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
-#include "push/subscriptions.hpp"
+#include "push/routes.hpp"
+#include "push/vapid_keys.hpp"
 #include "recommendations/routes.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
@@ -95,14 +100,17 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .stop = is_stopping_,
 		  .log = log_,
 	  }),
+	  push_({ database_, push::load_or_create_vapid_keys(config_.data_dir, shared::read_env, log_), push::push_service(shared::read_env, is_stopping_), is_stopping_, log_ }),
+	  summary_notices_(notifier(), log_),
+	  line_api_(line::line_api(shared::read_env, is_stopping_)),
 	  queues_(log_),
-	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_ }),
+	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_, notifier() }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_),
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
 		  .database = database_, .editor = feed_editor_,
-		  .notify = [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.tag); },
+		  .notify = notifier(),
 		  .stop = is_stopping_, .log = log_,
 	  }),
 	  feed_rounds_({ database_, feed_collector_, is_stopping_, log_ }),
@@ -153,6 +161,7 @@ void App::stop() {
 	place_names_.stop();
 	feed_rounds_.stop();
 	queues_.stop();
+	summary_notices_.stop();
 	live_feed_.release();
 }
 
@@ -229,6 +238,17 @@ void App::resume_jobs() {
 	meals::enqueue_unanalyzed(meal_deps());
 }
 
+line_relay::Actions App::line_relay_actions() {
+	return {
+		//この 2 つは Actio への取り次ぎ (D1) が入ったら入れ替える。それまでは、Actio につながらないときと同じ返事になる
+		.create_task = [](const std::string&, const std::string&, std::int64_t) -> std::string { throw std::runtime_error("tasks are not ported yet"); },
+		.list_today_tasks = [](std::int64_t) -> std::vector<std::string> { throw std::runtime_error("tasks are not ported yet"); },
+		.append_diary = [this](const std::string& line, std::int64_t now_ms) {
+			database_.with([&](db::Database& db) { diary::append_memo_line(db, diary_entries_, line, now_ms); });
+		},
+	};
+}
+
 bookmarks::BulkSaveDeps App::bulk_save_deps() {
 	bookmarks::SummaryQueue summaries{
 		[this](std::int64_t bookmark_id) { requests_.summary(static_cast<double>(bookmark_id)); },
@@ -243,11 +263,13 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, health::routes(version_));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
+	http::append(local, line::routes(database_, shared::read_env, line_api_));
+	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env));
 	http::append(local, activity::app_routes(database_, samplers_));
 	http::append(local, applications::routes(application_deps()));
 	http::append(local, steam::routes(database_, steam_));
 	http::append(local, implementation_notes::routes(database_));
-	http::append(local, push::subscription_routes(database_));
+	http::append(local, push::routes(database_, push_));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
 	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
