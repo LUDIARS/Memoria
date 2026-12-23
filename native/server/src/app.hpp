@@ -21,6 +21,7 @@
 #include "bookmarks/summary_notices.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "dev_throughput/collector.hpp"
 #include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
 #include "diary/schedule.hpp"
@@ -44,6 +45,8 @@
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
 #include "shopping/daily_refresh.hpp"
+#include "release_watch/collector.hpp"
+#include "release_watch/daily_round.hpp"
 #include "rss/background.hpp"
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
@@ -147,6 +150,9 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	release_watch::Collector releases_;
+	release_watch::DailyRound daily_releases_;
+	dev_throughput::Collector dev_throughput_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
 	agents::Runs agent_runs_;
 	tasks::Reminder task_reminder_;

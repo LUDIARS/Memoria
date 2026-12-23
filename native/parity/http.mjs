@@ -17,6 +17,7 @@
 //   notices: true なら、偽の Push サービス (lib/fake-push.mjs) と購読を 1 つ足し、届いた知らせも比べる (省ける)
 //   namedFiles: 同じく、名前も一緒に比べるディレクトリ (省ける)
 //   watch(ports, servers): 要求を送る前に、両方の本体へ別の繋ぎ方をしておく (省ける)。{ finish() } を返す。finish は見つけた違いの並びを返す
+//   ownSettings: 名前を書いた設定 (QUIET_SETTINGS) を、止めずに既定のままにする (省ける)
 //   variants: 別の始め方で動かす組 [{ name, seed, requests }] (省ける)
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -42,6 +43,12 @@ const serverDir = resolve(args.server ?? join(here, '..', '..', 'server'));
 const open = openWith(serverDir);
 const names = positionals.length > 0 ? positionals : readdirSync(join(here, 'cases')).map((file) => file.replace(/\.mjs$/, '')).sort();
 
+// 起動して 25〜40 秒で外のページを見に行く仕事。動いてもよい領域だけが ownSettings に書く
+const QUIET_SETTINGS = {
+  'shopping.config': { defaultsVersion: 2, enabled: false, refreshHour: 7, maxItemsPerSource: 6, sources: [] },
+  'release_watch.config': { defaultsVersion: 1, enabled: false, refreshHour: 6, versionsPerSource: 5, sources: [] },
+};
+
 function prepare(work, suite, push) {
   const seedDir = join(work, 'seed');
   mkdirSync(seedDir);
@@ -50,6 +57,9 @@ function prepare(work, suite, push) {
   try {
     suite.seed?.(db, seedDir);
     push?.seed(db, seedDir);
+    for (const [key, value] of Object.entries(QUIET_SETTINGS)) {
+      if (!suite.ownSettings?.includes(key)) db.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').run(key, JSON.stringify(value));
+    }
     db.pragma('wal_checkpoint(TRUNCATE)');
   } finally { db.close(); }
   return ['node', 'cpp'].map((side) => {
@@ -166,6 +176,6 @@ let failures = 0;
 for (const name of names) {
   const suite = await import(`./cases/${name}.mjs`);
   failures += await runSuite(name, suite);
-  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, namedFiles: suite.namedFiles, fixRow: suite.fixRow, watch: suite.watch, notices: suite.notices, ...variant });
+  for (const variant of suite.variants ?? []) failures += await runSuite(`${name}/${variant.name}`, { env: suite.env, files: suite.files, namedFiles: suite.namedFiles, fixRow: suite.fixRow, watch: suite.watch, notices: suite.notices, ownSettings: suite.ownSettings, ...variant });
 }
 process.exitCode = failures === 0 ? 0 : 1;

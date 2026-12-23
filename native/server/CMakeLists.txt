@@ -68,6 +68,13 @@ add_library(memoria_server_core STATIC
 	src/clever_search/report.cpp
 	src/clever_search/routes.cpp
 	src/clever_search/store.cpp
+	src/code_volume/collect.cpp
+	src/code_volume/command.cpp
+	src/code_volume/commit_cache.cpp
+	src/code_volume/github_commits.cpp
+	src/code_volume/period.cpp
+	src/code_volume/render_html.cpp
+	src/code_volume/report.cpp
 	src/config.cpp
 	src/db/day_window.cpp
 	src/db/json_row.cpp
@@ -103,6 +110,12 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/dev_throughput/collector.cpp
+	src/dev_throughput/github_counts.cpp
+	src/dev_throughput/jst_day.cpp
+	src/dev_throughput/merged_pull_requests.cpp
+	src/dev_throughput/routes.cpp
+	src/dev_throughput/store.cpp
 	src/diary/activity_summary.cpp
 	src/diary/activity_text.cpp
 	src/diary/calendar.cpp
@@ -152,6 +165,8 @@ add_library(memoria_server_core STATIC
 	src/external_sources/routes.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
+	src/github/cli_token.cpp
+	src/github/code_files.cpp
 	src/github/day_commits.cpp
 	src/github/token_check.cpp
 	src/github/user_commits.cpp
@@ -184,6 +199,7 @@ add_library(memoria_server_core STATIC
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
 	src/js/date_tokens.cpp
+	src/js/indented_json.cpp
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
@@ -192,6 +208,9 @@ add_library(memoria_server_core STATIC
 	src/js/parse_float.cpp
 	src/js/pattern_case.cpp
 	src/js/pattern_case_table.cpp
+	src/js/regexp.cpp
+	src/js/regexp_parse.cpp
+	src/js/regexp_program.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/line/client.cpp
@@ -295,6 +314,17 @@ add_library(memoria_server_core STATIC
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
 	src/recommendations/synthesis.cpp
+	src/release_watch/collector.cpp
+	src/release_watch/config_check.cpp
+	src/release_watch/daily_round.cpp
+	src/release_watch/feed_releases.cpp
+	src/release_watch/github_releases.cpp
+	src/release_watch/github_repo.cpp
+	src/release_watch/page_releases.cpp
+	src/release_watch/routes.cpp
+	src/release_watch/settings.cpp
+	src/release_watch/summary.cpp
+	src/release_watch/text.cpp
 	src/repo_watch/github_summary.cpp
 	src/repo_watch/repo_input.cpp
 	src/repo_watch/routes.cpp
@@ -386,6 +416,7 @@ add_library(memoria_server_core STATIC
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/validation/checker.cpp
 	src/weather/asked_location.cpp
 	src/weather/briefing.cpp
 	src/weather/codes.cpp

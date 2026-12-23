@@ -22,6 +22,7 @@
 #include "browsing/routes.hpp"
 #include "clever_search/routes.hpp"
 #include "db/open.hpp"
+#include "dev_throughput/routes.hpp"
 #include "diary/quick_note.hpp"
 #include "diary/routes.hpp"
 #include "diary/weekly_jobs.hpp"
@@ -57,6 +58,7 @@
 #include "recommendations/materials.hpp"
 #include "recommendations/routes.hpp"
 #include "recommendations/store.hpp"
+#include "release_watch/routes.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
 #include "rss/routes.hpp"
@@ -141,6 +143,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
+	  dev_throughput_({ .database = database_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
 	  task_reminder_({
@@ -192,6 +196,8 @@ void App::stop() {
 	mqtt_.stop();
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	daily_releases_.stop();
+	dev_throughput_.stop();
 	article_schedule_.stop();
 	goal_evaluation_.stop();
 	task_reminder_.stop();
@@ -217,6 +223,8 @@ void App::start_periodic_tasks() {
 	mqtt_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	daily_releases_.start();
+	dev_throughput_.start();
 	article_schedule_.start();
 	task_reminder_.start();
 	goal_evaluation_.start();
@@ -417,7 +425,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, release_watch::routes(database_, releases_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
+	http::append(local, dev_throughput::routes(database_, dev_throughput_));
 	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));

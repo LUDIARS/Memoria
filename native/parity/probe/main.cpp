@@ -1,6 +1,6 @@
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
-//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
+//    "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "patterns": [[正規表現, [文]]], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -31,6 +31,7 @@
 #include "js/coerce.hpp"
 #include "js/date_parse.hpp"
 #include "js/nfkc.hpp"
+#include "js/regexp.hpp"
 #include "llm/runner.hpp"
 #include "outbound_check/note_transfer.hpp"
 #include "page_metadata/page_jobs.hpp"
@@ -145,6 +146,21 @@ Json compatibility_forms(const Json& texts) {
 	return out;
 }
 
+Json pattern_tests(const Json& patterns) {
+	Json out = Json::array();
+	for (const Json& written : patterns.items()) {
+		try {
+			const js::RegExp pattern(written.items().at(0).as_string());
+			Json found = Json::array();
+			for (const Json& text : written.items().at(1).items()) found.push_back(pattern.test(text.as_string()));
+			out.push_back(std::move(found));
+		} catch (const std::invalid_argument& error) {
+			out.push_back(error.what());
+		}
+	}
+	return out;
+}
+
 //外へ出す前の検査。見つけた場所まで比べる
 Json note_checks(const Json& inputs) {
 	Json out = Json::array();
@@ -246,6 +262,7 @@ int main() {
 		if (const Json* photos = input.find("photos")) out.set("photos", photo_metas(*photos));
 		if (const Json* shops = input.find("shops")) out.set("shops", shop_offers(*shops));
 		if (const Json* forms = input.find("forms")) out.set("forms", compatibility_forms(*forms));
+		if (const Json* patterns = input.find("patterns")) out.set("patterns", pattern_tests(*patterns));
 		if (const Json* checks = input.find("checks")) out.set("checks", note_checks(*checks));
 		if (const Json* pages = input.find("pages")) out.set("pages", saved_pages(*pages));
 		if (const Json* background = input.find("background")) out.set("background", run_background(*background));
