@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include <memoria/shared/env.hpp>
 #include <portus/http.hpp>
 #include <portus/log.hpp>
 
@@ -15,6 +16,9 @@
 #include "bookmarks/summary_jobs.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "diary/diary_jobs.hpp"
+#include "diary/entries.hpp"
+#include "diary/schedule.hpp"
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
@@ -23,12 +27,15 @@
 #include "llm/runner.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
+#include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "steam/collector.hpp"
+#include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "wifi/locator.hpp"
 
 namespace memoria::server {
 
@@ -56,6 +63,8 @@ public:
 	void ping_live_clients() { live_feed_.ping(); }
 
 private:
+	//古い版の日記の大きな列を、ファイルへ出す
+	void move_diary_columns();
 	//前に終わったときに途中だった仕事を積み直す
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
@@ -64,7 +73,10 @@ private:
 	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
+	[[nodiscard]] place_names::ResolverDeps place_name_deps();
+	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -76,6 +88,7 @@ private:
 	uptime::Tracker uptime_;				//起動の記録は、ほかの仕事より先に書く
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
+	const diary::Entries diary_entries_;
 	meals::PhotoFiles meal_photos_;
 	locations::LiveFeed live_feed_;
 	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
@@ -89,6 +102,10 @@ private:
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
 	steam::Collector steam_;
 	activity::Samplers samplers_;			//上のものを使うので後に置く
+	place_names::Resolver place_names_;
+	transit::BackgroundJobs transit_jobs_;
+	wifi::Locator wifi_locator_;			//見つけた場所を inbox_ から place_names_ へ渡すので、その後に置く
+	diary::Schedule diary_schedule_;
 };
 
 }

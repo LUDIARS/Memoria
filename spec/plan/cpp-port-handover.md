@@ -17,10 +17,13 @@
 | C2 要約と辞書 | **済**: 本文の取り出し・ブックマークの要約 (起動時の積み直しも)・ページ情報・ドメインの辞書 (`/api/domains*`)・アプリの分類。残りは、要約が 5 件か 5 分溜まるごとの通知 → E2、`url-preview.ts` の `fetchUrlPreview` は、Node 版のどこからも呼ばれていないので移していない |
 | B3 閲覧の記録と傾向 | **済**: 拡張からの知らせ (`/api/access`)・未保存の訪問・候補・作業ログのブラウジング (`browsing/`)、傾向 (`trends/`。GitHub のコミット数も)、活動の記録の受け口と一覧 (`activity/events`)、稼働の記録を見る口 (`uptime/`)、外から届く記録の具合 (`external_sources/`)、おすすめの履歴・印・始めと取り消し (`recommendations/`)。 |
 | B4 活動 | **済**: 使ったアプリ・遊んだゲーム・仕事の時間と控えの設定 (`activity/`)、アプリの辞書の口と分類し直し (`applications/routes`)、Steam の控えと名前引き (`steam/`)、作業一覧のリポ (`repo_watch/`)、稼働の記録と `heartbeat.json` を書くほう (`uptime/tracker`)、決まった間隔で動く部品 (`runtime/periodic_task`)。残りは、前面の窓を読む所 (`activity/system_foreground.cpp`) を Windows の実機で確かめること |
-| B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、場所の名前を調べる中身 (B6。`app.cpp` の `not_ported_place_names` を入れ替え、`inbox_.follow` で新しい点を受け取り、`LiveFeed::publish_place` で知らせる。`parity/cases/locations.mjs` の `beforeResolving`・`fixRow`・`keep` を消して、`resolve-all` を足す)、本体の中の MQTT の受け口と WiFi からの位置 (B6。`Inbox::accept` に渡す) |
+| B5 位置 | **済**: 端末からの受信 (`/api/locations/ingest`)・一覧・圧縮・削除・画面へ流す WebSocket (`locations/`)、作業場所・チェックイン・仕事のまとまり (`workplaces/`)、この PC の WiFi と有線 (`wifi/`)。残りは、本体の中の MQTT の受け口 (E1。`Inbox::accept` に渡す) |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。残りは、ディグが済んだときの通知 → E2 (`dig::DigJobs::research` の成功のあとに 1 行足す。題名は `🔍 ディグ完了: …`) |
+| B6 移動 | **済**: 駅の検索・乗車の記録・GPS からの乗車の検出 (起動の 30 秒後と 1 時間ごと)・駅の一覧の取り込み (`transit/`)、場所の名前 (`place_names/`。届いた点、起動の 5 秒後に 100 件、`resolve-all`)、周りの WiFi からの位置 (`wifi/locator`。Windows だけ)。残りは、`netsh wlan show networks` を読む所を Windows の実機で確かめること |
+| C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
+| C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、日記が完成したときの通知 → E2 (`DiaryRun::write_highlights` の、`done` で保存したあとに 1 つ足す。題名は `📝 <日付> の日記が完成しました`。失敗しても日記はそのまま)、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
-| B6 以降の残り | 互いにほとんど触らないので、並べて進めてよい |
+| 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
 
@@ -70,7 +73,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `http/scoped_access.hpp` | `require_scope(Scope::admin, env, { 経路… })`。Node 版の `requireScope` と同じ条件を、渡した経路の全部に掛ける |
 | `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
-| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。まだ移していないものは「まだ移していない」と失敗する。移した段で、`app.cpp` で本物の関数に入れ替え、`not_ported_requests` から消す。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
+| `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。全部が本物の関数になった (`app.cpp` が入れる)。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
 | `runtime/periodic_task.hpp` | 決まった間隔で動く仕事 (`setInterval`) と、遅らせて 1 回だけの仕事 (`setTimeout`。`interval` を省く)。失敗はログに残して次の回へ進む。`schedule` で入れ直し、`pause` で休み、`stop` で終わりを待つ。1 つの仕事は重ねて動かない。予定を入れるのは `App::start_periodic_tasks` (待ち受けを始めた後)、止めるのは `App::stop` (停止の印を立てた後) |
 | `runtime/wait.hpp` | 相手を叩き続けないための間。停止の印が立てば `Stopped` |
@@ -94,14 +97,26 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `trends/day_series.hpp`・`trends/tally.hpp` | 日ごとの並び、名前ごとの数え上げ (JS の Map と安定な sort と同じ順) |
 | `geo/distance.hpp` | 2 点の距離 (haversine)。B5・B6 でも使う |
 | `github/api_client.hpp` | GitHub の API への GET (鍵・見出し・同じ相手の中の転送)。宛先は `MEMORIA_GITHUB_API_BASE` で変えられる (見比べの偽の相手のため) |
-| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C4 の日記の履歴でも使う |
+| `github/user_commits.hpp` | ある人のコミットの一覧 (`fetchGithubRange`)。C5 の週報でも使う |
+| `github/day_commits.hpp`・`github/watched_repos.hpp` | 日記に残す 1 日のコミット (`fetchGithubActivity`)、作業一覧の GitHub のリポ (`diaryRepos`) |
+| `diary/day_metrics.hpp` | 1 日の集計 (`aggregateDay`)。`Lists::all` は LLM に渡すとき。返すのは JSON なので、そのままファイルに残せる |
+| `diary/entries.hpp` | 日記の行の読み書き (`getDiary`・`upsertDiary`)。集計とコミットは `<data>/diary/<日付>.json` に入る。Discord・AI ハブなどの段は `app.cpp` から関数として渡す |
+| `diary/calendar.hpp` | 週の範囲と、月の何番目の月曜か (`weekRangeFor`・`weekOfMonth`) |
+| `diary/diary_jobs.hpp`・`weekly_jobs.hpp` | 日記と週報を積む。ほかの領域からは `requests_.diary(日付, 指示)`・`requests_.weekly(日付)` で頼む |
+| `weather/codes.hpp` | 天気の番号の読み方 (`describeCode`)。天気の段でも使う |
+| `js/parse_float.hpp` | `parseFloat` |
+| `parity/lib/day-samples.mjs` | 見比べの種: 1 日の集計が読む表の全部に、日付の境目・時差・壊れた JSON を混ぜた行 (`seedDays`) |
+| `parity/http.mjs` の `namedFiles` | 終わりのファイルを、名前も一緒に比べる |
 | `activity::record` (`activity/events.hpp`) | 活動の記録を 1 件入れる。日記・タスク・Discord の段は `app.cpp` から関数として渡す |
 | `parity/lib/samples.mjs` | 見比べの種: 決まった並びの乱数、「n 日前」、同じ場面を UTC でもう一度 (`inUtc`) |
 | `parity/lib/waiting.mjs` | 見比べで、待ち行列が空になるまで待つ要求。JSON が読めなかった理由の文を伏せる |
 | `parity/lib/fake-llm-api.mjs` の `ECHO_CLAUDE`・`NO_CLAUDE` | 引数と依頼文をそのまま返す偽の claude、起動できない claude (設定 `llm.bin.claude`。環境変数では変えられず、手元の本物が動いてしまう) |
 | `locations/inbox.hpp` | 位置の受け口。`accept(点)` で書いて画面へ流し、`follow(関数)` で足した続きの処理 (場所の名前・乗車・在宅・観測) へ渡す |
 | `locations/live_feed.hpp` | `/ws/locations` に繋がっている相手へ流す |
-| `wifi/current.hpp`・`net/interfaces.hpp` | この PC の WiFi の名前・有線かどうか、ネットワークの差し込み口の一覧 |
+| `wifi/current.hpp`・`net/interfaces.hpp` | この PC の WiFi の名前・有線かどうか、ネットワークの差し込み口の一覧。`wifi::os_commands` は OS のコマンドを起こす口 |
+| `net/known_service.hpp` | 決まった相手 (Google の地図・HeartRails など) の API への 1 往復。`service_base(env, 名前, 本物)` で、宛先を環境変数で変えられる。利用者や外から来た URL には使わない |
+| `parity/lib/fake-maps.mjs`・`parity/fixtures/maps-shim.mjs` | 偽の Google の地図と HeartRails。両方から同じ要求が届いたかも見る。立てない領域では、`servers.mjs` が誰も待っていない所へ向ける |
+| 見比べの `patience`・`watchLive` の `group` | 20 秒より長く待つ要求、裏の処理が流す文を種類ごとに順番を比べる |
 | `js/date_parse.hpp` | `Date.parse` (時差の無い日時はこの PC の時間帯) と `toISOString`、時計の表示から UTC への読み直し (`local_wall_to_utc`) |
 | `js::to_number(body.find("x"))` | `Number(body.x)`。項目が無ければ NaN (`body.at("x")` を渡すと 0 になる) |
 | `parity/lib/live.mjs`・`parity/lib/fake-commands.mjs` | WebSocket の切り替えと届く文の見比べ (領域の `watch`)、`netsh` のような OS のコマンドの偽物 |
@@ -133,7 +148,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 待ち行列: 本体が終わるとき、動いている仕事を打ち切ってから終わる。`server/queue.ts` の `ConcurrentPool` は使われていないので移していない
 - gcloud: 1 回 60 秒で諦める。返ってきた鍵の名前が決まった形 (英数字と `/ - _ . :`) でなければ使わない (Windows では cmd.exe を通るため)
 - DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
-- DB: 次の 3 つは中身を伴う移行なので、その機能の段で移す。日記の大きな列をファイルへ出す (C4)、在宅のトリガーの直し (C8)、
+- DB: 次の 2 つは中身を伴う移行なので、その機能の段で移す。在宅のトリガーの直し (C8)、
   Actio のタスク番号の表 `actio_task_ids` (D1)
 - DB: `word_clouds.origin_bookmark_id`・`transit_rides.gps_end_id`・`tasks.due_at` が無いほど古い DB は、Node 版でも起動できない
   (列を足す前に索引を作ろうとする)。C++ 版も直していない
@@ -170,6 +185,13 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 作業場所: WiFi の名前の大文字と小文字は、英字だけを同じに扱う (Node 版は、アクセント付きの字や全角の英字も)
 - WiFi: `netsh` などは 10 秒で諦める。`SSID :` の後ろが空白だけなら、名前は無いものとする (Node 版は空白 1 文字の名前になる)。Mac は読まない
 - 仕事のまとまり: 時刻は ISO の形と、間が空白の形だけを読む (Node 版は `Mar 5 2026` のような V8 の書き方も読む)
+- 場所の名前: 届いた点は 1 つずつ順に調べる (Node 版は重なって、同じ場所を 2 度聞くことがある)。1000 点より多く溜まったら、残りは次の起動か `resolve-all` に回す
+- 場所の名前: 本体が終わるときに途中だった点は、調べていないまま残して次の起動で調べる。`resolve-all` の間 (`step_ms`) は 60 秒まで
+- 場所の名前・駅の検索・WiFi からの位置: 転送には従わない。通信と JSON の失敗の文が違う。住所や名前が文字列でない返事は、無いものとする (Node 版は途中で失敗する)。
+  宛先は `MEMORIA_GOOGLE_PLACES_BASE`・`MEMORIA_GOOGLE_MAPS_BASE`・`MEMORIA_GOOGLE_GEOLOCATION_BASE`・`MEMORIA_HEARTRAILS_BASE` で変えられる (見比べの偽の相手のため)
+- 駅の検索: 距離 (`distance_m`) は、三角関数の部品の違いで最後の桁が違うことがある。
+  位置が 1 つも無いとき (と距離が同じとき) の並びは、名前の文字コードの順 (Node 版は、動かしている PC の言語の並び)
+- WiFi からの位置: 間隔は 60 秒から 1 日まで。環境変数の数が読めなければ既定に戻す (Node 版は間を置かずに動き続ける)。Google への問い合わせは 10 秒で諦める (Node 版は上限なし)
 - 使ったアプリ (Windows): PowerShell を起こさず、Win32 を直接読む。Node 版の台本は、書き換えられない変数 `$PID` に代入するので、
   実際には 1 行も入っていなかった見込み (実機では未確認)。C++ 版では、設定を入れてあれば入り始める。名前は `Get-Process` と同じ、`.exe` の付かないもの
 - 使ったアプリ (Linux・macOS): `xdotool`・`ps` は 10 秒で諦める (Node 版は上限なし)
@@ -189,3 +211,13 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 写真の位置: 度と分しか無く、向きの札が数で書かれたものは、位置が無いものとする (Node 版は、向きの数を秒として読む)。
   `meta` の箱が無い HEIC は、Exif が無いものとする (Node 版は、応答が返らなくなるものがある)
 - 時刻: 夏時間の終わりに 2 度ある時刻は、どの領域でも先のほうにする (Node 版と同じ。前は後のほうになることがあった)
+- 日記の集計: Node 版は `app_samples.input_active` を読むが、その列を作る所がどこにも無いので、`GET /api/diary/:date` と日記の生成が必ず失敗する (500)。
+  C++ 版は、列があれば使い、無ければ入力の時間 (`active_minutes`) を null (分からない) として集計する。見比べでは、種で列を足してから比べる
+- 日記の集計: ディグの要約などを決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- 日記の大きな列のファイル: 日付の形 (`2026-01-02`) でない行のものは、読み書きも削除もしない。移行でも列に残す (経路は日付の形しか受けないので、どこからも読まれない)。
+  書くときはディスクへ書き切ってから置き換え、全部済んでから DB を確定する (Node 版は書き切るのを待たない)
+- 日記の GitHub: 転送は同じ相手の中だけで従う。通信と JSON の失敗の文は違う
+- 日記の生成: 材料の文のうち、入力の時間を記録していない DB では「(入力アクティブ: …)」を書かない (0 分と書くと、作業していなかったと読まれるため)
+- 日記の生成: 依頼文や本文を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
+- 日記と週報の失敗の文: 通信・JSON・DB の失敗の理由が違う (その前後の文は同じ)
+- `diary.ts` の `generateDiary` と `composeSummary` は、どこからも呼ばれていないので移していない (同じ働きをする `lib/queues.ts` のほうを移した)
