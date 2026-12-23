@@ -103,7 +103,8 @@ export async function setup() {
       { method: 'POST', path: '/api/bookmarks/2/resummarize', body: 'x', headers: { 'content-type': 'text/plain' }, mask: ['queueDepth'], note: '本文の種類は問わない' },
       { method: 'POST', path: '/api/bookmarks/2/resummarize', headers: { origin: 'https://evil.example' }, note: 'ほかのサイトから' },
       fromUrl(tls.url('trusted')),
-      fromUrl(tls.url('unknown'), '知らない証明書'),
+      // 新しい Node.js は、起動の引数の案内を後ろに足す
+      { ...fromUrl(tls.url('unknown'), '知らない証明書'), intended: (body) => ({ error: body.error.replace(/; if the root CA is installed locally.*/, '') }) },
       { ...fromUrl(tls.url('misnamed'), '別の相手の証明書'), intended: (body) => ({ error: body.error.replace(/Hostname\/IP does not match.*/, 'IP address mismatch') }) },
       share({ url: `${base}/shared`, title: '題名' }), saved(`${base}/shared`),
       share({ title: 'x', text: `これ見て ${base}/shared-text).` }), saved(`${base}/shared-text`),
