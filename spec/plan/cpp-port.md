@@ -157,7 +157,7 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 | **C8** | ブリーフィング・鉄道・帰宅と出発 | `briefing/`、`rail-status/`、`home-presence/` | 1,600 | 同じ材料から同じ文面 |
 | **C9** | AI ハブ (記事・種・助言・取り込み・外へ出す前の検査) | `ai-hub/`、`routes/ai-hub`、`shared/{redaction,sensitive-content}` | 1,800 | 同上 |
 | **C10** | RSS (取得・解析・採点・まとめ)、外の URL を安全に取る部品 | `rss/`、`routes/rss`、`shared/public-*` | 2,200 | 同じフィードから同じ記事。私設アドレスを断る |
-| **D1** | タスク・整理・確認・作業の委託・通知の受け口 | `tasks/`、`task-triage/`、`task-review/`、`routes/{task,agent,notifications}`、`agent-dispatch`、`concordia-*` | 3,000 | **7 章の答え次第で縮む** |
+| **D1** | タスク・整理・確認・作業の委託・通知の受け口 | `tasks/`、`task-triage/`、`task-review/`、`routes/{task,agent,notifications}`、`agent-dispatch`、`concordia-*` | 3,000 | **7 章の答え次第で縮む**。タスクの置き場は、今の Node 版でも既定が Actio (`tasks/store.ts` の `MEMORIA_TASK_BACKEND`) |
 | **D2** | 本 (書誌・新刊・提案・取り込み) | `books/` | 2,840 | 2 PR に分ける |
 | **D3** | 買い物 | `shopping/`、`routes/shopping` | 990 | |
 | **D4** | 支出 | `spending-log/` | 1,940 | |
@@ -169,7 +169,7 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 | **E2** | WebPush・LINE・LINE の中継 | `push.ts`、`line/`、`line-relay/` | 900 | |
 | **E3** | Alexa | `alexa/`、`routes/alexa` | 780 | 署名の検証を弱めない |
 | **E4** | Discord の接続 (Gateway・REST) | `discord/{client,index,intents,process-guard,http,notifier}` | 500 + 自前の接続 | 偽の Gateway で再接続まで |
-| **E5** | Discord の機能 | `discord/` の残り、`routes/discord` | 2,350 | **7 章の答え次第で縮む** |
+| **E5** | Discord の機能 | `discord/` の残り、`routes/discord` | 2,350 | **7 章の答え次第で縮む**。タスクの置き場は、今の Node 版でも既定が Actio (`tasks/store.ts` の `MEMORIA_TASK_BACKEND`) |
 | **E6** | 通信の記録 (tshark) | `routes/packet-monitor`、`lib/packet-*` | 1,550 | **同上** |
 | **E7** | ユーザーアプリ | `plugins/`、memoria-plugin | 2,900 | **同上** |
 | **F1** | MCP・CLI・フック | `mcp-server/`、`scripts/`、`hooks/` | 1,000 | `tools/list` と `tools/call` の応答が同じ |

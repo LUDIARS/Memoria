@@ -9,8 +9,9 @@
 |---|---|
 | 位置情報の常駐 (`memoria-owntracks`) | 済 (PR #2)。Windows の実機確認だけ残る |
 | A0 土台 | **済**: Portus / Lapilli / Lorica を submodule に、C++23、SQLite を Node 版と同じ実体に、CI (`native.yml`) |
-| A1 DB | 次にやる |
-| A2 以降 | 未着手 |
+| A1 DB | **済**: `native/server/src/db/` と `memoria-server migrate --data <dir>`。CI (`parity.yml`) が Node 版の作る DB と見比べる |
+| A2 骨組み | 次にやる |
+| B1 以降 | 未着手 |
 
 ## 決まり
 
@@ -34,4 +35,10 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 
 ## Node 版との差 (わざと変えたもの)
 
-まだ無い (`memoria-owntracks` の差は `native/README.md`)。
+(`memoria-owntracks` の差は `native/README.md`)
+
+- DB: LINE の中継の 3 表 (`line_relay_*`) は、Node 版では初めて使うときに作られる。C++ 版は起動時に作る
+- DB: 次の 3 つは中身を伴う移行なので、その機能の段で移す。日記の大きな列をファイルへ出す (C4)、在宅のトリガーの直し (C8)、
+  Actio のタスク番号の表 `actio_task_ids` (D1)
+- DB: `word_clouds.origin_bookmark_id`・`transit_rides.gps_end_id`・`tasks.due_at` が無いほど古い DB は、Node 版でも起動できない
+  (列を足す前に索引を作ろうとする)。C++ 版も直していない
