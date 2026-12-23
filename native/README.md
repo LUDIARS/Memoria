@@ -7,6 +7,7 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 | ディレクトリ | 実行ファイル | 置き換える TS | 状態 |
 |---|---|---|---|
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
+| `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中。いまは DB の用意 (`migrate`) だけ |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
@@ -24,7 +25,7 @@ TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す
 - SQLite 3.53.4 — Node 版が使う better-sqlite3 13.0.3 の配布物から、ハッシュを確かめて取り出し、同じコンパイル定義で静的リンクする
   (構成のときに npm の registry から取る。手元の展開先を使うなら `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<dir>`)
 
-ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`owntracks/tests/test.hpp`)。
+ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`testing/`)。
 依存の取り込みは `cmake/MemoriaDependencies.cmake` にまとめてある。
 
 ## ビルド

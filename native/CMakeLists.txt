@@ -41,4 +41,8 @@ function(memoria_native_target_defaults target)
 endfunction()
 
 add_subdirectory(shared)
+if(MEMORIA_NATIVE_BUILD_TESTS)
+	add_subdirectory(testing)
+endif()
 add_subdirectory(owntracks)
+add_subdirectory(server)

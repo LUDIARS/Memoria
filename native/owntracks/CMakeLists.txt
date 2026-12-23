@@ -25,7 +25,6 @@ memoria_native_target_defaults(memoria-owntracks)
 
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_owntracks_tests
-		tests/main.cpp
 		tests/config_test.cpp
 		tests/db_path_test.cpp
 		tests/js_number_test.cpp
@@ -37,7 +36,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/gps_schema_test.cpp
 		tests/location_handler_test.cpp
 	)
-	target_link_libraries(memoria_owntracks_tests PRIVATE memoria_owntracks_core)
+	target_link_libraries(memoria_owntracks_tests PRIVATE memoria_owntracks_core memoria_test_support)
 	memoria_native_target_defaults(memoria_owntracks_tests)
 	add_test(NAME memoria_owntracks_tests COMMAND memoria_owntracks_tests)
 
