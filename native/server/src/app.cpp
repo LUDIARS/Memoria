@@ -30,6 +30,7 @@
 #include "js/coerce.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
+#include "locations/routes.hpp"
 #include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "push/subscriptions.hpp"
@@ -43,6 +44,7 @@
 #include "steam/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
+#include "workplaces/routes.hpp"
 
 namespace memoria::server {
 
@@ -68,6 +70,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
 	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
+	  inbox_(database_, live_feed_, log_),
 	  llm_({
 		  .config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
 		  .stop = is_stopping_,
@@ -96,6 +99,7 @@ void App::stop() {
 	samplers_.stop();
 	steam_.stop();
 	queues_.stop();
+	live_feed_.release();
 }
 
 void App::start_periodic_tasks() {
@@ -139,6 +143,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
 	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
 	http::append(local, health::routes(version_));
+	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
 	http::append(local, activity::app_routes(database_, samplers_));
 	http::append(local, applications::routes(application_deps()));
@@ -148,6 +153,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, error_log::routes(error_log_));
 	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
+	http::append(local, locations::routes({
+		.database = database_, .inbox = inbox_, .place_names = locations::not_ported_place_names(), .env = shared::read_env,
+	}));
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
 	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
@@ -204,6 +212,7 @@ portus::HttpServerOptions App::http_options() {
 		error_log::capture_failures(error_log_), http::security_headers, http::api_cors, http::exceptions_to_500,
 	};
 	options.log = log_;
+	options.websocket_upgrade = live_feed_.upgrade_options();
 	options.worker_threads = kWorkerThreads;
 	options.max_body_bytes = kMaxBodyBytes;
 	options.max_route_body_bytes = bookmarks::kMaxImportBytes;

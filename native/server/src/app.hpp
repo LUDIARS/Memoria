@@ -20,6 +20,8 @@
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "llm/runner.hpp"
+#include "locations/inbox.hpp"
+#include "locations/live_feed.hpp"
 #include "recommendations/runs.hpp"
 #include "steam/collector.hpp"
 #include "uptime/tracker.hpp"
@@ -46,6 +48,9 @@ public:
 	//裏の仕事と LLM の返事待ちを打ち切り、動いている仕事が終わるのを待つ。HTTP サーバの close (ハンドラを待つ) より先に呼ぶ
 	void stop();
 
+	///ws/locations に繋がっている相手へ、生きていることを知らせる。イベントループから 30 秒ごとに呼ぶ
+	void ping_live_clients() { live_feed_.ping(); }
+
 private:
 	//前に終わったときに途中だった仕事を積み直す
 	void resume_jobs();
@@ -66,6 +71,8 @@ private:
 	uptime::Tracker uptime_;				//起動の記録は、ほかの仕事より先に書く
 	error_log::Store error_log_;
 	bookmarks::HtmlFiles html_files_;
+	locations::LiveFeed live_feed_;
+	locations::Inbox inbox_;		//位置はどこから届いても、ここへ渡す
 	const std::shared_ptr<std::atomic<bool>> is_stopping_ = std::make_shared<std::atomic<bool>>(false);
 	llm::Runner llm_;
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く

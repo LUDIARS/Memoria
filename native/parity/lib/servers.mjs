@@ -1,19 +1,29 @@
 // Node 版と C++ 版の本体を、作業用の data ディレクトリで起動して止める。外への接続はできるだけ切っておく。
 import { spawn } from 'node:child_process';
+import { randomInt } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 
 const READY_TIMEOUT_MS = 60_000;
 
+// OS が外向きの接続に使う番号 (Linux は 32768 から) を避ける。避けないと、調べてから本体が使うまでの間に取られることがある
+const FIRST_PORT = 20_000;
+const LAST_PORT = 32_000;
+
 export async function freePort() {
-  const probe = createServer();
-  probe.listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address();
-  probe.close();
-  await once(probe, 'close');
-  return port;
+  for (;;) {
+    const port = randomInt(FIRST_PORT, LAST_PORT);
+    const probe = createServer();
+    const isFree = await new Promise((resolve) => {
+      probe.once('error', () => resolve(false));
+      probe.listen(port, '0.0.0.0', () => resolve(true));
+    });
+    if (!isFree) continue;
+    probe.close();
+    await once(probe, 'close');
+    return port;
+  }
 }
 
 /** 応答が返るまで待つ。プロセスが先に終わったら、その出力を付けて失敗させる。 */

@@ -24,6 +24,7 @@ namespace {
 using namespace memoria;
 
 constexpr int kDrainTimeoutMs = 5000;
+constexpr int kLivePingMs = 30'000;
 
 int usage() {
 	std::fputs("usage: memoria-server [migrate --data <dir>]\n", stderr);
@@ -77,6 +78,7 @@ int serve(const portus::Logger& log) {
 	log.info("Memoria server listening on http://localhost:" + std::to_string(port));
 	log.info("  data dir: " + shared::utf8_from_path(config.data_dir));
 	app.start_periodic_tasks();
+	loop.set_timer(kLivePingMs, [&app] { app.ping_live_clients(); }, true);
 	loop.run();
 	app.stop();
 	http.close();
