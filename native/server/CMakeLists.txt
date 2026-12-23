@@ -200,6 +200,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/config_test.cpp
+		tests/dig_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
 		tests/github_commits_test.cpp

@@ -1,5 +1,5 @@
 // ディグ: 検索エンジンの結果のページ (偽の Web サーバ)、LLM への 2 つの依頼、段階ごとに書かれる行。返事は、調べたい文に書いた印で決める
-import { replyMark, startFakeApi } from '../lib/fake-llm-api.mjs';
+import { ECHO_CLAUDE, replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
 import { startOutside } from '../lib/outside.mjs';
 import { allJobsDone, maskRow, maskUnreadable } from '../lib/waiting.mjs';
 
@@ -118,6 +118,13 @@ export const setup = () => setupWith('scripted', [
   ...THEMES.filter((query) => query).map((_, index) => finished(FIRST_ID + QUERIES.length + index, { preview: false })), ...READS,
 ]);
 export const variants = [
+  {
+    name: 'claude-args', seed: (db) => saveSettings(db, { ...ECHO_CLAUDE, 'llm.dig_preview.model': 'haiku' }),
+    setup: async () => {
+      const { seed: _, ...rest } = await setupWith('scripted', [start(['引数を見る', '', { theme: 'x', search_engine: 'bing' }]), allJobsDone, finished(1)]);
+      return rest;
+    },
+  },
   { name: 'llm-fails', setup: () => setupWith('fails', [start(['失敗する', '']), allJobsDone, finished(FIRST_ID, { preview: false })]) },
   { name: 'old-rows', seed: seedOld, requests: [...get('/api/dig/themes'), ...READS] },
 ];

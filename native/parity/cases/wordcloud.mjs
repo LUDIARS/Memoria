@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { replyMark, startFakeApi } from '../lib/fake-llm-api.mjs';
+import { ECHO_CLAUDE, replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
 import { allJobsDone, maskRow, maskUnreadable } from '../lib/waiting.mjs';
 
 const word = (name, weight, more = {}) => ({ word: name, weight, sources: 1, kept: true, reason: '', ...more });
@@ -89,6 +89,10 @@ export const setup = () => setupWith([
   ...VALIDATIONS,
 ]);
 export const variants = [
+  {
+    name: 'claude-args', seed: (db) => { saveSettings(db, ECHO_CLAUDE); db.exec("INSERT INTO bookmarks (id, url, title, html_path) VALUES (1, 'https://a.test/', '題名', 'x')"); },
+    requests: [post('/api/wordcloud', { origin: 'bookmarks' }), allJobsDone, ...get('/api/wordcloud/1'), post('/api/wordcloud/validate-word', { word: '語', context: '文脈' })],
+  },
   {
     name: 'llm-fails',
     setup: async () => {
