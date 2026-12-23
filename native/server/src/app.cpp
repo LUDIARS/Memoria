@@ -10,6 +10,7 @@
 #include "applications/routes.hpp"
 #include "applications/store.hpp"
 #include "attendance/routes.hpp"
+#include "blackbox/routes.hpp"
 #include "bookmarks/fetch_page.hpp"
 #include "bookmarks/routes.hpp"
 #include "bookmarks/share_routes.hpp"
@@ -56,6 +57,9 @@
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
 #include "uptime/routes.hpp"
+#include "weather/place_judgement.hpp"
+#include "weather/rain_judgement.hpp"
+#include "weather/routes.hpp"
 #include "wifi/current.hpp"
 #include "word_clouds/cloud_jobs.hpp"
 #include "word_clouds/routes.hpp"
@@ -114,7 +118,10 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
 		  .log = log_,
 	  }),
-	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_) {
+	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  rule_engine_(database_),
+	  rain_alert_(weather_deps(), [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.tag); }, log_),
+	  morning_briefing_(weather_deps(), [this](const push::Notice& notice) { log_.warn("[push] not ported yet, so nobody was notified: " + notice.tag); }, log_) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -146,6 +153,8 @@ void App::stop() {
 	*is_stopping_ = true;
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	rain_alert_.stop();
+	morning_briefing_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -163,6 +172,8 @@ void App::start_periodic_tasks() {
 	wifi_locator_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	rain_alert_.start();
+	morning_briefing_.start();
 	feed_rounds_.start();
 }
 
@@ -264,6 +275,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
+	http::append(local, weather::forecast_routes(weather_deps()));
+	http::append(local, weather::ensemble_routes(weather_deps()));
+	http::append(local, blackbox::routes(database_, rule_engine_, { weather::kWillRainDomain, weather::kLikelyPlaceDomain }));
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));
 	const rss::RouteDeps feeds{ database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_ };

@@ -4,6 +4,10 @@
 
 namespace memoria::server::weather {
 
+bool is_rain_code(double code) {
+	return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 95 && code <= 99);
+}
+
 Description describe_code(double code) {
 	const auto is_between = [code](double first, double last) { return code >= first && code <= last; };
 	if (code == 0) return { "☀️", "快晴" };
@@ -17,6 +21,11 @@ Description describe_code(double code) {
 	if (is_between(80, 82)) return { "🌧", "にわか雨" };
 	if (is_between(95, 99)) return { "⛈", "雷雨" };
 	return { "🌡", "code " + js::to_string(code) };
+}
+
+Description describe_code(const portus::Json* code) {
+	if (code && code->is_number()) return describe_code(code->as_number());
+	return { "🌡", "code " + (code ? js::to_string(*code) : "undefined") };
 }
 
 }

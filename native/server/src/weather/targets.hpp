@@ -1,0 +1,28 @@
+#pragma once
+//今日の天気を調べる場所: 自宅と、その曜日に行きそうな場所 (server/weather/targets.ts)
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <portus/json.hpp>
+
+#include "geo/distance.hpp"
+#include "weather/deps.hpp"
+
+namespace memoria::server::weather {
+
+struct Target {
+	std::string name;
+	geo::Point at;
+	bool is_home = false;
+	bool is_by_rule = false;		//行きそうな場所のとき、ルールが選んだか (そうでなければ LLM)
+	std::string rationale = {};
+};
+
+[[nodiscard]] std::vector<Target> resolve_targets(const WeatherDeps& deps, std::int64_t now_ms);
+
+[[nodiscard]] const char* kind_text(const Target& target);
+[[nodiscard]] portus::Json to_json(const std::vector<Target>& targets);
+
+}

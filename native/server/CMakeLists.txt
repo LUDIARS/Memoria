@@ -17,7 +17,13 @@ add_library(memoria_server_core STATIC
 	src/applications/routes.cpp
 	src/applications/store.cpp
 	src/attendance/routes.cpp
+	src/blackbox/condition.cpp
+	src/blackbox/decisions.cpp
+	src/blackbox/engine.cpp
 	src/blackbox/fingerprint.cpp
+	src/blackbox/lifecycle.cpp
+	src/blackbox/routes.cpp
+	src/blackbox/rules.cpp
 	src/bookmarks/background_saver.cpp
 	src/bookmarks/bulk_save.cpp
 	src/bookmarks/fetch_page.cpp
@@ -289,7 +295,25 @@ add_library(memoria_server_core STATIC
 	src/trends/work_hours.cpp
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/weather/asked_location.cpp
+	src/weather/briefing.cpp
 	src/weather/codes.cpp
+	src/weather/ensemble.cpp
+	src/weather/ensemble_routes.cpp
+	src/weather/ensemble_runs.cpp
+	src/weather/forecast.cpp
+	src/weather/forecast_routes.cpp
+	src/weather/llm_judgement.cpp
+	src/weather/morning_briefing.cpp
+	src/weather/place_judgement.cpp
+	src/weather/provider.cpp
+	src/weather/rain_alert.cpp
+	src/weather/rain_judgement.cpp
+	src/weather/settings.cpp
+	src/weather/snapshots.cpp
+	src/weather/source_answers.cpp
+	src/weather/sources.cpp
+	src/weather/targets.cpp
 	src/wifi/access_points.cpp
 	src/wifi/current.cpp
 	src/wifi/geolocation.cpp
@@ -329,6 +353,7 @@ memoria_native_target_defaults(memoria-server)
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/activity_samples_test.cpp
+		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/browser_page_test.cpp
@@ -368,6 +393,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/transit_test.cpp
 		tests/trends_test.cpp
 		tests/uptime_tracker_test.cpp
+		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp
 		tests/workplaces_test.cpp
 	)

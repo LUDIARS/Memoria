@@ -25,6 +25,7 @@
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。残りは、点の高い記事の通知 → E2 (`app.cpp` の `feed_collector_` の `notify` を入れ替える。いまはログに残すだけで、記事には知らせた印が付く)、`/api/rss/discord-post` → E5 (今日のまとめは `rss::Editor::make_digest`。今はいつも `not_ready`)、ブリーフィングの「直近 n 分の記事」→ C8 (`rss/articles.hpp` に足す) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
+| C7 天気と判断ルール | **済**: 成長型の判断 (`blackbox/`。条件・ルール・判断の記録・育ち方・`/api/blackbox/*`)、天気のカードと取ってあった予報・いくつもの予報の突き合わせ・行きそうな場所・雨のまとめ・相手の設定 (`weather/`、`/api/weather/*` の全部)、雨の知らせ (起動の 15 秒後と 30 分ごと)、朝の雨のまとめ (毎分見て、設定した時の 0 分に 1 回)。残りは、2 つの知らせの送り先 → E2 (`app.cpp` の `rain_alert_` と `morning_briefing_` に渡している関数を入れ替える。いまはログに残すだけで、その日は送ったことになる)、ブリーフィング (C8) の天気の節は `weather/forecast.hpp`・`snapshots.hpp` を使う |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -106,6 +107,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 | `diary/calendar.hpp` | 週の範囲と、月の何番目の月曜か (`weekRangeFor`・`weekOfMonth`) |
 | `diary/diary_jobs.hpp`・`weekly_jobs.hpp` | 日記と週報を積む。ほかの領域からは `requests_.diary(日付, 指示)`・`requests_.weekly(日付)` で頼む |
 | `weather/codes.hpp` | 天気の番号の読み方 (`describeCode`)。天気の段でも使う |
+| `weather/forecast.hpp`・`weather/snapshots.hpp` | Open-Meteo の予報 (`fetchForecast`・`isRainingNow`・`nextRainStart`・`summarize`)、取ってあった予報、設定で決めた場所といちばん新しい位置 |
+| `blackbox/engine.hpp` | 成長型の判断。`decide(問い, LLM に聞く関数)`。使えるルールがあれば LLM には聞かない。LLM の返事から答えとルールの候補を読むのは `weather/llm_judgement.hpp` が手本 |
+| `parity/lib/fake-weather.mjs` | 偽の Open-Meteo・MET Norway・OpenWeatherMap・WeatherAPI。立てない領域では、`servers.mjs` が誰も待っていない所へ向ける |
 | `js/parse_float.hpp` | `parseFloat` |
 | `parity/lib/day-samples.mjs` | 見比べの種: 1 日の集計が読む表の全部に、日付の境目・時差・壊れた JSON を混ぜた行 (`seedDays`) |
 | `parity/http.mjs` の `namedFiles` | 終わりのファイルを、名前も一緒に比べる |
@@ -238,3 +242,9 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 - 日記の生成: 依頼文や本文を決まった長さで切るとき、絵文字の途中に当たれば、その絵文字ごと落とす (Node 版は片割れが残る)
 - 日記と週報の失敗の文: 通信・JSON・DB の失敗の理由が違う (その前後の文は同じ)
 - `diary.ts` の `generateDiary` と `composeSummary` は、どこからも呼ばれていないので移していない (同じ働きをする `lib/queues.ts` のほうを移した)
+- 天気: 相手への転送には従わない。返事は 1 つ 4 MiB まで。通信と JSON の失敗の文は違う (相手の状態を書いた `open-meteo: 503 Service Unavailable` の形は同じ)。
+  宛先は `MEMORIA_OPEN_METEO_BASE`・`MEMORIA_METNO_BASE`・`MEMORIA_OPENWEATHERMAP_BASE`・`MEMORIA_WEATHERAPI_BASE` で変えられる (見比べの偽の相手のため)
+- 天気: 突き合わせで、時刻の読めない点を返した相手は、その相手だけの失敗にする (Node 版は、全体が失敗するか、読めない時刻の行ができる)。数でない雨量と確率は無いものとする
+- 天気: 雨の知らせの 2 回目は、起動から 30 分 15 秒後 (Node 版は 30 分後)
+- 判断ルール: ルールと記録は 1 つにまとめて確定する (Node 版は 1 行ずつ)。LLM の返事を待つ間に別の判断が進んだときは、候補の回数を今の行から数える (Node 版は待つ前の行から数えて、先の分を消すことがある)
+- 判断ルール: 卒業の割合の集計 (`stats`) は、Memoria のどこからも呼ばれていないので移していない。撤回したルールの一覧は、依頼文に使われていないので渡していない

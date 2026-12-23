@@ -11,6 +11,7 @@
 
 #include "activity/samplers.hpp"
 #include "applications/application_jobs.hpp"
+#include "blackbox/engine.hpp"
 #include "bookmarks/background_saver.hpp"
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
@@ -40,6 +41,8 @@
 #include "steam/collector.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "weather/morning_briefing.hpp"
+#include "weather/rain_alert.hpp"
 #include "wifi/locator.hpp"
 
 namespace memoria::server {
@@ -83,6 +86,7 @@ private:
 	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_ }; }
+	[[nodiscard]] weather::WeatherDeps weather_deps() { return { database_, rule_engine_, llm_, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
@@ -117,6 +121,9 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	blackbox::Engine rule_engine_;
+	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
+	weather::MorningBriefing morning_briefing_;
 };
 
 }
