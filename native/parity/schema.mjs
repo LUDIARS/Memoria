@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { diffShapes, openWith, readShape } from './lib/db-shape.mjs';
-import { startNodeServer } from './lib/node-server.mjs';
+import { startNodeServer } from './lib/servers.mjs';
 
 // 初めの版の後に足された列。古い DB を作るために落とす。
 // word_clouds.origin_bookmark_id・transit_rides.gps_end_id・tasks.due_at が無い DB は、Node 版でも先に索引を作ろうとして起動できないので入れていない

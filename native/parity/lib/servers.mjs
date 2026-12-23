@@ -1,4 +1,4 @@
-// Node 版の本体を、作業用の data ディレクトリで起動して止める。外への接続はできるだけ切っておく。
+// Node 版と C++ 版の本体を、作業用の data ディレクトリで起動して止める。外への接続はできるだけ切っておく。
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
@@ -29,7 +29,7 @@ export async function waitReady(url, child, readLog) {
 }
 
 export async function stop(child) {
-  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
   const exited = once(child, 'exit');
   child.kill('SIGTERM');
   const timer = setTimeout(() => child.kill('SIGKILL'), 5_000);
@@ -37,10 +37,9 @@ export async function stop(child) {
   clearTimeout(timer);
 }
 
-export async function startNodeServer({ serverDir, dataDir, env = {} }) {
+async function start(command, args, { serverDir, dataDir, env = {} }) {
   const port = await freePort();
-  // tsx の CLI は node をもう 1 つ起こすので、止めやすいように --import で同じプロセスに載せる
-  const child = spawn(process.execPath, ['--import', 'tsx', 'index.js'], {
+  const child = spawn(command, args, {
     cwd: serverDir,
     env: {
       PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', TZ: 'Asia/Tokyo',
@@ -51,12 +50,16 @@ export async function startNodeServer({ serverDir, dataDir, env = {} }) {
   });
   let log = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { log += chunk; });
-  const base = `http://127.0.0.1:${port}`;
+  const failed = new Promise((_, reject) => child.once('error', reject));
   try {
-    await waitReady(`${base}/api/health`, child, () => log);
+    await Promise.race([waitReady(`http://127.0.0.1:${port}/api/health`, child, () => log), failed]);
   } catch (error) {
     await stop(child);
     throw error;
   }
-  return { base, log: () => log, stop: () => stop(child), dbPath: join(dataDir, 'memoria.db') };
+  return { port, base: `http://127.0.0.1:${port}`, log: () => log, stop: () => stop(child), dbPath: join(dataDir, 'memoria.db') };
 }
+
+// tsx の CLI は node をもう 1 つ起こすので、止めやすいように --import で同じプロセスに載せる
+export const startNodeServer = (options) => start(process.execPath, ['--import', 'tsx', 'index.js'], options);
+export const startNativeServer = (binary, options) => start(binary, [], options);
