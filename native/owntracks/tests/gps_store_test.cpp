@@ -146,7 +146,7 @@ TEST(gps_store_storage_classes, "gps_store: 数値は REAL で bind し、batter
 	p.course = 270;
 	p.battery = 85;
 	p.conn = std::string("w");
-	p.raw_json = std::string(u8R"({"desc":"自宅"})");
+	p.raw_json = std::string(R"({"desc":"自宅"})");
 	store.insert(p);
 	GpsLocationInput q = point(std::string("p"), 1700000060, 36.5, 139.5);
 	q.battery = 85.5;
@@ -171,7 +171,7 @@ TEST(gps_store_storage_classes, "gps_store: 数値は REAL で bind し、batter
 			CHECK_STR(r.column_text(6), "integer");	//85.0 → INTEGER 親和性で 85
 			CHECK_EQ(r.column_int64(7), 85);
 			CHECK_STR(r.column_text(8), "text");
-			CHECK_STR(r.column_text(9), u8R"({"desc":"自宅"})");
+			CHECK_STR(r.column_text(9), R"({"desc":"自宅"})");
 			CHECK_STR(r.column_text(10), "real");
 		} else {
 			CHECK_STR(r.column_text(4), "null");

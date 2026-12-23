@@ -1,0 +1,37 @@
+# C++ 移行の引き継ぎ
+
+続きをやる人が最初に読む。計画は [cpp-port.md](cpp-port.md)、元の一覧は [cpp-port-inventory.md](cpp-port-inventory.md)。
+段を 1 つ終えるたびに、この文書を今の状態に直す。
+
+## いまの状態
+
+| 段 | 状態 |
+|---|---|
+| 位置情報の常駐 (`memoria-owntracks`) | 済 (PR #2)。Windows の実機確認だけ残る |
+| A0 土台 | **済**: Portus / Lapilli / Lorica を submodule に、C++23、SQLite を Node 版と同じ実体に、CI (`native.yml`) |
+| A1 DB | 次にやる |
+| A2 以降 | 未着手 |
+
+## 決まり
+
+- 1 段 = 1 PR。CI が全部緑なら main に入れる (K.M. 2026-12-24「PRはCi通ったならマージして良い」「mainマージは全て許可する」)。
+  本番の切り替え・本社PCの操作・本番データの移行・Node 版の削除は、別に K.M. の返事をもらう
+- Node 版の動きを正解にする。わざと変えた所は下の「Node 版との差」に書く
+- 公開リポなので、秘密・個人の情報・直していない弱点の説明は書かない
+
+## 手元で回す
+
+```sh
+git submodule update --init lib/portus lib/lapilli lib/lorica
+sudo apt-get install -y ninja-build libssl-dev mosquitto mosquitto-clients
+cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMEMORIA_NATIVE_WARNINGS_AS_ERRORS=ON
+cmake --build native/build && ctest --test-dir native/build --output-on-failure
+```
+
+Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/blackbox` は GitHub Packages の認証が要る。
+認証が無い所では、その 1 つだけを外して入れ、`lib/lapilli/packages/blackbox` のソースを
+`node_modules/@ludiars/blackbox` へ束ねて置けば動く (手元の確認だけに使い、コミットしない)。
+
+## Node 版との差 (わざと変えたもの)
+
+まだ無い (`memoria-owntracks` の差は `native/README.md`)。

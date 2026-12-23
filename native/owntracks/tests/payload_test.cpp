@@ -25,7 +25,7 @@ TEST(payload_topic_table, "payload: topic の受け入れ / 拒否が TS (split(
 		{ "Owntracks/u/d", nullptr, nullptr },
 		{ "owntracks/u/d/", "u", "d" },
 		{ "x/u/d", nullptr, nullptr },
-		{ u8"owntracks/日本/端末", u8"日本", u8"端末" },
+		{ "owntracks/日本/端末", "日本", "端末" },
 		{ "", nullptr, nullptr },
 	};
 	for (const V& v : vs) {

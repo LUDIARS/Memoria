@@ -16,7 +16,7 @@ add_library(memoria_owntracks_core STATIC
 	src/app.cpp
 )
 target_include_directories(memoria_owntracks_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(memoria_owntracks_core PUBLIC portus::portus lapilli::sqlite)
+target_link_libraries(memoria_owntracks_core PUBLIC memoria_shared portus::portus lapilli::sqlite)
 memoria_native_target_defaults(memoria_owntracks_core)
 
 add_executable(memoria-owntracks src/main.cpp)

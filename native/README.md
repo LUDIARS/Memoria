@@ -1,4 +1,4 @@
-# Memoria native (C++17)
+# Memoria native (C++23)
 
 Memoria の常駐プロセスを、Node から小さな C++ の実行ファイルへ 1 つずつ置き換えるための置き場。
 目的は 2 つ: プロセスごとに抱える V8 のメモリ (約 60MB) を無くすことと、npm の依存ツリーを
@@ -10,32 +10,38 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
+本体 (`server/`) を丸ごと移す計画は [spec/plan/cpp-port.md](../spec/plan/cpp-port.md)、いまの進み具合は
+[spec/plan/cpp-port-handover.md](../spec/plan/cpp-port-handover.md)。
+
 ## 依存
 
-- C++17 コンパイラと CMake 3.16 以上
-- OpenSSL 3.x と SQLite3 の開発パッケージ (Debian / Ubuntu: `libssl-dev libsqlite3-dev`)
+- C++23 コンパイラ (GCC 13 / Clang 18 / MSVC 19.4x 以上) と CMake 3.24 以上
+- OpenSSL 3.x の開発パッケージ (Debian / Ubuntu: `libssl-dev`)
 - git サブモジュール (コミットを固定している):
-  - `lib/portus` — [Portus](https://github.com/LUDIARS/Portus) の C++ 版 (イベントループ・JSON・ログ・`.env`・MQTT 3.1.1 の購読クライアント)
+  - `lib/portus` — [Portus](https://github.com/LUDIARS/Portus) の C++ 版 (HTTP・WebSocket・JSON・ログ・`.env`・MQTT の購読)
   - `lib/lapilli` — [Lapilli](https://github.com/LUDIARS/Lapilli) の `cpp/sqlite` (`lapilli::sqlite`)
+  - `lib/lorica` — [Lorica](https://github.com/LUDIARS/Lorica) (ハードニングのフラグと入力の課金。Portus も使う)
+- SQLite 3.53.4 — Node 版が使う better-sqlite3 13.0.3 の配布物から、ハッシュを確かめて取り出し、同じコンパイル定義で静的リンクする
+  (構成のときに npm の registry から取る。手元の展開先を使うなら `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<dir>`)
 
-取得・同梱したサードパーティのコードは置かない。テストの枠も自前 (`owntracks/tests/test.hpp`)。
+ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`owntracks/tests/test.hpp`)。
+依存の取り込みは `cmake/MemoriaDependencies.cmake` にまとめてある。
 
 ## ビルド
 
 ```sh
-git submodule update --init lib/portus lib/lapilli
+git submodule update --init lib/portus lib/lapilli lib/lorica
 cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release
 cmake --build native/build
 ctest --test-dir native/build --output-on-failure
 ```
 
 - ビルドディレクトリは `native/build*/` (gitignore 済み) かリポジトリの外に置く
-- サブモジュールの代わりに別の checkout を使うときは `-DMEMORIA_PORTUS_DIR=<portus>` / `-DMEMORIA_LAPILLI_DIR=<lapilli>`
+- サブモジュールの代わりに別の checkout を使うときは `-DMEMORIA_PORTUS_DIR=<portus>` / `-DMEMORIA_LAPILLI_DIR=<lapilli>` / `-DMEMORIA_LORICA_DIR=<lorica>`
 - テストは `MEMORIA_NATIVE_BUILD_TESTS` (native/ がトップのとき既定 ON)
-- Lorica (社内のハードニング、任意): `-DMEMORIA_LORICA_DIR=<lorica>`。指定したときだけ CMake 3.24 以上が要る。
-  Memoria のターゲットすべてと `lapilli_sqlite` に `lorica_harden_target` を当てる (Portus のターゲットには当てない)
+- 警告をエラーにするのは `-DMEMORIA_NATIVE_WARNINGS_AS_ERRORS=ON` (CI の Linux と同じ)
 - 変更したら通常のビルドに加えて、別のビルドディレクトリで
-  `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"` と `-DCMAKE_CXX_FLAGS="-fsanitize=thread"` でも ctest を通す
+  `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"` と `-DCMAKE_CXX_FLAGS="-fsanitize=thread"` (`CMAKE_C_FLAGS` にも同じ値) でも ctest を通す
 
 テストは 2 本:
 
@@ -155,5 +161,5 @@ Linux x86-64、Node 22.23、gcc 13 `-O2`。1 回の計測値で、傾向の確�
 
 ### Windows
 
-未確認。Portus は Winsock に対応しているが実機での確認は無く、このディレクトリのコードも Windows では
-ビルドしていない (結合テストは POSIX だけ)。OpenSSL と SQLite3 の開発パッケージ (vcpkg など) が要る。
+CI (`.github/workflows/native.yml`) が MSVC でビルドと単体テストを通す。結合テストは POSIX だけで、
+実機での動作はまだ確かめていない。
