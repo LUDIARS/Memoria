@@ -20,6 +20,7 @@ namespace memoria::server::repo_watch {
 std::optional<std::int64_t> add(db::Database& db, const Repo& repo);
 bool remove(db::Database& db, double id);
 
+//リポを読めなかったときは、理由だけを書き、前に取れた中身と時刻を残す
 void save_summary(db::Database& db, double id, const Summary& summary);
 [[nodiscard]] portus::Json items_of(db::Database& db, double repo_id, double limit);
 

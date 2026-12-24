@@ -129,6 +129,7 @@ repo-create
 - 深さは 2。単位の数は 7。
 - GitHub に届かなくても、根は `succeeded`。登録はできているから。
 - `repo` の後の 4 つは並列に進める。一つが失敗しても、ほかは止めず、`fetch_error` に理由を残す。
+- `repo` が失敗したら、`fetch_error` だけを書き、前に取れた中身と `fetched_at` を残す。
 - 失敗した項目は前の値を残す。今は、取り直しに失敗すると前の値も null になる (`store.cpp` の `save_summary`)。直す。
 
 ### 応答とエラー
@@ -221,6 +222,7 @@ repo-refresh
 
 - 深さは 2。単位の数は 6。
 - `repo` の後の 4 つは並列に進める。一つが失敗しても、ほかは止めず、`fetch_error` に理由を残す。
+- `repo` が失敗したら、`fetch_error` だけを書き、前に取れた中身と `fetched_at` を残す。
 - 失敗した項目は前の値を残す。今は、取り直しに失敗すると前の値も null になる (`store.cpp` の `save_summary`)。直す。
 
 ### 応答とエラー

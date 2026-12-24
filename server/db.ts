@@ -2758,6 +2758,10 @@ export function updateRepoWatchStats(
   );
 }
 
+export function setRepoWatchError(db: Db, id: number, error: string | null): void {
+  db.prepare(`UPDATE repo_watch SET fetch_error = ? WHERE id = ?`).run(error, id);
+}
+
 // ─── repo_watch_items (各リポの open PR / Issue キャッシュ) ────────────────
 export interface RepoWatchItemRow {
   id: number;
