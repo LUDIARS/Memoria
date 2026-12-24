@@ -49,7 +49,7 @@ Html card(const Json& place) {
 
 //緯度と経度は、送る前に workplace.js がブラウザから入れる
 Html check_in_form() {
-	return html(R"(<form class="inline" method="post" action="{}" data-position><input type="hidden" name="latitude"><input type="hidden" name="longitude"><button class="ghost" data-while="確かめています…">📍 ここで作業中</button></form>)",
+	return html(R"(<form class="inline" method="post" action="{}" data-position data-part="notices"><input type="hidden" name="latitude"><input type="hidden" name="longitude"><button class="ghost" data-while="確かめています…">📍 ここで作業中</button></form>)",
 		Link(std::string(kPath) + "/checkin"));
 }
 

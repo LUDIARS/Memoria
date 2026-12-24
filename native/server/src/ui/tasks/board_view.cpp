@@ -27,7 +27,7 @@ Html category_link(const BoardPlace& target, std::string_view label, int count, 
 
 Html category_item(const BoardPlace& closed, const std::string& name, int count) {
 	const Html remove = action_button({
-		.action = "/ui/tasks/categories/remove", .label = "✕", .style = "ghost small", .question = "カテゴリ「" + name + "」を一覧から外しますか？ (付いているタスクはそのままです)", .fields = { { "name", name } },
+		.action = "/ui/tasks/categories/remove", .label = "✕", .style = "ghost small", .question = "カテゴリ「" + name + "」を一覧から外しますか？ (付いているタスクはそのままです)", .fields = { { "name", name } }, .part = "tasks",
 	});
 	return html(R"(<li class="task-category">{}{}</li>)", category_link(closed.with_category(name), name, count, closed.category == name), remove);
 }
@@ -40,7 +40,7 @@ Html category_side(const Board& board) {
 	//足したばかりの分類には、まだタスクが無い
 	if (!closed.category.empty() && !board.counts.contains(closed.category)) items += category_item(closed, closed.category, 0);
 	return html(R"(<details id="task-categories" class="side" open><summary>カテゴリ</summary><ul class="side-list">{}</ul>
-<form class="task-new-category" method="post" action="/ui/tasks/categories/add"><input type="text" name="name" placeholder="新しいカテゴリ" aria-label="新しいカテゴリ" required><button class="ghost small">+ 追加</button></form></details>)", items);
+<form class="task-new-category" method="post" action="/ui/tasks/categories/add" data-part="tasks"><input type="text" name="name" placeholder="新しいカテゴリ" aria-label="新しいカテゴリ" required><button class="ghost small">+ 追加</button></form></details>)", items);
 }
 
 Html goals_panel(const Board& board) {

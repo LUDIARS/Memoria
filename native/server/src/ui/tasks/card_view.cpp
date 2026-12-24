@@ -16,6 +16,7 @@ using portus::Json;
 
 namespace {
 
+//書きかけの右の枠を消さないよう、押しても一覧だけを差し替える (part)。
 //済んでいない札は、つまんで「済みにする」へ落とせる (tasks.js)。落とすと、札の中の /done のフォームを送る
 constexpr Flag draggable{ "data-task" };
 
@@ -31,7 +32,7 @@ Html labels(const Json& task, std::int64_t now_ms) {
 Html card(const BoardPlace& place, const Json& task, std::int64_t now_ms) {
 	const std::string id = plain(task.at("id"));
 	const std::string& details = task.at("details").as_string();
-	const Html finish = is_done(task) ? badge("済み") : action_button({ .action = "/ui/tasks/" + id + "/done", .label = "✓ 済みにする", .style = "ghost small" });
+	const Html finish = is_done(task) ? badge("済み") : action_button({ .action = "/ui/tasks/" + id + "/done", .label = "✓ 済みにする", .style = "ghost small", .part = "tasks" });
 	return html(R"(<article id="task-{}" class="card task" {}>
 <h3><a class="cover" href="{}" data-part="detail"><span class="muted">#{}</span> {}</a></h3>
 <div class="labels">{}</div>{}<div class="foot"><span>期日: {}</span>{}</div></article>)",

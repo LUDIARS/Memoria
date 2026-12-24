@@ -1,6 +1,5 @@
 #include "ui/weather/rain_view.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <string>
 #include <string_view>

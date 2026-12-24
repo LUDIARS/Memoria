@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <string_view>
 
 #include "ui/address.hpp"
 #include "ui/format.hpp"

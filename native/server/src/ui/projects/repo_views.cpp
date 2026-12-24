@@ -1,5 +1,6 @@
 #include "ui/projects/repo_views.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 

@@ -1,7 +1,9 @@
 #include "ui/tasks/board.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <utility>
 
 #include <portus/util.hpp>

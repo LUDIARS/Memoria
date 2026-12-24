@@ -7,12 +7,15 @@ const PAGE = '/ui/database/weather';
 const AUTO = 'lat=auto&lon=auto';
 const TODAY = `/api/weather/today?${AUTO}`;
 const HOUR_MS = 3_600_000;
-const localText = (ms) => new Date(ms + 9 * HOUR_MS).toISOString().slice(0, 16);
+// 夜遅くに流しても「今日のこれから」が残るように、今が昼になる時差で動かす
+const OFFSET = ((12 - new Date().getUTCHours() + 36) % 24) - 12;
+const TZ = `Etc/GMT${OFFSET > 0 ? '-' : '+'}${Math.abs(OFFSET)}`;
+const localText = (ms) => new Date(ms + OFFSET * HOUR_MS).toISOString().slice(0, 16);
 
 /** 今日の 0 時から 48 時間。緯度の整数の分が mm×10 の雨になる */
 function forecast({ provider, lat }) {
   if (Math.floor(lat) === 9) return { status: 500, text: 'だめ' };
-  const midnight = Date.parse(`${localText(Date.now()).slice(0, 10)}T00:00Z`) - 9 * HOUR_MS;
+  const midnight = Date.parse(`${localText(Date.now()).slice(0, 10)}T00:00Z`) - OFFSET * HOUR_MS;
   const times = Array.from({ length: 48 }, (_, i) => midnight + i * HOUR_MS);
   const mm = Math.floor(lat) / 10;
   const column = (value) => times.map(() => value);
@@ -64,7 +67,7 @@ const usual = [
 const scenario = (requests, { seed: rows = seed, settings = {} } = {}) => async () => {
   const [weather, llm] = [await startWeather(forecast), await startFakeApi({ replyTo: () => JSON.stringify(RAINY) })];
   return {
-    env: weather.env, requests, fixRow, check: () => [...weather.check(), ...llm.unpaired()],
+    env: { ...weather.env, TZ }, requests, fixRow, check: () => [...weather.check(), ...llm.unpaired()],
     seed: (db) => { rows(db); saveSettings(db, { 'llm.weather_rain_verify.provider': 'gamma', 'llm.weather_likely_place.provider': 'gamma', 'llm.gamma.base_url': `${llm.base}/custom`, 'llm.gamma.model': 'm', 'features.weather.rain_alert.enabled': '0', ...settings }); },
     stop: async () => { llm.close(); await weather.stop(); },
   };

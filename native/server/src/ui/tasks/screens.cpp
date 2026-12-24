@@ -74,7 +74,8 @@ Reply save(Visit& visit) {
 
 Reply finish(Visit& visit) {
 	visit.send("PATCH", api_of(visit), Json::object({ { "status", "done" } }));
-	return return_to(visit, BoardPlace::read_opened(visit).with_opened(""), "済みにしました");
+	const BoardPlace place = BoardPlace::read_opened(visit);
+	return return_to(visit, place.opened == visit.variable("id") ? place.with_opened("") : place, "済みにしました");
 }
 
 Reply share(Visit& visit) {

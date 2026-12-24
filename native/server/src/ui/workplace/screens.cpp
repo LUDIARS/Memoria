@@ -78,8 +78,8 @@ Reply check_in(Visit& visit) {
 	const std::optional<double> longitude = visit.form().number("longitude");
 	if (!latitude || !longitude) throw std::invalid_argument("現在地を取れませんでした。ブラウザで位置情報を許可してください");
 	const Json found = visit.send("POST", std::string(kApi) + "/checkin", Json::object({ { "latitude", *latitude }, { "longitude", *longitude } }));
-	if (!found.at("matched").as_bool()) return visit.go(kPath, "近くに登録した作業場所がありません。「現在地から登録」で追加できます");
-	return visit.go(kPath, "📍 " + found.at("workplace").at("name").as_string() + " (" + plain(found.at("distance_m")) + "m)");
+	if (!found.at("matched").as_bool()) return visit.back(kPath, "近くに登録した作業場所がありません。「現在地から登録」で追加できます");
+	return visit.back(kPath, "📍 " + found.at("workplace").at("name").as_string() + " (" + plain(found.at("distance_m")) + "m)");
 }
 
 }
