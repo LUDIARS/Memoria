@@ -101,15 +101,23 @@ function report(title, expected, actual) {
 }
 
 const DEFAULT_PATIENCE_MS = 20_000;
+// 秒やミリ秒までの時刻で並ぶ一覧が、片方だけ別の並びにならないように: 同じ要求は同じ秒のうちに両方へ届け、続けて書く 2 つは別のミリ秒にする
+const SECOND_MARGIN_MS = 100;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForClock(item) {
+  const left = 1000 - (Date.now() % 1000);
+  if (item.nextSecond || left < SECOND_MARGIN_MS) await sleep(left + 1);
+  else if ((item.method ?? 'GET') !== 'GET') await sleep(2);
+}
 
 async function sendUntil(port, item) {
-  if (item.nextSecond) await new Promise((resolve) => setTimeout(resolve, 1000 - (Date.now() % 1000)));
   const deadline = Date.now() + (item.patience ?? DEFAULT_PATIENCE_MS);
   for (;;) {
     const response = await send(port, item);
     if (!item.until || item.until(JSON.parse(response.body))) return response;
     if (Date.now() > deadline) throw new Error(`${item.path}: 待っていた結果になりません\n${response.body.slice(0, 2000)}`);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await sleep(100);
   }
 }
 
@@ -141,6 +149,7 @@ function compareRows(paths, fixRow) {
 
 /** 同じ操作を、Node 版は API へ、C++ 版は画面へ送る。見つけた違いの数を返す */
 async function runScreen(name, [node, cpp], item) {
+  await waitForClock(item);
   if (item.path) await sendUntil(node.port, item);
   const problems = await visitScreen(cpp.port, item.screen);
   const title = `${name}: 画面 ${item.screen.form || item.screen.files ? 'POST' : 'GET'} ${item.screen.path}${item.note ? ` (${item.note})` : ''}`;
@@ -194,6 +203,7 @@ async function runSuite(name, suite) {
         failures += await runRefused(name, servers[1], item);
         continue;
       }
+      await waitForClock(item);
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       expected.headers = withKnownReaders(expected.headers, item);
       if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
