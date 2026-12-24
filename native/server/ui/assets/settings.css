@@ -1,12 +1,14 @@
 /* 設定と、設定の形の欄 (setting_fields.hpp) を使う画面 */
 .panel > form > .muted:first-child { margin-top: 0; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; align-items: end; }
-.fields.narrow { grid-template-columns: repeat(auto-fit, 100px); }
+.foundation-form > .field, .fields, .switches, .model-rows { max-width: 900px; }
+.fields.narrow { grid-template-columns: repeat(2, 100px); }
 .switches { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .switches legend { padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 label.check { align-items: flex-start; }
 label.check input { flex: none; margin-top: 2px; }
 .switches .toolbar { margin: 0; }
+.switches .toolbar .check { white-space: nowrap; }
 .switches .toolbar select { width: auto; }
 
 .model-rows { list-style: none; margin: 0; padding: 0; }
@@ -28,7 +30,7 @@ label.check input { flex: none; margin-top: 2px; }
 #setup-docs > .side { flex-basis: 240px; }
 
 @media (max-width: 760px) {
-	.model-rows li { grid-template-columns: 1fr 1fr; padding: 8px 0; }
-	.model-rows li > span { grid-column: 1 / -1; }
-	.foundation-form .model-rows select { font-size: 16px; }
+	.model-rows li { display: flex; flex-wrap: wrap; padding: 8px 0; }
+	.model-rows li > span { flex: 1 1 100%; }
+	.foundation-form .model-rows select { flex: 1 1 40%; min-width: 0; font-size: 16px; }
 }

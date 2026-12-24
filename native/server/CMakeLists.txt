@@ -890,6 +890,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/ui_maps_meals_test.cpp
 		tests/ui_test.cpp
 		tests/ui_text_test.cpp
+		tests/ui_userapps_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp

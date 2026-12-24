@@ -1,7 +1,10 @@
 #include "ui/settings/discord_screens.hpp"
 
+#include <algorithm>
+#include <ranges>
 #include <span>
 #include <string>
+#include <string_view>
 
 #include <portus/json.hpp>
 
@@ -29,9 +32,17 @@ constexpr Switch kActions[] = {
 	{ "aiProcess", "発言の意図を AI で見分けて、自動で処理する" }, { "mentionNotify", "知らせるときに、自分をメンションする" }, { "announce", "知らせを #announce に投稿する" },
 };
 constexpr Switch kEntries[] = {
-	{ "autoTask", "タスク (リマインダー付き)" }, { "autoMemo", "メモ" }, { "autoBookmark", "ブックマーク (URL を見つけたとき)" }, { "autoMeal", "食事 (画像を見つけたとき)" }, { "autoRecommend", "おすすめ (/recommend)" },
+	{ "autoTask", "タスク" }, { "autoMemo", "メモ" }, { "autoBookmark", "ブックマーク (URL を見つけたとき)" }, { "autoMeal", "食事 (画像を見つけたとき)" }, { "autoRecommend", "おすすめ (/recommend)" },
 };
 constexpr std::span<const Switch> kGroups[] = { kCaptures, kActions, kEntries };
+
+struct Missing {
+	std::string_view reason;		//API の "reason"
+	std::string_view text;
+};
+constexpr Missing kMissing[] = {
+	{ "disabled", "Bot は切ってあります" }, { "Bot token 未設定", "Bot Token がありません" }, { "self_user_id 未設定", "自分のユーザー ID がありません" }, { "guild_id 未設定", "使うサーバーの ID がありません" },
+};
 
 Html switches(std::string_view title, std::span<const Switch> items, const Json& config) {
 	Html out;
@@ -42,7 +53,8 @@ Html switches(std::string_view title, std::span<const Switch> items, const Json&
 Html state_line(const Json& view) {
 	if (view.at("ready").as_bool()) return html(R"(<p>{} 起動できます</p>)", badge("準備よし", "good"));
 	const std::string& reason = view.at("reason").as_string();
-	return html(R"(<p>{} {}</p>)", badge("止まっています"), reason == "disabled" ? "Bot は切ってあります" : reason);
+	const auto known = std::ranges::find(kMissing, reason, &Missing::reason);
+	return html(R"(<p>{} {}</p>)", badge("動きません"), known == std::ranges::end(kMissing) ? std::string_view(reason) : known->text);
 }
 
 Reply show(Visit& visit) {

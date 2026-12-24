@@ -70,9 +70,9 @@ Html row(const Json& endpoint, const PacketPlace& place, double most) {
 	const std::string& friendly = endpoint.at("friendly_name").as_string();
 	const std::string processes = process_names(endpoint);
 	const double count = endpoint.at("total_count").as_number();
-	return html(R"(<li class="{}"><a href="{}" data-part="detail"><b>{}</b> <code>{}</code></a><span class="labels">{}</span><span class="muted">{}</span>
+	return html(R"(<li class="{}"><a href="{}" data-part="detail"><b>{}</b> {}</a><span class="labels">{}</span><span class="muted">{}</span>
 <progress value="{}" max="{}" aria-label="パケットの数"></progress><span class="number">{}</span></li>)",
-		key == place.opened ? "packet-row active" : "packet-row", Link(place.with_opened(key).address()), friendly.empty() ? key : friendly, friendly.empty() ? "" : key, labels(endpoint),
+		key == place.opened ? "packet-row active" : "packet-row", Link(place.with_opened(key).address()), friendly.empty() ? key : friendly, friendly.empty() ? Html() : html(R"(<code>{}</code>)", key), labels(endpoint),
 		processes.empty() ? "番地 " + plain(endpoint.at("unique_ips")) + " 個" : processes, plain(endpoint.at("total_count")), std::max(most, 1.0), grouped(count));
 }
 

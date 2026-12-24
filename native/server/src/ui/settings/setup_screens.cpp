@@ -1,6 +1,6 @@
 #include "ui/settings/setup_screens.hpp"
 
-#include <optional>
+#include <algorithm>
 #include <string>
 
 #include <portus/json.hpp>
@@ -32,8 +32,8 @@ Reply show(Visit& visit) {
 	const Json docs = visit.get(kApi).at("docs");
 	std::string opened = visit.query("open");
 	if (opened.empty() && !docs.items().empty()) opened = docs.items().front().at("key").as_string();
-	const std::optional<Json> doc = visit.find(std::string(kApi) + "/" + path_part(opened));
-	const Html text = doc ? markdown(doc->at("body").as_string()) : empty_note("この手引きはありません。");
+	const bool is_known = std::ranges::any_of(docs.items(), [&](const Json& doc) { return doc.at("key").as_string() == opened; });
+	const Html text = is_known ? markdown(visit.get(std::string(kApi) + "/" + path_part(opened)).at("body").as_string()) : empty_note("この手引きはありません。");
 	return visit.show({
 		.tab = "settings", .sub = "setup",
 		.body = html(R"(<section class="panel"><h2>🎓 はじめての Memoria</h2><p>はじめに決めておくことと、できることの案内 (6 枚) です。決めてあることは、そのまま残ります。</p>{}</section>

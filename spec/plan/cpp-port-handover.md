@@ -43,14 +43,15 @@
 | E2 WebPush と LINE | **済**: 鍵 (`vapid.json`)・送信・届かなくなった購読の停止・`/api/push/{vapid-public-key,test}` (`push/`)、知らせ 4 つ (要約が 5 件か 5 分溜まるごと・ディグ・日記・RSS)、LINE の設定と試し送り (`/api/line/{settings,test}`。`line/`)、Concordia が中継する LINE の会話 (`/api/integrations/line/webhook`・`/api/line/relay*`。`line_relay/`)。残りは、LINE からのタスクの登録と「きょうのタスク」→ D1 (`App::line_relay_actions` の 2 つを入れ替える。いまは Actio につながらないときと同じ返事)、`/api/notifications` → D1 (`push_.send_to_all`)、天気の知らせ → C7・C8 (`notifier()`) |
 | E4 Discord の接続 | **済**: Gateway のやりとり (`discord/gateway_protocol`)・つなぎ直し (`gateway`)・REST と送りすぎの制限 (`rest`・`messenger`)・見えているチャンネルの控え (`channel_book`)・出来事を順に渡す所 (`event_desk`)・起動と停止 (`bot`・`live_bot`)。残りは、本物の Discord につないで確かめること (本番の切り替えのとき。同じ token で Node 版と同時には動かさない) |
 | E5 Discord の働き | **済**: チャンネルの用意・活動の記録・発言からの登録 (タスク・メモ・しおり・食事)・返信とリアクションとボタンで済みにする・スラッシュコマンド 8 つ・本の★のボタン・状態のカード・決まった時刻の投稿 (ニュース・日記の要約・おすすめ)・新刊と取り込みの催促・ブリーフィング・帰宅と出発の知らせ・`/api/discord/{config,announce,recommend/post-now}`・`/api/rss/discord-post`。移さないのは、タスクの通知 (`discord/notify/{engine,scheduler,daily-review,config}`・`/api/discord/notify-triggers*`・`/task-review`・新しいタスクを #task へ流す働き) |
-| E6 通信の記録 | **済**: `/api/packet-monitor/*` の全経路 (`packet_monitor/`): `raw.tsv` のまとめ・内蔵の辞書・登録した宛先・逆引き・AI の見立て・tshark で中身を見る口。Windows のソケットと Sysmon の読み取りは、PowerShell ではなく Win32 (`system_connections.cpp`)。定期の処理は Node 版にも無い。残りは、本社PC でソケット・Sysmon・本物の tshark を動かして確かめること。いまの画面で使っているのは辞書と登録の一覧だけで、まとめを出す画面はこのリポに無い |
-| E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。残りは、画面を作り直すこと → G (それまでは `server/plugins/memoria-plugin` の `index.html` と `app.js` をそのまま配る) |
+| E6 通信の記録 | **済**: `/api/packet-monitor/*` の全経路 (`packet_monitor/`): `raw.tsv` のまとめ・内蔵の辞書・登録した宛先・逆引き・AI の見立て・tshark で中身を見る口。Windows のソケットと Sysmon の読み取りは、PowerShell ではなく Win32 (`system_connections.cpp`)。定期の処理は Node 版にも無い。残りは、本社PC でソケット・Sysmon・本物の tshark を動かして確かめること。まとめを出す画面は G8 で作った (`/ui/userapps/packets`) |
+| E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。画面は G8 で作り直した。前の番地 `/plugins/furusato-nozei/` は `/ui/userapps/furusato` へ移す |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
 | G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
 | G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … diary`) |
 | G4 軌跡・食事・地図 | **済**: ログ > 軌跡 (`ui/tracks/`)、食事 (`ui/meals/`)、場所を直す欄と地図の共通の部品 (`ui/maps/`・`maps.js`・`place-picker.js`)。残りは、本物の鍵で Google の地図を出して確かめること (本社PC。作った環境では、偽の `google.maps` で動きだけを見た) |
 | G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、作業場所の地図 (G4 の地図の JS ができてから。いまは Google Maps へのリンク)、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
+| G8 設定・はじめての案内・ユーザーアプリ | **済**: 設定の残り 7 個 (`ui/settings/`)、はじめての案内 6 枚 (`ui/tutorial/`。初めての端末では `first-visit.js` が誘う)、通信の記録 (`ui/packets/`。新しく作った)、ふるさと納税 (`ui/gifts/`)。残りは、本社PC で通信の記録のプロセスごとの画面 (Windows だけ中身が入る) と本物の tshark を見ること、本物のブラウザで見ること (`ui-shots.mjs … settings`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -151,6 +152,8 @@ Reply save(Visit& visit) {
 | `ui/address.hpp` | 空でない値だけのクエリ (`address`)、クエリの 1 つの置き換え (`with_query`) と外し (`without_query`。開いているものを消したあとは、`open` を外して戻る)、番地の区切りに入れる値 (`path_part`) |
 | `ui/chart.hpp` | 横棒 (`bar_list`。`Bar::link` を入れると、名前がリンクになる) と折れ線 (`line_chart`)。JS は要らない |
 | `ui/bar_charts.hpp` | 縦棒 (`column_chart`。2 本まで、高さは 1 本ごと) と、積み上げの横棒 (`stacked_bars`)。`Page::styles` に `bar-charts.css` を足す |
+| `ui/settings/setting_fields.hpp` | 設定の形の枠 (`setting_form`)、チェック・文字・数の欄、値を出さない鍵の欄 (`secret_field`)、1 度だけ見せる鍵 (`shown_once`)。`Page::styles` に `settings.css` を足す |
+| `ui/settings/maps_key_form.hpp`・`notice_screens.hpp` | 地図の鍵を入れる枠、この端末の通知を入れるボタン (どの画面に置いても、押したあと元の画面へ戻る) |
 | `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
 
 ### 部分の差し替えと JS
@@ -612,3 +615,13 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 食事の画面: 写真は 1 枚ずつ、登録が済んでから次の窓を出す (前の画面は裏で送り、失敗すると入力が消えた)。答えの来ない解析の取り直しは、30 分でやめる (前の画面は、開いている間ずっと)
 - 軌跡の画面: 地図の鍵が無くても、点の数と歩いた距離を出す (前の画面は出ない)。届いた点の分だけ足して描く (前の画面は、線を描かない設定だと毎回全部を描き直し、その点の距離を 2 度数えた)。
   前の時刻の点が後から届いたら、時刻の順に並べ直す。Google の地図の画面の CSP は、Google の文書の一覧に合わせて `'unsafe-eval'` を許す (画面に入った文字が動く `'unsafe-inline'` は許さない)
+- 設定の画面: 枠ごとに「保存」を分け、その枠の項目だけを送る (前の画面は、どのタブで押しても全部を送っていた)。鍵は「設定済み」だけを出し、gcloud から取った鍵も欄に入れない
+- 設定の画面に出さないもの: C++ 版で働きの無い設定 (タスクの Actio シェア・MCP の同時起動・Discord の通知のきっかけ・タスクの整理と確認の LLM) と、Alexa・Legatus。DB に残っている値は消さない
+- 設定の画面: 数の欄を空にして保存すると、今の値のまま (前の画面は 0 として送り、範囲の下の端になる)。からだのこと (空なら消す) と、帰宅と出発の数は前と同じ
+- 帰宅と出発: 知らせは 1 つずつ保存し、ほかの知らせは今の保存のまま残す (前の画面は、開いていた全部で置き換える)。試し送りに失敗しても、保存した内容は残して、わけを出す
+- 画面: API の断りに `error` が無ければ `reason` を出す (LINE など)
+- はじめての案内: 初めての端末では、画面を覆わずに小さな窓で誘う。見たかどうかは前と同じ場所 (`memoria.tutorial.shown`) に覚えるので、もう見た端末には出ない
+- ふるさと納税: 前の画面の番地 (`/plugins/furusato-nozei` と末尾に `/` の付いたもの) は、`/ui/userapps/furusato` へ移す (303)。`app.js` は無い。拡張が呼ぶ `/plugins/furusato-nozei/api/*` は変えない。
+  「届いた」は取り消せる。削除の前に確かめる
+- 通信の記録の画面は、API の上限の 200 件までの中から絞り込む。登録の解除は、`%` の入った名前でも消せる
+- ユーザーアプリの一覧・⟳ (読み直し)・配信元からの取得の画面は作らない (入っているのは 2 つだけで、読み直すものが無い)

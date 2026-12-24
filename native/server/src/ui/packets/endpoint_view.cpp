@@ -60,7 +60,7 @@ Html inspection(const Json& endpoint, const Json& adapter) {
 	for (const std::string& target : targets_of(endpoint)) options += html(R"(<option>{}</option>)", target);
 	return html(R"(<h3>🔬 中身を見る</h3><p class="muted">tshark (Wireshark) を数秒だけ動かして、いま流れているパケットを取ります。見たものは残しません。</p>
 <form class="toolbar" method="post" action="{}" data-part="packet-inside">{}<select name="target" aria-label="相手">{}</select>
-<label class="check"><input type="number" name="max_seconds" value="5" min="1" max="15"> 秒</label><label class="check"><input type="number" name="max_packets" value="30" min="1" max="200"> 個まで</label><button class="ghost" data-while="取っています…">見る</button></form>{})",
+<label class="short"><input type="number" name="max_seconds" value="5" min="1" max="15"> 秒</label><label class="short"><input type="number" name="max_packets" value="30" min="1" max="200"> 個まで</label><button class="ghost" data-while="取っています…">見る</button></form>{})",
 		Link(std::string(kPath) + "/inspect"), hidden_field("adapter_index", plain(adapter.at("adapter_index"))), options, no_inspection());
 }
 

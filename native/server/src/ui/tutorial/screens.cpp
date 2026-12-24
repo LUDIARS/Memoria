@@ -10,6 +10,7 @@
 #include "ui/page_slice.hpp"
 #include "ui/parts.hpp"
 #include "ui/settings/auto_flags.hpp"
+#include "ui/tab_list.hpp"
 #include "ui/tutorial/step_views.hpp"
 
 namespace memoria::server::ui {
@@ -47,7 +48,7 @@ Reply restart(Visit& visit) {
 
 Reply finish(Visit& visit) {
 	visit.send("POST", "/api/tutorial/complete");
-	return visit.go("/ui/", "設定 → セットアップ手順 から、いつでも見直せます");
+	return visit.go(home_of(*find_tab(kFirstTab)), "設定 → セットアップ手順 から、いつでも見直せます");
 }
 
 Reply save_auto_flags(Visit& visit) {

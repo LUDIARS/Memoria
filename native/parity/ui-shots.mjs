@@ -35,6 +35,7 @@ async function launch() {
 
 async function shoot(browser, size, address, clicks = []) {
   const page = await browser.newPage({ viewport: size, serviceWorkers: 'block', locale: 'ja-JP' });
+  await page.addInitScript(() => localStorage.setItem('memoria.tutorial.shown', '1'));		// 初めての端末に出る案内で、画面を覆わない
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });		// CSP に止められたものも、ここに出る

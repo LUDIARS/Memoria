@@ -63,7 +63,7 @@ Html gift_row(const Json& gift) {
 	const bool has_arrived = !gift.at("arrived_at").as_string().empty();
 	const std::string& category = gift.at("category").as_string();
 	const std::string& donated_at = gift.at("donated_at").as_string();
-	return html(R"(<li><div class="gift"><div><b>{}</b> <span class="muted">{}</span>{}<div class="muted">{} {}</div></div><span class="number">{}</span><span>{}</span><div class="actions">{}{}</div></div></li>)",
+	return html(R"(<li><div class="gift"><div><b>{}</b> <span class="muted">{}</span> {}<div class="muted">{} {}</div></div><span class="number">{}</span><span>{}</span><div class="actions">{}{}</div></div></li>)",
 		outside_link(gift.at("source_url").as_string(), product), gift.at("municipality").as_string(), category.empty() ? Html() : badge(category), donated_at.empty() ? "" : donated_at + " に寄付", shipping(gift), yen(gift.at("amount_yen")), arrival(gift),
 		action_button({ .action = at("/gifts/" + id + "/arrived"), .label = has_arrived ? "届いたのを取り消す" : "届いた", .style = "ghost small", .fields = { { "arrived", has_arrived ? "" : "1" } }, .part = kParts }),
 		action_button({ .action = at("/gifts/" + id + "/delete"), .label = "削除", .style = "danger small", .question = "「" + product + "」の記録を削除しますか？", .part = kParts }));
