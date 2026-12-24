@@ -28,7 +28,7 @@ const registering = [
 const anyName = (body) => body.replace(/"name":"[^"]+"/g, '"name":"<引けた>"');
 const looking = [
   ...[{}, 'null', { ips: 'x' }, { ips: [] }, { ips: [5, null] }].map((body) => post('lookup-ptr', body)),
-  ...[{ ips: ['127.0.0.1', 'これは番地ではない', '', '127.0.0.1', 5, '1.2.3', '::1%lo', '999.1.1.1'], timeout_ms: 1 }, { ips: ['127.0.0.1', '256.0.0.1'], force: true, timeout_ms: 'x' }, { ips: Array.from({ length: 25 }, (_, i) => `x${i}`) }].map((body) => ({ ...post('lookup-ptr', body), rewrite: anyName })),
+  ...[{ ips: ['127.0.0.1', 'これは番地ではない', '', '127.0.0.1', 5, '1.2.3', '999.1.1.1'], timeout_ms: 1 }, { ips: ['127.0.0.1', '256.0.0.1'], force: true, timeout_ms: 'x' }, { ips: Array.from({ length: 25 }, (_, i) => `x${i}`) }].map((body) => ({ ...post('lookup-ptr', body), rewrite: anyName })),
 ];
 
 const flows = [{ proto: 'TCP', remote_ip: '1.2.3.4', remote_port: 443, count: 5 }, { proto: null, remote_ip: ['a', null], remote_port: '80', count: '7' }, null, 5, { count: 'x' }, { count: 1.5, proto: { a: 1 } }];

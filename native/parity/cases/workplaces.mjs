@@ -45,11 +45,11 @@ const withoutLegatus = (body) => { delete body.settings.legatus_enabled; return 
 const setting = (body) => ({ method: 'PATCH', path: '/api/privacy/settings', body, intended: withoutLegatus });
 
 const editing = [
-  post('/api/work-locations', { name: ' 喫茶店 ', address: ' 東京 ', latitude: '35.5', longitude: 139.5, description: '静か\n', url: ' https://a.test/ ', tags: ' a,b ', wifi_ssids: ' Cafe,CAFE-5G ', is_home: 1, shareable: 'x', radius_m: 200 }),
+  { ...post('/api/work-locations', { name: ' 喫茶店 ', address: ' 東京 ', latitude: '35.5', longitude: 139.5, description: '静か\n', url: ' https://a.test/ ', tags: ' a,b ', wifi_ssids: ' Cafe,CAFE-5G ', is_home: 1, shareable: 'x', radius_m: 200 }), nextSecond: true },
   post('/api/work-locations', { name: 5, address: 5, latitude: '', longitude: null, radius_m: '', is_home: false }),
   post('/api/work-locations', { name: '半径', latitude: 'x', longitude: [1], radius_m: 0 }), post('/api/work-locations', { name: '半径', radius_m: '2.5' }), post('/api/work-locations', { name: '半径', radius_m: 1e9, latitude: 1e400 }),
   post('/api/work-locations', { name: '  ' }), post('/api/work-locations', {}), post('/api/work-locations', '壊れた'), post('/api/work-locations', { name: null }),
-  patch(7, { name: ' 名前 ', address: ' 残る空白 ', latitude: '1.25', longitude: '', radius_m: '30', is_home: true, shareable: false, tags: null, id: 99, owner_user_id: 'x' }),
+  { ...patch(7, { name: ' 名前 ', address: ' 残る空白 ', latitude: '1.25', longitude: '', radius_m: '30', is_home: true, shareable: false, tags: null, id: 99, owner_user_id: 'x' }), nextSecond: true },
   patch(7, { latitude: null, radius_m: null, url: 5, wifi_ssids: null, description: '' }), patch(7, { is_home: 1, radius_m: -5, name: null }), patch(7, { radius_m: 0.25, latitude: 'x' }), patch(7, { radius_m: 'x' }), patch(7, {}), patch(7, { name: '' }), patch(7, '壊れた'),
   patch(999, { name: 'x' }), patch('x', { name: 'x' }), patch('1.5', {}), patch('0x2', { is_home: true }),
   { method: 'DELETE', path: '/api/work-locations/8' }, { method: 'DELETE', path: '/api/work-locations/8' }, { method: 'DELETE', path: '/api/work-locations/x' },
