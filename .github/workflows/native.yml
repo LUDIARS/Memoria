@@ -23,19 +23,21 @@ jobs:
           - { name: debug, flags: "" }
           - { name: asan-ubsan, flags: "-fsanitize=address,undefined -fno-omit-frame-pointer" }
           - { name: tsan, flags: "-fsanitize=thread -fno-omit-frame-pointer" }
+          # GCC と MSVC だけでは通ってしまう書き方を見つける (本社の PC は clang-cl で組む)
+          - { name: clang, flags: "", packages: clang-19, compilers: "-DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19" }
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the C++ submodules
         run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica
       # mosquitto は結合テスト用 (実物のブローカーで受信から DB への書き込みまで確かめる)
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev mosquitto mosquitto-clients
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev mosquitto mosquitto-clients ${{ matrix.config.packages }}
       # ランナーの既定 (アドレス空間の乱数化が強い) だと TSan が起動時に落ちる
       - name: Lower ASLR entropy for TSan
         if: matrix.config.name == 'tsan'
         run: sudo sysctl vm.mmap_rnd_bits=28
       - name: Configure
-        run: cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMEMORIA_NATIVE_WARNINGS_AS_ERRORS=ON "-DCMAKE_C_FLAGS=${{ matrix.config.flags }}" "-DCMAKE_CXX_FLAGS=${{ matrix.config.flags }}"
+        run: cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMEMORIA_NATIVE_WARNINGS_AS_ERRORS=ON ${{ matrix.config.compilers }} "-DCMAKE_C_FLAGS=${{ matrix.config.flags }}" "-DCMAKE_CXX_FLAGS=${{ matrix.config.flags }}"
       - name: Build
         run: cmake --build build
       - name: Test

@@ -88,7 +88,7 @@ bool names_edition(std::u32string_view annotation) {
 	static constexpr std::array<std::u32string_view, 14> kEditions = {
 		U"文庫", U"新書", U"コミック", U"コミックス", U"単行本", U"電子書籍", U"kindle", U"新装版", U"改訂版", U"増補版", U"完全版", U"愛蔵版", U"普及版", U"廉価版",
 	};
-	constexpr std::u32string_view kNewEdition = U"新版";
+	static constexpr std::u32string_view kNewEdition = U"新版";
 	drop_spaces_at_end(annotation);
 	std::u32string text(annotation);
 	for (char32_t& c : text) {
