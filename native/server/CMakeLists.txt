@@ -884,6 +884,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/trends_test.cpp
 		tests/ui_dig_graph_test.cpp
 		tests/ui_diary_test.cpp
+		tests/ui_llm_text_test.cpp
 		tests/ui_maps_meals_test.cpp
 		tests/ui_test.cpp
 		tests/ui_text_test.cpp

@@ -44,7 +44,7 @@ window.fetch = async (input, options) => {
   try {
     return await send.call(window, input, options);
   } catch (error) {
-    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    const url = new URL(input.url ?? input, location.href);
     if (!isAbort(error) && url.origin === location.origin) record('サーバにつながりません', url.pathname);
     throw error;
   }

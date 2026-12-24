@@ -8,6 +8,7 @@
 
 #include "http/reply.hpp"
 #include "ui/address.hpp"
+#include "ui/format.hpp"
 #include "ui/notice.hpp"
 #include "ui/tab_list.hpp"
 #include "ui/visit.hpp"
@@ -60,7 +61,9 @@ Html tab_bar(const Page& page, const Choices& choices) {
 
 Html sub_tab_bar(const Visit& visit, const Page& page, const Tab& tab, const Choices& choices) {
 	if (tab.subs.empty()) return {};
-	const std::string day = tab.id == "worklog" ? visit.query("date") : "";		//ログは、中のタブを移っても同じ日を見る
+	//ログは、中のタブを移っても同じ日を見る
+	const std::string asked = tab.id == "worklog" ? visit.query("date") : "";
+	const std::string day = !asked.empty() && shifted_day(asked, 0) == asked ? asked : "";
 	Html items;
 	for (const SubTab& sub : tab.subs) {
 		if (tab.id == "worklog" && sub.id == "tracks" && !choices.has_tracks) continue;

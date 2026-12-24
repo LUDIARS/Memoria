@@ -1,5 +1,7 @@
 #include "ui/llm_usage/totals_view.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <string>
 #include <string_view>
 
@@ -101,7 +103,7 @@ Html projects_panel(const Json& projects) {
 			count_in(project, "responses"), count_in(project, "unpriced_responses"), evidence(project.at("attribution_sources")));
 	}
 	const Html table = rows.empty() ? empty_note("この期間の記録はありません。")
-		: html(R"(<div class="wide-table"><table class="numbers"><thead><tr><th>プロジェクト</th><th>費用の目安</th><th>トークン</th><th>会話</th><th>応答</th><th>料金不明の応答</th><th>どこから分かったか</th></tr></thead><tbody>{}</tbody></table></div>)", rows);
+		: html(R"(<div class="wide-table"><table class="numbers"><thead><tr><th>プロジェクト</th><th>費用の目安</th><th>トークン</th><th>会話</th><th>応答</th><th>料金不明の応答</th><th class="words-cell">どこから分かったか</th></tr></thead><tbody>{}</tbody></table></div>)", rows);
 	return html(R"(<section class="panel"><h3>プロジェクトごと</h3>{}<p class="muted">上で選んだ期間を、作業の対象ごとに分けています。途中で対象が変わった会話は応答ごとに分けるので、会話の数を足すと全体より多くなります。「分からない」の費用も全体に入っています。</p></section>)", table);
 }
 

@@ -53,7 +53,7 @@ Html sessions_panel(const Json& dashboard, const LlmPlace& place, std::size_t of
 	Html rows;
 	for (const Json& session : slice.items) rows += session_row(session);
 	const Html cut = period.at("sessions_truncated").as_bool() ? html(R"(<p class="muted">新しい {} 件までを出しています。{} 件の全部が、上の集計に入っています。</p>)", slice.total, grouped(period.at("sessions_total").as_number())) : Html();
-	return html(R"(<section class="panel"><h3>会話ごと <span class="muted">{} 〜 {}</span></h3>{}<div class="wide-table"><table class="numbers"><thead><tr><th>会話</th><th>モデル</th><th>はじめと終わり</th><th>費用の目安</th><th>トークン</th><th>キャッシュ</th><th>応答</th></tr></thead><tbody id="llm-sessions">{}</tbody></table></div>{}</section>)",
+	return html(R"(<section class="panel"><h3>会話ごと <span class="muted">{} 〜 {}</span></h3>{}<div class="wide-table"><table class="numbers"><thead><tr><th>会話</th><th class="words-cell">モデル</th><th class="words-cell">はじめと終わり</th><th>費用の目安</th><th>トークン</th><th>キャッシュ</th><th>応答</th></tr></thead><tbody id="llm-sessions">{}</tbody></table></div>{}</section>)",
 		period.at("from").as_string(), period.at("to").as_string(), cut, rows, more_bar({ .list = "llm-sessions", .next = with_query(place.address(), "offset", std::to_string(slice.end)), .shown = slice.end, .total = slice.total }));
 }
 

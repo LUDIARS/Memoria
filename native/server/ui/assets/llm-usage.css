@@ -8,6 +8,5 @@
 .number-card b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .remaining p { margin: 6px 0; font-size: 13px; }
 .halves > .panel { max-height: 560px; overflow-y: auto; }
-.halves + .panel { margin-top: 12px; }
 .panel .empty { padding: 12px; }
 .panel .rows > li { padding: 8px 10px; }

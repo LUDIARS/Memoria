@@ -180,6 +180,7 @@ const CHECKS = {
     await until(() => !page.$('#bookmark-58'), '札が消える');
     assert.equal(page.$('#detail').hidden, true);
     assert.equal(page.$('.notice').textContent, '削除しました');
+    assert.equal(page.window.location.search, '', '消したものの番号が、番地に残らない');
   },
   '押したボタンで送っても、フォームの送り先へ届く。送っている間は文字が変わる': async (open) => {
     const page = await open(`${LIST}?open=57`);
@@ -323,20 +324,65 @@ const CHECKS = {
     const page = await open('/ui/database/workplace');
     page.$('form[data-position]').requestSubmit();
     await until(() => page.$('.notice.warning'), '警告が出る');
-    assert.match(page.$('.notice').textContent, /位置情報を許可/);
+    assert.match(page.$('.notice').textContent, /位置情報が許可/);
     assert.deepEqual(page.requests.filter((one) => one.startsWith('POST')), []);
     page.window.position = { latitude: 35.5, longitude: 139.5 };
     page.$('form[data-position]').requestSubmit();
     await until(() => page.$('.notice')?.textContent === '📍 喫茶店 (0m)', '場所が分かる');
     assert.equal(page.$('form[data-position] [name="latitude"]').value, '');
   },
-  '作業場所: 現在地を入れても、書いてある名前は変えない': async (open) => {
+  '作業場所: 現在地のボタンは 1 つで、書いてある名前は変えない': async (open) => {
     const page = await open('/ui/database/workplace?open=new');
     page.window.position = { latitude: 35.12345678, longitude: 139 };
     page.$('#detail [name="name"]').value = '書いた名前';
-    page.click('[data-fill-position]');
+    const buttons = [...page.document.querySelectorAll('#detail button')].filter((button) => button.textContent.includes('現在地'));
+    assert.equal(buttons.length, 1);
+    buttons[0].click();
     await until(() => page.$('[data-status="position"]').textContent === '位置だけを入れました', '調べ終わる');
     assert.deepEqual(['latitude', 'longitude', 'name'].map((name) => page.$(`#detail [name="${name}"]`).value), ['35.123457', '139.000000', '書いた名前']);
+  },
+  '作業場所: 「現在地から登録」は、開いたらすぐに位置を入れる': async (open) => {
+    const page = await open('/ui/database/workplace');
+    page.window.position = { latitude: 35.5, longitude: 139.5 };
+    page.click('a[href$="open=here"]');
+    await until(() => page.$('#detail [name="latitude"]')?.value === '35.500000', '緯度が入る');
+  },
+  'エラー: つながらなかった要求を覚えておき、エラーの画面に出す': async (open) => {
+    const page = await open('/ui/worklog/errors');
+    assert.equal(page.$('#page-errors').hidden, true);
+    page.window.dispatchEvent(new page.window.Event('error'));
+    assert.equal(page.$('#page-errors-link').textContent, '⚠ エラーを確認 (1)');
+    const kept = page.window.sessionStorage.getItem('memoria.pageErrors.v1');
+    const again = await open('/ui/worklog/errors', (window) => window.sessionStorage.setItem('memoria.pageErrors.v1', kept));
+    assert.equal(again.$('#page-errors').hidden, false);
+    assert.match(again.$('#page-errors li').textContent, /画面の実行エラー \/ui\/worklog\/errors$/);
+    assert.equal(again.$('#page-errors-link'), null);
+  },
+  'エラー: サーバにつながらないときは、鍵のような長い文字を伏せて覚える': async (open) => {
+    const page = await open('/ui/worklog/errors', (window) => {
+      const send = window.fetch;
+      window.fetch = (address, options) => (String(address).includes('/lost/') ? Promise.reject(new TypeError('x')) : send(address, options));
+    });
+    await assert.rejects(page.window.fetch(`/lost/${'k'.repeat(50)}?q=1`));
+    const [error] = JSON.parse(page.window.sessionStorage.getItem('memoria.pageErrors.v1'));
+    assert.deepEqual([error.kind, error.path], ['サーバにつながりません', '/lost/:id']);
+  },
+  '本: 評価を変えると、押さなくても送られ、お気に入りから外れる': async (open, db) => {
+    db.exec("INSERT INTO books (id, title, title_key, rating, created_at, updated_at) VALUES (1, '本', 'x', 5, 'x', 'x')");
+    const page = await open('/ui/books');
+    page.$('#book-1 select').value = '2';
+    page.$('#book-1 select').dispatchEvent(new page.window.Event('change', { bubbles: true }));
+    await until(() => !page.$('#book-1'), '札が消える');
+    assert.equal(db.prepare('SELECT rating FROM books').get().rating, 2);
+  },
+  'LLM: 契約の残りは、開いたあとに取りに行き、長さを変えても集計はそのまま': async (open) => {
+    const page = await open('/ui/llm');
+    await until(() => page.$('#llm-remaining .failure'), 'わけが出る');
+    const numbers = page.$('#llm-numbers');
+    page.$('#llm-remaining select').value = '1d';
+    page.$('#llm-remaining select').dispatchEvent(new page.window.Event('change', { bubbles: true }));
+    await until(() => page.window.location.search === '?span=1d' && page.$('#llm-remaining select')?.value === '1d' && page.$('#llm-remaining .failure'), '選んだ長さで出し直す');
+    assert.equal(page.$('#llm-numbers'), numbers);
   },
   '交通: 打つと駅の候補が出て、押すと Google Maps が開く': async (open, db) => {
     db.exec("INSERT INTO stations (name, line, prefecture, lat, lon, is_terminal, imported_at) VALUES ('東京', '山手線', '東京都', 35.68, 139.76, 1, 'x'), ('東京', '中央線', '東京都', 35.68, 139.76, 1, 'x')");

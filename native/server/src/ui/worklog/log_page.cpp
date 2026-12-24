@@ -43,8 +43,8 @@ Page plain_page(std::string_view sub, Html body) {
 }
 
 portus::Reply show_day(const Visit& visit, const DayLog& log) {
-	return visit.show(plain_page(log.sub, html(R"(<div class="log-head">{}<a class="button ghost" href="{}" data-part="screen">更新</a><span class="muted">{} · {}</span></div>{})",
-		day_bar(path_of(log.sub), log.date), Link(day_address(log.sub, log.date)), calendar_day(log.date), log.summary, log.body)));
+	return visit.show(plain_page(log.sub, html(R"(<div class="log-head">{}<a class="button ghost" href="{}" data-part="screen">更新</a><span class="muted">{}{}</span></div>{})",
+		day_bar(path_of(log.sub), log.date), Link(day_address(log.sub, log.date)), calendar_day(log.date), log.summary.empty() ? std::string() : " · " + log.summary, log.body)));
 }
 
 }

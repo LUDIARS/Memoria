@@ -29,3 +29,4 @@ summary { cursor: pointer; }
 .throughput td > span { display: inline-block; min-width: 4em; }
 .throughput progress { width: 70px; height: 10px; vertical-align: middle; accent-color: var(--accent); }
 .throughput :is(th, td):last-child { text-align: left; }
+.throughput td:last-child { white-space: normal; }

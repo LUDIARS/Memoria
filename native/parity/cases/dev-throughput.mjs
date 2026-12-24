@@ -44,7 +44,7 @@ const PULLS = [
 const SEEN = ['authorization', 'accept', 'x-github-api-version', 'user-agent'];
 
 /** scene は { days, commits, revisor } の上書き */
-async function setupWith({ days = DAYS, revisor = answer({ pullRequests: PULLS }), revisorUrl, env = {} } = {}, more = []) {
+export async function setupWith({ days = DAYS, revisor = answer({ pullRequests: PULLS }), revisorUrl, env = {} } = {}, more = []) {
   const received = [];
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://fake.test');
@@ -82,7 +82,7 @@ function seed(db) {
 
 // JSON が読めなかった理由と、Node 版の fetch の失敗の文は違う
 const maskReason = (body) => body.replace(/(Revisor|GitHub(?: code)? [\d-]+): (?:Unexpected|fetch failed|JSON|127\.0\.0\.1|[Ii]nvalid JSON|cannot|.*?JSON at)[^/"]*/g, '$1: <reason>');
-const finished = { path: '/api/dev-throughput', note: '集め終わるまで待つ', patience: 60_000, rewrite: maskReason, until: ({ sync }) => !sync.running && sync.lastFinishedAt };
+export const finished = { path: '/api/dev-throughput', note: '集め終わるまで待つ', patience: 60_000, rewrite: maskReason, until: ({ sync }) => !sync.running && sync.lastFinishedAt };
 const show = (query) => ({ path: `/api/dev-throughput${query}`, rewrite: maskReason });
 const sync = { method: 'POST', path: '/api/dev-throughput/sync', rewrite: maskReason };
 

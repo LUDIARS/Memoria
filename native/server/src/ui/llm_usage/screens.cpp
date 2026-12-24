@@ -1,6 +1,7 @@
 #include "ui/llm_usage/screens.hpp"
 
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <portus/json.hpp>
@@ -50,11 +51,12 @@ Reply show(Visit& visit) {
 	const Json dashboard = visit.get(address("/api/llm-usage", { { "from", place.from }, { "to", place.to } }));
 	const bool is_reading = dashboard.at("sync").at("state") == Json("running");
 	const Json& period = dashboard.at("period");
-	const Html refresh = is_reading ? Html() : action_button({ .action = std::string(kPath) + "/sync", .label = "ログを更新", .style = "", .part = "llm-numbers" });
-	const Html numbers = html(R"(<div id="llm-numbers" data-refresh="{}"><section class="panel"><div class="toolbar"><h2>🧠 LLM の使用量</h2><span class="grow"></span>{}</div>{}</section>
-{}{}{}<div class="halves">{}{}</div>{}{}{}{}</div>)", is_reading ? "2" : "", refresh, reading_state(dashboard), today_panel(dashboard), period_panel(period, place), projects_panel(period.at("by_project")),
+	const Html refresh = is_reading ? Html() : action_button({ .action = std::string(kPath) + "/sync", .label = "ログを更新", .style = "", .part = "llm-head llm-numbers" });
+	const std::string_view seconds = is_reading ? "2" : "";
+	const Html head = html(R"(<section id="llm-head" class="panel" data-refresh="{}"><div class="toolbar"><h2>🧠 LLM の使用量</h2><span class="grow"></span>{}</div>{}</section>)", seconds, refresh, reading_state(dashboard));
+	const Html numbers = html(R"(<div id="llm-numbers" data-refresh="{}">{}{}{}<div class="halves">{}{}</div>{}{}{}{}</div>)", seconds, today_panel(dashboard), period_panel(period, place), projects_panel(period.at("by_project")),
 		weekly_panel(dashboard.at("weekly")), daily_panel(dashboard.at("daily")), sessions_panel(dashboard, place, offset_of(visit.query("offset"))), total_panel(dashboard), inventory_panel(dashboard.at("inventory")), footnote(dashboard));
-	return show_page(visit, html(R"({}{})", remaining_to_load(place), numbers));
+	return show_page(visit, html(R"({}{}{})", head, remaining_to_load(place), numbers));
 }
 
 Reply show_remaining(Visit& visit) {

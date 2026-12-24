@@ -107,7 +107,7 @@
 }
 
 /* 2 つ並べる (狭い画面では縦に) */
-.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
 .halves > * { min-width: 0; }
 .halves > .panel { margin: 0; }
 

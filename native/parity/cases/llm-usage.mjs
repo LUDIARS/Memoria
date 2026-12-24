@@ -199,13 +199,13 @@ const fail = (status) => (res) => res.writeHead(status, status < 400 ? { locatio
 
 const get = (path, more = {}) => ({ path: `/api/llm-usage${path}`, ...more });
 const startSync = { method: 'POST', path: '/api/llm-usage/sync' };
-const finished = { path: '/api/llm-usage/sync', until: (status) => status.state !== 'running', patience: 90_000 };
+export const finished = { path: '/api/llm-usage/sync', until: (status) => status.state !== 'running', patience: 90_000 };
 const span = (query) => get(`/remaining${query}`);
 // 今の時刻から数える区間。両方の本体が見る秒が割れることがあるので、時刻だけを伏せる
 const floating = { rewrite: (body) => body.replace(/"(from|to|now)":\d+/g, '"$1":0') };
 const PERIODS = ['', `?from=${jstDay(120)}`, `?from=${jstDay(5)}&to=${jstDay(2)}`, `?to=${jstDay(3)}`, `?from=${jstDay(1)}&to=${jstDay(2)}`, '?from=', '?from=2026-02-30', '?to=x', '?from=0999-01-01', '?from=1000-01-01&to=1000-01-02', '?from=2024-02-29&to=2024-03-01', '?from=2026-1-2', '?from=0000-01-01', '?to=2026-12-31x'];
 
-async function setupWith({ genius = json({ total: 12 }), models = json({ data: [{ id: 'a' }, { id: 5 }, { id: 'b', more: 1 }] }), env = {}, requests, seeded = true }) {
+export async function setupWith({ genius = json({ total: 12 }), models = json({ data: [{ id: 'a' }, { id: 5 }, { id: 'b', more: 1 }] }), env = {}, requests, seeded = true }) {
   const made = makeHome();
   const services = await startServices({ genius, models });
   const seedDb = seedFor(made);

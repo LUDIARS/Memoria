@@ -91,7 +91,7 @@ const LLM_REPLIES = {
   moved: (res) => res.writeHead(307, { location: 'http://127.0.0.1:9/x' }).end(),
 };
 
-async function startServices() {
+export async function startServices() {
   const calls = new Map();
   const server = createServer((req, res) => {
     const chunks = [];

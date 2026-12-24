@@ -1,8 +1,10 @@
 #include "ui/worklog/app_usage_view.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -61,6 +63,7 @@ Html work_panel(const Visit& visit, const Json& settings, const std::string& dat
 	const Json spent = visit.get(address("/api/activity/work-time", { { "date", date } }));
 	std::vector<Bar> bars;
 	for (const Json& kind : spent.at("by_kind").items()) bars.push_back(minutes_bar(kind_label(plain(kind.at("kind"))), kind));
+	std::ranges::stable_sort(bars, std::ranges::greater{}, &Bar::value);
 	return html(R"(<section class="panel"><h3>💼 仕事の時間: {}</h3>{}<p class="muted">「データベース → アプリ」で分類してあるアプリだけを数えています。</p></section>)", minutes(spent.at("work_total_min").as_number()), bar_list(bars));
 }
 

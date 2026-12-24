@@ -52,7 +52,7 @@ function makeSteamDir(files) {
   }
   return dir;
 }
-const LIBRARY = {
+export const LIBRARY = {
   'userdata/222/config/localconfig.vdf': config(app(300, { Playtime: 5, LastPlayed: 0 }) + app(100, { playtime: 90, PLAYTIME2WKS: 12, lastplayed: 1900000000 }) + app(200, { Playtime: 'x', LastPlayed: 1700000500 }), ['software', 'Apps']),
   'userdata/111/config/localconfig.vdf': config(app(400, { Playtime: 1 }) + app(100, { Playtime: 60, Playtime2wks: 20, LastPlayed: 1690000000 }) + app(20, { Playtime2wks: 9 }) + app(600, { LastPlayed: 1800000000 }) + app('x', { Playtime: 5 }) + app(500, { Playtime: 3 }) + '"700" "文字"\n' + app(730, { Playtime: 0, LastPlayed: 0 }) + app(10, { Playtime: 2 }) + app(10, { Playtime: 4 })),
   'userdata/333/config/localconfig.vdf': '"UserLocalConfigStore" { "Software" "x" }',
@@ -68,7 +68,7 @@ const maskReason = (text) => text.replace(/(steam api: )[^"]*/g, '$1<理由>');
 const resolve = { method: 'POST', path: '/api/activity/steam/resolve-now' };
 const recent = { path: '/api/activity/steam/recent' };
 /** 裏で名前を引き終わるまで。新しい行から引くので、数えられるもの (100 と 10) を、いちばん最近遊んだことにしてある */
-const named = (count) => ({ path: '/api/activity/applications', note: `ストアの名前が ${count} 個入るまで待つ`, until: (body) => body.items.length === count });
+export const named = (count) => ({ path: '/api/activity/applications', note: `ストアの名前が ${count} 個入るまで待つ`, until: (body) => body.items.length === count });
 /** 引けない番号が残るときは数で待てないので、全部を試し終わるだけの間を置く (1 つに 0.6 秒) */
 const triedAll = () => {
   let deadline = 0;
@@ -77,7 +77,7 @@ const triedAll = () => {
 const account = "('steam.web_api_key', ' k&y '), ('steam.steam_id', '7656')";
 const settings = (values) => (db) => db.exec(`INSERT INTO app_settings (key, value) VALUES ${values}`);
 
-function scene({ web = 'ok', files, requests, seed = () => {}, home, countsRequests = true }) {
+export function scene({ web = 'ok', files, requests, seed = () => {}, home, countsRequests = true }) {
   return async () => {
     const steam = await startSteam(web);
     const dir = makeSteamDir(files ?? {});
