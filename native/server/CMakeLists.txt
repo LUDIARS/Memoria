@@ -286,7 +286,9 @@ add_library(memoria_server_core STATIC
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
 	src/js/nfkc.cpp
-	src/js/nfkc_table.cpp
+	src/js/nfkc_composition_table.cpp
+	src/js/nfkc_run_table.cpp
+	src/js/nfkc_text_table.cpp
 	src/js/parse_float.cpp
 	src/js/pattern_case.cpp
 	src/js/pattern_case_table.cpp

@@ -134,7 +134,7 @@ function rangesOf(entries) {
   return runs;
 }
 
-function nfkcTable() {
+function nfkcTables() {
   const [forms, texts, pairs] = [[], [], []];
   for (const code of everyCode()) {
     const char = String.fromCodePoint(code);
@@ -148,11 +148,13 @@ function nfkcTable() {
   }
   pairs.sort(([a, b], [c, d]) => a - c || b - d);
   const ranks = rangesOf([...combiningRanks()].sort(([a], [b]) => a - b));
-  return `${NOTE}#include "js/nfkc_table.hpp"\n\nnamespace memoria::server::js {\n\n`
-    + `const NfkcRun kNfkcRuns[] = {\n${rangesOf(forms).map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kNfkcRunCount = std::size(kNfkcRuns);\n\n`
-    + `const NfkcText kNfkcTexts[] = {\n${texts.join('\n')}\n};\nconst std::size_t kNfkcTextCount = std::size(kNfkcTexts);\n\n`
-    + `const CombiningRank kCombiningRanks[] = {\n${ranks.map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kCombiningRankCount = std::size(kCombiningRanks);\n\n`
-    + `const NfkcPair kNfkcPairs[] = {\n${pairs.map((pair) => `\t{ ${pair.map(hex).join(', ')} },`).join('\n')}\n};\nconst std::size_t kNfkcPairCount = std::size(kNfkcPairs);\n\n}\n`;
+  const table = (body) => `${NOTE}#include "js/nfkc_table.hpp"\n\nnamespace memoria::server::js {\n\n${body}\n}\n`;
+  return {
+    runs: table(`const NfkcRun kNfkcRuns[] = {\n${rangesOf(forms).map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kNfkcRunCount = std::size(kNfkcRuns);\n`),
+    texts: table(`const NfkcText kNfkcTexts[] = {\n${texts.join('\n')}\n};\nconst std::size_t kNfkcTextCount = std::size(kNfkcTexts);\n`),
+    composition: table(`const CombiningRank kCombiningRanks[] = {\n${ranks.map((run) => `\t{ ${hex(run.first)}, ${hex(run.last)}, ${run.value} },`).join('\n')}\n};\nconst std::size_t kCombiningRankCount = std::size(kCombiningRanks);\n\n`
+      + `const NfkcPair kNfkcPairs[] = {\n${pairs.map((pair) => `\t{ ${pair.map(hex).join(', ')} },`).join('\n')}\n};\nconst std::size_t kNfkcPairCount = std::size(kNfkcPairs);\n`),
+  };
 }
 
 // ---- 正規表現の i と u の付いた比べ方: 小文字にしただけでは同じにならない文字と、[\p{L}\p{N}_] に当たる文字 ----
@@ -180,7 +182,10 @@ function matchTable() {
 }
 
 writeFileSync(join(src, 'js', 'pattern_case_table.cpp'), matchTable());
-writeFileSync(join(src, 'js', 'nfkc_table.cpp'), nfkcTable());
+const nfkc = nfkcTables();
+writeFileSync(join(src, 'js', 'nfkc_run_table.cpp'), nfkc.runs);
+writeFileSync(join(src, 'js', 'nfkc_text_table.cpp'), nfkc.texts);
+writeFileSync(join(src, 'js', 'nfkc_composition_table.cpp'), nfkc.composition);
 writeFileSync(join(src, 'js', 'lower_case_table.cpp'), lowerCaseTable());
 writeFileSync(join(src, 'charset', 'jis_table.cpp'), jisTable());
 writeFileSync(join(src, 'charset', 'single_byte_tables.cpp'), singleByteTables());
