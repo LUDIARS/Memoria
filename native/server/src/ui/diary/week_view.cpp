@@ -6,7 +6,6 @@
 
 #include "ui/address.hpp"
 #include "ui/diary/day_work_view.hpp"
-#include "ui/diary/writing_state.hpp"
 #include "ui/format.hpp"
 #include "ui/parts.hpp"
 
@@ -28,10 +27,10 @@ Html written_text(const Json& report, const WritingState& state) {
 
 }
 
-Html week_view(const Visit& visit, const DiaryPlace& place) {
+Html week_view(const Visit& visit, const DiaryPlace& place, const WritingQueue& queue) {
 	const Json report = visit.get("/api/weekly/" + path_part(place.week));
 	const std::string& start = report.at("week_start").as_string();
-	const WritingState state = WritingState::of(visit, report, "weekStart", start);
+	const WritingState state = WritingState::of(queue.weeks, report, start);
 	const std::string base = std::string(kPath) + "/weeks/" + path_part(place.week);
 	const Html remove = action_button({ .action = base + "/delete", .label = "削除", .style = "danger", .question = start + " の週報を削除しますか？", .part = "diary-weeks diary-opened" });
 	return html(R"(<div id="diary-week" data-refresh="{}" data-from="{}"><section class="panel"><h2>{} 〜 {}</h2><div class="toolbar">{}<span class="grow"></span>{}{}</div>{}</section>

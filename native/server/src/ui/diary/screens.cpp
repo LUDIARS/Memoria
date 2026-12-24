@@ -19,6 +19,7 @@
 #include "ui/diary/diary_place.hpp"
 #include "ui/diary/month_view.hpp"
 #include "ui/diary/week_view.hpp"
+#include "ui/diary/writing_state.hpp"
 #include "ui/format.hpp"
 #include "ui/parts.hpp"
 
@@ -38,9 +39,9 @@ Reply show_page(const Visit& visit, const Html& body) {
 	return visit.show({ .tab = "diary", .body = body, .styles = { "bar-charts.css", "diary.css" }, .scripts = { "diary.js" }, .help = help() });
 }
 
-Html opened_view(const Visit& visit, const DiaryPlace& place) {
-	if (!place.day.empty()) return day_view(visit, place);
-	return place.week.empty() ? empty_note("暦から日を選ぶと、その日の日記と集計が出ます。") : week_view(visit, place);
+Html opened_view(const Visit& visit, const DiaryPlace& place, const WritingQueue& queue) {
+	if (!place.day.empty()) return day_view(visit, place, queue);
+	return place.week.empty() ? empty_note("暦から日を選ぶと、その日の日記と集計が出ます。") : week_view(visit, place, queue);
 }
 
 Html ai_notes_link(const DiaryPlace& place, const MonthDays& month) {
@@ -52,16 +53,18 @@ Html ai_notes_link(const DiaryPlace& place, const MonthDays& month) {
 Reply show(Visit& visit) {
 	const DiaryPlace place = DiaryPlace::read(visit);
 	const MonthDays month = MonthDays::of(place.month);
+	const WritingQueue queue = WritingQueue::read(visit);
 	return show_page(visit, html(R"(<div class="diary-layout"><div class="diary-side">{}{}{}</div><div id="diary-opened">{}</div></div>)",
-		calendar_view(visit, place, month), week_list_view(visit, place, month), ai_notes_link(place, month), opened_view(visit, place)));
+		calendar_view(visit, place, month, queue), week_list_view(visit, place, month, queue), ai_notes_link(place, month), opened_view(visit, place, queue)));
 }
 
 //書いている間に、数秒ごとに読まれる。暦と、書いている所だけ
 Reply show_progress(Visit& visit) {
 	const DiaryPlace place = DiaryPlace::read(visit);
 	const MonthDays month = MonthDays::of(place.month);
-	const Html opened = !place.day.empty() ? day_progress(visit, place) : place.week.empty() ? Html() : week_view(visit, place);
-	return show_page(visit, html("{}{}{}", calendar_view(visit, place, month), week_list_view(visit, place, month), opened));
+	const WritingQueue queue = WritingQueue::read(visit);
+	const Html opened = !place.day.empty() ? day_progress(visit, place, queue) : place.week.empty() ? Html() : week_view(visit, place, queue);
+	return show_page(visit, html("{}{}{}", calendar_view(visit, place, month, queue), week_list_view(visit, place, month, queue), opened));
 }
 
 std::size_t offset_of(const Visit& visit) {

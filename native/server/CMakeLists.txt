@@ -776,6 +776,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp
+		tests/ui_diary_test.cpp
 		tests/ui_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp

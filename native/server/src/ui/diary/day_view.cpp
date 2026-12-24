@@ -7,7 +7,6 @@
 #include "ui/diary/day_browsing_view.hpp"
 #include "ui/diary/day_health_view.hpp"
 #include "ui/diary/day_work_view.hpp"
-#include "ui/diary/writing_state.hpp"
 #include "ui/format.hpp"
 #include "ui/markdown.hpp"
 #include "ui/parts.hpp"
@@ -89,9 +88,9 @@ Html improve_form(const std::string& date) {
 
 }
 
-Html day_view(const Visit& visit, const DiaryPlace& place) {
+Html day_view(const Visit& visit, const DiaryPlace& place, const WritingQueue& queue) {
 	const Json entry = visit.get("/api/diary/" + path_part(place.day));
-	const WritingState state = WritingState::of(visit, entry, "date", place.day);
+	const WritingState state = WritingState::of(queue.days, entry, place.day);
 	const Json& metrics = entry.at("live_metrics");
 	Html out = html(R"(<section class="panel"><div class="toolbar"><h2>{}</h2>{}</div>{}</section>)", calendar_day(place.day), weather_tag(visit, place.day), writing_part(place, entry, state));
 	out += outside_sections(visit, place.day);
@@ -102,9 +101,9 @@ Html day_view(const Visit& visit, const DiaryPlace& place) {
 	return out;
 }
 
-Html day_progress(const Visit& visit, const DiaryPlace& place) {
+Html day_progress(const Visit& visit, const DiaryPlace& place, const WritingQueue& queue) {
 	const Json entry = visit.get("/api/diary/" + path_part(place.day));
-	const WritingState state = WritingState::of(visit, entry, "date", place.day);
+	const WritingState state = WritingState::of(queue.days, entry, place.day);
 	return html("{}{}", writing_part(place, entry, state), commits_part(place, entry, state));
 }
 

@@ -7,24 +7,23 @@ namespace memoria::server::ui::diary_screen {
 
 using portus::Json;
 
-namespace {
-
-bool is_queued(const Visit& visit, std::string_view key, const std::string& date) {
+WritingQueue WritingQueue::read(const Visit& visit) {
+	WritingQueue out;
 	const Json queues = visit.get("/api/queue/items");
 	for (const auto& [name, queue] : queues.members()) {
 		for (const Json& job : queue.at("items").items()) {
 			const std::string& kind = job.at("kind").as_string();
-			if ((kind.starts_with("diary") || kind == "weekly") && job.at(key) == Json(date)) return true;
+			if (kind == "weekly") out.weeks.insert(job.at("weekStart").as_string());
+			else if (kind.starts_with("diary")) out.days.insert(job.at("date").as_string());
 		}
 	}
-	return false;
+	return out;
 }
 
-}
-
-WritingState WritingState::of(const Visit& visit, const Json& entry, std::string_view key, const std::string& date) {
+WritingState WritingState::of(const std::set<std::string>& queued, const Json& entry, const std::string& date) {
 	const std::string& status = entry.at("status").as_string();
-	return { .status = status.empty() ? "absent" : status, .is_writing = status == "pending" || is_queued(visit, key, date) };
+	const bool is_written = status == "done" || status == "error";
+	return { .status = is_written ? status : "absent", .is_writing = queued.contains(date) };
 }
 
 Html WritingState::badge() const {

@@ -203,6 +203,36 @@ const CHECKS = {
     await until(() => page.$('#notes .failure'), 'わけが出る');
     assert.ok(page.$('#notes button'));
   },
+  '日記: 日を選ぶと、暦と日記だけが替わる。メモを保存しても、書きかけの指示は残る': async (open, db) => {
+    db.exec("INSERT INTO diary_entries (date, work_content, status) VALUES ('2026-03-07', '本文 7', 'done')");
+    const page = await open('/ui/diary?month=2026-03');
+    const calendar = page.$('#diary-calendar');
+    page.click('.day[title^="2026-03-07"]');
+    await until(() => page.$('#diary-writing'), '日記が開く');
+    assert.notEqual(page.$('#diary-calendar'), calendar);
+    assert.equal(page.$('.day.selected').title, '2026-03-07: あり');
+    page.$('[name="improve"]').value = '書きかけ';
+    page.$('[name="notes"]').value = '新しいメモ';
+    page.$('form[action$="/notes"]').requestSubmit();
+    await until(() => page.$('.notice'), 'ひと言が出る');
+    assert.equal(page.$('[name="improve"]').value, '書きかけ');
+    assert.equal(db.prepare("SELECT notes FROM diary_entries WHERE date = '2026-03-07'").get().notes, '新しいメモ');
+  },
+  '日記: AI ノートを、古い日から 1 日ずつ続けて作る。止めれば、いまの日で終わる': async (open, db) => {
+    for (const day of ['01', '02', '03']) db.prepare("INSERT INTO diary_entries (date, status) VALUES (?, 'done')").run(`2026-03-${day}`);
+    const page = await open('/ui/diary/ai-notes?from=2026-03-01&to=2026-03-31');
+    runModule(page.window, 'diary.js');
+    assert.equal(page.$('#make-notes').hidden, false);
+    page.click('#make-notes .start');
+    page.click('#make-notes .stop');
+    await until(() => page.$('.progress-text').textContent.startsWith('停止しました'), '止まる');
+    const sent = () => page.requests.filter((request) => request.startsWith('POST'));
+    assert.deepEqual(sent(), ['POST /ui/diary/2026-03-01/ai-note']);
+    page.click('#make-notes .start');
+    await until(() => page.$('.progress-text').textContent === '終わりました: 成功 2 日 / 失敗 0 日', '残りの日が終わる');
+    assert.deepEqual(sent().slice(1), ['POST /ui/diary/2026-03-02/ai-note', 'POST /ui/diary/2026-03-03/ai-note']);
+    assert.match(page.$('#note-2026-03-02 .result').textContent, /^✅ 2026-03-02: AI記事/);
+  },
 };
 
 function seed(db) {
