@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <portus/http.hpp>
@@ -218,6 +219,17 @@ TEST(ui_screens, "画面: 断られたら理由の画面と同じ状態コード
 	CHECK_EQ(moved.status, 303);
 	CHECK_STR(header(moved, "location"), "/ui/dig/3?x=1");
 	CHECK(header(moved, "set-cookie").contains("HttpOnly") && !header(moved, "set-cookie").contains(' ' + std::string("100")));
+
+	//確かめの画面を挟んでも、その前の画面へ戻る。よその番地は受けない
+	asked.headers.add("host", "localhost");
+	asked.headers.add("referer", "http://localhost/ui/dig/3?x=1");
+	CHECK(run(routes, asked, "/ui/dig/ok").body.contains("name=\"opened_from\" value=\"/ui/dig/3?x=1\""));
+	for (const auto& [kept, opened] : { std::pair("%2Fui%2Fdig%2F3%3Fx%3D1", "/ui/dig/3?x=1"), std::pair("%40evil.test%2Fui%2F", "/ui/dig"), std::pair("%2Fapi%2Fx", "/ui/dig") }) {
+		RequestContext agreed = posted("opened_from=" + std::string(kept));
+		agreed.headers.add("host", "localhost");
+		agreed.headers.add("referer", "http://localhost/ui/dig/ok");
+		CHECK_STR(header(run(routes, agreed, "/ui/dig/ok"), "location"), opened);
+	}
 }
 
 TEST(ui_frame, "画面: 骨組みは、隠すと決めたタブと作業の数を映し、ひと言を 1 度だけ出す。スクリプトは自分のものだけ") {

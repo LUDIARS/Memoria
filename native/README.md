@@ -61,7 +61,8 @@ ctest --test-dir native/build --output-on-failure
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
 `npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と
 `node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)。
-`memoria-server` を別の所へ置くときは、隣の `ui/` も一緒に写す (新しい画面 `/ui/` の CSS と JS)。
+`memoria-server` を別の所へ置くときは、隣の `ui/` も一緒に写す (画面の CSS・JS と、Service Worker・アイコン)。
+画面は `node native/parity/browser.mjs --native native/build/server/memoria-server --out <画像の置き場>` が、入っている Chrome で全部を開いて確かめる (CI は `browser` の job)。
 LLM の呼び出しと待ち行列は、偽の CLI と偽の API に届くものを比べる:
 `cmake --build native/build --target memoria-parity-probe` のあと
 `node native/parity/llm.mjs --probe native/build/parity/probe/memoria-parity-probe` (Linux / macOS だけ)

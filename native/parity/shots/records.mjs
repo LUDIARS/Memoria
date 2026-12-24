@@ -1,4 +1,4 @@
-// 見比べる画像の材料: データベース > 辞書・ドメイン、クレバーサーチ。中身は全部、作り物
+// ブラウザで開く画面の材料: データベース > 辞書・ドメイン、クレバーサーチ。中身は全部、作り物
 const TERMS = [
   ['FTS5', 'SQLite に入っている全文検索の仕組み。\n日本語は trigram で索引を作ると、3 文字以上の部分一致で探せる。', '2 文字の語は LIKE に頼る'], ['staging buffer', 'CPU と GPU の間でデータを受け渡すための、一時的な置き場。', ''], ['RAII', '資源の確保と解放を、オブジェクトの寿命に結びつける書き方。', 'Vulkan のハンドルにも使う'],
   ['workgroup', 'compute shader で、1 回にまとめて動く単位。', ''], ['WAL', '書き込みを先に別のファイルへ足していく、データベースの記録の方式。', ''], ['セッションの束ね', '', 'あとで調べる'],
@@ -25,9 +25,9 @@ export function seed(db) {
 
 /** クレバーサーチは、探すとレポートができる */
 export const pages = [
-  { name: 'dictionary', path: '/ui/database/dict', clicks: ['.tab[data-tab="database"]', '#databaseSubtabs [data-db-sub="dict"]'] },
-  { name: 'dictionary-entry', path: '/ui/database/dict?open=1', clicks: ['.tab[data-tab="database"]', '#databaseSubtabs [data-db-sub="dict"]', '.dict-item[data-id="1"]'] },
-  { name: 'domain', path: '/ui/database/domain', clicks: ['.tab[data-tab="database"]', '#databaseSubtabs [data-db-sub="domain"]'] },
-  { name: 'domain-entry', path: '/ui/database/domain?open=docs.example.test', clicks: ['.tab[data-tab="database"]', '#databaseSubtabs [data-db-sub="domain"]', '.dict-item[data-domain="docs.example.test"]'] },
-  { name: 'clever-search', path: '/ui/clever-search', clicks: ['.tab[data-tab="clever-search"]'] },
+  { name: 'dictionary', path: '/ui/database/dict' },
+  { name: 'dictionary-entry', path: '/ui/database/dict?open=1' },
+  { name: 'domain', path: '/ui/database/domain' },
+  { name: 'domain-entry', path: '/ui/database/domain?open=docs.example.test' },
+  { name: 'clever-search', path: '/ui/clever-search' },
 ];

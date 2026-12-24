@@ -1,4 +1,4 @@
-// 見比べる画像の材料: ログ > 軌跡。地図の鍵は入れない (本物の Google へつながないため)。位置は作り物
+// ブラウザで開く画面の材料: ログ > 軌跡。地図の鍵は入れない (本物の Google へつながないため)。位置は作り物
 const PLACES = [['見本の家', 35.7, 139.7], ['見本の会社', 35.68, 139.76]];
 
 export function seed(db) {
@@ -16,6 +16,6 @@ export function seed(db) {
 }
 
 export const pages = [
-  { name: 'tracks', path: '/ui/worklog/tracks', clicks: ['.tab[data-tab="worklog"]', '.wl-subtab[data-sub="tracks"]'] },
-  { name: 'guide', path: '/ui/worklog/tracks/guide', clicks: ['.tab[data-tab="worklog"]', '.wl-subtab[data-sub="tracks"]', '#tracksHowtoBtn'] },
+  { name: 'tracks', path: '/ui/worklog/tracks' },
+  { name: 'guide', path: '/ui/worklog/tracks/guide' },
 ];

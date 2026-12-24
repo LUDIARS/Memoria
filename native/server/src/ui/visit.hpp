@@ -13,6 +13,9 @@
 
 namespace memoria::server::ui {
 
+//確かめの画面が、その前に開いていた番地を持ち回る欄。確かめの画面そのものへは戻れない (GET の無い番地なので)
+inline constexpr std::string_view kOpenedFromField = "opened_from";
+
 class Visit {
 public:
 	Visit(const Api& api, const portus::RequestContext& ctx) : api_(api), ctx_(ctx) {}

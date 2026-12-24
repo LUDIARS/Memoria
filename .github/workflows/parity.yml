@@ -54,3 +54,45 @@ jobs:
           node native/parity/mcp.mjs --native build/mcp/memoria-mcp
       - name: LLM と待ち行列
         run: node native/parity/llm.mjs --probe build/parity/probe/memoria-parity-probe
+
+  # 全部の画面を、ランナーに入っている Google Chrome で開く (native/parity/browser.mjs)。データは作り物で、外へは出ない
+  browser:
+    name: 本物のブラウザ
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the submodules
+        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@ludiars'
+      # 作り物のデータを入れるのに、server の better-sqlite3 を使う
+      - name: Install server deps
+        working-directory: server
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 道具の確かめ
+        run: node --test native/parity/browser-tool.test.mjs
+      # 日本語の字が無いと、字の幅が本物と違い、はみ出しを見落とす
+      - name: Install build tools and Japanese fonts
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev fonts-noto-cjk
+      - name: Build memoria-server
+        run: |
+          cmake -S native -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-O0 -DCMAKE_C_FLAGS_DEBUG=-O1 -DMEMORIA_NATIVE_BUILD_TESTS=OFF
+          cmake --build build --target memoria-server
+      - name: 画面を開く
+        timeout-minutes: 5
+        run: node native/parity/browser.mjs --native build/server/memoria-server --out screens
+      - name: 画像を残す
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens
+          if-no-files-found: ignore
+          retention-days: 14

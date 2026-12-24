@@ -46,14 +46,15 @@
 | E6 通信の記録 | **済**: `/api/packet-monitor/*` の全経路 (`packet_monitor/`): `raw.tsv` のまとめ・内蔵の辞書・登録した宛先・逆引き・AI の見立て・tshark で中身を見る口。Windows のソケットと Sysmon の読み取りは、PowerShell ではなく Win32 (`system_connections.cpp`)。定期の処理は Node 版にも無い。残りは、本社PC でソケット・Sysmon・本物の tshark を動かして確かめること。まとめを出す画面は G8 で作った (`/ui/userapps/packets`) |
 | E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。画面は G8 で作り直した。前の番地 `/plugins/furusato-nozei/` は `/ui/userapps/furusato` へ移す |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
-| G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
-| G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
-| G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … diary`) |
+| G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置く |
+| G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`) |
+| G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`) |
 | G4 軌跡・食事・地図 | **済**: ログ > 軌跡 (`ui/tracks/`)、食事 (`ui/meals/`)、場所を直す欄と地図の共通の部品 (`ui/maps/`・`maps.js`・`place-picker.js`)。残りは、本物の鍵で Google の地図を出して確かめること (本社PC。作った環境では、偽の `google.maps` で動きだけを見た) |
-| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
-| G6 ログ・LLM・本 | **済**: ログの残り 14 個 (`ui/worklog/`。支出は `ui/spending/`、開発量は `ui/dev_throughput/`)、使用量と契約の残り (`ui/llm_usage/`)、本 (`ui/books/`)、作業場所の地図の欄。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … worklog llm-books`) |
-| G7 AI・ニュース・買い物 | **済**: `/ui/ai/{recommend,articles,seeds,advice,releases,trends}` (`ui/ai/`)、`/ui/rss` と中の 6 つ (`ui/rss/`。中の切り替えは画面が自分で出す)、`/ui/shopping` (`ui/shopping/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … news`) |
-| G8 設定・はじめての案内・ユーザーアプリ | **済**: 設定の残り 7 個 (`ui/settings/`)、はじめての案内 6 枚 (`ui/tutorial/`。初めての端末では `first-visit.js` が誘う)、通信の記録 (`ui/packets/`。新しく作った)、ふるさと納税 (`ui/gifts/`)。残りは、本社PC で通信の記録のプロセスごとの画面 (Windows だけ中身が入る) と本物の tshark を見ること、本物のブラウザで見ること (`ui-shots.mjs … settings`) |
+| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う |
+| G6 ログ・LLM・本 | **済**: ログの残り 14 個 (`ui/worklog/`。支出は `ui/spending/`、開発量は `ui/dev_throughput/`)、使用量と契約の残り (`ui/llm_usage/`)、本 (`ui/books/`)、作業場所の地図の欄 |
+| G7 AI・ニュース・買い物 | **済**: `/ui/ai/{recommend,articles,seeds,advice,releases,trends}` (`ui/ai/`)、`/ui/rss` と中の 6 つ (`ui/rss/`。中の切り替えは画面が自分で出す)、`/ui/shopping` (`ui/shopping/`) |
+| G8 設定・はじめての案内・ユーザーアプリ | **済**: 設定の残り 7 個 (`ui/settings/`)、はじめての案内 6 枚 (`ui/tutorial/`。初めての端末では `first-visit.js` が誘う)、通信の記録 (`ui/packets/`。新しく作った)、ふるさと納税 (`ui/gifts/`)。残りは、本社PC で通信の記録のプロセスごとの画面 (Windows だけ中身が入る) と本物の tshark を見ること |
+| G9 `/` の切り替えとブラウザでの確かめ | **済**: `/` は `/ui/` の画面へ移し、`server/public/` は配らない (`ui/{entry_screens,old_addresses,site_files}`)。前の画面の番地 (`/?tab=…`・`/share` の戻り先) は、当たる画面を開く。全部の画面を本物の Chrome で開く `native/parity/browser.mjs` と、CI の `browser` の job (作った環境に Chrome が無かったので、本物での確かめは CI だけ)。残りは、できた画像 (artifact の `screens`) を人の目で見ること、ホーム画面に置いた PWA と本物の通知を押したときの動きを、本番の切り替えのときに実機で見ること |
 | H1 デスクトップ版 | **済**: `memoria-desktop` (`native/desktop/`。Windows だけ)。窓・常駐の印・自動起動・本体の起動と停止・`window.memoria`。作り方と確かめ方は [README](../../native/desktop/README.md)。残りは、CI の Windows の job (`memoria_desktop_smoke` が本物の WebView2 で画面を開く) を通すことと、本社PC で窓・印・自動起動・ログオフを見ること。配る形 (インストーラー) はまだ無い |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
@@ -106,7 +107,7 @@ Node 版を手元で動かすには `server/` で `npm ci` する。`@ludiars/bl
 4. 1 行ずつ足す所。どれも**自分の段の見出し (`//G3` や `#G3`) の下**に書く (合わせるときに衝突しない)
    - `native/server/CMakeLists.txt` の `#画面` の並び (cpp) と `memoria_ui_assets` (css・js)
    - `native/server/src/ui/routes.cpp` の `add_<タブ>_screens(screens);` と、上の `#include`
-5. `native/parity/cases/ui-<タブ>.mjs` (同じ操作で DB が同じこと) と `native/parity/shots/<タブ>.mjs` (見比べる画像)
+5. `native/parity/cases/ui-<タブ>.mjs` (同じ操作で DB が同じこと) と `native/parity/shots/<タブ>.mjs` (ブラウザで開く画面の材料)
 
 タブの名前と番地 (`/ui/<タブ>/<中のタブ>`) は `ui/tab_list.cpp` に全部入れてある。まだ作っていないものは「前の画面で開く」の案内が出て、`show` を足せばそちらに替わる。
 
@@ -203,7 +204,7 @@ Google の地図と現在地は、必ず下の部品を通す (地図を作る�
 ```sh
 node native/parity/http.mjs --native <build>/server/memoria-server ui-<タブ>
 MEMORIA_JSDOM=<jsdom を入れた所> node native/parity/ui-script.mjs --native <build>/server/memoria-server
-MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs --native <build>/server/memoria-server --out <置き場> <タブ>
+node native/parity/browser.mjs --native <build>/server/memoria-server --out <画像の置き場> <組>
 ```
 
 - `ui-<タブ>.mjs` の 1 つの要求は、Node 版に送る API (`method`・`path`・`body`) と、C++ 版に送るフォーム (`screen: { path, form, shows }`) の組。本文は**前の画面の TS が送っていたもの**を書く。
@@ -212,9 +213,12 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 全部のフォームについて、うまくいく場合と断られる場合を 1 つずつ
 - `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す。`open(番地, prepare)` と書くと、その画面の JS も読み込む順に動く
   (`prepare(window)` で、jsdom に無いものや偽の相手を先に置く)
-- `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す
-- 相手 (Actio など) が要る画像は、`shots/<タブ>.mjs` の `setup()` で偽物を立てる (手本は `shots/lifelog.mjs`)
-- 画像は PC とスマホの幅で、前の画面と並ぶ。データは作り物だけ。横にはみ出したとき、CSP に止められたとき、JS が失敗したときも FAIL になる
+- `browser.mjs` は、PC に入っている Chrome (PATH か `MEMORIA_CHROME`) を CDP で直に動かす。CI の `browser` の job がいつも全部を流し、画像を artifact `screens` に残す。
+  組は `shots/<名前>.mjs` (始めの行 `seed`・始めに開く番地 `pages`・相手の代わり `setup`)、`empty` (何も入っていない DB で全部のタブ)、`checks` (動き。`lib/browser-checks.mjs`)。
+  始めの番地の下の画面は、リンクをたどって勝手に見つける。リンクの無い画面 (JS だけが開く窓など) は `pages` に書く
+- PC とスマホの幅で開き、CSP に止められたもの・JS の例外・`console.error`・読み込めないファイル・横のはみ出しがあれば FAIL。外への要求はブラウザの側で止める。
+  道具だけの確かめは `node --test native/parity/browser-tool.test.mjs` (Chrome は要らない)
+- Service Worker・本物の Origin・窓での確かめ・JS を切ったときの動きのように、ブラウザでしか分からないものは `lib/browser-checks.mjs` に足す
 
 ## 共通の部品
 
@@ -367,7 +371,10 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
   使えなくなる呼び方: Tailscale を通さない LAN の端末・コンテナや仮想マシンから別の名前で呼ぶもの・ほかのサービスの画面 (ブラウザ) から直接読むもの。MQTT の受け口も、つないできたアドレスで同じに絞る (この端末と Tailscale。スマホの OwnTracks は `100.` で始まるアドレスへつなぐ)
 - HTTP: Node 版では、LLM 使用量の受け口より後ろに登録した全経路 (健康確認と画面のファイルも) が「同じ端末からだけ」の条件を負い、
   `cache-control: no-store` が付く。C++ 版は `http::same_machine_only()` で同じにした。新しい経路を足すときは `app.cpp` の並びを Node 版と揃える
-- HTTP: 画面のファイルは `public/` の直下だけを配る (Node 版は `public/src/*.ts` も出す)。GET と HEAD だけに答える (Node 版は POST などにも返す)。
+- HTTP: `/` と `/index.html` は `/ui/` の画面へ移す (303)。`/?tab=…` は当たる画面を開く (Node 版の画面は `tab` を読まず、いつも最初の画面)。
+  知らせの `url` と `/share` の戻り先は、Node 版と同じ字のまま送る (すでに端末に届いている知らせも、Node 版へ戻したときも開けるように)。
+  前の画面のファイル (`/style.css`・`/app.js` など) は 404。`sw.js`・manifest・アイコンは同じ番地・同じ中身で、`native/server/ui/site/` から配る (登録した通知と PWA がそのまま続く)
+- HTTP: ファイルは GET と HEAD だけに答える (Node 版は POST などにも返す)。無い `.js` と `.css` への 404 の `cache-control` は、ほかの 404 と同じ `no-store`。
   満たせない Range は 416 (Node 版は 500)
 - HTTP: アクセスログは Portus の 1 行 (`access method=… path=… status=…`)。Node 版の `[http] {json}` の形はやめた
 - HTTP: `/api/metrics/memory` は `rss` だけを返す (JS のヒープが無い)。読む側の Excubitor は、無い項目を空として扱う

@@ -1,4 +1,4 @@
-// 見比べる画像の材料: LLM (使用量・契約の残り) と本。中身は全部、作り物
+// ブラウザで開く画面の材料: LLM (使用量・契約の残り) と本。中身は全部、作り物
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 
@@ -50,5 +50,4 @@ export async function setup() {
   return { env: { CONCORDIA_URL: `http://127.0.0.1:${server.address().port}`, GENIUS_URL: 'http://127.0.0.1:9' }, stop: async () => { server.closeAllConnections(); server.close(); } };
 }
 
-const settle = { clicks: ['.tab[data-tab="llm"]'] };
-export const pages = [{ name: 'llm', path: '/ui/llm', ...settle }, { name: 'books', path: '/ui/books', clicks: ['.tab[data-tab="books"]'] }];
+export const pages = [{ name: 'llm', path: '/ui/llm' }, { name: 'books', path: '/ui/books' }];

@@ -57,7 +57,9 @@ Reply Visit::go(const std::string& address, const std::string& notice) const {
 }
 
 std::string Visit::opened_from(const std::string& fallback) const {
-	const std::string opened = ui_address_in(ctx_.headers.get("referer"), ctx_.headers.get("host"));
+	const std::string host = ctx_.headers.get("host");
+	const bool is_confirmed = form_ && form_->has(kOpenedFromField);
+	const std::string opened = ui_address_in(is_confirmed ? "http://" + host + form_->text(kOpenedFromField) : ctx_.headers.get("referer"), host);
 	return opened.empty() ? fallback : opened;
 }
 

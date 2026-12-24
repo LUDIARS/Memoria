@@ -1,4 +1,4 @@
-// 見比べる画像の材料: AI・ニュース・買い物。中身は全部、作り物
+// ブラウザで開く画面の材料: AI・ニュース・買い物。中身は全部、作り物
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
@@ -59,11 +59,9 @@ export function seed(db) {
   insert(db, 'rss_digests', [{ date: today, content: '# 今日のまとめ\n\n- **描画の新しい仕組み**が公開された ([記事](https://news.example.test/1))\n- 見本の言葉が急に増えた\n\n## 気になる動き\n\n待ちを減らす話が 3 本続いている。', created_at: ago(1) }]);
 }
 
-const ai = (sub) => ['.tab[data-tab="ai"]', `[data-ai-sub="${sub}"]`];
-const rss = (sub) => ['.tab[data-tab="rss"]', `[data-sub="${sub}"]`];
 export const pages = [
-  { name: 'recommend', path: '/ui/ai/recommend', clicks: ai('recommend') }, { name: 'articles', path: '/ui/ai/articles', clicks: ai('articles') }, { name: 'article', path: '/ui/ai/articles?open=1', clicks: [...ai('articles'), '[data-article-toggle="1"]'] }, { name: 'seeds', path: '/ui/ai/seeds', clicks: ai('seeds') },
-  { name: 'advice', path: '/ui/ai/advice', clicks: ai('advice') }, { name: 'releases', path: '/ui/ai/releases', clicks: ai('releases') }, { name: 'release-settings', path: '/ui/ai/releases/settings?source=engine', clicks: [...ai('releases'), '.rw-settings summary'] }, { name: 'trending', path: '/ui/ai/trends', clicks: ai('trends') },
-  { name: 'digest', path: '/ui/rss', clicks: rss('digest') }, { name: 'discover', path: '/ui/rss/discover', clicks: rss('discover') }, { name: 'feeds', path: '/ui/rss/feeds', clicks: rss('feeds') }, { name: 'interests', path: '/ui/rss/interests', clicks: rss('interests') }, { name: 'rss-settings', path: '/ui/rss/settings', clicks: rss('settings') },
-  { name: 'shopping', path: '/ui/shopping', clicks: ['.tab[data-tab="shopping"]'] }, { name: 'shop-settings', path: '/ui/shopping/settings?source=online', clicks: ['.tab[data-tab="shopping"]', '.shopping-settings summary'] },
+  { name: 'recommend', path: '/ui/ai/recommend' }, { name: 'articles', path: '/ui/ai/articles' }, { name: 'article', path: '/ui/ai/articles?open=1' }, { name: 'seeds', path: '/ui/ai/seeds' },
+  { name: 'advice', path: '/ui/ai/advice' }, { name: 'releases', path: '/ui/ai/releases' }, { name: 'release-settings', path: '/ui/ai/releases/settings?source=engine' }, { name: 'trending', path: '/ui/ai/trends' },
+  { name: 'digest', path: '/ui/rss' }, { name: 'discover', path: '/ui/rss/discover' }, { name: 'feeds', path: '/ui/rss/feeds' }, { name: 'interests', path: '/ui/rss/interests' }, { name: 'rss-settings', path: '/ui/rss/settings' },
+  { name: 'shopping', path: '/ui/shopping' }, { name: 'shop-settings', path: '/ui/shopping/settings?source=online' },
 ];

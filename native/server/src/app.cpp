@@ -82,7 +82,6 @@
 #include "shopping/routes.hpp"
 #include "spending_log/routes.hpp"
 #include "staleness/routes.hpp"
-#include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
 #include "tabula/article_document.hpp"
 #include "tabula/local_access.hpp"
@@ -93,6 +92,7 @@
 #include "trends/routes.hpp"
 #include "ui/api.hpp"
 #include "ui/routes.hpp"
+#include "unknown_addresses.hpp"
 #include "uptime/routes.hpp"
 #include "user_apps/routes.hpp"
 #include "user_apps/trends.hpp"
@@ -573,7 +573,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));
 	http::append(local, ai_hub::making_routes(ai_hub_deps()));
 	http::append(local, health::corpus_manifest_routes());
-	http::append(local, static_ui::routes(config_.public_dir()));
+	http::append(local, unknown_address_routes());
 
 	const bookmarks::BulkSaveDeps saving = bulk_save_deps();
 	http::Routes table;		//ここへ先に足すもの (しおり・日記・タスクなど) は、それぞれが自分の条件を持つ

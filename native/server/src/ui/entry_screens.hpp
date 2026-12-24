@@ -1,5 +1,5 @@
 #pragma once
-//画面の入り口 (/ui/)・見出しの部品・まだ作っていないタブの案内
+//画面の入り口 (/ と /ui/)・見出しの部品・どの画面にも当たらなかった番地
 #include "ui/screens.hpp"
 
 namespace memoria::server::ui {

@@ -25,6 +25,8 @@ function request(port, { path, form, files, from }) {
   return { method: 'POST', path, body, headers: { ...headers, 'content-type': type, origin: `http://localhost:${port}` } };
 }
 
+const MAX_MOVES = 3;		// 共有 (/share → / → 画面) がいちばん長い
+
 /**
  * 画面を開くか、フォームを送る。移る先があれば、そこも開く。見つけた違いを返す。
  *   path, form { 欄: 値 }, files { 欄: { filename, type, content } }, from (押したときに開いていた画面の番地)
@@ -33,7 +35,7 @@ function request(port, { path, form, files, from }) {
  */
 export async function visitScreen(port, screen) {
   let response = await send(port, request(port, screen));
-  if (response.status === 303) {
+  for (let moves = 0; response.status === 303 && moves < MAX_MOVES; moves += 1) {
     const cookie = [response.headers['set-cookie'] ?? []].flat().map((one) => one.split(';')[0]).join('; ');
     const next = request(port, { path: response.headers.location });
     response = await send(port, { ...next, headers: { ...next.headers, ...cookie && { cookie } } });
