@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //通信の記録: 宛先ごとのまとめ (出ていく通信・入ってくる通信)
 #include <cstddef>

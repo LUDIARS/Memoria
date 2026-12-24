@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //契約の残量の推移を Concordia から読む (server/llm-usage/remaining.ts)。鍵は読まず、トークンの数から残りを推し量らない
 #include <cstdint>

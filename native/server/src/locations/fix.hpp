@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //端末から届いた位置 1 つ
 #include <cstdint>

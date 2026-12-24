@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //朝の雨のまとめ: 設定した時刻 (既定は 7 時) ちょうどに 1 日 1 回、行きそうな場所の予報を突き合わせ、雨なら知らせる
 #include <cstdint>

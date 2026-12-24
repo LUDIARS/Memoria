@@ -1,3 +1,4 @@
+// Domain: persistence
 #pragma once
 //スキーマの用意で使う小さな道具 (スキーマのファイルだけが使う)
 #include <initializer_list>

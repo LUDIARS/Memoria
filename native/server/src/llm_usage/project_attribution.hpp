@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //どのプロジェクトの作業だったか (server/llm-usage/project-attribution.ts)。会話に書かれた宣言と、git のリポだけを見る。本文の言及からは推し量らない
 #include <map>

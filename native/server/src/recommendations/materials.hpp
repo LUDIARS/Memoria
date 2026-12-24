@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめの材料。いろいろな表から読む部分と、LLM に見せる文にする部分の組
 #include <string>

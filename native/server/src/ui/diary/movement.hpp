@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //位置の記録の点を、歩き・乗り物・停止に分けた時間
 #include <portus/json.hpp>

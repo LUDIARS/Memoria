@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/llm_usage/usage_text.hpp"
 
 #include <array>

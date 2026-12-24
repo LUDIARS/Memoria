@@ -10,6 +10,12 @@
     },
     {
       "pathPattern": "(^|/)server/scripts/code-volume\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:code_volume)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:code_volume_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

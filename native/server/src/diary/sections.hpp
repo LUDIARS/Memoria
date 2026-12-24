@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記の外部節 (diary_sections): ほかのサービスが、その日の日記に書き込む節。作り直しやメモとは別に持つ
 #include <string>

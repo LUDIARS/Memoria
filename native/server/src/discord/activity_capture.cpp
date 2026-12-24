@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/activity_capture.hpp"
 
 #include <exception>

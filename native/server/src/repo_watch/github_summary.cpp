@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #include "repo_watch/github_summary.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //天気の画面の中で使う、短い言い換え
 #include <string>

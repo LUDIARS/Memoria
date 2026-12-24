@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //今日の天気を調べる場所: 自宅と、その曜日に行きそうな場所 (server/weather/targets.ts)
 #include <cstdint>

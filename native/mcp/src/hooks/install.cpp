@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "hooks/install.hpp"
 
 #include <algorithm>

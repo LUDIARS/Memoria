@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //フィードを取りに行き、新しい記事を採点・要約して知らせる (server/rss/poll.ts)
 #include <atomic>

@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //起こす本体 (memoria-server) と、その作業フォルダを探す
 #include <filesystem>

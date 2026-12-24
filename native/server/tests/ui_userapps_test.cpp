@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //通信の記録のプロセスの画面 (Linux では中身が空になるので、作った応答で見る) と、設定の 1 つだけを入れ替える所
 #include <cstddef>
 #include <string>

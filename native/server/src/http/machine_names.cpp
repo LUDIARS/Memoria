@@ -1,3 +1,4 @@
+// Domain: http-api
 #include "http/machine_names.hpp"
 
 #ifdef _WIN32

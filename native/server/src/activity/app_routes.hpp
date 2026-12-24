@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //使ったアプリ・遊んだゲーム・仕事の時間と、控えの設定の口 (/api/activity/{apps,games,work-time,settings})
 #include "activity/samplers.hpp"

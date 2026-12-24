@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //ブラウザと同じ決まりの URL (new URL)。Lapilli の URL に、日本語などのホスト名の扱いを足したもの
 #include <optional>

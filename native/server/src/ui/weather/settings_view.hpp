@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //天気を見る場所と、予報サイトの鍵の設定 (右の枠)
 #include <portus/json.hpp>

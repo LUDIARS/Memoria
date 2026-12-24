@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/diary_place.hpp"
 
 #include <array>

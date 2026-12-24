@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #include "net/public_fetch.hpp"
 
 #include <atomic>

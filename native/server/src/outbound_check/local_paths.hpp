@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //この PC の中の場所 (ファイルのパスと、自分自身の番地)。どれも最初に見つかった場所を返す
 #include <cstddef>

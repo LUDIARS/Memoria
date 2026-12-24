@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //店のページの HTML から、品と値段を拾う。JSON-LD (店が機械向けに書いた一覧) と、見た目の並びの両方を見る
 #include <optional>

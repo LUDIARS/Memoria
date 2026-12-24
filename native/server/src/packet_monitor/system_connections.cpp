@@ -1,3 +1,4 @@
+// Domain: network-monitor
 //いまのソケットと Sysmon の記録を、動いている OS から読む部分。ここだけが OS ごとに違う
 #include "packet_monitor/process_traffic.hpp"
 

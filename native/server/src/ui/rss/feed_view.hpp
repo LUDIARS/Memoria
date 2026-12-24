@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //フィードの登録・探し方・一覧
 #include <optional>

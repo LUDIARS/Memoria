@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //ブックマークの要約を待ち行列で作る (server/lib/queues.ts の enqueueSummary)
 #include <cstddef>

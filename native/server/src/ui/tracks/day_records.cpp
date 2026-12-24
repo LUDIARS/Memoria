@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/tracks/day_records.hpp"
 
 #include <cmath>

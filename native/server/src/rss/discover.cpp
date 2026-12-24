@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "rss/discover.hpp"
 
 #include <algorithm>

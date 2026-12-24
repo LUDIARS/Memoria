@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/apps/app_views.hpp"
 
 #include <algorithm>

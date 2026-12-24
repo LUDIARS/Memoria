@@ -1,3 +1,4 @@
+// Domain: line-integration
 #include "line/settings.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食事に後から足した品 (meals.additions_json)。[{ name, calories, added_at }]
 #include <cstddef>

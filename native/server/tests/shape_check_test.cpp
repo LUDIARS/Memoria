@@ -1,3 +1,4 @@
+// Domain: http-api
 //期待する文は、zod 4.5.4 が実際に出したもの。項目ごとの組み合わせは native/parity/cases/spending.mjs で比べる
 #include "js/shape_check.hpp"
 

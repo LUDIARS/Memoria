@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "js/shape_check.hpp"
 
 #include <algorithm>

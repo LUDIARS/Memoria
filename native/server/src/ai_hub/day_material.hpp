@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //1 日の作業の記録を、LLM に見せる 1 つの文にする (server/ai-hub/collect.ts と session-log.ts)
 #include <string>

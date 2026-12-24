@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //決まった時刻の投稿: 今日のニュースのまとめ (news.ts)・昨日の日記の要約 (diary-summary.ts)・おすすめ (recommend-scheduler.ts)
 #include <cstdint>

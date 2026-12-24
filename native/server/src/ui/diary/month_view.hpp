@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //月の暦と、その月の週報の一覧
 #include "ui/diary/diary_place.hpp"

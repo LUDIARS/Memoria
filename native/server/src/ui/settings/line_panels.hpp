@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定 > 帰宅・出発 / LINE の、LINE の枠 2 つ
 #include <string>

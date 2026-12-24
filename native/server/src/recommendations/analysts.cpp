@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "recommendations/analysts.hpp"
 
 #include <algorithm>

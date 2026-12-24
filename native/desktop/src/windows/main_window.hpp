@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //デスクトップ版のただ 1 つの窓。画面 (WebView2) を出せない間は、代わりの文を出す
 #include <functional>

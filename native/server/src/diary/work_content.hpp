@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記の「作業内容」: 見たページと活動の並びから、何をしていたかと、集中していた分数を LLM に書かせる
 #include <optional>

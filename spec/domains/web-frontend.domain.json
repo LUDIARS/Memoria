@@ -6,6 +6,12 @@
   "membership": [
     {
       "pathPattern": "(^|/)server/public/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:ui)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:ui_[a-z_]+)\\.[^/]+$"
     }
   ]
 }

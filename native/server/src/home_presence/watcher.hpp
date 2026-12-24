@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #pragma once
 //毎分、いまの位置と自宅を見比べて、帰宅と出発を知らせる (server/home-presence/evaluate.ts・scheduler.ts)
 #include <cstdint>

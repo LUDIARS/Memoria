@@ -1,3 +1,4 @@
+// Domain: personality-export
 #pragma once
 //作業の記録から、性格の傾向の軸を計算する (server/personality-export/features.ts)。
 //題名・日記・記録の中身のような文は受け取らない。ここに渡す項目だけが、外へ出る計算の材料になる

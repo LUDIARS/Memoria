@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //近すぎる点を間引く (/api/locations/recent)
 #include <portus/json.hpp>

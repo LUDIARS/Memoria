@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "meals/photo_files.hpp"
 
 #include <cstddef>

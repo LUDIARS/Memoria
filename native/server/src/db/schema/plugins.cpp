@@ -1,3 +1,4 @@
+// Domain: persistence
 //ユーザーアプリが日記と傾向に書く表
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

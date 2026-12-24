@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "mqtt/location_message.hpp"
 
 #include <algorithm>

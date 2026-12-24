@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //内蔵の MQTT broker (server/mqtt/broker.ts の aedes)。端末の OwnTracks が直接つなぎ、位置を送ってくる。
 //受けるだけで、ほかの端末へは配らない

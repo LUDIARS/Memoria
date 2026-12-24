@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //GPS の点を、日本語の場所の名前にする (server/lib/place-resolver.ts)。近くの分かっている点 → 施設 → 住所の順
 #include <cstdint>

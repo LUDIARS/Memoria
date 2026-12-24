@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #include "ai_hub/reply_text.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //gps_locations が、このプロセスの SQL が触る列をすべて持っているかを確かめる
 //

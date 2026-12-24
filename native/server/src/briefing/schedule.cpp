@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "briefing/schedule.hpp"
 
 #include <chrono>

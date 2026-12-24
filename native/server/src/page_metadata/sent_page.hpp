@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //ブラウザの拡張が送ってきた HTML から、リンクカードの材料を覚える
 #include <string>

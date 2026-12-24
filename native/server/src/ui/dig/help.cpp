@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dig/help.hpp"
 
 namespace memoria::server::ui::dig_screen {

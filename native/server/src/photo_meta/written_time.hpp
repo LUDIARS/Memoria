@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //写真に書かれた日時の文字 ("2026:01:02 03:04:05")。時差は書かれていても見ず、この PC の時間帯として読む
 #include <cstdint>

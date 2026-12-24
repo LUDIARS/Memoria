@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/calendar.hpp"
 
 #include <charconv>

@@ -1,3 +1,4 @@
+// Domain: task-management
 //要求と応答は native/parity/cases/tasks.mjs で Node 版と比べる。ここは、時計で動くもの・並べ方・知らせの中身
 #include "tasks/actio_tasks.hpp"
 

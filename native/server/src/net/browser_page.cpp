@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #include "net/browser_page.hpp"
 
 #include <algorithm>

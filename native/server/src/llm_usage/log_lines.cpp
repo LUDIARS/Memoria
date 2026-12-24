@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #include "llm_usage/log_lines.hpp"
 
 #include <algorithm>

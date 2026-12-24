@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //1 日に使ったアプリと、遊んだ Steam のゲームの時間
 #include <string>

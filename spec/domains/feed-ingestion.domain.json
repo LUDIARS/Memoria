@@ -18,6 +18,12 @@
     },
     {
       "pathPattern": "^spec/feature/rail-status\\.md$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:rss|dig|page_metadata|rail_status)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:rss_test|dig_test|rail_status_test)\\.[^/]+$"
     }
   ]
 }

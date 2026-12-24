@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 ///api/discord/* (server/routes/discord.ts)。タスクの通知 (/notify-triggers) は移していない
 #include "config.hpp"

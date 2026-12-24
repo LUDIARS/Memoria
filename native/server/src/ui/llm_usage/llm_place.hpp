@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //LLM の画面で選んでいるもの。番地のクエリと行き来する
 #include <string>

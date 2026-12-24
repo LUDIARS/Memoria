@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //Claude Code と Codex が残す記録から、返事ごとの使用量を読む (server/llm-usage/{claude,codex}-log-parser.ts)
 #include <string>

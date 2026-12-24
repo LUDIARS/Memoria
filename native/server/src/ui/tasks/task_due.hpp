@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //タスクの期日。日だけのもの ("2026-01-05") と、時刻まであるもの (この PC の時間帯か UTC) が来る
 #include <cstdint>

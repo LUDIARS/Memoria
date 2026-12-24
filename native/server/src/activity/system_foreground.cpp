@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 //最前面のアプリを、動いている OS から読む部分。ここだけが OS ごとに違う
 #include "activity/foreground_app.hpp"
 

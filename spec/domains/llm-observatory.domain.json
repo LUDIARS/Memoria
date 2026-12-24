@@ -16,6 +16,12 @@
     },
     {
       "namePattern": "^switchTab$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:llm_usage)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:llm_usage_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

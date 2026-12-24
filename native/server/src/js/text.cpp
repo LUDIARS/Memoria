@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "js/text.hpp"
 
 namespace memoria::server::js {

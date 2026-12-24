@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "locations/decimate.hpp"
 
 #include "geo/distance.hpp"

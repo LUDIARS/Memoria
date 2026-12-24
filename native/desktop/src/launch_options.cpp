@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "launch_options.hpp"
 
 namespace memoria::desktop {

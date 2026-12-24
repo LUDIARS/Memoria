@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記 (/api/diary*) と週報 (/api/weekly*)
 #include <cstddef>

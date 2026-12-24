@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include "spending_log/relay_consent.hpp"
 
 #include "settings/store.hpp"

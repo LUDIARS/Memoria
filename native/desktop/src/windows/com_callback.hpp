@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //WebView2 からの呼び戻しを、関数で受ける。1 つの関数しか持たない COM の interface (…Handler) 用
 #include <atomic>

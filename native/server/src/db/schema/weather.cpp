@@ -1,3 +1,4 @@
+// Domain: persistence
 //天気の記録
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

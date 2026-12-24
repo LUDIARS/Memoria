@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //記事 1 本の札
 #include <cstddef>

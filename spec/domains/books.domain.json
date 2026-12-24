@@ -22,6 +22,12 @@
     },
     {
       "pathPattern": "(^|/)server/public/src/books-view\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:books)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:books_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

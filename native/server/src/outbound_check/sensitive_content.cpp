@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #include "outbound_check/sensitive_content.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //Discord の設定 (server/discord/settings.ts)。token だけは、画面にもログにも出さない
 #include <optional>

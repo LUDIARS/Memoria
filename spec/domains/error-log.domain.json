@@ -4,6 +4,9 @@
   "role": "semantic",
   "presetRules": [],
   "templateRules": [],
-  "membership": [{"pathPattern": "(^|/)server/error-log/"}, {"pathPattern": "(^|/)server/public/src/error-log-"}],
+  "membership": [{"pathPattern": "(^|/)server/error-log/"}, {"pathPattern": "(^|/)server/public/src/error-log-"},
+    { "pathPattern": "^native/server/src/(?:error_log)/(?:.*/)?[^/]+$" },
+    { "pathPattern": "^native/server/tests/(?:error_log_test)\\.[^/]+$" }
+  ],
   "specRefs": ["spec/feature/error-log.md"]
 }

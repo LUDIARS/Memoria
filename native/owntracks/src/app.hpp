@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //プロセス全体の組み立て: 設定 → DB → MQTT クライアント → イベントループ → 終了処理
 //  (server/owntracks-server.ts の main と、server/owntracks/client.ts の接続まわり)

@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //LLM の 1 回の返事ごとの使用量 (server/llm-usage/types.ts)
 #include <cstdint>

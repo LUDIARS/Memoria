@@ -1,3 +1,4 @@
+// Domain: spending-log
 //応答・DB の行・Quaestor と LLM へ送るものは native/parity/cases/spending.mjs で Node 版と比べる。ここは、わざと変えた所と、作りにくい境目
 #include "spending_log/advice.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 #include "config.hpp"
 #include "http/route_table.hpp"

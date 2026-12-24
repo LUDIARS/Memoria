@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/clever_search/report_view.hpp"
 
 #include <array>

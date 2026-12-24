@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "photo_meta/containers.hpp"
 
 #include <algorithm>

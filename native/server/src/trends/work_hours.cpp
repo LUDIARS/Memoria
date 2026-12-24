@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #include "trends/work_hours.hpp"
 
 #include <string>

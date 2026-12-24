@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //1 行に 1 つの JSON を書いた記録 (JSONL) の読み方 (server/llm-usage/jsonl.ts)
 #include <cstdint>

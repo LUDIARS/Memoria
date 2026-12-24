@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //長く動くプログラムを起こし、出したものを届いた順に受け取る (Node の spawn)。シェルは通さない。
 //終わってから結果をまとめて受け取ればよい仕事は lapilli::process::run を使う

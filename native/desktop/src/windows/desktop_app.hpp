@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //デスクトップ版の組み立て。窓・印・本体・画面をつなぐ
 #include <atomic>

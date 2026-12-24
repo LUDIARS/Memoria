@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //支出を送る・取りに行く相手は、この端末の中だけ
 #include <string>

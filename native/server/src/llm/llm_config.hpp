@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //どの仕事をどの LLM に頼むかの設定。app_settings の llm.* に入っている
 #include <map>

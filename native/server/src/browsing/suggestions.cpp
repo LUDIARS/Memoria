@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #include "browsing/suggestions.hpp"
 
 #include <algorithm>

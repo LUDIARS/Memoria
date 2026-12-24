@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "memoria/shared/program_path.hpp"
 
 #include <stdexcept>

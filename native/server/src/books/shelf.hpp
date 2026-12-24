@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //持っている本 (books 表)
 #include <cstdint>

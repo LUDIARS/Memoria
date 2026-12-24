@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "applications/store.hpp"
 
 #include "db/json_row.hpp"

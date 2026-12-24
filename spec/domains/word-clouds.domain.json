@@ -1,0 +1,16 @@
+{
+  "name": "word-clouds",
+  "description": "ワードクラウド。記録やブックマークの文書の束から語とつながりを LLM に取り出させ、図の形にまとめて保存し、関係するページを引く。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:word_clouds)/(?:.*/)?[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"word-clouds\" domain: ワードクラウド。記録やブックマークの文書の束から語とつながりを LLM に取り出させ、図の形にまとめて保存し、関係するページを引く。",
+  "specRefs": [
+    "spec/feature/wordcloud.md"
+  ],
+  "rationale": "日記・調べもの・ブックマークのどれからも作る、語の図だけの責務。"
+}

@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //作業一覧に出すリポ (repo_watch) と、その PR・Issue の控え (repo_watch_items)
 #include <cstdint>

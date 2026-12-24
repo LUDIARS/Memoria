@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //時刻の文字列とミリ秒の行き来 (Date.parse と toISOString)
 #include <cstdint>

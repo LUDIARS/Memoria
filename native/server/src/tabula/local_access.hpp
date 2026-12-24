@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //Tabula を使う経路の条件と、応答の url の直し方 (server/tabula/local-access.ts と browser-response.ts)
 #include "config.hpp"

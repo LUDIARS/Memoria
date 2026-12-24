@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "weather/place_judgement.hpp"
 
 #include <algorithm>

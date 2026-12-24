@@ -1,3 +1,4 @@
+// Domain: persistence
 //出席のチェックイン
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "applications/application_jobs.hpp"
 
 #include <exception>

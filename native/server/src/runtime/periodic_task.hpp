@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //決まった間隔で繰り返す仕事 (Node 版の setInterval と setTimeout)。1 つの仕事に 1 本のスレッドを使い、重ねて動かさない
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "meals/store.hpp"
 
 namespace memoria::server::meals {

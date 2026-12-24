@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 //ふるさと納税: 見比べ (furusato) で届かない所。上限の計算・発送の知らせ・書かれていない項目を変えないこと
 #include "furusato/arrival_notice.hpp"
 #include "furusato/gift_app.hpp"

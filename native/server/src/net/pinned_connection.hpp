@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //調べ終わったアドレスへの、1 本の接続。名前は引き直さない
 //  (Portus の fetch は中で名前を引くので、調べたあとに別のアドレスへすり替えられる余地が残る)

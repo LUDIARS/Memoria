@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //いま最前面にあるアプリ (server/lib/app-activity-sampler.ts)
 #include <functional>

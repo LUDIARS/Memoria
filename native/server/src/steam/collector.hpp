@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //遊んだ時間の控えを取り、名前の分からない番号をストアで引く (server/lib/activity-sampler.ts の Steam の分)
 #include <functional>

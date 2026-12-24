@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 //応答と、相手に届く要求は native/parity/cases/{tabula,personality,tendentia}.mjs、ページの読み方は native/parity/page-samples.mjs で Node 版と比べる。
 //ここは、重なった頼みと、わざと変えた所
 #include <atomic>

@@ -1,3 +1,4 @@
+// Domain: code-volume
 #pragma once
 //GitHub に、本人のコミットと 1 つごとの変更行数を聞く
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //Tabula への取り次ぎ (server/tabula/)
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //読んだ本の取り込みと、週に 1 度の新刊のチェックの設定
 #include <portus/json.hpp>

@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //書誌の相手への道 (server/books/sources/http.ts)。転送を追うのと、大きさ・時間の上限は Node 版と同じ
 #include <functional>

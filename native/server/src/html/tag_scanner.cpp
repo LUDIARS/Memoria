@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "html/tag_scanner.hpp"
 
 #include "js/utf8.hpp"

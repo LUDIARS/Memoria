@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "weather/morning_briefing.hpp"
 
 #include <chrono>

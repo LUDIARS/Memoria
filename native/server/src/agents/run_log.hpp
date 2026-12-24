@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //任せた仕事の出力のファイル (<data>/agent_logs/run_….log)
 #include <cstddef>

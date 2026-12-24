@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //判断ルールの見直し: 判断への OK / NG と、ルールの一覧・状態・手での追加 (/api/blackbox)
 #include <string>

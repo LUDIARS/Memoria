@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/ai/screens.hpp"
 
 namespace memoria::server::ui {

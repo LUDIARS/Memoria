@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //日本語や全角の英字も混ざる文字列の、大文字と小文字をそろえる (英字だけでよければ portus::to_lower)
 #include <string>

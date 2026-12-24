@@ -1,0 +1,16 @@
+{
+  "name": "github-access",
+  "description": "GitHub の REST API を読む共通の口。この PC の利用者の鍵の解決と確認、利用者のコミットと 1 日ごとの集計、ソースのファイルの見分け、見張るリポの一覧を持つ。集めた数の使い道は dev-throughput・code-volume・concordia-integration が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:github)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:github_commits_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"github-access\" domain: GitHub の REST API を読む共通の口。この PC の利用者の鍵の解決と確認、利用者のコミットと 1 日ごとの集計、ソースのファイルの見分け、見張るリポの一覧を持つ。集めた数の使い道は dev-throughput・code-volume・concordia-integration が持つ。",
+  "rationale": "3 つのドメインが使う外部への口で、どれか 1 つに入れると残りの 2 つがそこへ依存する。"
+}

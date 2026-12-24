@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/parts.hpp"
 
 #include "ui/format.hpp"

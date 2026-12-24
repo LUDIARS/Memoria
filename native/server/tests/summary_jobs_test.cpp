@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 //要約の依頼文と結果の行は native/parity/cases/summary.mjs で Node 版と比べる。ここは、本文の取り出しと、途中で終わるときの扱い
 #include "bookmarks/summary_jobs.hpp"
 

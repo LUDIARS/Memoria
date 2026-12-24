@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //Node 版 (Hono) と同じ見出しの応答を作る
 #include <string>

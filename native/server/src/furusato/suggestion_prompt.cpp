@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/suggestion_prompt.hpp"
 
 #include <algorithm>

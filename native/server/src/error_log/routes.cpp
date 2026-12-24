@@ -1,3 +1,4 @@
+// Domain: error-log
 #include "error_log/routes.hpp"
 
 #include <exception>

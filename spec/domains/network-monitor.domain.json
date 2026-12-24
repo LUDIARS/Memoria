@@ -1,0 +1,16 @@
+{
+  "name": "network-monitor",
+  "description": "この PC の通信の記録。PacketMonitor と Sysmon の記録と今の接続を読み、宛先ごとにまとめ、登録した宛先と既知のサービスに照らして見分ける。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:packet_monitor)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:packet_monitor_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"network-monitor\" domain: この PC の通信の記録。PacketMonitor と Sysmon の記録と今の接続を読み、宛先ごとにまとめ、登録した宛先と既知のサービスに照らして見分ける。",
+  "rationale": "位置や在席の記録とは材料も目的も違う。"
+}

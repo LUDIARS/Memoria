@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //新刊を追いかける相手 (server/books/watch.ts)。手では決めず、良かった本の著者とシリーズから毎回組み立てる
 #include <string>

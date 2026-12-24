@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //タスクの読み書き (server/tasks/actio.ts)。タスクを使うどの領域も、ここから読む。中身はすべて Actio にある
 //  Actio の返事を待つので、DB の鍵を持ったまま呼ばない。設定が無い・届かない・返事の形が違うときは std::exception、停止は runtime::Stopped

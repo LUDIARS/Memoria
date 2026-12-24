@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //ブックマークし忘れていそうなページを選ぶ: 同じサイトや同じ場所のページを、もう保存しているほど上に出す
 #include <string>

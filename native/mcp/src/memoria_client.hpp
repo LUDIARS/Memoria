@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //Memoria の本体 (HTTP) への要求。宛先は MEMORIA_URL で、同じ端末か、利用者が決めた相手だけ
 #include <string>

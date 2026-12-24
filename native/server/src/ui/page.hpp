@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //1 枚の画面の中身。まわりの骨組み (見出し・タブ・ヘルプ・通知の帯) は frame が付ける
 #include <string>

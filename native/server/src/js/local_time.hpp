@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //この PC の時間帯での日付と時刻 (new Date() の getFullYear などに当たる)
 #include <cstdint>

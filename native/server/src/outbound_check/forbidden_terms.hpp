@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //共有してはいけない語 (案件や顧客の名前) が入っていないかを見る (server/shared/redaction.ts)
 #include <cstddef>

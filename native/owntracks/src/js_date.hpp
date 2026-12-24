@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //`new Date(tst * 1000).toISOString()` を写す (gps_locations.recorded_at の字面を TS 版と揃えるため)
 //

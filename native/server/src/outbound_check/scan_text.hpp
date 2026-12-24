@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //外へ出す前の検査で読む文。文字ごとに読み、見つけた場所を JavaScript と同じ数え方 (UTF-16 の単位) で返す
 #include <cstddef>

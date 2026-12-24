@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //WebView2 を起こし、設定を掛けて、出来事を見張る
 #include "web_page_state.hpp"
 

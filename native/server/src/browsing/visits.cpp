@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #include "browsing/visits.hpp"
 
 #include "browsing/page_address.hpp"

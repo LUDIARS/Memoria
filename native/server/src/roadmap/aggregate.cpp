@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "roadmap/aggregate.hpp"
 
 #include <algorithm>

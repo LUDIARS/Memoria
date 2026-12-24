@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //HEIC と AVIF の箱 (ISO BMFF) をたどって、Exif の本体がある区間を探す
 #include <optional>

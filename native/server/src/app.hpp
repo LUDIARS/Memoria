@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //本体を組み立てる: DB・経路の表・層
 #include <atomic>

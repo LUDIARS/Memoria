@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include <algorithm>
 #include <cstddef>
 #include <string_view>

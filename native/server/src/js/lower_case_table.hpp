@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //大文字から小文字への表 (js/lower_case.cpp だけが使う)。first から last まで step おきの文字に delta を足すと小文字になる
 #include <cstddef>

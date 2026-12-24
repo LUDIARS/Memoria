@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ユーザーアプリ > 通信の記録 の、いま見ている所
 #include <string>

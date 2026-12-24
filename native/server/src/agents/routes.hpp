@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //作業を AI に任せる口。この PC で承認なしにプログラムを走らせられるので、同じ端末からの直接の要求か、専用の鍵のあるものだけを通す
 #include <functional>

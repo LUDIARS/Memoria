@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "wide_text.hpp"
 
 #include <climits>

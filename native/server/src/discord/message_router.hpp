@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //自分の発言を、チャンネルか中身に合わせて、タスク・メモ・しおり・食事として登録する (server/discord/message-router.ts)
 #include <portus/json.hpp>

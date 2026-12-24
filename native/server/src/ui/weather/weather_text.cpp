@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/weather/weather_text.hpp"
 
 #include <algorithm>

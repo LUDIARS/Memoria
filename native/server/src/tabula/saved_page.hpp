@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //保存したページの HTML から、LLM との会話と Notion の本文を読む (server/parsers/)
 #include <optional>

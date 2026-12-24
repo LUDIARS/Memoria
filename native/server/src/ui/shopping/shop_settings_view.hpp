@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //見に行く店の設定
 #include <string_view>

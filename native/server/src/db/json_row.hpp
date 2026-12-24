@@ -1,3 +1,4 @@
+// Domain: persistence
 #pragma once
 //DB の行と JSON の行き来。数は better-sqlite3 と同じくすべて double で渡す
 #include <vector>

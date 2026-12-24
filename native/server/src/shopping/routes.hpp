@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 ///api/shopping: 買い物の設定・毎日の一覧・いちばん安い品の検索。どれも同じ端末からだけ
 #include "db/shared_database.hpp"

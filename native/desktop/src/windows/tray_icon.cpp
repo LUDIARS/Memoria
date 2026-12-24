@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "tray_icon.hpp"
 
 #include <string_view>

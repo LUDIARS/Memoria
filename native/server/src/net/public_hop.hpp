@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //公開の http(s) の URL へ 1 往復する (server/shared/public-connection.ts)
 //  名前を引くのは 1 度だけ。公開でないアドレスが 1 つでも混ざっていれば断り、調べたアドレスそのものへつなぐ

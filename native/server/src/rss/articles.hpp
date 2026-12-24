@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //取り込んだ記事の行 (server/rss/store.ts の articles の分)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //決まった間隔でブリーフィングを送る (server/briefing/scheduler.ts)
 #include <cstdint>

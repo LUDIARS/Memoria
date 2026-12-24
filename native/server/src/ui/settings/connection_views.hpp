@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定 > 連携 / API key の、1 つずつの枠
 #include <string>

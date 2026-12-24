@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //Web 版の Claude・Gemini などとの会話の控え (external_chat_messages)。拡張と MCP が送り、画面が読む
 #include <cstdint>

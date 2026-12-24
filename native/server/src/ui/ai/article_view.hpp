@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //AI 記事の一覧と、開いた記事
 #include <portus/json.hpp>

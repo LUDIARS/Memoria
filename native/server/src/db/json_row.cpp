@@ -1,3 +1,4 @@
+// Domain: persistence
 #include "db/json_row.hpp"
 
 #include <stdexcept>

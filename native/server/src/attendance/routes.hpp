@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 #include "config.hpp"
 #include "db/shared_database.hpp"

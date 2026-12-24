@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 //取った中身と書き方の揺れは native/parity/cases/repos.mjs で Node 版と比べる。ここは、途中で終わるときの扱い
 #include "repo_watch/github_summary.hpp"
 

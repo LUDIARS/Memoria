@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "rss/fetch_feed.hpp"
 
 #include <cstddef>

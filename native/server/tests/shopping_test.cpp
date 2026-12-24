@@ -1,3 +1,4 @@
+// Domain: shopping-search
 //応答は native/parity/cases/shopping.mjs、ページの読み方は native/parity/shop-samples.mjs で Node 版と比べる。ここは、重なったときと、わざと変えた所
 #include "shopping/collector.hpp"
 

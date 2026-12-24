@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //IP アドレスと、公開のインターネットのものかの判定 (server/shared/public-url.ts)
 #include <array>

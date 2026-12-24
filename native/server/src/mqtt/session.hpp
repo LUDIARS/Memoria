@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //broker につないできた 1 台とのやりとり。ソケットは知らない
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //環境変数と、自分の PC に固有の話。どれも最初に見つかった場所を返す
 #include <cstddef>

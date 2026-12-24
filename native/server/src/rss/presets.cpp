@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "rss/presets.hpp"
 
 namespace memoria::server::rss {

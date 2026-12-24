@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //接続先の名前と番地から、分かりやすいサービス名を引く内蔵の辞書 (server/lib/packet-known-endpoints.ts)
 #include <optional>

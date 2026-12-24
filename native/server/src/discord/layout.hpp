@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //"Memoria" のカテゴリと、使うチャンネルを用意する (server/discord/layout.ts)。番号は設定に残す
 #include <string>

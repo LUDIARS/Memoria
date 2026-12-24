@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //MCP の相手 (Claude Code など) が使える道具。中身はどれも Memoria の本体への要求
 #include <functional>

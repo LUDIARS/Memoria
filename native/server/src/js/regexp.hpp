@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //利用者が設定に書いた正規表現 (new RegExp(source))。std::regex は使わない (日本語や長い文で壊れるため)
 //  フラグの無い ECMAScript の形と、ブラウザが昔から許している緩い書き方 (Annex B) を、V8 と同じに読む

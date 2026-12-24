@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //Discord の Gateway へつないだままにする。切れたら、間を置いてつなぎ直す (続きから、だめなら始めから)
 #include <chrono>

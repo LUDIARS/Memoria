@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/markdown.hpp"
 
 #include <algorithm>

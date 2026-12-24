@@ -6,6 +6,7 @@
   "templateRules": [],
   "membership": [
     { "pathPattern": "(^|/)server/plugins/(host|catalog-config|package-router|shutdown)(\\.test)?\\.ts$" },
-    { "pathPattern": "(^|/)server/public/src/(plugin-packages-view|userapps-view)\\.ts$" }
+    { "pathPattern": "(^|/)server/public/src/(plugin-packages-view|userapps-view)\\.ts$" },
+    { "pathPattern": "^native/server/src/(?:user_apps)/(?:.*/)?[^/]+$" }
   ]
 }

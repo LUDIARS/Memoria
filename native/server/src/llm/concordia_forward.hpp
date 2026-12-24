@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM への依頼と返事を、開発時に見られるように Concordia の会話へも流す (server/concordia-forward.ts)。
 //MEMORIA_CONCORDIA_FORWARD=1 のときだけ。届かなくても本来の仕事には影響させない

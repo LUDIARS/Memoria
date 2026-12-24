@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //タスクの札 1 枚と、その並び
 #include <span>

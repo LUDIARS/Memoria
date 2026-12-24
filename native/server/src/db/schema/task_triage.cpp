@@ -1,3 +1,4 @@
+// Domain: persistence
 //期限の無いタスクの棚卸し
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

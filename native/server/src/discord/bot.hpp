@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //Discord の Bot。設定がそろっていれば起動してつなぎ、ほかの領域の知らせも投稿する (server/discord/index.ts・client.ts)
 //  うまく動かなくても、本体のほかの働きは止めない

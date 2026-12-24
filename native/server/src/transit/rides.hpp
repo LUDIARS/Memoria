@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //乗った電車やバスの記録 (transit_rides)
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //見ている GitHub のリポの、一覧と 1 つの詳細
 #include <string>

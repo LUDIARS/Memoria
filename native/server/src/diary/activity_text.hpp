@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //活動の記録 (metrics の activity) を、LLM への依頼文と日記の本文に載せる文にする
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //タスクを AI に任せる (server/agent-dispatch.ts)。CLI を裏で走らせて出力をファイルに残すか、Concordia に頼んで端末のタブで始めてもらう
 #include <atomic>

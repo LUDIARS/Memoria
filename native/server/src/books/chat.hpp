@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //Discord から本棚を使うときの働きと、返す文 (server/discord/actions/book.ts・notify/books.ts)
 #include <cstdint>

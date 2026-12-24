@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //Exif の本体 (TIFF の形) から、撮影日時と位置を読む
 #include "photo_meta/byte_view.hpp"

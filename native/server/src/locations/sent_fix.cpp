@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "locations/sent_fix.hpp"
 
 #include <cmath>

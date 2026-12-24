@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //番地から名前を引く (DNS の逆引き)。答えの遅い番地があっても画面を待たせないよう、決めた長さだけ待つ
 #include <chrono>

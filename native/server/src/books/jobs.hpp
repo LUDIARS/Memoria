@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //外の相手や LLM を待つ、本の仕事。同じ種類のものは重ねて動かさない
 #include <cstdint>

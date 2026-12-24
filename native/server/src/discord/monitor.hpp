@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //#monitor の状態のカード (server/discord/monitor.ts)。1 つのメッセージを 1 分ごとに書き直す
 #include <cstdint>

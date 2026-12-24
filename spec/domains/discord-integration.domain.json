@@ -9,6 +9,12 @@
     },
     {
       "pathPattern": "(^|/)server/routes/discord\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:discord)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:discord_(?:gateway_)?test)\\.[^/]+$"
     }
   ]
 }

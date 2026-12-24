@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "meals/location.hpp"
 
 #include <cmath>

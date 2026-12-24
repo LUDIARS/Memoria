@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //週報の依頼文と、できあがりの文。数は LLM に書かせず、ここで頭に付ける
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //どのプロセスがどこへ繋いでいるか (server/lib/packet-process-attribution.ts)。
 //いまのソケットの一覧と、Sysmon が残した「繋いだ」記録 (Event 3) を、プロセスの名前ごとにまとめる

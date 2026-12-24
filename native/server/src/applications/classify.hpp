@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //実行ファイルの名前から、何のアプリかを LLM に聞く (server/app-catalog.ts)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //クラウドどうしの親子を、いま見ているものから近い順に集めた図
 #include <portus/json.hpp>

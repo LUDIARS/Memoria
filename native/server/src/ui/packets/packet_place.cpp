@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/packets/packet_place.hpp"
 
 #include <utility>

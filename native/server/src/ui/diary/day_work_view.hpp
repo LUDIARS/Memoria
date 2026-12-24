@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //1 日の材料のうち、した仕事: 仕事中の時間・GitHub のコミット・開発活動の記録
 #include <cstddef>

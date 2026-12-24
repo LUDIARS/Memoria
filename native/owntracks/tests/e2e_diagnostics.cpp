@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "e2e_diagnostics.hpp"
 
 #include <climits>

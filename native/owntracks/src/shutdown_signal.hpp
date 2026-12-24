@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //SIGINT / SIGTERM を受けたことだけを記録する
 //

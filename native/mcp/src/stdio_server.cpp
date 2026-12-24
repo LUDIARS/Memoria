@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "stdio_server.hpp"
 
 #include <istream>

@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //同じ仕事を重ねて動かさない (server/books/coordinator.ts)。画面からの依頼と週 1 度の巡回が重なっても、外へ 2 度聞かないため
 #include <functional>

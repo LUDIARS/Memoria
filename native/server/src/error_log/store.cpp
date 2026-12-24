@@ -1,3 +1,4 @@
+// Domain: error-log
 #include "error_log/store.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: error-log
 #pragma once
 //失敗した HTTP の記録。本文・クエリ・秘密は残さず、件数にも上限を持つ (server/error-log/store.ts)
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //TLS のクライアントの設定。証明書を必ず確かめる
 #include <string>

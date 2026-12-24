@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //ページの題名・説明・絵。リンクカードに使う (server/url-preview.ts の parseOgFromHtml)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //ドメイン辞書の口 (server/routes/domain.ts)
 #include "domains/domain_jobs.hpp"

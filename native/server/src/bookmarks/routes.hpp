@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //ブックマークの口 (server/routes/bookmark.ts)
 #include <functional>

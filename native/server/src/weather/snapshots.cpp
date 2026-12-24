@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "weather/snapshots.hpp"
 
 #include <cmath>

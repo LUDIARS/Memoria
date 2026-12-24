@@ -21,6 +21,12 @@
     },
     {
       "pathPattern": "(^|/)service/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/(?:desktop|mcp)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:extension_rules)/(?:.*/)?[^/]+$"
     }
   ]
 }

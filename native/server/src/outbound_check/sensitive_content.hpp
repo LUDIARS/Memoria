@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //公開先へ写すべきでない、秘密の鍵とこの PC の中の場所を探す (server/shared/sensitive-content.ts)
 #include <string_view>

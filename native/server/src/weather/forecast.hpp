@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //Open-Meteo の予報 (server/lib/weather.ts): 今・1 時間ごと (今日と明日)・日ごと。項目は JSON のまま持ち、DB にも画面にもそのまま出す
 #include <cstdint>

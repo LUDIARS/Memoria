@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //国立国会図書館サーチ (鍵は要らない)。和書の新刊がいちばん揃うので、新刊を探すときの主な相手にする
 #include <string>

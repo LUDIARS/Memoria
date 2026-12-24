@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //会話ごとの使用量
 #include <cstddef>

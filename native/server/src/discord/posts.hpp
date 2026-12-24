@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //決まったチャンネルへの投稿 (server/discord/notifier.ts)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "user_folder.hpp"
 
 #include <windows.h>

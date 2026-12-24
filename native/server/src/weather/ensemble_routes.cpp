@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include <algorithm>
 #include <cmath>
 #include <exception>

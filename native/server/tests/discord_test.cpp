@@ -1,3 +1,4 @@
+// Domain: discord-integration
 //Discord の Bot の小さな決まり。投稿と登録の全体は native/parity/cases/discord*.mjs で Node 版と比べる。期待する値は Node 版で出したもの
 #include <string>
 #include <utility>

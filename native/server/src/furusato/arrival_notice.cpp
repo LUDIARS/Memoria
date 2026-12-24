@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/arrival_notice.hpp"
 
 #include <cmath>

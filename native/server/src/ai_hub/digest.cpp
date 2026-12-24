@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #include "ai_hub/digest.hpp"
 
 #include <algorithm>

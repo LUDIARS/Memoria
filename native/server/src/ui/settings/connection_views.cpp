@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/connection_views.hpp"
 
 #include <cstddef>

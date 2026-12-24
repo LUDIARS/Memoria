@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/worklog/screens.hpp"
 
 #include "ui/worklog/app_usage_view.hpp"

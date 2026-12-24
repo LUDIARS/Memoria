@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //通信をいつまで待つか
 #include <atomic>

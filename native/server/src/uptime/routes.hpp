@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //本体の稼働の記録を見る口 (/api/events・/api/uptime・/api/worklog/server-events)
 #include "db/shared_database.hpp"

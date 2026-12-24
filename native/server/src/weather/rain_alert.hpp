@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //雨の知らせ: 30 分ごとに予報を取り、降っているか 6 時間以内に降りそうなら、1 日 1 回だけ知らせる (朝 5 時から夜 10 時まで)
 #include <cstdint>

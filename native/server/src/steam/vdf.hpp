@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //Steam の設定ファイル (VDF) を読む: "鍵" "値" と "鍵" { … } の並び
 #include <string_view>

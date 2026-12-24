@@ -1,0 +1,19 @@
+{
+  "name": "browsing-history",
+  "description": "見たページの記録。1 日ごとの閲覧の集計、閲覧の一覧と保存のおすすめ、訪れたサイトの辞書とその分類を持つ。ページの本文と題名の読み取りは feed-ingestion が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:browsing|domains)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:browsing_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"browsing-history\" domain: 見たページの記録。1 日ごとの閲覧の集計、閲覧の一覧と保存のおすすめ、訪れたサイトの辞書とその分類を持つ。ページの本文と題名の読み取りは feed-ingestion が持つ。",
+  "specRefs": [
+    "spec/feature/domain-catalog.md"
+  ],
+  "rationale": "ブックマーク (memo-and-diary) が残すと決めたものを持つのに対して、こちらは見ただけのものを数える。"
+}

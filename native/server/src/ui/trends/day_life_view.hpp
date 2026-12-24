@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //傾向のうち、1 日の過ごし方: 作業時間・歩き・外にいた時間・コミット
 #include <string>

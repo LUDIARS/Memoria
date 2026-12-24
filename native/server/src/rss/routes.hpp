@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 ///api/rss/* (server/routes/rss.ts)
 #include <functional>

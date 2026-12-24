@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dictionary/entry_views.hpp"
 
 #include <cstddef>

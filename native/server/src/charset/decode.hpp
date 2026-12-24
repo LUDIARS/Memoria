@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //ページやフィードのバイト列を UTF-8 にする (TextDecoder と同じ)
 #include <optional>

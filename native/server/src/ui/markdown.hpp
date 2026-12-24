@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //Markdown を画面の HTML にする (server/public/src/markdown-block.ts と shared/markdown.ts)。
 //本文の中の HTML は、いつも文字として出す

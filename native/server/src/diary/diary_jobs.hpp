@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記を裏で作る。1 日分を 4 つの仕事に分けて積む (画面が進み具合を見られるように)
 //  集計 → GitHub のコミット → 作業内容 (LLM) → ハイライト (LLM)

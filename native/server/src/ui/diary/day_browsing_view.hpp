@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //1 日の材料のうち、見たもの: 時間帯・ドメイン・しおり・ディグ
 #include <cstddef>

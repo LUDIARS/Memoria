@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気を調べる場所を、要求と設定と位置の記録から決める
 #include <optional>

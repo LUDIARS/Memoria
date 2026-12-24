@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //窓の大きさと位置を覚え、次に開いた画面に収まるように直す
 #include <optional>

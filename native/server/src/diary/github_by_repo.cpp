@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/github_by_repo.hpp"
 
 #include <utility>

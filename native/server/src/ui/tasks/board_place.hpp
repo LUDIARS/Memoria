@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //タスクの画面の見ている場所 (これからか済みか・分類・開いているもの)。番地のクエリと行き来する
 #include <string>

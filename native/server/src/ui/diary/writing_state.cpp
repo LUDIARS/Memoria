@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/writing_state.hpp"
 
 #include "ui/address.hpp"

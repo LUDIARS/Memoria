@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "workplaces/place_lookup.hpp"
 
 #include <cstddef>

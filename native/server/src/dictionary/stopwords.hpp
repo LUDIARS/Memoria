@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //図とワードクラウドに出さない語 (user_stopwords)
 #include <string>

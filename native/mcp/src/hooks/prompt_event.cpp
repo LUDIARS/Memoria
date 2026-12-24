@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "hooks/prompt_event.hpp"
 
 #include <string>

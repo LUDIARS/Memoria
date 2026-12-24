@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //検索エンジンの結果のページを、LLM を通さずに読む (server/dig-serp.ts)。頼んでから数秒で、画面に何かを出すため
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //CLI の記録を裏で読み、使用量を貯める (server/llm-usage/sync.ts)。頼まれたときだけ動く
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //登録された端末のすべてへ知らせを送る (server/push.ts の sendPushToAll)
 #include <functional>

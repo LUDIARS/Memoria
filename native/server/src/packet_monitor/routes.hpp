@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //通信の記録 (/api/packet-monitor/*)
 #include <filesystem>

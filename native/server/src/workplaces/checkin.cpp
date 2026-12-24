@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "workplaces/checkin.hpp"
 
 #include <algorithm>

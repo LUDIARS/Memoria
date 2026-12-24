@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //品の説明の文から、値段・送料・値引きの言葉を読む
 #include <optional>

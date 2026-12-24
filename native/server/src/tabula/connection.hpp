@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //文書のサービス Tabula の置き場所と、送る要求に付ける見出し (server/tabula/connection.ts)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #pragma once
 //知らせの文と、決まりに沿った送信 (server/home-presence/message.ts・engine.ts)
 #include <cstdint>

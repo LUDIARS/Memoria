@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //domain_catalog の表 (ドメインの辞書)
 #include <optional>

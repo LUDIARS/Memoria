@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //食事のフォームから API へ渡す本文と、地図を使う画面の部品。地図の JS は native/parity/ui-script.mjs で確かめる
 #include <memory>
 #include <string>

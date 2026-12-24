@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //この端末の、いま動いているネットワークの差し込み口 (Node の os.networkInterfaces)
 #include <string>

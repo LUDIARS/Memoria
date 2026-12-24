@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //DOCTYPE の宣言 (xml/loose_parser.cpp だけが使う)
 #include <cstddef>

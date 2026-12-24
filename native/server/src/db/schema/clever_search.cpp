@@ -1,3 +1,4 @@
+// Domain: persistence
 //横断検索の写しと索引 (server/clever-search/schema.ts)。
 //検索の対象になる表へトリガーを張り、本文の写し (clever_search_sources) と全文検索 (trigram) を保つ
 #include <stdexcept>

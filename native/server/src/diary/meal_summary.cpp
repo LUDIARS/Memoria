@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/meal_summary.hpp"
 
 #include <array>

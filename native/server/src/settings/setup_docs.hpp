@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //設定の画面に出す手引き
 #include <optional>

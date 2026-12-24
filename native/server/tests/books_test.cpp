@@ -1,3 +1,4 @@
+// Domain: books
 //応答は native/parity/cases/books.mjs、題名や記録のファイルの読み方は native/parity/book-samples.mjs で Node 版と比べる。
 //ここは、時刻で動く所と、Discord の段が使う口と、重なったとき。期待する値は Node 版で出したもの
 #include <atomic>

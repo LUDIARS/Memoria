@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/words/screens.hpp"
 
 #include <string>

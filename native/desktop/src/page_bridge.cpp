@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "page_bridge.hpp"
 
 #include <algorithm>

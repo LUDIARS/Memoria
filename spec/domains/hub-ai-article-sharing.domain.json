@@ -28,6 +28,12 @@
     },
     {
       "pathPattern": "(^|/)server/multi/migrations/011_ai_articles\\.sql$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:outbound_check)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:outbound_check_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

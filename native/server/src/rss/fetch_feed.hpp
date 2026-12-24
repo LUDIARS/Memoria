@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //フィードの XML を取る (server/rss/sources.ts)
 #include <chrono>

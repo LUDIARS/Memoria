@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/spending/day_view.hpp"
 
 #include <algorithm>

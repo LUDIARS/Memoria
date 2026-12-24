@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "photo_meta/written_time.hpp"
 
 #include <algorithm>

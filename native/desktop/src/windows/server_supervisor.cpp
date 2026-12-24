@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "server_supervisor.hpp"
 
 #include <exception>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include <map>
 
 #include "config.hpp"

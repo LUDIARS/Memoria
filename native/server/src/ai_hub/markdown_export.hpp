@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //記事を 1 つの Markdown のファイルにする (server/ai-hub/markdown.ts)
 #include <string>

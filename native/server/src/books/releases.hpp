@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //見つけた新刊 (book_new_releases 表)
 #include <cstdint>

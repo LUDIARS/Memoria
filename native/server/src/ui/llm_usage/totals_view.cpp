@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/llm_usage/totals_view.hpp"
 
 #include <algorithm>

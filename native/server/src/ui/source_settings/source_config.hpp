@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //見に行く相手 (sources) を並べた設定 (更新の監視・買い物)。API は設定の全部をまとめて受けるので、1 つを直すときも全部を送る
 #include <span>

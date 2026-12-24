@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //使ったアプリの辞書の、一覧と編集のフォーム
 #include <string>

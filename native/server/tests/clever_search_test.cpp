@@ -1,3 +1,4 @@
+// Domain: clever-search
 //応答と控えの行は native/parity/cases/clever-search.mjs で Node 版と比べる。ここは、乱数で選ぶ代表と、抜き書きの切れ目
 #include "clever_search/report.hpp"
 

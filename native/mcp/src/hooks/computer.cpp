@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "hooks/computer.hpp"
 
 #include <array>

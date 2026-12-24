@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //判断の記録の表 (blackbox_decisions)
 #include <cstdint>

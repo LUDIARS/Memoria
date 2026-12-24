@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //更新の一覧を作り直す。画面からの更新と毎日の巡回が重ならないように、同時に動くのは 1 つだけ
 #include <atomic>

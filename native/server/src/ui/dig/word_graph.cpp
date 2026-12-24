@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dig/word_graph.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //個別の目標 (Actio のタスクのうち kind = goal) と、毎朝の評価の並び
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 //育ち方と応答は native/parity/cases/{blackbox,weather}.mjs で Node 版と比べる。ここは、1 つのルールの一生と、打ち切りのとき
 #include "blackbox/engine.hpp"
 

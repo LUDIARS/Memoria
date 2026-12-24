@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //使用量の画面の中身 (server/llm-usage/dashboard.ts)
 #include <cstdint>

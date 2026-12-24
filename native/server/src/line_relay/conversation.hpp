@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の 1 つの出来事への返事 (server/line-relay/conversation.ts)。本文と返事の鍵 (replyToken) は記録に出さない
 #include <cstdint>

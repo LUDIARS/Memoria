@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //同じ利用者のデスクトップ版は 1 つだけ。2 つ目は、先にいる窓を前へ出して終わる
 #include "handles.hpp"

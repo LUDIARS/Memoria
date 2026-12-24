@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //公開の目標と、事業ごとのロードマップの見た目
 #include <string>

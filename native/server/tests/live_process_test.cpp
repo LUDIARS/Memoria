@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //長く動くプログラムの起こし方: 出力の受け取り、止め方、起こせないとき
 #include "runtime/live_process.hpp"
 

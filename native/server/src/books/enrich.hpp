@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //持っている本の、空いている書誌を埋める (server/books/enrich.ts)。評価・感想・読んだ日・題名には触らない
 #include <optional>

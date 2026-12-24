@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //題名から書誌を探す (server/books/lookup.ts)。1 つの相手が断っても失敗にせず、次の相手へ聞く
 #include <optional>

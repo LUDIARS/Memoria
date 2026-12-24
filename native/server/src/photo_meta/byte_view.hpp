@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //写真のファイルを、数の並び (バイト順つき) として読む。範囲の外を読もうとしたら Unreadable
 #include <cstddef>

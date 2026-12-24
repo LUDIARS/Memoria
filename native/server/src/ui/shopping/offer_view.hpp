@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //見つけた品の札と、検索の結果・今日のお買い得
 #include <portus/json.hpp>

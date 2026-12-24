@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //その場所にある駅 (server/lib/transit-detect.ts の lookupNearestStation)
 #include <optional>

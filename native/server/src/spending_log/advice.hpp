@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //消費の傾向の助言を 1 つ作って残す (server/spending-log/advice.ts)
 #include <cstdint>

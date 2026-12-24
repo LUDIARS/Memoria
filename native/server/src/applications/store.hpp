@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //applications の表 (使ったアプリの辞書。鍵は実行ファイルの名前)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //メッセージを送る・直す・消すなど、Discord へ頼むこと。断られたら RestError (rest.hpp)
 #include <optional>

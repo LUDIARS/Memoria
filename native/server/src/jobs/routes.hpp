@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //待ち行列の様子を見る口 (/api/queue・/api/queue/items)
 #include "http/route_table.hpp"

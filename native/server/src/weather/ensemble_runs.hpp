@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //ある場所の予報を全部の相手に聞き、突き合わせた結果を残す (weather_ensemble_snapshots)
 #include <cstdint>

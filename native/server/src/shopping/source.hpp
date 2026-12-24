@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //買い物の設定の 1 件 (チラシ・通販・セールのページ) と、そこで見つけた品
 #include <optional>

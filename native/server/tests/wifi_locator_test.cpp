@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "wifi/locator.hpp"
 
 #include <atomic>

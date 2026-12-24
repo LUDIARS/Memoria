@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM に頼んで、1 つの話題を記事にし、タグを付ける (server/ai-hub/generator.ts)。どれも返事が来るまで戻らない
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の会話から頼む Memoria の操作 (server/line-relay/actions.ts)。中身はそれぞれの領域が持ち、app.cpp が渡す
 #include <cstdint>

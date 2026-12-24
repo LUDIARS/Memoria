@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #include "net/pinned_connection.hpp"
 
 #ifdef _WIN32

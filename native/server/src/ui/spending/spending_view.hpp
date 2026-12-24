@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //支出の画面に共通のもの
 #include <string>

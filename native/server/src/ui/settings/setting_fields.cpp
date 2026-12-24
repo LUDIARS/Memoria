@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/setting_fields.hpp"
 
 namespace memoria::server::ui {

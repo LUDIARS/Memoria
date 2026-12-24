@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "steam/vdf.hpp"
 
 #include <algorithm>

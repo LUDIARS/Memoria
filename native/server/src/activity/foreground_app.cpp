@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "activity/foreground_app.hpp"
 
 #include <cmath>

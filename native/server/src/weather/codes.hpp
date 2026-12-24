@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気の番号 (WMO) の読み方 (server/lib/weather.ts の describeCode)
 #include <string>

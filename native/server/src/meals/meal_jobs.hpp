@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食事の写真の解析と、カロリーの推定を裏で動かす
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめを作れる設定になっているか
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM に頼む仕事の種類と、選べる LLM の一覧 (server/llm.ts の表)
 #include <optional>

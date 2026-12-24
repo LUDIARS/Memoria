@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include <algorithm>
 #include <set>
 #include <stdexcept>

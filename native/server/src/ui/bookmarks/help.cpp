@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/bookmarks/help.hpp"
 
 namespace memoria::server::ui::bookmark_screen {

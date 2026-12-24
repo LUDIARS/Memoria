@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/interactions.hpp"
 
 #include <algorithm>

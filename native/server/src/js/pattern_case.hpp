@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //正規表現の i と u の付いた比べ方 (/…/iu)
 

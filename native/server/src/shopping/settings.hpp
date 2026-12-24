@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //買い物の設定と、最後に集めた品の一覧 (app_settings の shopping.config と shopping.latest_digest)
 #include <vector>

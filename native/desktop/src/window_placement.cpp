@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "window_placement.hpp"
 
 #include <algorithm>

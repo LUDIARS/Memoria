@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //駅の一覧 (緯度と経度・路線) を HeartRails Express から取り込む (server/lib/transit-stations-seed.ts の seedStationsIfEmpty)
 #include <portus/log.hpp>

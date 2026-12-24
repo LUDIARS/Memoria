@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //その曜日に行きそうな場所を決める (weather.likely_place)
 #include <cstdint>

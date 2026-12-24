@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気の判断を LLM に頼み、JSON の返事から、答えと「次からルールにできる条件」を読む (server/weather/domains.ts の共通の所)
 #include <functional>

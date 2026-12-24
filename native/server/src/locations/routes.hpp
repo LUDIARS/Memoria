@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //位置の受信・一覧・圧縮・削除と、Tracks 画面の設定 (server/routes/location.ts)
 //  Legatus が送り込む /api/legatus/location-summary は移さない (計画書の 7 章)

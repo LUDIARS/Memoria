@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //「同じ端末から、その端末自身の名前で開いた画面」だけを通す判定 (server/lib/local-request.ts)。
 //LAN のほかの端末と、名前を付け替えて入ってくるページ (DNS rebinding・CSRF) は通さない。

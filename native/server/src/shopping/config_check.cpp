@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #include "shopping/config_check.hpp"
 
 #include <set>

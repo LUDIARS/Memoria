@@ -19,6 +19,12 @@
     },
     {
       "namePattern": "^switchTab$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:clever_search)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:clever_search_(?:schema_)?test)\\.[^/]+$"
     }
   ],
   "specRefs": [

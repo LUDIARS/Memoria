@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "activity/samplers.hpp"
 
 #include <exception>

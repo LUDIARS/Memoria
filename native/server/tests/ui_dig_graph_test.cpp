@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //ディグの画面の、語の関係の図。期待値は、前の画面の digWordCloud (server/public/src/app.ts) を Node で動かして出したもの
 #include <algorithm>
 #include <array>

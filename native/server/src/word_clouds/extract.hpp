@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //文書の束から、重みの付いたキーワードの一覧 (ワードクラウド) を LLM に作らせる (server/wordcloud.ts)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/auto_flags.hpp"
 
 #include "ui/settings/setting_fields.hpp"

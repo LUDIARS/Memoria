@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "shutdown_signal.hpp"
 
 #include <csignal>

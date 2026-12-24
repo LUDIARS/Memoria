@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 #include "db/shared_database.hpp"
 #include "http/route_table.hpp"

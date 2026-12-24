@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //おすすめを作って見せる (server/discord/actions/recommend.ts・recommend-scheduler.ts)
 #include <functional>

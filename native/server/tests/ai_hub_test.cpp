@@ -1,3 +1,4 @@
+// Domain: ai-hub
 //応答・依頼文・DB の行は native/parity/cases/ai-hub.mjs で Node 版と比べる。ここは、時刻の起動と、わざと変えた所
 #include <map>
 #include <string>

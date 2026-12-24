@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //JS の数値の文字列化を写す。ログの 1 行を TS 版と同じ字面にするため
 //  (printf の %g / %.5f とは、指数表記へ切り替わる桁や、ちょうど中間の値の丸め方が違う)

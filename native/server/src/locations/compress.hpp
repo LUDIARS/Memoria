@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //たまった位置を、後からまとめて圧縮する (server/db.ts の compressGpsHistory)
 #include <optional>

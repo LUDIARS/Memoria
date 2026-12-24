@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 #pragma once
 //直近 30 日の開発量を集めて DB に書く。起動したときと 1 時間ごと、画面から頼まれたとき。同時に動くのは 1 つだけ
 #include <chrono>

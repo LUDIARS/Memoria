@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "html/open_graph.hpp"
 
 #include <initializer_list>

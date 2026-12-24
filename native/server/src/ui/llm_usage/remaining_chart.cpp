@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/llm_usage/remaining_chart.hpp"
 
 #include <algorithm>

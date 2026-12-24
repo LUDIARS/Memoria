@@ -1,3 +1,4 @@
+// Domain: code-volume
 #pragma once
 //GitHub のコミット 1 つごとの変更行数と、その控えのファイル
 #include <filesystem>

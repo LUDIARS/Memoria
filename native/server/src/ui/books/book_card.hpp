@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //本・新刊・薦める本に共通の札
 #include <string_view>

@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "windows_error.hpp"
 
 #include <array>

@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //週報を裏で作る: 7 日分の日記・GitHub のコミット・数の合計から
 #include <string>

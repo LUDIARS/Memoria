@@ -1,3 +1,4 @@
+// Domain: public-web-access
 //ページ情報とドメインの辞書が使う取り方。Node 版との見比べは native/parity/llm.mjs と cases/domains.mjs
 #include "net/browser_page.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 //フィードの記事・行・依頼文は native/parity/cases/rss.mjs で Node 版と比べる。ここは、日付と XML の境目と、裏の仕事の扱い
 #include <atomic>
 #include <chrono>

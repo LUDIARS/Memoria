@@ -1,3 +1,4 @@
+// Domain: github-access
 #pragma once
 //GitHub の、ある人のある日のコミット (server/diary.ts の fetchGithubActivity)
 #include <string>

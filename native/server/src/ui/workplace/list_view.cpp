@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/workplace/list_view.hpp"
 
 #include <string_view>

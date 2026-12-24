@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //使ったアプリの控え (app_samples)。決まった間隔で、最前面のアプリを 1 行ずつ入れる
 #include <string>

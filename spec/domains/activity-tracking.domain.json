@@ -1,0 +1,16 @@
+{
+  "name": "activity-tracking",
+  "description": "この PC で使ったアプリ・遊んだゲーム・仕事の時間の控え。最前面のアプリの見本取り、アプリの分類、Steam の遊んだ時間と名前の引き当て、見本取りの設定と口を持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:activity|applications|steam)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:activity_samples_test|steam_vdf_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"activity-tracking\" domain: この PC で使ったアプリ・遊んだゲーム・仕事の時間の控え。最前面のアプリの見本取り、アプリの分類、Steam の遊んだ時間と名前の引き当て、見本取りの設定と口を持つ。",
+  "rationale": "決まった間隔の見本取りという同じ仕組みで動き、日記や要約に材料を渡すだけで中身を解釈しない。"
+}

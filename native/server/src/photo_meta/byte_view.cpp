@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "photo_meta/byte_view.hpp"
 
 namespace memoria::server::photo_meta {

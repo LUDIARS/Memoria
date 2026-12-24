@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気の経路 (/api/weather)
 #include "http/route_table.hpp"

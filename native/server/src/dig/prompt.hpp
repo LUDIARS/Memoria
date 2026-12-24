@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //ディグ (深く調べる) の、LLM への依頼文
 #include <optional>

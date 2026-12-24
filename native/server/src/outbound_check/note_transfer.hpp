@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //自動で書いた記事を外の Notion へ写してよいかを調べる (server/ai-hub/notion-transfer-*.ts と scripts/check-ai-note-notion-transfer.ts)。
 //調べるだけで、どこへも送らない

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //その日に見たページ・また開いたブックマーク・よく見たドメイン
 #include <portus/http.hpp>

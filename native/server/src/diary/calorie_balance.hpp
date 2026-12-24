@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //摂ったカロリーと、基礎代謝・歩いた分の差し引き
 #include <optional>

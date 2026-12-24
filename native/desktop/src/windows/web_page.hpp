@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //窓の中の画面 (WebView2)。自分の本体の番地だけを出し、画面からの依頼も、その番地からのものだけを渡す
 #include <filesystem>

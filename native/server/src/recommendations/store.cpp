@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "recommendations/store.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //1 日の材料のうち、体のこと: 食事・カロリー・移動と滞在
 #include <string>

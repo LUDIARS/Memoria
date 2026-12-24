@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //裏で動かす仕事の待ち行列の一式 (server/lib/queues.ts)。
 //LLM や外のページを待つ仕事を種類ごとに 1 本へ並べ、同じ種類が同時に走って利用枠や CPU を食い合わないようにする

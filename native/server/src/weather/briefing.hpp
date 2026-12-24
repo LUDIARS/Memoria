@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //今日の雨のまとめ: 場所ごとに予報を突き合わせ、本当に雨かを決める (server/weather/briefing.ts)
 #include <cstdint>

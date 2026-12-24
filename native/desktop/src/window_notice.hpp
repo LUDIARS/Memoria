@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //画面を出せない間、窓に出しておく文
 #include <string>

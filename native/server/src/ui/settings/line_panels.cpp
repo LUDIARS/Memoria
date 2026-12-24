@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/line_panels.hpp"
 
 #include "ui/format.hpp"

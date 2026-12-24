@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //興味テーマ: AI が記事を採点するときの好み
 #include <stdexcept>
 #include <string>

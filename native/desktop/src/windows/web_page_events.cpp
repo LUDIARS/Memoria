@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //画面の移動・新しい窓・画面からの依頼・許可・落ちたとき
 #include <cstddef>
 #include <memory>

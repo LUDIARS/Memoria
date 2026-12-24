@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //MCP の resource (memoria://bookmark/<番号>) と prompt (決まった頼み方)
 #include <optional>

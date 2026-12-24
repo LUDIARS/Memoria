@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //ブックマークの書き出しと取り込み (server/routes/misc.ts の /api/export と /api/import)
 #include "bookmarks/html_files.hpp"

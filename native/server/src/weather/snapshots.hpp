@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //取ってあった予報 (weather_snapshots) と、予報を聞く場所
 #include <cstdint>

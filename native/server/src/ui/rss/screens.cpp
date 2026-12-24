@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/rss/screens.hpp"
 
 #include <string>

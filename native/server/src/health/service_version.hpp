@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //このプロセスが名乗る版 (server/service-version.ts)
 #include <filesystem>

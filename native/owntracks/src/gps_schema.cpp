@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "gps_schema.hpp"
 
 #include <algorithm>

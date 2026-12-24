@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 //要求と応答は native/parity/cases/home-presence.mjs で Node 版と比べる。ここは、時計で動く判定と、送る決まり
 #include "home_presence/watcher.hpp"
 

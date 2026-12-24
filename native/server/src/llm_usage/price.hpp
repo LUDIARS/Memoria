@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //公式の値段の表と、そこから出す見積もり (server/llm-usage/price-table.ts・codex-credits.ts・cost-estimator.ts)。請求書ではない
 #include <optional>

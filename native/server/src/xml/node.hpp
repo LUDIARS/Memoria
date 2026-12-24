@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //XML の要素 1 つ
 #include <memory>

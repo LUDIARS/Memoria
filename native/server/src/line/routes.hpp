@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE へ送る設定の経路 (server/routes/line.ts)
 #include "config.hpp"

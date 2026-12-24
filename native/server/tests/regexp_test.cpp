@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //読み方の細かい所は native/parity/pattern-samples.mjs で V8 と比べる (llm.mjs … patterns)。ここは、よく使う形と、わざと変えた所
 #include "js/regexp.hpp"
 

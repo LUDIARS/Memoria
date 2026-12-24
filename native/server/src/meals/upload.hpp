@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //POST /api/meals: 写真を受け取って、食べた日時と場所を決めて記録する
 #include <cstddef>

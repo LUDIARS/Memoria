@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/monitor.hpp"
 
 #include <string>

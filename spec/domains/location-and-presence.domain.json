@@ -21,6 +21,12 @@
     },
     {
       "pathPattern": "(^|/)server/routes/(?:visit|transit|workplace|attendance|packet-monitor)\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:locations|place_names|wifi|mqtt|attendance|workplaces)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:locations_test|live_feed_test|place_names_test|wifi_locator_test|mqtt_test|workplaces_test)\\.[^/]+$"
     }
   ]
 }

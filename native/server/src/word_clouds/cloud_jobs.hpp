@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //ワードクラウドを待ち行列で作る
 #include <string>

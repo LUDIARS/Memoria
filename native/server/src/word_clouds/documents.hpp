@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //ワードクラウドの材料になる文書の束。LLM にそのまま渡す
 #include <string>

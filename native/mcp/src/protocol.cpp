@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "protocol.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include <memory>
 #include <mutex>
 #include <string>

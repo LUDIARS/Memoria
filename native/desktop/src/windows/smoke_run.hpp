@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //memoria-desktop --smoke: 窓を出さずに、本体を起こし、WebView2 で本物の画面を開き、window.memoria が使えることを確かめて終わる
 #include <portus/log.hpp>

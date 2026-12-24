@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ニュース: まとめ・記事の一覧・フィード・興味テーマ・設定
 #include "ui/screens.hpp"

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //一覧の見ている場所 (分類・並び・検索・何件目から・開いているもの)。番地のクエリと行き来する
 #include <cstddef>

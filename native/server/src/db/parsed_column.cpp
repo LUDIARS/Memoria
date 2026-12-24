@@ -1,3 +1,4 @@
+// Domain: persistence
 #include "db/parsed_column.hpp"
 
 #include <cstddef>

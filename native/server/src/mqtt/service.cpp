@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "mqtt/service.hpp"
 
 #include <exception>

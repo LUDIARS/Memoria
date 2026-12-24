@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/worklog/error_list.hpp"
 
 #include <string_view>

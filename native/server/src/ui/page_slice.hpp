@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //API が全部を返す一覧を、画面では少しずつ出す (続きは parts の more_bar)
 #include <algorithm>

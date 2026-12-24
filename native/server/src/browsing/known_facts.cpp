@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #include "browsing/known_facts.hpp"
 
 #include <utility>

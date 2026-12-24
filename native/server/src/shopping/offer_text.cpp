@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #include "shopping/offer_text.hpp"
 
 #include <algorithm>

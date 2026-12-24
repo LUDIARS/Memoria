@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dev_throughput/screens.hpp"
 
 #include <string>

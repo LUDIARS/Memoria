@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "hooks/activity_post.hpp"
 
 #include <exception>

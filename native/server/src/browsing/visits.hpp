@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //閲覧の記録の表 (page_visits = URL ごとの回数、visit_events = 1 回ごと)
 #include <cstdint>

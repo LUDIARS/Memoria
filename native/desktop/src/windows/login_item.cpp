@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "login_item.hpp"
 
 #include <array>

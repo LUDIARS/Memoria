@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "rss/prompts.hpp"
 
 #include <algorithm>

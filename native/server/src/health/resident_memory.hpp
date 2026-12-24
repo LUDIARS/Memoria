@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 #include <cstdint>
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: persistence
 //成長型の判断ルールと、その判断の記録 (Lapilli packages/blackbox の ensureBlackboxSchema)
 #include <string>
 #include <utility>

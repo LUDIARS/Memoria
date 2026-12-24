@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //緯度と経度から、場所の名前と住所を調べる (OpenStreetMap の Nominatim か、同じ形の API)
 #include <portus/json.hpp>

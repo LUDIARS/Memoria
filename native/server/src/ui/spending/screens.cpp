@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/spending/screens.hpp"
 
 #include <string>

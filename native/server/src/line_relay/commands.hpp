@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の発言を、頼みごととして読む
 #include <string>

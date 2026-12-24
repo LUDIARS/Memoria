@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #include "net/web_url.hpp"
 
 #include <algorithm>

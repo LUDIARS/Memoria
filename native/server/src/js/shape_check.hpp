@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //外から来た JSON の形を確かめる。間違いの知らせは、Node 版が使う部品 (zod 4) と同じ項目・同じ文・同じ順にする
 #include <cstddef>

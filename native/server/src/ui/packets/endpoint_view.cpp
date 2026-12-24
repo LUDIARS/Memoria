@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/packets/endpoint_view.hpp"
 
 #include <algorithm>

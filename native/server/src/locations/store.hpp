@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //gps_locations の読み書き (server/db.ts と routes/location.ts)
 #include <optional>

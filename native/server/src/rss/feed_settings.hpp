@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //RSS の設定 (app_settings の rss.*。server/rss/store.ts の RssConfig)
 #include <portus/json.hpp>

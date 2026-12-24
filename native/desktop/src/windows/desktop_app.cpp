@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "desktop_app.hpp"
 
 #include <cstddef>

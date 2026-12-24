@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //決めた曜日の時刻を過ぎたら、その週に 1 度だけ新刊と薦める本を見直す (server/books/scheduler.ts)
 #include <cstdint>

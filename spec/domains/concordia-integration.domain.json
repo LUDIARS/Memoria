@@ -12,6 +12,12 @@
     },
     {
       "pathPattern": "(^|/)server/domain-catalog\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:blackbox|repo_watch)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:blackbox_(?:engine|fingerprint)_test|repo_watch_test)\\.[^/]+$"
     }
   ]
 }

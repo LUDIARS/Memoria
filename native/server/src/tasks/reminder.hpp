@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //毎日、設定した時刻に、残っているタスクを知らせる (server/lib/scheduler.ts の startTaskReminderInterval)
 #include <cstdint>

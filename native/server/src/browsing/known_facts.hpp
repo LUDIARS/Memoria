@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //閲覧の一覧に添える、サイトの辞書 (domain_catalog) とページの情報 (page_metadata)
 #include <initializer_list>

@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #include "trends/visited_domains.hpp"
 
 #include <optional>

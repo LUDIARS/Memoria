@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //時計の表示。この PC の時間帯
 #include <cstdint>

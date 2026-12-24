@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //場所の名前を調べる処理への口。中身は place_names/resolver.hpp で、app.cpp がつなぐ
 #include <functional>

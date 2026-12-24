@@ -1,3 +1,4 @@
+// Domain: persistence
 //実装メモ・外部のチャット・取り込んだノートの対応
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

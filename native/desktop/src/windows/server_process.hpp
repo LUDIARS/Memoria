@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //子として起こした本体 (memoria-server)
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめを 1 回作る中身: 8 人のアナリストに同時に頼み、上位の LLM に 1 つへまとめさせて、行に書く
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include <optional>
 #include <stdexcept>
 #include <string>

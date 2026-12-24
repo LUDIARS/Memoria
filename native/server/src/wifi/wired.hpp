@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //有線で繋がっているかを、差し込み口の名前から当てる (server/lib/wifi-info.ts の hasWiredConnection)
 #include <string>

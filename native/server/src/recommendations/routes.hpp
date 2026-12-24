@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめの口 (/api/recommendations*)
 #include "config.hpp"

@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //1 日の集計 (aggregate_day の返す JSON) を、LLM への依頼文に載せる文にする
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/packets/answer_views.hpp"
 
 #include <array>

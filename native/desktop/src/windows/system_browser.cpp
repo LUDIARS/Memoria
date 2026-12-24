@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "system_browser.hpp"
 
 #include <windows.h>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "db_path.hpp"
 
 #include <filesystem>

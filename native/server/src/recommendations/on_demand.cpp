@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "recommendations/on_demand.hpp"
 
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //外の道具が書いた Markdown を Tabula の文書にする (server/tabula/text-note.ts)。同じ external_id なら、何度頼まれても 1 つの文書にする
 #include <functional>

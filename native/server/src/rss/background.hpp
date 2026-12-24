@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //返事を待たせずに、裏でフィードを取り、記事を採点する。決まった間隔で全部を取りに行くのもここ (server/lib/scheduler.ts の startRssPollInterval)
 #include <chrono>

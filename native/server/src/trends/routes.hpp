@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #pragma once
 //傾向の口 (/api/trends/*) と、分類の一覧 (/api/categories)
 #include "config.hpp"

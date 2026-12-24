@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //軌跡の画面のヘルプと、OwnTracks の設定のしかた
 #include "ui/markup.hpp"

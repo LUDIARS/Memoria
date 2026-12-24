@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //AI に自動でやらせる範囲の入り切り。設定 > AI / モデルと、はじめての案内の 2 枚目が使う
 #include <portus/json.hpp>

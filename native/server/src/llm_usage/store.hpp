@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //返事ごとの使用量と、読んだ記録の目印の読み書き (server/llm-usage/response-store.ts・source-store.ts)
 #include <cstdint>

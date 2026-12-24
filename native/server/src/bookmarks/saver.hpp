@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //ページを 1 つ保存する流れ: HTML をファイルへ書き、行を作る
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //どの発言から、どのタスクを作ったか (server/discord/task-link.ts)。返信・リアクション・ボタンで済みにするときに引く
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //「JSON だけを返して」と頼んだ返事を読む。前置きやコードフェンスが付くことがあるので、最初の { から最後の } までを取り出す
 #include <string_view>

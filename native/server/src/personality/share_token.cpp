@@ -1,3 +1,4 @@
+// Domain: personality-export
 #include "personality/share_token.hpp"
 
 #include <cstddef>

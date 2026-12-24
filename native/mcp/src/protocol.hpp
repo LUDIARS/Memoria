@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //MCP (JSON-RPC 2.0) の 1 通ごとの受け答え。届け方 (標準入出力) は知らない
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #pragma once
 //名前ごとに数える表。同じ順位のものは、初めて出てきた順に並ぶ (JavaScript の Map と、安定な sort と同じ)
 #include <algorithm>

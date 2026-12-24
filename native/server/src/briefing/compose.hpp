@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //材料を集めて、ブリーフィングを 1 つにまとめる (server/briefing/compose.ts・format.ts)
 #include <cstdint>

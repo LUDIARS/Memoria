@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //消費の傾向の集計 (server/spending-log/analytics.ts)。LLM は使わず、同じ記録からはいつも同じ値になる
 #include <string>

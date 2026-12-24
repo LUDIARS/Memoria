@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //DB に入っている時刻の文字列を読む。SQLite の UTC の形と、時差の付いた ISO の形が混ざっている (server/diary.ts の parseSqliteUtc)
 #include <cstdint>

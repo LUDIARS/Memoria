@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "resources.hpp"
 
 #include <array>

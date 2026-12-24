@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //記事を選ぶ基準にする「興味テーマ」の行 (server/rss/store.ts の interests の分)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //支出の記録の形 (server/spending-log/contract.ts)。金額・場所・品名を含むので、この領域の外とログへは出さない
 #include <portus/json.hpp>

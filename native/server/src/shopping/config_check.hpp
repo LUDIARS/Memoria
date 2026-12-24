@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //買い物の設定の形を確かめる。間違いの知らせ方は、Node 版の部品 (zod 4) と同じ形にする
 #include <portus/json.hpp>

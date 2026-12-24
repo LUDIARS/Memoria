@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //git の post-commit のフックを入れる (server/hooks/setup.mjs の代わり)
 #include <string>

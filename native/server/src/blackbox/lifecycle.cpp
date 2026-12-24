@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #include "blackbox/lifecycle.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //端末 (OwnTracks の HTTP モードなど) が送ってきた本文を読む
 #include <cstdint>

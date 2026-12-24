@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //UTF-8 の文字の書き出しと読み取り
 #include <cstddef>

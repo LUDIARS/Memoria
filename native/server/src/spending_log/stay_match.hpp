@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //支出と、その頃の GPS の点を突き合わせる (server/spending-log/stay-match.ts)。推測では埋めず、どちらがどちらを裏付けたかを示す
 #include <portus/json.hpp>

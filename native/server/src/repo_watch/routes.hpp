@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //作業一覧に出すリポの口 (/api/repos)
 #include "config.hpp"

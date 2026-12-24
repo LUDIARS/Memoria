@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //失敗の記録。サーバに残っているものと、このブラウザの画面で起きたもの (page-errors.js)
 #include <portus/http.hpp>

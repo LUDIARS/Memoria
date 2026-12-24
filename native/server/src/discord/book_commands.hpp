@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //本のコマンドと、★のボタン
 #include "discord/interactions.hpp"

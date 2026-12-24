@@ -1,3 +1,4 @@
+// Domain: clever-search
 #pragma once
 //横断検索の口 (server/clever-search/router.ts)。Memoria の記録と、Actio にあるタスクをまとめて探す
 #include <functional>

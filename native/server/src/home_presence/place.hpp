@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #pragma once
 //自宅の場所と、いちばん新しい位置 (server/home-presence/home.ts・latest-fix.ts)
 #include <cstdint>

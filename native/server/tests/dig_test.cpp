@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 //ディグの依頼文・返事・行は native/parity/cases/dig.mjs で Node 版と比べる。ここは、小さな部品の境目と、途中で終わるときの扱い
 #include "dig/dig_jobs.hpp"
 

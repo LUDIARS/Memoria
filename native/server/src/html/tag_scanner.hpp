@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //HTML の文字列からタグとコメントを順に見つける。node-html-parser の正規表現 (kMarkupPattern) と同じものをタグとみなす
 #include <cstddef>

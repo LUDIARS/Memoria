@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //memoria-mcp: Memoria の本体 (HTTP) の外で動く小さな道具。宛先は MEMORIA_URL
 //  memoria-mcp                                    MCP サーバ (標準入出力)。Claude Code などが起こす
 //  memoria-mcp hook claude-code | codex           UserPromptSubmit のフック

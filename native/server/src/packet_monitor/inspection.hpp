@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //tshark を少しの間だけ動かして、1 つの宛先とのやりとりの中身を見る
 #include <map>

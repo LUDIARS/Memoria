@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //記事のタグの並び [{ category, value }]
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: persistence
 //開発の進み具合の日次集計 (server/dev-throughput/)
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

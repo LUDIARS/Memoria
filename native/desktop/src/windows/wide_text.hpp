@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //UTF-8 と UTF-16 の行き来。壊れた文字は U+FFFD に置き換わる
 #include <string>

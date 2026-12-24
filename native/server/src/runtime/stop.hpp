@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //終わるときに、待っている仕事 (LLM・子プロセス・通信) を打ち切るための印
 #include <atomic>

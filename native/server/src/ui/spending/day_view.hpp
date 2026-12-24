@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //1 日の支出: レシートと、クレカなどの明細
 #include <portus/http.hpp>

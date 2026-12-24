@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 //Memoria の中にある材料の節: 取り込んだ記事とタスク
 #include <algorithm>
 #include <cstddef>

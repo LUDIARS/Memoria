@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //本体 (memoria-server) への問い合わせ。相手は同じ PC の 127.0.0.1 だけ
 #include <chrono>

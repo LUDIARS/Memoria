@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #include "tabula/extracted_document.hpp"
 
 #include <stdexcept>

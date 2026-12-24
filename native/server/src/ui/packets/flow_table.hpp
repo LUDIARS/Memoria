@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //通信の記録: 相手の番地とポートの表
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //スラッシュコマンドとボタンの働き (server/discord/slash-commands.ts・book-commands.ts と、message-router.ts のボタン)
 #include <functional>

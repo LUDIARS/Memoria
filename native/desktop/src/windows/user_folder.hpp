@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 #include <filesystem>
 

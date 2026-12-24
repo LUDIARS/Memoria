@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //更新クローラーの設定: 毎日の巡回と、監視するサイト
 #include <string_view>

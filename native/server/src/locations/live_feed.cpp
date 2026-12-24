@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "locations/live_feed.hpp"
 
 #include <utility>

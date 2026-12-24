@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #include "outbound_check/forbidden_terms.hpp"
 
 #include "js/lower_case.hpp"

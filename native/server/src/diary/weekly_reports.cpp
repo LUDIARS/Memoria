@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/weekly_reports.hpp"
 
 #include "db/json_row.hpp"

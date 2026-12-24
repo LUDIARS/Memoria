@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //Concordia に頼んで、端末のタブで対話の作業を始めてもらう (server/concordia-spawn-client.ts)。同じ PC の Concordia だけが相手
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //作業場所の一覧と、いまいる場所の判定、その日の仕事のまとまり (server/routes/workplace.ts)
 #include "db/shared_database.hpp"

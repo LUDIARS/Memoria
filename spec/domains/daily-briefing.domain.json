@@ -18,6 +18,12 @@
     },
     {
       "pathPattern": "(^|/)server/routes/(?:activity|metrics)\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:briefing|recommendations|roadmap)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:briefing_test|recommendation_runs_test)\\.[^/]+$"
     }
   ]
 }

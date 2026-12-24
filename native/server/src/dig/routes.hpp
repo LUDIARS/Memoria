@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //ディグの経路 (server/routes/dig.ts)
 #include <functional>

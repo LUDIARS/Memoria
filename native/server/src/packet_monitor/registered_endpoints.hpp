@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //利用者が「見た上で問題ない」と印を付けた宛先。<data>/packet-monitor-registered.json に残す
 #include <cstddef>

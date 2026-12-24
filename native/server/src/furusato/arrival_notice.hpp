@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #pragma once
 //発送の時期になった返礼品を知らせる。1 回目は発送の予定が始まったとき、2 回目 (最後) は予定の終わりから 14 日たっても着いていないとき
 #include <cstddef>

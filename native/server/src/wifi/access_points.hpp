@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //周りに見える WiFi の機器を、netsh の出力から読む (server/wifi-location.ts の parseNetshOutput)
 #include <optional>

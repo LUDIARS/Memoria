@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //アプリと Steam の控えを取る間隔などの設定
 #include <chrono>

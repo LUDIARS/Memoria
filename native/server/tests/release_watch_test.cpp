@@ -1,3 +1,4 @@
+// Domain: release-watch
 //応答と巡回は native/parity/cases/release-watch.mjs で Node 版と比べる。ここは、時刻の決まりと、停止と、わざと変えた所
 #include "release_watch/collector.hpp"
 

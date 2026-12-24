@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //速さの記録から、乗り物で動いていた区間を探す (server/lib/transit-detect.ts の detectWindows)
 #include <cstdint>

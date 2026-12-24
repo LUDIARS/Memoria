@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/ai/release_view.hpp"
 
 #include <algorithm>

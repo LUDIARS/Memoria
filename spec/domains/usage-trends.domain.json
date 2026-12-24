@@ -1,0 +1,16 @@
+{
+  "name": "usage-trends",
+  "description": "傾向の画面の数。ブックマーク・閲覧・仕事の時間・歩いた距離・GitHub の活動・語を、日ごとの並びにして返す。元の記録は各ドメインが持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:trends)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:trends_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"usage-trends\" domain: 傾向の画面の数。ブックマーク・閲覧・仕事の時間・歩いた距離・GitHub の活動・語を、日ごとの並びにして返す。元の記録は各ドメインが持つ。",
+  "rationale": "複数の記録を横に並べる集計で、どの記録の持ち主にも属さない。"
+}

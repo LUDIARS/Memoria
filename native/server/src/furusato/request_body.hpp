@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #pragma once
 //画面と拡張から届く本文の読み方
 #include <portus/http.hpp>

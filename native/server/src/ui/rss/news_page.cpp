@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/rss/news_page.hpp"
 
 #include <array>

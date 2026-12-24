@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //OwnTracks の topic / payload を読む (server/owntracks/payload.ts の写し)
 //

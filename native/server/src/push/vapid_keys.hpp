@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //WebPush の送り手の鍵 (VAPID)。変わると端末の購読がすべて無効になるので、一度作ったものを使い続ける
 #include <filesystem>

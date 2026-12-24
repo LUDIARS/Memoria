@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //よその MQTT broker を購読して、届いた文を渡す (server/owntracks/client.ts)。切れたら自分でつなぎ直す
 #include <memory>

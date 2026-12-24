@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //日記の見ている場所 (月と、開いている日か週)。番地のクエリと行き来する
 #include <string>

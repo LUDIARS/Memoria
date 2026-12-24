@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/briefing_post.hpp"
 
 #include <exception>

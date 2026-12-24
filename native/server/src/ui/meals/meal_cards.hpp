@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //食事の一覧と、1 枚の札
 #include <string>

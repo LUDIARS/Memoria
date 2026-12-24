@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/ai/article_view.hpp"
 
 #include <cstddef>

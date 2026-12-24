@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "own_server.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //画面の土台。フォームを送ったあとの DB は native/parity/cases/ui-*.mjs で、画面の JS は native/parity/ui-script.mjs で確かめる。
 //Markdown の期待値は、前の画面の renderMarkdownBlock が出したもの (そろえ方だけは style の代わりにクラス、リンクの属性の順は違う)
 #include <limits>

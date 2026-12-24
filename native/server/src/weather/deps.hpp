@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気の処理が皆で使うもの
 #include "blackbox/engine.hpp"

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //その日のサーバの動き・ディグ・ゲーム
 #include <portus/http.hpp>

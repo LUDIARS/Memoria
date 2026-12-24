@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //MQTT で届いた OwnTracks の位置を読む。読み方は memoria-owntracks と同じ (native/owntracks/message)
 #include <optional>

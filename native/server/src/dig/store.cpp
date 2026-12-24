@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "dig/store.hpp"
 
 #include <algorithm>

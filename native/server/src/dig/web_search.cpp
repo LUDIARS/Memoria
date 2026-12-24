@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "dig/web_search.hpp"
 
 #include <array>

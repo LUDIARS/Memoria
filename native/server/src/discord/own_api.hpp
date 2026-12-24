@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //登録は、画面と同じ Memoria の口 (HTTP) を通す (server/discord/http.ts と actions/)。確かめ・記録・解析の始まり方が、どこから登録しても同じになる
 #include <optional>

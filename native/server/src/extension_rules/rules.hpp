@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //Chrome 拡張がどのページで何のボタンを出すかの決まり。app_settings の 1 つの値に JSON で持つ
 #include <portus/json.hpp>

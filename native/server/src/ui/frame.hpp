@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面のまわりの骨組み: 見出し・タブ・ヘルプ・通知の帯・読み込んでよいものの決まり (CSP)
 #include <portus/http.hpp>

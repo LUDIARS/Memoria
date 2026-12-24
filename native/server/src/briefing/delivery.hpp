@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //ブリーフィングを Discord と Hora へ送る (server/briefing/hora.ts と、送り先の選び方)
 #include <functional>

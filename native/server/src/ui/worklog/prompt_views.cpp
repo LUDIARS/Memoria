@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/worklog/prompt_views.hpp"
 
 #include <algorithm>

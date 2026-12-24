@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //裏の仕事を頼む口。頼む側 (しおり・閲覧の記録・食事など) はこの関数だけを知り、中身はその仕事の領域が入れる (app.cpp で繋ぐ)
 #include <functional>

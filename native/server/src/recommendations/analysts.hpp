@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめを作る前に、材料を分野ごとに読む 8 人の「アナリスト」 (server/recommendations-ai.ts)
 //  前の 6 人は利用者の 1 週間の活動から行き詰まりを、後の 2 人はニュースから利用者がまだ追えていないものを探す

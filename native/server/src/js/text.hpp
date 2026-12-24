@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //UTF-8 の文字列を、JavaScript と同じ数え方 (UTF-16 の単位) で扱う
 #include <cstddef>

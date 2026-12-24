@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //gps_locations への 1 点の書き込み (server/db.ts の insertGpsLocation の写し)
 //

@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/weather_section.hpp"
 
 #include <algorithm>

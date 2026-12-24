@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/gateway.hpp"
 
 #include <algorithm>

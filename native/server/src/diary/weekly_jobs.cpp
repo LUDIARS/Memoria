@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/weekly_jobs.hpp"
 
 #include <algorithm>

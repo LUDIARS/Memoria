@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //トレンドの集積は Tendentia (別のサービス) が持つので、ここではジャンルごとの注目だけを見せる
 #include <optional>
 #include <string>

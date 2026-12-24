@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //MQTT で届く位置の受け口。内蔵の broker (端末が直接つなぐ) と、よその broker の購読 (MEMORIA_MQTT_URL があるとき)
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "payload.hpp"
 
 #include <cmath>

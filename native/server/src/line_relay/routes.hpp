@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の連携 (Concordia 経由) の経路 (server/routes/line-relay.ts)
 #include "config.hpp"

@@ -1,3 +1,4 @@
+// Domain: persistence
 #include "db/open.hpp"
 
 #include <memoria/shared/path_text.hpp>

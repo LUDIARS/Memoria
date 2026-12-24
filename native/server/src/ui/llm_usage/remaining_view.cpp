@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/llm_usage/remaining_view.hpp"
 
 #include <algorithm>

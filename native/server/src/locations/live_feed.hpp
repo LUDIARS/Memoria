@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //新しい位置を画面へ流す WebSocket (/ws/locations。server/lib/ws-locations.ts)
 #include <cstddef>

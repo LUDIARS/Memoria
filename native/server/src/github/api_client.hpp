@@ -1,3 +1,4 @@
+// Domain: github-access
 #pragma once
 //GitHub の REST API への GET
 #include <chrono>

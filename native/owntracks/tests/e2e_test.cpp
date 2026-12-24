@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 //結合テスト: 実際の mosquitto (パスワード認証付き) と、組み上げた memoria-owntracks を起動して、
 //publish した位置が gps_locations に入ること、ブローカーを再起動しても繋ぎ直して入り続けること、
 //SIGTERM で (ブローカーが落ちていても) すぐ 0 で終わることを確かめる

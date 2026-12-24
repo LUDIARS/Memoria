@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //送る中身は native/parity/mcp.mjs で Node 版と比べる。ここは、読めない入力と、フックのファイル
 #include "hooks/install.hpp"
 #include "hooks/prompt_event.hpp"

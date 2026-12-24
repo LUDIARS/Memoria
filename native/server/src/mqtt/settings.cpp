@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "mqtt/settings.hpp"
 
 #include <cmath>

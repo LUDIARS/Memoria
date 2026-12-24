@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //さかのぼって AI ノート (AI タブの記事) を作る画面: 日記のある日を並べ、1 日ずつ作る
 #include <string>

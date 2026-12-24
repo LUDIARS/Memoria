@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include "spending_log/range_query.hpp"
 
 #include <cstdint>

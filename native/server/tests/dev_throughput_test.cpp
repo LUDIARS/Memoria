@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 //集め方は native/parity/cases/dev-throughput.mjs で Node 版と比べる。ここは、日本時間の境目と、停止
 #include "dev_throughput/collector.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include <array>
 #include <string>
 

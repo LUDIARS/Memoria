@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //parseFloat(text): 先頭の数だけを読み、後ろの文字は無視する
 #include <optional>

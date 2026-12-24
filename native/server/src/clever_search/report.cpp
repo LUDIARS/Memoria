@@ -1,3 +1,4 @@
+// Domain: clever-search
 #include "clever_search/report.hpp"
 
 #include <algorithm>

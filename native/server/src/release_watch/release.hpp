@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //更新を見張る相手と、そこで見つけた版
 #include <optional>

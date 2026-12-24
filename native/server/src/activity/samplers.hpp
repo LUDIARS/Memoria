@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //アプリと Steam の控えを、決まった間隔で取る (server/lib/activity-sampler.ts)
 #include <atomic>

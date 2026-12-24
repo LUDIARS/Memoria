@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //ブリーフィングの下見と試し送り (server/routes/briefing.ts)
 #include "briefing/delivery.hpp"

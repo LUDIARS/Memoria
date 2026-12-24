@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //画面の入り口: / と前の画面の番地の案内、/ の直下のファイル
 #include <filesystem>
 #include <fstream>

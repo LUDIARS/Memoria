@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //MEMORIA_DB_PATH を絶対パスにする
 //

@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "dictionary/stopwords.hpp"
 
 #include <portus/text.hpp>

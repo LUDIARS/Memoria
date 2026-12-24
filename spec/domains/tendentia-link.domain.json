@@ -10,6 +10,9 @@
     },
     {
       "pathPattern": "(^|/)server/public/src/tendentia-view\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:tendentia)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

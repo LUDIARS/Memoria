@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //宛先を、名前 (無ければ番地) ごとにまとめる。同じ名前へ別の番地やポートで繋いでいても 1 行にする
 #include <portus/json.hpp>

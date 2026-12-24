@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気を教えてくれる相手 (決まった 4 つ) への要求
 #include <string>

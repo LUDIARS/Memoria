@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //初めて見たアプリの分類を待ち行列で行う (server/lib/queues.ts の maybeQueueApplication)
 #include <optional>

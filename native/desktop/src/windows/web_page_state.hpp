@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //WebPage の中身。web_page*.cpp だけが読む
 #include <memory>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面のファイル。中身は要求のたびに読む (画面だけを置き換えても効く)
 #include <filesystem>

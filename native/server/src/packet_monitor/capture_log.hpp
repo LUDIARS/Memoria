@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //外の道具 (PacketMonitor) がネットワークの差し込み口ごとに書き足している raw.tsv を読んで数える
 #include <cstdint>

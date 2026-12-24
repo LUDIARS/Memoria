@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //保存したページの HTML のファイル (<data>/html/)
 #include <filesystem>

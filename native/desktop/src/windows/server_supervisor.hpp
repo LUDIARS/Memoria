@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //本体の面倒を見る: 動いていればつなぎ、いなければ起こし、答えるまで待つ
 #include <atomic>

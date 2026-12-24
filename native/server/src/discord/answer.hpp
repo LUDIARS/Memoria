@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //interaction (スラッシュコマンドとボタン) 1 つへの返事。最初の返事は 1 度だけで、3 秒のうちに返す
 #include <string>

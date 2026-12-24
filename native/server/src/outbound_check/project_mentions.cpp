@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #include "outbound_check/project_mentions.hpp"
 
 #include <algorithm>

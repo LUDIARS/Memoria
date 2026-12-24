@@ -1,3 +1,4 @@
+// Domain: personality-export
 #pragma once
 //性格の傾向を Voluptas へ渡す口 (server/routes/personality-export.ts)。入れてあるときだけ、集計した値だけを渡す
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "briefing/delivery.hpp"
 
 #include <exception>

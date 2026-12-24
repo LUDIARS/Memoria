@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "steam/store.hpp"
 
 #include "db/json_row.hpp"

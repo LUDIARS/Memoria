@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //CLI (claude・codex・gemini) を 1 回だけ起こして返事を受け取る (server/shared/llm-cli.ts)
 #include <cstddef>

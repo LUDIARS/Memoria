@@ -1,3 +1,4 @@
+// Domain: clever-search
 #pragma once
 //当たった記録を、種類ごと・月ごとにまとめた報告 (server/clever-search/report.ts)
 #include <cstddef>

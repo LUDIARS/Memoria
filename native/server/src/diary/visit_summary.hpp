@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //1 日の閲覧: 時間ごとの数と、よく見たドメイン
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: http-api
 #include "settings/store.hpp"
 
 #include <algorithm>

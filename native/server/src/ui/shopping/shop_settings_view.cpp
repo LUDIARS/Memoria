@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/shopping/shop_settings_view.hpp"
 
 #include <algorithm>

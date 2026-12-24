@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include "spending_log/loopback_url.hpp"
 
 #include <optional>

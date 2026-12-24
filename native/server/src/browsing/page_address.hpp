@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //閲覧した URL からホスト名などを取り出す
 #include <optional>

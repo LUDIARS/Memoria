@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "dig/reply.hpp"
 
 #include <cstddef>

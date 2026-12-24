@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ユーザーアプリ > 通信の記録 (/api/packet-monitor/*)
 #include "ui/screens.hpp"

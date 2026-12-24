@@ -1,0 +1,16 @@
+{
+  "name": "transit-rides",
+  "description": "電車に乗った記録。駅の一覧の取り込みと検索、位置の並びからの乗車の検出、最寄り駅、乗車の一覧と口を持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:transit)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:transit_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"transit-rides\" domain: 電車に乗った記録。駅の一覧の取り込みと検索、位置の並びからの乗車の検出、最寄り駅、乗車の一覧と口を持つ。",
+  "rationale": "位置の記録 (location-and-presence) を材料に、駅の一覧と検出の決まりで変わる。"
+}

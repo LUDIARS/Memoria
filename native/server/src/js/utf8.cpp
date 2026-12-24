@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "js/utf8.hpp"
 
 #include <portus/text.hpp>

@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //手元の駅の一覧から、名前で候補を探す (server/lib/transit-stations-seed.ts の searchStationsLocal)
 #include <optional>

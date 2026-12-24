@@ -12,6 +12,12 @@
     },
     {
       "pathPattern": "(^|/)server/(?:llm|claude|agent-dispatch)\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:ai_hub|agents|llm)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:agent_runs_test|ai_hub_test|llm_(?:config|runner)_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //登録したフィードの行 (server/rss/store.ts の feeds の分)
 #include <optional>

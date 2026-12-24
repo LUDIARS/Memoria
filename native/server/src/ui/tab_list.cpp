@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/tab_list.hpp"
 
 #include <algorithm>

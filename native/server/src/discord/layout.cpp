@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/layout.hpp"
 
 #include <vector>

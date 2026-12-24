@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //おすすめの一覧と、「参考にならない」と決めたもの
 #include <set>

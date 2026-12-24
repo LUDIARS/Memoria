@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面の経路を足す口。タブは add_<タブ>(Screens&) の中で、見る画面 (show) とフォームの受け口 (act) を足す
 #include <cstddef>

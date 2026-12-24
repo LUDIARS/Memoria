@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //Yahoo! の「運行情報 関東」のページを読む (server/rail-status/parser.ts)
 #include <string>

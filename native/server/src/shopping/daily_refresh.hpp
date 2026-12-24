@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //毎日、設定した時刻を過ぎたら、買い物の一覧を 1 度作る。失敗したら 30 分おいてやり直す
 #include <cstdint>
