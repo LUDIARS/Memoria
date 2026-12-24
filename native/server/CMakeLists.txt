@@ -683,6 +683,34 @@ add_library(memoria_server_core STATIC
 	src/ui/books/shelf_view.cpp
 
 	#G7
+	src/ui/ai/advice_screens.cpp
+	src/ui/ai/article_place.cpp
+	src/ui/ai/article_screens.cpp
+	src/ui/ai/article_view.cpp
+	src/ui/ai/recommend_screens.cpp
+	src/ui/ai/recommend_view.cpp
+	src/ui/ai/release_screens.cpp
+	src/ui/ai/release_settings_view.cpp
+	src/ui/ai/release_view.cpp
+	src/ui/ai/screens.cpp
+	src/ui/ai/seed_screens.cpp
+	src/ui/ai/source_refs.cpp
+	src/ui/ai/tag_filter.cpp
+	src/ui/ai/trend_screens.cpp
+	src/ui/refusal_words.cpp
+	src/ui/rss/article_card.cpp
+	src/ui/rss/article_screens.cpp
+	src/ui/rss/digest_screens.cpp
+	src/ui/rss/feed_screens.cpp
+	src/ui/rss/feed_view.cpp
+	src/ui/rss/interest_screens.cpp
+	src/ui/rss/news_page.cpp
+	src/ui/rss/screens.cpp
+	src/ui/rss/settings_screens.cpp
+	src/ui/shopping/offer_view.cpp
+	src/ui/shopping/screens.cpp
+	src/ui/shopping/shop_settings_view.cpp
+	src/ui/source_settings/source_config.cpp
 
 	#G8
 
@@ -803,6 +831,10 @@ set(memoria_ui_assets
 	worklog-errors.js
 
 	#G7
+	ai.css
+	rss.css
+	rss.js
+	shopping.css
 
 	#G8
 

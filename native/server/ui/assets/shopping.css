@@ -1,0 +1,12 @@
+/* お買い物検索くん */
+.panel h2 { margin: 0; font-size: 18px; }
+.panel > h2, .panel form > .toolbar { margin-bottom: 12px; }
+.toolbar h3 { margin: 0; }
+.answer { padding: 10px 14px; border-radius: 8px; background: var(--good-bg); color: var(--good); font-size: 15px; }
+.answer.unsure, .caution { background: var(--busy-bg); color: var(--busy); }
+.caution { padding: 8px 12px; border-radius: 8px; font-size: 12px; }
+.offer p { margin: 0; }
+.offer.winner { border-color: var(--good); }
+.offer .price { font-size: 18px; font-weight: 700; }
+.failures { margin-top: 12px; font-size: 13px; }
+input.short { width: 80px; }
