@@ -31,6 +31,8 @@ void complete_run(db::Database& db, std::int64_t id, const Outcome& outcome);
 //途中の回だけを失敗・取り消しにする。もう終わった回は変えない
 void fail_run(db::Database& db, std::int64_t id, std::string_view error);
 std::int64_t cancel_running(db::Database& db, std::string_view reason);
+//途中のままの行を失敗にする。起動したときに、前の起動の残りへ使う
+void fail_interrupted_runs(db::Database& db);
 
 //参考にならないと言われたもの (新しい順)
 [[nodiscard]] portus::Json list_not_useful(db::Database& db);

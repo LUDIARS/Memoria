@@ -23,6 +23,8 @@ struct Request {
 	//使わせる道具の名前 (Claude だけ)。書いたものだけを使わせる。文字だけの仕事は空にする
 	std::vector<std::string> tools;
 	int timeout_ms = 180'000;
+	//この仕事だけを途中でやめる印。本体が終わるときにも立てること。無ければ RunnerOptions の stop だけを見る。要約 (Task::summarize) では使わない
+	runtime::StopFlag stop = {};
 };
 
 struct RunnerOptions {

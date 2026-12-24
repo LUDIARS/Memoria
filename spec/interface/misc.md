@@ -331,7 +331,7 @@ recommendation
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
 | 400 `… が AI に設定されていません`、`OpenAI API key が未設定です` | 0 | 仕事に LLM が割り当てられていない | 設定で割り当てる |
-| 409 `already_running` (新しい口では `CHAIN_BUSY`) | 1 | 動いているものがある、または再起動で残った行がある | `force` を付けるか、`recommendation.cancel` の後で出し直す |
+| 409 `already_running` (新しい口では `CHAIN_BUSY`) | 1 | 動いているものがある | `force` を付けるか、`recommendation.cancel` の後で出し直す |
 
 ### 状態と受け入れケース
 
@@ -348,9 +348,9 @@ recommendation
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | `200 { ok, started, forced }` をすぐ返し、終わりは `recommendation.read` を読み直して知る。再起動しても行が `running` のまま残り、次の開始が 409 になる (`runs.cpp` の `has_running`)。取り消しは行だけを変え、LLM は最大 50 分動き続ける |
+| 今の口 | `200 { ok, started, forced }` をすぐ返し、終わりは `recommendation.read` を読み直して知る。途中で再起動した行は、次の起動で `error` (`interrupted by restart`) になる |
 | 今の相手 | `/ui/ai/recommend`、`discord` (Memoria の中の Bot) |
-| 変わること | 進み具合と失敗が届く。再起動の後もすぐ始められる。取り消すと LLM も止まる |
+| 変わること | 進み具合と失敗が届く |
 | 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## recommendation.cancel
@@ -359,7 +359,7 @@ recommendation
 |---|---|
 | 目的 | 作っているおすすめを取り消す。新しい口では `CancelChain` に置き換える |
 | 口 | `POST /api/recommendations/cancel` |
-| 副作用 | `running` の行を全部 `cancelled` にする。LLM は止まらない |
+| 副作用 | `running` の行を全部 `cancelled` にし、動いている LLM も止める |
 | 使う相手 | 今は呼ぶ所が無い |
 
 要求の項目は無い。

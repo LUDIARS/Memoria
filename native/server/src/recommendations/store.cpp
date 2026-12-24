@@ -67,6 +67,15 @@ void fail_run(db::Database& db, std::int64_t id, std::string_view error) {
 		 WHERE id = ? AND status = 'running')sql", { js::slice_units(error, kMaxErrorUnits), id });
 }
 
+void fail_interrupted_runs(db::Database& db) {
+	db::execute(db, R"sql(
+		UPDATE recommendation_runs
+		   SET status = 'error',
+		       error = 'interrupted by restart',
+		       finished_at = datetime('now')
+		 WHERE status = 'running')sql", {});
+}
+
 std::int64_t cancel_running(db::Database& db, std::string_view reason) {
 	return db::execute(db, R"sql(
 		UPDATE recommendation_runs
