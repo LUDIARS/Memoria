@@ -9,6 +9,7 @@
 
 namespace memoria::server::db {
 
+//Thread-safety: thread-safe。再入はできない (fn の中から with を呼ばない)
 class SharedDatabase {
 public:
 	explicit SharedDatabase(Database database) : database_(std::move(database)) {}

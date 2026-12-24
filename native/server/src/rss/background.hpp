@@ -22,6 +22,7 @@ struct BackgroundDeps {
 	portus::Logger log;
 };
 
+//Thread-safety: visit_soon と score_soon は thread-safe。start と stop は main のスレッドだけが呼ぶ
 class Background {
 public:
 	explicit Background(BackgroundDeps deps);

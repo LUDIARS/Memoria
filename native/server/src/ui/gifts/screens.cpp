@@ -6,6 +6,7 @@
 
 #include <portus/json.hpp>
 
+#include "js/ascii_integer.hpp"
 #include "ui/address.hpp"
 #include "ui/format.hpp"
 #include "ui/gifts/gift_place.hpp"
@@ -22,6 +23,11 @@ namespace {
 
 constexpr int kBadRequest = 400;
 constexpr double kUsualInsuranceRate = 0.15;
+
+//要求に付ける今年 (JSON の数)
+double current_year() {
+	return js::parse_ascii_integer<int>(this_year()).value();
+}
 
 std::string api(const std::string& path) {
 	return std::string(kApi) + path;
@@ -57,7 +63,7 @@ Reply add_gift(Visit& visit) {
 	const double amount = form.number("amount_yen").value_or(0);
 	if (municipality.empty() || product_name.empty() || amount <= 0) throw Refused(kBadRequest, "自治体・返礼品の名前・寄付した額を入れてください");
 	visit.send("POST", api("/gifts"), Json::object({
-		{ "year", form.number("year").value_or(std::stod(this_year())) }, { "municipality", municipality }, { "product_name", product_name }, { "category", form.text_or_null("category") }, { "amount_yen", amount },
+		{ "year", form.number("year").value_or(current_year()) }, { "municipality", municipality }, { "product_name", product_name }, { "category", form.text_or_null("category") }, { "amount_yen", amount },
 		{ "donated_at", form.text_or_null("donated_at") }, { "expected_ship_start", form.text_or_null("expected_ship_start") }, { "expected_ship_end", form.text_or_null("expected_ship_end") },
 	}));
 	return visit.back(kPath, "「" + product_name + "」を記録しました");
@@ -85,7 +91,7 @@ Reply delete_gift(Visit& visit) {
 Reply mark_donated(Visit& visit) {
 	const double amount = visit.form().number("amount_yen").value_or(0);
 	if (amount <= 0) throw Refused(kBadRequest, "寄付した額を入れてください");
-	visit.send("PATCH", wish_address(visit), Json::object({ { "status", "donated" }, { "amount_yen", amount }, { "year", std::stod(this_year()) } }));
+	visit.send("PATCH", wish_address(visit), Json::object({ { "status", "donated" }, { "amount_yen", amount }, { "year", current_year() } }));
 	return visit.back(kPath, "返礼品に移しました");
 }
 
@@ -100,7 +106,7 @@ Reply delete_wish(Visit& visit) {
 }
 
 Reply ask_advice(Visit& visit) {
-	visit.send("POST", api("/suggest"), Json::object({ { "year", visit.form().number("year").value_or(std::stod(this_year())) } }));
+	visit.send("POST", api("/suggest"), Json::object({ { "year", visit.form().number("year").value_or(current_year()) } }));
 	return visit.back(GiftPlace{ "advice", this_year() }.address(), "提案ができました");
 }
 

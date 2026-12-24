@@ -20,6 +20,7 @@
 
 namespace memoria::desktop {
 
+//Thread-safety: main-thread-only (窓のスレッド)。ほかのスレッドの結果は MainWindow::post で窓のスレッドへ渡す
 class DesktopApp {
 public:
 	DesktopApp(LaunchOptions options, OwnAddress own, portus::Logger log);

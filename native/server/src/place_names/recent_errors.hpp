@@ -11,6 +11,7 @@
 
 namespace memoria::server::place_names {
 
+//Thread-safety: thread-safe
 class RecentErrors {
 public:
 	explicit RecentErrors(portus::Logger log) : log_(std::move(log)) {}

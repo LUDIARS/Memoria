@@ -3,11 +3,12 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <fstream>
+#include <exception>
 #include <random>
 #include <stdexcept>
 #include <system_error>
 
+#include <lapilli/fs.hpp>
 #include <memoria/shared/file_text.hpp>
 #include <memoria/shared/path_text.hpp>
 #include <portus/util.hpp>
@@ -44,11 +45,9 @@ std::filesystem::path HtmlFiles::path_of(const std::string& name) const {
 std::string HtmlFiles::save(std::string_view html) const {
 	const std::string name = new_file_name();
 	const std::filesystem::path path = path_of(name);
-	std::ofstream out(path, std::ios::binary | std::ios::trunc);
-	out.write(html.data(), static_cast<std::streamsize>(html.size()));
-	out.close();
-	if (!out) {
-		remove(name);
+	try {
+		lapilli::fs::write_file_atomic(path, html, false);
+	} catch (const std::exception&) {
 		throw std::runtime_error("cannot write " + shared::utf8_from_path(path));
 	}
 	return name;

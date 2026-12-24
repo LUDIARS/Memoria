@@ -25,6 +25,7 @@ struct TextNote {
 //形が違えば、その理由の文
 [[nodiscard]] std::variant<TextNote, std::string> read_text_note(const portus::Json& body);
 
+//Thread-safety: thread-safe。import は鍵の外で呼ぶ。その中から同じ external_id で add を呼ばない
 class TextNotes {
 public:
 	using Import = std::function<portus::Json(const Document& document)>;

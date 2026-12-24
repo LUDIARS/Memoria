@@ -41,6 +41,7 @@ struct Question {
 template <class Socket>
 std::string ask_system(const Socket& address) {
 	char name[NI_MAXHOST] = {};
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
 	const int code = getnameinfo(reinterpret_cast<const sockaddr*>(&address), static_cast<socklen_t>(sizeof address), name, static_cast<unsigned>(sizeof name), nullptr, 0, NI_NAMEREQD);
 	return code == 0 ? name : "";
 }

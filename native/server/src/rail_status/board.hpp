@@ -21,6 +21,7 @@ using LoadPage = std::function<KantoPage()>;
 //Yahoo! のページを取って読む
 [[nodiscard]] LoadPage kanto_page_loader(EnvLookup env, runtime::StopFlag stop);
 
+//Thread-safety: thread-safe。取りに行く間は鍵を持たない。stop は取り直しの中から呼ばない
 class Board {
 public:
 	using Clock = std::function<std::int64_t()>;		//今の時刻 (ミリ秒)

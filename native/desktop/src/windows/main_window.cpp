@@ -42,6 +42,7 @@ MainWindow::MainWindow(const WindowPlacement& first, MainWindowEvents events)
 	const WindowRect& rect = first.rect;
 	window_ = CreateWindowExW(0, kMainWindowClass, L"Memoria", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, rect.left, rect.top, rect.width, rect.height, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
 	if (window_ == nullptr) throw WindowsError("窓を作れません", GetLastError());
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): 窓に持たせる値は LONG_PTR で渡す Win32 の決まり (§C2.5)
 	SetWindowLongPtrW(window_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));		//作っている途中の知らせは受けない
 	//管理者として動いていても、エクスプローラーが起き直した知らせを受け取る
 	ChangeWindowMessageFilterEx(window_, taskbar_created_, MSGFLT_ALLOW, nullptr);
@@ -155,6 +156,7 @@ void MainWindow::paint() {
 }
 
 LRESULT CALLBACK MainWindow::procedure(HWND window, UINT message, WPARAM wide_value, LPARAM long_value) {
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): 上で持たせた this をそのまま受け取る (§C2.5)
 	auto* const self = reinterpret_cast<MainWindow*>(GetWindowLongPtrW(window, GWLP_USERDATA));
 	if (self == nullptr) return DefWindowProcW(window, message, wide_value, long_value);
 	try {
@@ -198,10 +200,12 @@ LRESULT MainWindow::handle_message(UINT message, WPARAM wide_value, LPARAM long_
 		return 0;
 	case WM_GETMINMAXINFO: {
 		const WindowSize smallest = smallest_window(static_cast<int>(GetDpiForWindow(window_)));
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): WM_GETMINMAXINFO の lParam は MINMAXINFO を指す (§C2.5)
 		reinterpret_cast<MINMAXINFO*>(long_value)->ptMinTrackSize = { smallest.width, smallest.height };
 		return 0;
 	}
 	case WM_DPICHANGED:
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): WM_DPICHANGED の lParam は RECT を指す (§C2.5)
 		fit_to_dpi(*reinterpret_cast<const RECT*>(long_value));
 		return 0;
 	case WM_PAINT:

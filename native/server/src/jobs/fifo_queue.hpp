@@ -15,6 +15,7 @@
 
 namespace memoria::server::jobs {
 
+//Thread-safety: thread-safe。仕事は中の 1 本のスレッドで順に動き、仕事の中から enqueue してよい。join は仕事の中から呼ばない
 class FifoQueue {
 public:
 	//例外で終われば失敗として履歴に残り、次の仕事へ進む

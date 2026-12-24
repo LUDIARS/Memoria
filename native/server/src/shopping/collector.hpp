@@ -16,6 +16,7 @@
 
 namespace memoria::server::shopping {
 
+//Thread-safety: thread-safe。同じ語の search は、先に始まったものの結果を待つ
 class Collector {
 public:
 	Collector(db::SharedDatabase& database, runtime::StopFlag stop) : database_(database), stop_(std::move(stop)) {}

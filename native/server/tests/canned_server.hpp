@@ -13,6 +13,8 @@
 
 #include <portus/socket.hpp>
 
+#include "js/ascii_integer.hpp"
+
 namespace memoria::server::testing_support {
 
 class CannedServer {
@@ -65,7 +67,9 @@ private:
 		if (head == std::string::npos) return false;
 		const std::size_t length = request.find(kLength);
 		if (length == std::string::npos || length > head) return true;
-		return request.size() >= head + kBlank.size() + std::stoul(request.substr(length + kLength.size()));
+		const std::size_t from = length + kLength.size();
+		const auto body = js::parse_ascii_integer<std::size_t>(std::string_view(request).substr(from, request.find("\r\n", from) - from));
+		return body && request.size() >= head + kBlank.size() + *body;
 	}
 
 	void receive(portus::socket_t peer) {

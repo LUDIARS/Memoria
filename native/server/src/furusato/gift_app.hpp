@@ -22,6 +22,7 @@ struct GiftAppDeps {
 	portus::Logger log;
 };
 
+//Thread-safety: thread-safe。stop は見張りの中から呼ばない
 class GiftApp {
 public:
 	explicit GiftApp(GiftAppDeps deps);

@@ -13,6 +13,7 @@
 
 namespace memoria::server::runtime {
 
+//Thread-safety: thread-safe。work は中の 1 本のスレッドで動き、その中から schedule・pause を呼んでよい。stop は 1 つのスレッドだけが呼び、work の中からは呼ばない
 class PeriodicTask {
 public:
 	struct Schedule {

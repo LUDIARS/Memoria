@@ -22,7 +22,8 @@ struct ResolvedPlace {
 	std::string source = "failed";		//"places" / "geocode" / "cached" / "failed"
 };
 
-//HTTP サーバより後に破棄する (繋がっている相手がこれを参照する)。どのスレッドから呼んでもよい
+//HTTP サーバより後に破棄する (繋がっている相手がこれを参照する)
+//Thread-safety: thread-safe
 class LiveFeed {
 public:
 	LiveFeed() = default;

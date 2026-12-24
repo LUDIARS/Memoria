@@ -52,6 +52,7 @@ int free_port() {
 	address.sin_family = AF_INET;
 	address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	int size = sizeof address;
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
 	const bool is_found = bind(probe, reinterpret_cast<const sockaddr*>(&address), size) == 0 && getsockname(probe, reinterpret_cast<sockaddr*>(&address), &size) == 0;
 	closesocket(probe);
 	if (!is_found) throw std::runtime_error("no free port");

@@ -19,6 +19,7 @@ namespace memoria::server::uptime {
 //これより長く途切れたら、再起動ではなく停止とみなす
 inline constexpr int kDowntimeThresholdMs = 5 * 60'000;
 
+//Thread-safety: thread-safe。書き込みは中のスレッドで 1 秒ごとに動く
 class Tracker {
 public:
 	//起動と、前の回との途切れを記録して、書き始める

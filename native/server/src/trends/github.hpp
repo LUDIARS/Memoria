@@ -15,6 +15,7 @@
 
 namespace memoria::server::trends {
 
+//Thread-safety: thread-safe。GitHub の返事を待つ間は鍵を持たない
 class GithubTrend {
 public:
 	GithubTrend(db::SharedDatabase& database, EnvLookup env, runtime::StopFlag stop);

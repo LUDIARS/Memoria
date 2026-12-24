@@ -24,6 +24,7 @@ struct SyncDeps {
 	portus::Logger log;
 };
 
+//Thread-safety: thread-safe。読むのは中の 1 本のスレッド。stop はその中から呼ばない
 class UsageSync {
 public:
 	explicit UsageSync(SyncDeps deps);

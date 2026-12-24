@@ -74,6 +74,7 @@ template <class Interface, class Work>
 template <class Wanted, class From>
 [[nodiscard]] ComPtr<Wanted> newer_interface(const ComPtr<From>& from, REFIID id) {
 	ComPtr<Wanted> found;
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): QueryInterface は行き先を void** で受け取る COM の決まり (§C2.5)
 	if (from) from->QueryInterface(id, reinterpret_cast<void**>(found.GetAddressOf()));
 	return found;
 }

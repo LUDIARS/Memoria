@@ -13,6 +13,7 @@
 
 namespace memoria::server::release_watch {
 
+//Thread-safety: thread-safe。重ねて呼ばれた refresh は、待たずに nullopt を返す
 class Collector {
 public:
 	Collector(db::SharedDatabase& database, FetchDeps deps) : database_(database), deps_(std::move(deps)) {}
