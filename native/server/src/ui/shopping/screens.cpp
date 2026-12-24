@@ -30,6 +30,15 @@ constexpr std::array kIssueWords = std::to_array<IssueWord>({
 constexpr source_settings::ConfigApi kConfigApi{ "/api/shopping/config", kIssueWords };
 constexpr RefusalWord kBusy{ "shopping crawl already running", "いま店を見に行っています。終わるまで待ってください" };
 
+//一覧が読めなくても、検索と集め直しはできるようにする
+Html deals_view(const Visit& visit) {
+	try {
+		return shopping_screen::today_deals(visit.get("/api/shopping/deals").at("digest"));
+	} catch (const Refused& refused) {
+		return html(R"(<p class="failure">お買い得の一覧を読めません。「今すぐ更新」で集め直してください: {}</p>)", refused.what());
+	}
+}
+
 Reply show_with(const Visit& visit, const std::string& query, const Html& result) {
 	return visit.show({
 		.tab = "shopping",
@@ -37,7 +46,7 @@ Reply show_with(const Visit& visit, const std::string& query, const Html& result
 <div class="toolbar"><input class="grow" type="search" name="query" value="{}" maxlength="120" placeholder="例: 無洗米 5kg" aria-label="商品の名前" required><button data-while="各店を見に行っています…">送料込みで比べる</button></div></form>{}</section>
 <section class="panel" id="shopping-deals"><div class="toolbar"><h2>今日のお買い得ニュース</h2><span class="grow"></span><form class="inline" method="post" action="{}" data-part="shopping-deals"><button class="ghost" data-while="集めています…">↻ 今すぐ更新</button></form><a class="button ghost" href="{}">⚙ 見に行く店</a></div>
 <p class="muted">登録したチラシと、Amazon・楽天などのセールを見に行きます。</p>{}</section>)",
-			Link(std::string(kPath) + "/search"), query, result, Link(std::string(kPath) + "/refresh"), Link(std::string(kSettingsPath)), shopping_screen::today_deals(visit.get("/api/shopping/deals").at("digest"))),
+			Link(std::string(kPath) + "/search"), query, result, Link(std::string(kPath) + "/refresh"), Link(std::string(kSettingsPath)), deals_view(visit)),
 		.styles = { "shopping.css" },
 	});
 }

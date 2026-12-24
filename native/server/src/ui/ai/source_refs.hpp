@@ -6,7 +6,7 @@
 
 namespace memoria::server::ui::ai_screen {
 
-//source_refs は JSON の配列の文字列。無いか読めなければ空
-[[nodiscard]] Html source_badges(const portus::Json& source_refs);
+//sources は API の source_refs ([{ kind, ref, repo }])
+[[nodiscard]] Html source_badges(const portus::Json& sources);
 
 }

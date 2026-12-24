@@ -259,6 +259,37 @@ const CHECKS = {
     await until(() => page.$('#notes .failure'), 'わけが出る');
     assert.ok(page.$('#notes button'));
   },
+  'ニュース: 記事を開くと既読になる。続きのページの札も、番地を変えずにその札だけが替わる': async (open, db) => {
+    db.exec("INSERT INTO rss_feeds (id, url, enabled) VALUES (1, 'https://a.test/', 0)");
+    const add = db.prepare("INSERT INTO rss_articles (id, feed_id, guid, url, title, ai_status, published_at) VALUES (?, 1, ?, 'https://a.test/x', ?, 'skip', ?)");
+    for (let id = 1; id <= 65; id += 1) add.run(id, `g${id}`, `記事 ${id}`, new Date(Date.UTC(2026, 0, 1) - id * 60_000).toISOString());
+    const page = await open('/ui/rss/latest');
+    page.click('#article-2 h3 a');
+    await until(() => page.$('#article-2.read'), '既読になる');
+    assert.ok(db.prepare('SELECT read_at FROM rss_articles WHERE id = 2').get().read_at);
+    assert.equal(page.$('#article-2 .mark-read'), null);
+    page.click('#news-more a');
+    await until(() => page.$('#article-65'), '続きが足される');
+    const before = page.window.location.href;
+    page.$('#article-65 form[action$="/star"]').requestSubmit();
+    await until(() => page.$('#article-65').textContent.includes('⭐ 外す'), '星が付く');
+    assert.equal(page.window.location.href, before);
+    assert.ok(page.$('#article-1'));
+  },
+  'AI 記事: タグを探すと候補だけが替わり、押すと絞り込まれる': async (open, db) => {
+    const add = db.prepare("INSERT INTO ai_articles (title, body_md, origin, tags, created_at) VALUES (?, 'x', 'digest', ?, '2026-01-01T00:00:00Z')");
+    add.run('C++ の記事', JSON.stringify([{ category: '言語', value: 'C++' }]));
+    add.run('ほかの記事', '[]');
+    const page = await open('/ui/ai/articles');
+    const list = page.$('#articles');
+    page.$('[name="find"]').value = 'c+';
+    page.$('[name="find"]').dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await until(() => page.$('#found-tags a'), '候補が出る');
+    assert.equal(page.$('#articles'), list);
+    page.click('#found-tags a');
+    await until(() => page.$('#articles').children.length === 1, '絞り込まれる');
+    assert.ok(page.$('#articles').textContent.includes('C++ の記事'));
+  },
   '日記: 日を選ぶと、暦と日記だけが替わる。メモを保存しても、書きかけの指示は残る': async (open, db) => {
     db.exec("INSERT INTO diary_entries (date, work_content, status) VALUES ('2026-03-07', '本文 7', 'done')");
     const page = await open('/ui/diary?month=2026-03');

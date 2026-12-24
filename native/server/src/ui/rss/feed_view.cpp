@@ -36,8 +36,8 @@ Html found_list(const FoundFeeds& found) {
 	for (const Json& feed : found.items->items()) {
 		const std::string& title = feed.at("title").as_string();
 		const std::string& url = feed.at("url").as_string();
-		rows += html(R"(<li><div class="toolbar"><span><strong>{}</strong><br><span class="muted">{}</span></span><span class="grow"></span>{}</div></li>)",
-			title.empty() ? url : title, url, feed.at("alreadyRegistered").as_bool() ? badge("登録済み", "good") : add_button("追加", feed, "", "このフィードを登録します"));
+		rows += html(R"(<li><div class="toolbar"><span><strong>{}</strong> <span class="muted">{}</span></span><span class="grow"></span>{}</div></li>)",
+			title.empty() ? url : title, title.empty() ? "" : url, feed.at("alreadyRegistered").as_bool() ? badge("登録済み", "good") : add_button("追加", feed, "", "このフィードを登録します"));
 	}
 	return rows.empty() ? html(R"(<p class="muted">「{}」に、RSS / Atom のフィードは見つかりませんでした。</p>)", found.site) : html(R"(<ul class="rows">{}</ul>)", rows);
 }
