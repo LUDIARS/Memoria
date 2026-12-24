@@ -577,18 +577,168 @@ add_library(memoria_server_core STATIC
 	src/ui/words/screens.cpp
 	src/ui/words/word_list.cpp
 	#G2
+	src/ui/clever_search/report_view.cpp
+	src/ui/clever_search/screens.cpp
+	src/ui/dictionary/entry_search.cpp
+	src/ui/dictionary/entry_views.cpp
+	src/ui/dictionary/screens.cpp
+	src/ui/dig/ask_view.cpp
+	src/ui/dig/cloud_tree_view.cpp
+	src/ui/dig/cloud_view.cpp
+	src/ui/dig/dig_place.cpp
+	src/ui/dig/graph_layout.cpp
+	src/ui/dig/help.cpp
+	src/ui/dig/result_view.cpp
+	src/ui/dig/screens.cpp
+	src/ui/dig/word_counts.cpp
+	src/ui/dig/word_graph.cpp
+	src/ui/dig/word_graph_view.cpp
+	src/ui/domains/domain_views.cpp
+	src/ui/domains/screens.cpp
+	src/ui/queue/screens.cpp
+	src/ui/record_address.cpp
 
 	#G3
+	src/ui/bar_charts.cpp
+	src/ui/diary/ai_notes_view.cpp
+	src/ui/diary/day_browsing_view.cpp
+	src/ui/diary/day_health_view.cpp
+	src/ui/diary/day_view.cpp
+	src/ui/diary/day_work_view.cpp
+	src/ui/diary/diary_help.cpp
+	src/ui/diary/diary_place.cpp
+	src/ui/diary/month_view.cpp
+	src/ui/diary/movement.cpp
+	src/ui/diary/screens.cpp
+	src/ui/diary/week_view.cpp
+	src/ui/diary/writing_state.cpp
+	src/ui/goals/own_goals_view.cpp
+	src/ui/goals/roadmap_view.cpp
+	src/ui/goals/screens.cpp
+	src/ui/trends/day_life_view.cpp
+	src/ui/trends/saved_view.cpp
+	src/ui/trends/screens.cpp
+	src/ui/trends/trend_card.cpp
 
 	#G4
+	src/ui/maps/place_fields.cpp
+	src/ui/meals/meal_cards.cpp
+	src/ui/meals/meal_forms.cpp
+	src/ui/meals/screens.cpp
+	src/ui/tracks/day_records.cpp
+	src/ui/tracks/screens.cpp
+	src/ui/tracks/track_guides.cpp
+	src/ui/tracks/track_sources.cpp
 
 	#G5
+	src/ui/apps/app_views.cpp
+	src/ui/apps/screens.cpp
+	src/ui/endpoints/screens.cpp
+	src/ui/projects/repo_text.cpp
+	src/ui/projects/repo_views.cpp
+	src/ui/projects/screens.cpp
+	src/ui/tasks/board.cpp
+	src/ui/tasks/board_place.cpp
+	src/ui/tasks/board_view.cpp
+	src/ui/tasks/card_view.cpp
+	src/ui/tasks/editor_view.cpp
+	src/ui/tasks/screens.cpp
+	src/ui/tasks/task_due.cpp
+	src/ui/transit/ride_views.cpp
+	src/ui/transit/screens.cpp
+	src/ui/weather/rain_view.cpp
+	src/ui/weather/screens.cpp
+	src/ui/weather/settings_view.cpp
+	src/ui/weather/today_view.cpp
+	src/ui/weather/weather_text.cpp
+	src/ui/workplace/editor_view.cpp
+	src/ui/workplace/list_view.cpp
+	src/ui/workplace/screens.cpp
 
 	#G6
+	src/ui/worklog/app_usage_view.cpp
+	src/ui/worklog/browsing_view.cpp
+	src/ui/worklog/day_views.cpp
+	src/ui/worklog/error_list.cpp
+	src/ui/worklog/log_page.cpp
+	src/ui/worklog/prompt_views.cpp
+	src/ui/worklog/screens.cpp
+	src/ui/spending/day_view.cpp
+	src/ui/spending/screens.cpp
+	src/ui/spending/trend_view.cpp
+	src/ui/dev_throughput/screens.cpp
+	src/ui/dev_throughput/throughput_view.cpp
+	src/ui/llm_usage/history_view.cpp
+	src/ui/llm_usage/llm_place.cpp
+	src/ui/llm_usage/remaining_chart.cpp
+	src/ui/llm_usage/remaining_view.cpp
+	src/ui/llm_usage/screens.cpp
+	src/ui/llm_usage/sessions_view.cpp
+	src/ui/llm_usage/totals_view.cpp
+	src/ui/llm_usage/usage_text.cpp
+	src/ui/books/book_card.cpp
+	src/ui/books/finds_view.cpp
+	src/ui/books/screens.cpp
+	src/ui/books/settings_view.cpp
+	src/ui/books/shelf_view.cpp
 
 	#G7
+	src/ui/ai/advice_screens.cpp
+	src/ui/ai/article_place.cpp
+	src/ui/ai/article_screens.cpp
+	src/ui/ai/article_view.cpp
+	src/ui/ai/recommend_screens.cpp
+	src/ui/ai/recommend_view.cpp
+	src/ui/ai/release_screens.cpp
+	src/ui/ai/release_settings_view.cpp
+	src/ui/ai/release_view.cpp
+	src/ui/ai/screens.cpp
+	src/ui/ai/seed_screens.cpp
+	src/ui/ai/source_refs.cpp
+	src/ui/ai/tag_filter.cpp
+	src/ui/ai/trend_screens.cpp
+	src/ui/refusal_words.cpp
+	src/ui/rss/article_card.cpp
+	src/ui/rss/article_screens.cpp
+	src/ui/rss/digest_screens.cpp
+	src/ui/rss/feed_screens.cpp
+	src/ui/rss/feed_view.cpp
+	src/ui/rss/interest_screens.cpp
+	src/ui/rss/news_page.cpp
+	src/ui/rss/screens.cpp
+	src/ui/rss/settings_screens.cpp
+	src/ui/shopping/offer_view.cpp
+	src/ui/shopping/screens.cpp
+	src/ui/shopping/shop_settings_view.cpp
+	src/ui/source_settings/source_config.cpp
 
 	#G8
+	src/ui/gifts/gift_place.cpp
+	src/ui/gifts/gift_views.cpp
+	src/ui/gifts/screens.cpp
+	src/ui/packets/answer_views.cpp
+	src/ui/packets/endpoint_view.cpp
+	src/ui/packets/flow_table.cpp
+	src/ui/packets/packet_place.cpp
+	src/ui/packets/process_view.cpp
+	src/ui/packets/screens.cpp
+	src/ui/packets/traffic_view.cpp
+	src/ui/settings/ai_screens.cpp
+	src/ui/settings/auto_flags.cpp
+	src/ui/settings/connection_screens.cpp
+	src/ui/settings/connection_views.cpp
+	src/ui/settings/discord_screens.cpp
+	src/ui/settings/home_screens.cpp
+	src/ui/settings/line_panels.cpp
+	src/ui/settings/maps_key_form.cpp
+	src/ui/settings/model_rows.cpp
+	src/ui/settings/personal_screens.cpp
+	src/ui/settings/presence_rules.cpp
+	src/ui/settings/screens.cpp
+	src/ui/settings/setting_fields.cpp
+	src/ui/settings/setup_screens.cpp
+	src/ui/tutorial/screens.cpp
+	src/ui/tutorial/step_views.cpp
 
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
@@ -662,18 +812,64 @@ set(memoria_ui_assets
 	notes.css
 	notices.js
 	#G2
+	catalog.css
+	clever-search.css
+	dig.css
+	dig.js
+	queue.css
 
 	#G3
+	bar-charts.css
+	diary.css
+	diary.js
+	goals.css
+	trends.css
 
 	#G4
+	maps.css
+	maps.js
+	meals.css
+	meals.js
+	movement.js
+	place-picker.js
+	track-drawing.js
+	tracks.css
+	tracks.js
 
 	#G5
+	apps.css
+	checkin.js
+	endpoints.css
+	projects.css
+	tasks.css
+	tasks.js
+	transit.css
+	transit.js
+	weather.css
+	workplace.css
+	workplace.js
 
 	#G6
+	worklog.css
+	llm-usage.css
+	books.css
+	page-errors.js
+	worklog-errors.js
 
 	#G7
+	ai.css
+	rss.css
+	rss.js
+	shopping.css
 
 	#G8
+	first-visit.js
+	gifts.css
+	packets.css
+	settings.css
+	settings.js
+	tutorial.css
+	tutorial.js
 
 )
 list(TRANSFORM memoria_ui_assets PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/)
@@ -751,7 +947,13 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp
+		tests/ui_dig_graph_test.cpp
+		tests/ui_diary_test.cpp
+		tests/ui_llm_text_test.cpp
+		tests/ui_maps_meals_test.cpp
 		tests/ui_test.cpp
+		tests/ui_text_test.cpp
+		tests/ui_userapps_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp

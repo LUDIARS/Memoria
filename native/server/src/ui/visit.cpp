@@ -41,6 +41,10 @@ Json Visit::send(const std::string& method, const std::string& address, const st
 	return accepted_json(call(method, address, body));
 }
 
+Json Visit::forward(const std::string& method, const std::string& address) const {
+	return accepted_json(api_.call(ctx_, method, address, ApiBody{ ctx_.body, ctx_.headers.get("content-type") }));
+}
+
 Reply Visit::show(const Page& page) const {
 	return framed(*this, page);
 }

@@ -105,3 +105,21 @@
 	.with-side > .side { margin-bottom: 8px; padding: 8px 12px; }
 	.toolbar input[type="search"], .toolbar input[type="url"] { flex: 1 1 100%; min-width: 0; }
 }
+
+/* 2 つ並べる (狭い画面では縦に) */
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
+.halves > * { min-width: 0; }
+.halves > .panel { margin: 0; }
+
+/* 数の並ぶ表。<div class="wide-table"><table class="numbers"> と書くと、はみ出す分は表だけが横に動く */
+.wide-table { overflow-x: auto; }
+.numbers { width: 100%; border-collapse: collapse; font-size: 13px; }
+.numbers :is(th, td) { padding: 5px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.numbers thead th { color: var(--muted); font-size: 11px; font-weight: 600; }
+.numbers :is(th:first-child, .words-cell) { text-align: left; }
+.numbers tbody th { font-weight: 500; }
+.numbers small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+
+@media (max-width: 960px) {
+	.halves { grid-template-columns: minmax(0, 1fr); }
+}

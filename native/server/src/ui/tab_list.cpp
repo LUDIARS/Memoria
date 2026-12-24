@@ -30,6 +30,8 @@ constexpr std::array kSettings = std::to_array<SubTab>({
 	{ "notices", "📱 通知" }, { "discord", "🤖 Discord" }, { "home", "🏠 帰宅・出発 / LINE" }, { "setup", "📚 セットアップ手順" },
 });
 
+constexpr std::array kUserApps = std::to_array<SubTab>({ { "packets", "🛡 通信の記録" }, { "furusato", "🎁 ふるさと納税" } });
+
 constexpr std::array kTabs = std::to_array<Tab>({
 	{ .id = "tasks", .label = "📝 タスク", .short_label = "📝 タスク" },
 	{ .id = "notes", .label = "📓 ノート", .short_label = "📓 ノート" },
@@ -48,7 +50,7 @@ constexpr std::array kTabs = std::to_array<Tab>({
 	{ .id = "shopping", .label = "🛒 お買い物検索くん", .short_label = "🛒 買い物" },
 	{ .id = "books", .label = "📚 本", .short_label = "📚 本" },
 	{ .id = "goals", .label = "🎯 今月の目標", .short_label = "🎯 目標" },
-	{ .id = "userapps", .label = "🧩 ユーザーアプリ", .short_label = "🧩 アプリ" },
+	{ .id = "userapps", .label = "🧩 ユーザーアプリ", .short_label = "🧩 アプリ", .subs = kUserApps },
 	{ .id = "settings", .label = "⚙ 設定", .short_label = "⚙ 設定", .subs = kSettings, .is_in_bar = false },
 });
 

@@ -94,7 +94,7 @@ TEST(furusato_arrival, "ふるさと納税: 発送の知らせは 2 回まで。
 TEST(furusato_bookmark_edit, "ふるさと納税: 気になる品を直すとき、書かれていない項目は変えない") {
 	db::SharedDatabase database(open_memory());
 	llm::Runner runner{ llm::RunnerOptions{} };
-	furusato::GiftApp app({ .database = database, .llm = runner, .ui_dir = {}, .announce = {}, .record_donation = [](db::Database&, double) {}, .log = {} });
+	furusato::GiftApp app({ .database = database, .llm = runner, .announce = {}, .record_donation = [](db::Database&, double) {}, .log = {} });
 	CHECK(!app.is_open());
 	const http::Routes routes = app.routes();
 	const auto ask = [&](std::string_view method, const char* path, const char* id, const char* body) {

@@ -35,7 +35,7 @@ void GiftApp::open() {
 }
 
 http::Routes GiftApp::routes() {
-	http::Routes table = page_routes(deps_);
+	http::Routes table = page_routes();
 	http::append(table, planning_routes(deps_));
 	http::append(table, gift_routes(deps_));
 	http::append(table, bookmark_routes(deps_));

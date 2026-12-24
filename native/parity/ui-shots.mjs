@@ -35,6 +35,7 @@ async function launch() {
 
 async function shoot(browser, size, address, clicks = []) {
   const page = await browser.newPage({ viewport: size, serviceWorkers: 'block', locale: 'ja-JP' });
+  await page.addInitScript(() => localStorage.setItem('memoria.tutorial.shown', '1'));		// 初めての端末に出る案内で、画面を覆わない
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });		// CSP に止められたものも、ここに出る
@@ -67,7 +68,9 @@ mkdirSync(out, { recursive: true });
 const groups = positionals.length > 0 ? positionals : readdirSync(join(here, 'shots')).map((file) => file.replace(/\.mjs$/, ''));
 let failures = 0;
 for (const group of groups) {
-  const { seed, pages } = await import(`./shots/${group}.mjs`);
+  // setup() は、相手の代わり (Actio など) を立てて { env, stop } を返す (省ける)
+  const { seed, pages, setup } = await import(`./shots/${group}.mjs`);
+  const outside = await setup?.();
   const work = mkdtempSync(join(tmpdir(), 'memoria-ui-shots-'));
   const servers = [];
   try {
@@ -80,7 +83,7 @@ for (const group of groups) {
     db.pragma('wal_checkpoint(TRUNCATE)');
     db.close();
     cpSync(before, after, { recursive: true });
-    servers.push(await startNodeServer({ serverDir, dataDir: before }), await startNativeServer(native, { serverDir, dataDir: after }));
+    servers.push(await startNodeServer({ serverDir, dataDir: before, env: outside?.env }), await startNativeServer(native, { serverDir, dataDir: after, env: outside?.env }));
     for (const { name, path, clicks } of pages) {
       for (const [kind, size] of Object.entries(SIZES)) {
         const old = await shoot(browser, size, `http://localhost:${servers[0].port}/`, clicks);
@@ -94,6 +97,7 @@ for (const group of groups) {
     }
   } finally {
     await Promise.all(servers.map((server) => server.stop()));
+    await outside?.stop();
     rmSync(work, { recursive: true, force: true });
   }
 }

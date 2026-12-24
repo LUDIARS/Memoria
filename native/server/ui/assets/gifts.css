@@ -1,0 +1,23 @@
+/* ユーザーアプリ > ふるさと納税 */
+#gift-summary h2 { margin: 0; }
+.gift-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.gift-numbers div { display: grid; padding: 10px 12px; background: var(--hover); border-radius: 8px; }
+.gift-numbers b { font-size: 20px; }
+.gift-numbers span { color: var(--muted); font-size: 12px; }
+.gift-views { margin: 0; }
+.gift { display: grid; grid-template-columns: minmax(200px, 1fr) max-content max-content max-content; gap: 12px; align-items: center; }
+.gift .number { font-variant-numeric: tabular-nums; }
+.gift .actions, .gift .toolbar { margin: 0; }
+.gift input[type="number"] { width: 130px; }
+.new-gift { margin-bottom: 12px; }
+.new-gift summary { list-style: none; width: max-content; }
+.new-gift summary::-webkit-details-marker { display: none; }
+.new-gift form { margin-top: 12px; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.donations { margin-top: 12px; }
+
+@media (max-width: 760px) {
+	.gift-numbers b { font-size: 15px; }
+	.gift-numbers div { padding: 8px; }
+	.gift { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+	.gift > div:first-child, .gift > .actions { flex: 1 1 100%; }
+}

@@ -14,6 +14,8 @@ using QueryItem = std::pair<std::string_view, std::string_view>;
 
 //番地のクエリの 1 つを置き換える (無ければ足す)。ほかはそのまま
 [[nodiscard]] std::string with_query(std::string_view address, std::string_view name, std::string_view value);
+//番地のクエリの 1 つを外す。消したものの詳細を、もう一度開きに行かないように使う
+[[nodiscard]] std::string without_query(std::string_view address, std::string_view name);
 
 //番地の区切り 1 つに入れる値 (encodeURIComponent)
 [[nodiscard]] std::string path_part(std::string_view value);

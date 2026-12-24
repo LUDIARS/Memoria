@@ -7,6 +7,9 @@
 
 #include <portus/json.hpp>
 
+#include "http/machine_names.hpp"
+#include "http/same_machine.hpp"
+
 namespace memoria::server::mqtt {
 
 namespace {
@@ -38,8 +41,15 @@ Broker::~Broker() {
 
 void Broker::accept() {
 	for (;;) {
-		const portus::socket_t socket = portus::accept_tcp(listener_.fd, nullptr);
+		std::string address;
+		const portus::socket_t socket = portus::accept_tcp(listener_.fd, &address);
 		if (socket == portus::kInvalidSocket) return;
+		//HTTP の経路と同じく、この端末と Tailscale の端末からだけ受ける
+		if (!http::is_known_address(address, http::current_machine_names())) {
+			portus::close_socket(socket);
+			log_.warn("[mqtt-broker] refused a connection from outside this machine and its tailnet");
+			continue;
+		}
 		if (peers_.size() >= kMaxPeers) {
 			portus::close_socket(socket);
 			log_.warn("[mqtt-broker] refused a connection: too many clients");

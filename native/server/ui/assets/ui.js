@@ -140,8 +140,11 @@ document.addEventListener('click', (event) => {
   if (!link || !isPlainClick(event)) return;
   event.preventDefault();
   const list = link.dataset.append;
-  (list ? appendMore(link, list) : openPart(link.href, partsOf(link))).catch(report);
+  (list ? appendMore(link, list) : openPart(addressOf(link), partsOf(link))).catch(report);
 });
+
+/** 図 (SVG) の中のリンクの href は、文字ではない */
+const addressOf = (link) => new URL(link.getAttribute('href'), location.href).href;
 
 async function appendMore(link, list) {
   if (link.dataset.busy) return;

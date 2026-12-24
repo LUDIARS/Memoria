@@ -45,6 +45,8 @@ std::string source_kind_label(const std::string& kind) {
 	return label_in({ { "receipt", "レシート" }, { "transaction", "クレカ / 取引明細" } }, kind);
 }
 
+}
+
 std::string category_label(const std::string& category) {
 	return label_in({ { "food", "食費" }, { "clothing", "衣類" }, { "toy", "趣味 / 玩具" }, { "undetermined", "未分類" } }, category);
 }
@@ -54,6 +56,8 @@ std::string payment_label(const Json& payment) {
 	return label_in({ { "credit_card", "クレジットカード" }, { "bank", "銀行" }, { "cash", "現金" }, { "digital_wallet", "電子マネー / Pay" }, { "other", "その他" }, { "undetermined", "不明" } },
 		payment.at("kind").as_string());
 }
+
+namespace {
 
 double round2(double value) {
 	return js_round(value * 100) / 100;

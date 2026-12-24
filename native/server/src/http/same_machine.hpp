@@ -34,6 +34,8 @@ struct RequestOrigin {
 
 //この端末か、同じ Tailscale の端末から、この端末の名前 (*.ts.net も) で来た要求か。よそのページが起こした要求は、画面を開くほかは通さない。
 //この端末のブラウザに入れた拡張機能は、直接の loopback のときだけ通す
+//アドレスだけの判定: この端末か、同じ Tailscale の端末か (HTTP のほかの受け口用)
+[[nodiscard]] bool is_known_address(std::string_view remote_address, const MachineNames& machine);
 [[nodiscard]] bool is_known_source(const RequestOrigin& request, const MachineNames& machine);
 
 //拡張機能からの直接の要求なら、その出所。応答を読めるようにする相手 (CORS) はこれだけ

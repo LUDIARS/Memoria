@@ -1,0 +1,36 @@
+/* 設定と、設定の形の欄 (setting_fields.hpp) を使う画面 */
+.panel > form > .muted:first-child { margin-top: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; align-items: end; }
+.foundation-form > .field, .fields, .switches, .model-rows { max-width: 900px; }
+.fields.narrow { grid-template-columns: repeat(2, 100px); }
+.switches { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.switches legend { padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+label.check { align-items: flex-start; }
+label.check input { flex: none; margin-top: 2px; }
+.switches .toolbar { margin: 0; }
+.switches .toolbar .check { white-space: nowrap; }
+.switches .toolbar select { width: auto; }
+
+.model-rows { list-style: none; margin: 0; padding: 0; }
+.model-rows li { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 200px) minmax(0, 200px); gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.foundation-form .model-rows select { padding: 6px 8px; font-size: 13px; }
+
+.probes { margin: 0; padding-left: 20px; font-size: 12px; }
+
+/* 1 度だけ見せる鍵 */
+.shown-once { margin: 12px 0; padding: 12px; background: var(--busy-bg); border: 1px solid var(--busy-border); border-radius: 8px; }
+.shown-once p { margin: 0 0 8px; }
+.shown-once pre { margin: 0; padding: 8px 10px; background: var(--panel); border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
+
+.rule summary { cursor: pointer; }
+.rule > form.inline { display: block; margin-top: 8px; text-align: right; }
+.rule-new { margin-top: 16px; padding: 12px; border: 1px dashed var(--border-strong); border-radius: 8px; }
+.rule-new h3 { margin-top: 0; }
+
+#setup-docs > .side { flex-basis: 240px; }
+
+@media (max-width: 760px) {
+	.model-rows li { display: flex; flex-wrap: wrap; padding: 8px 0; }
+	.model-rows li > span { flex: 1 1 100%; }
+	.foundation-form .model-rows select { flex: 1 1 40%; min-width: 0; font-size: 16px; }
+}

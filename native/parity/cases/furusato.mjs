@@ -16,9 +16,10 @@ const apps = [{ path: '/api/plugins' }, { path: '/api/plugin-packages/catalog' }
 const reload = (id) => ({ method: 'POST', path: `/api/plugins/${id}/reload` });
 const trends = (query, id = 'furusato-nozei') => ({ path: `/api/plugins/${id}/trends${query}` });
 
+// 前の画面 (index.html と app.js) は、C++ 版では新しい画面への転送になる。ui-userapps で見る
 const pages = [
-  ...['', '/', '/app.js', '/nothing', '/api', '/api/gifts/', '/api/bookmarks/1', '//'].map((path) => get(path)), { path: '/plugins/other' }, { path: '/plugins/other/api/gifts' }, { path: '/plugins' }, { path: '/plugins/' }, { path: '/plugins/furusato' },
-  send('POST', '', {}), send('POST', '/api/summary', {}), send('PUT', '/api/settings', {}), send('HEAD', '/'),
+  ...['/api/gifts', '/nothing', '/api', '/api/gifts/', '/api/bookmarks/1', '//'].map((path) => get(path)), { path: '/plugins/other' }, { path: '/plugins/other/api/gifts' }, { path: '/plugins' }, { path: '/plugins/' }, { path: '/plugins/furusato' },
+  send('POST', '', {}), send('POST', '/api/summary', {}), send('PUT', '/api/settings', {}),
 ];
 const numbers = [0, -1, 1.5, 1.49, -0.4, 5_000_000, 12_345_678.9, 1e15, 1e300, '5', null, true];
 const settings = [

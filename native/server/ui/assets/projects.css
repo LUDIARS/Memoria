@@ -1,0 +1,8 @@
+/* データベース > プロジェクト */
+.repo-new { flex: 1 1 320px; margin: 0; }
+.repo-new input { flex: 1; min-width: 0; max-width: 420px; }
+.repo-counts { display: flex; gap: 16px; margin: 0; font-weight: 600; }
+.repo-commit { margin: 0; font-size: 12px; }
+.card .failure { margin: 0; font-size: 12px; }
+.repo-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.repo-rows li { padding-bottom: 6px; border-bottom: 1px solid var(--border); }

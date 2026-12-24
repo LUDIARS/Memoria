@@ -39,8 +39,10 @@ portus::Headers headers_for(const portus::Headers& from, const std::optional<Api
 
 std::string failure_message(const Reply& reply) {
 	try {
-		const std::string message = js::to_string(Json::parse(reply.body).at("error"));
-		if (message != "null") return message;
+		const Json body = Json::parse(reply.body);
+		for (const char* key : { "error", "reason" }) {
+			if (const std::string message = js::to_string(body.at(key)); message != "null") return message;
+		}
 	} catch (const portus::JsonError&) {
 		//下で本文をそのまま使う
 	}

@@ -1,0 +1,10 @@
+/* キュー */
+.labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.jobs > li { display: flex; gap: 10px; align-items: center; }
+.jobs .job { flex: 1 1 auto; min-width: 0; }
+.jobs > li > .muted { text-align: right; }
+
+@media (max-width: 760px) {
+	.jobs > li { flex-wrap: wrap; }
+	.jobs > li > .muted { flex-basis: 100%; }
+}

@@ -69,6 +69,11 @@ TEST(known_source_tailscale, "知っている所: 同じ Tailscale の端末は�
 	CHECK(!is_same_machine(from("100.64.0.1", "100.101.2.3:5180"), kOnTailnet));		//全部の画面と設定は、これまでどおり同じ端末だけ
 }
 
+TEST(known_address, "知っている所: アドレスだけで見る受け口 (MQTT) も、同じ端末と Tailscale だけ") {
+	for (const char* remote : { "127.0.0.1", "::ffff:100.64.0.1", "fd7a:115c:a1e0::9", "192.168.0.10" }) CHECK(is_known_address(remote, kOnTailnet));
+	for (const char* remote : { "192.168.0.11", "203.0.113.5", "" }) CHECK(!is_known_address(remote, kOnTailnet));
+}
+
 TEST(known_source_others, "知っている所: LAN やよその端末と、よその名前では通さない") {
 	for (const char* remote : { "192.168.0.11", "100.63.255.255", "100.128.0.1", "203.0.113.5", "fd7a:115c:a1e1::1", "100.64.0.1.evil", "" }) {
 		CHECK(!is_known_source(from(remote, "192.168.0.10:5180"), kOnTailnet));

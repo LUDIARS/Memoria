@@ -15,8 +15,9 @@ Html confirm_field(std::string_view question) {
 Html action_button(const Button& button) {
 	Html fields = button.question.empty() ? Html() : confirm_field(button.question);
 	for (const auto& [name, value] : button.fields) fields += hidden_field(name, value);
-	return html(R"(<form class="inline" method="post" action="{}" data-part="{}">{}<button class="{}">{}</button></form>)",
-		Link(button.action), button.part, fields, button.style, button.label);
+	const Html face = button.waiting.empty() ? html(R"(<button class="{}">{}</button>)", button.style, button.label)
+		: html(R"(<button class="{}" data-while="{}">{}</button>)", button.style, button.waiting, button.label);
+	return html(R"(<form class="inline" method="post" action="{}" data-part="{}">{}{}</form>)", Link(button.action), button.part, fields, face);
 }
 
 Html choices(std::span<const Choice> items, std::string_view chosen) {
@@ -49,10 +50,17 @@ Html more_bar(const More& more) {
 	return html(R"(<div id="{}-more" class="more-bar">{}{}</div>)", more.list, count, link);
 }
 
-Html day_bar(const std::string& path, std::string_view date) {
+Html day_bar(const std::string& path, std::string_view date, std::string_view part) {
+	const std::string before = address(path, { { "date", shifted_day(date, -1) } });
+	const std::string after = address(path, { { "date", shifted_day(date, 1) } });
+	if (!part.empty()) {
+		return html(R"(<form class="day-bar" method="get" action="{}" data-auto data-part="{}">
+<a class="button ghost" href="{}" data-part="{}" title="前日">◀</a><input type="date" name="date" value="{}" aria-label="日付"><a class="button ghost" href="{}" data-part="{}" title="翌日">▶</a><a class="button ghost" href="{}" data-part="{}">今日</a></form>)",
+			Link(path), part, Link(before), part, date, Link(after), part, Link(path), part);
+	}
 	return html(R"(<form class="day-bar" method="get" action="{}" data-auto>
 <a class="button ghost" href="{}" title="前日">◀</a><input type="date" name="date" value="{}"><a class="button ghost" href="{}" title="翌日">▶</a><a class="button ghost" href="{}">今日</a></form>)",
-		Link(path), Link(address(path, { { "date", shifted_day(date, -1) } })), date, Link(address(path, { { "date", shifted_day(date, 1) } })), Link(path));
+		Link(path), Link(before), date, Link(after), Link(path));
 }
 
 }

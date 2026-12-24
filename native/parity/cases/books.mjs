@@ -141,7 +141,7 @@ function booksIn(db) {
 }
 
 /** 新刊と薦める本の土台になる本棚 */
-function seedShelf(db) {
+export function seedShelf(db) {
   const add = booksIn(db);
   add({ title: '持っている本 1', key: '持っている本1', authors: '["山田 太郎","田中"]', rating: 5, tags: '["SF","名作"]', review: '長い\n感想 '.repeat(20), series: '持っている叢書' });
   add({ title: '持っている本 2', key: '持っている本2', authors: '["山田 太郎","あ","  "]', rating: 4, tags: '["SF",5]', review: '', read_on: '2026-01-02' });
@@ -151,7 +151,8 @@ function seedShelf(db) {
   add({ title: '評価の無い本', key: '評価の無い本', authors: '["Alice","bob"]', tags: '["x"]' });
 }
 
-async function makingSetup(requests, seed) {
+/** 偽の書誌の相手と LLM を立てる。画面の領域 (ui-books) も使う */
+export async function makingSetup(requests, seed) {
   const outside = await startOutside((base) => ({
     '/google/books/v1/volumes': google(base), '/google/moved': (req, res) => reply(res, 200, googleScenes(new URL(req.url, base).searchParams.get('q')).same), '/ndl/api/opensearch': ndl(base), '/openbd/v1/get': openbd(base), '/rakuten/services/api/BooksBook/Search/20170404': rakuten(base),
   }), { headers: ['host', 'user-agent', 'accept', 'accept-language', 'accept-encoding'] });
@@ -171,7 +172,7 @@ async function makingSetup(requests, seed) {
 }
 
 const enrichScenes = ['g:same', 'g:bare', 'g:taken', 'g:broken', 'g:other', 'g:limit n:fails a:isbn', 'g:limit n:fails a:none', 'g:empty n:same', 'g:known', 'g:limit n:fails a:ok'];
-function seedEnriching(db) {
+export function seedEnriching(db) {
   const add = booksIn(db);
   enrichScenes.forEach((scene, i) => add({ title: `埋める ${scene}`, key: `x${i}`, at: `2026-01-${String(20 - i).padStart(2, '0')}T00:00:00.000Z` }));
   add({ title: '一部だけ g:same', authors: '["もとの著者"]', publisher: 'もとの社', cover_url: '' });

@@ -115,6 +115,9 @@ TEST(ui_address, "画面: 番地は、空でない値だけを付ける。戻り
 	CHECK_STR(ui::ui_address_in("http://evil.test/ui/a", "localhost:5180"), "");
 	CHECK_STR(ui::ui_address_in("http://localhost:5180/api/a", "localhost:5180"), "");
 	CHECK_STR(ui::ui_address_in("", ""), "");
+	CHECK_STR(ui::without_query("/ui/x?q=a&open=3", "open"), "/ui/x?q=a");
+	CHECK_STR(ui::without_query("/ui/x?open=3", "open"), "/ui/x");
+	CHECK_STR(ui::without_query("/ui/x", "open"), "/ui/x");
 }
 
 TEST(ui_links, "画面: 外の URL は http と https だけをリンクと画像にする") {
@@ -140,6 +143,7 @@ TEST(ui_format, "画面: 時刻はこの PC の時間帯、数は JS と同じ�
 	CHECK_STR(ui::grouped(-0.2), "0");
 	CHECK_STR(ui::grouped(999), "999");
 	CHECK_STR(ui::fixed(std::numeric_limits<double>::infinity(), 1), "—");
+	CHECK_STR(ui::fixed(3.25, 1), "3.3");		//toFixed と同じ。半分は大きいほうへ
 	CHECK_STR(ui::minutes(59.4), "59分");
 	CHECK_STR(ui::minutes(60), "1時間");
 	CHECK_STR(ui::minutes(95), "1時間35分");

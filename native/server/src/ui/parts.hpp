@@ -29,6 +29,7 @@ struct Button {
 	std::string_view question = {};				//空でなければ、先に確かめる
 	std::vector<QueryItem> fields = {};			//一緒に送る値
 	std::string_view part = "screen detail";	//押したあとに差し替える場所の id (空白で区切る)
+	std::string_view waiting = {};				//空でなければ、返事を待つ間のボタンの文字
 };
 //押すと 1 つのことをするボタン (1 つのフォームになる。フォームの中には置けない)
 [[nodiscard]] Html action_button(const Button& button);
@@ -60,7 +61,7 @@ struct More {
 };
 [[nodiscard]] Html more_bar(const More& more);
 
-//「◀ 日付 ▶ 今日」。path?date=… を開く
-[[nodiscard]] Html day_bar(const std::string& path, std::string_view date);
+//「◀ 日付 ▶ 今日」。path?date=… を開く。part を書くと、その id の場所だけを差し替える (地図を作り直さないときなど)
+[[nodiscard]] Html day_bar(const std::string& path, std::string_view date, std::string_view part = {});
 
 }
