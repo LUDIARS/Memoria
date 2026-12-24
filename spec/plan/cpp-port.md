@@ -160,11 +160,13 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 
 | 役目 | Windows | 部品 |
 |---|---|---|
-| 窓 | Win32 の窓 + WebView2 (Windows 11 に入っている) | **新しい部品**: WebView2 SDK (Microsoft、NuGet の公式の配布物、版とハッシュを固定、静的なローダー)。リポにはまだ無いので、入れる前に確かめる |
+| 窓 | Win32 の窓 + WebView2 (Windows 11 に入っている) | WebView2 SDK 1.0.4258.31 (Microsoft、BSD 3 条項。NuGet の公式の配布物、ハッシュを固定、静的なローダー) |
 | 常駐の印・メニュー | `Shell_NotifyIcon` | 無し |
 | 二重起動の防止・ログイン時の起動 | 名前付き mutex、`HKCU\...\Run` | 無し |
 | 画面から呼ぶ口 (`window.memoria`: 自動起動・隠す・終わる・WiFi の名前) | WebView2 の `postMessage`。WiFi は B6 の部品 | 無し |
 | 更新 | 自動更新 (electron-updater) はやめ、Excubitor か GitHub Releases の知らせに任せる | 無し |
+
+作ったものの説明は [native/desktop/README.md](../../native/desktop/README.md)。
 
 Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使っている所が見つかるまで作らない。
 
@@ -213,7 +215,7 @@ Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使って�
 | **F1** | MCP・CLI・フック | `mcp-server/`、`scripts/`、`hooks/` | 1,000 | `tools/list` と `tools/call` の応答が同じ |
 | **G1** | 画面の土台・ブックマーク・ノート・通知の設定 (5.0) | `public/` | 1,900 | 同じ操作で DB の結果が同じ。画像を並べて見せる |
 | **G2〜G8** | 残りのタブ。割り振りは 5.0 | `public/` | 18,000 | 同上。G2〜G8 は同時に進めてよい |
-| **H1** | デスクトップ版 (5.1) | `desktop/` | 700 | Windows で窓・常駐の印・自動起動が動く (確認は本社PC) |
+| **H1** | デスクトップ版 (5.1) | `desktop/` | 700 | Windows で窓・常駐の印・自動起動が動く (CI は `memoria-desktop --smoke`、見た目は本社PC) |
 | **I1** | 切り替え (起動定義・本社PCでの確認・並走) | `excubitor.catalog.yaml` | — | K.M. の返事をもらってから |
 | **J1** | Node 版を消す | 全部 | — | 同上 |
 

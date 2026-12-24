@@ -54,6 +54,7 @@
 | G6 ログ・LLM・本 | **済**: ログの残り 14 個 (`ui/worklog/`。支出は `ui/spending/`、開発量は `ui/dev_throughput/`)、使用量と契約の残り (`ui/llm_usage/`)、本 (`ui/books/`)、作業場所の地図の欄。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … worklog llm-books`) |
 | G7 AI・ニュース・買い物 | **済**: `/ui/ai/{recommend,articles,seeds,advice,releases,trends}` (`ui/ai/`)、`/ui/rss` と中の 6 つ (`ui/rss/`。中の切り替えは画面が自分で出す)、`/ui/shopping` (`ui/shopping/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … news`) |
 | G8 設定・はじめての案内・ユーザーアプリ | **済**: 設定の残り 7 個 (`ui/settings/`)、はじめての案内 6 枚 (`ui/tutorial/`。初めての端末では `first-visit.js` が誘う)、通信の記録 (`ui/packets/`。新しく作った)、ふるさと納税 (`ui/gifts/`)。残りは、本社PC で通信の記録のプロセスごとの画面 (Windows だけ中身が入る) と本物の tshark を見ること、本物のブラウザで見ること (`ui-shots.mjs … settings`) |
+| H1 デスクトップ版 | **済**: `memoria-desktop` (`native/desktop/`。Windows だけ)。窓・常駐の印・自動起動・本体の起動と停止・`window.memoria`。作り方と確かめ方は [README](../../native/desktop/README.md)。残りは、CI の Windows の job (`memoria_desktop_smoke` が本物の WebView2 で画面を開く) を通すことと、本社PC で窓・印・自動起動・ログオフを見ること。配る形 (インストーラー) はまだ無い |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -651,3 +652,10 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
   「届いた」は取り消せる。削除の前に確かめる
 - 通信の記録の画面は、API の上限の 200 件までの中から絞り込む。登録の解除は、`%` の入った名前でも消せる
 - ユーザーアプリの一覧・⟳ (読み直し)・配信元からの取得の画面は作らない (入っているのは 2 つだけで、読み直すものが無い)
+- デスクトップ版: 自動更新は無い (メニューの「更新を確認」も)。Mac と Linux の版も無い
+- デスクトップ版: 終わるときは本体に合図を送り、書き終えるのを待つ (Electron 版は `taskkill /F` ですぐ落とすので、停止の記録が残らなかった)。Electron 版が落ちると本体だけが残ったが、C++ 版は残さない
+- デスクトップ版: 本体が答えないときは、わけを窓に出し、答えたら自動で開く (Electron 版は白い窓のまま)。本体が見つからないときは、待たずに出す
+- デスクトップ版: 窓の中で開くのは自分の番地だけ。同じ窓でよその番地へ動くリンクも、既定のブラウザで開く (Electron 版は窓の中で開き、戻れなかった)
+- デスクトップ版: 窓の大きさと位置を覚える (Electron 版は毎回 1440x900)。タスク マネージャーで自動起動を切ると、画面の印も外れる
+- デスクトップ版: WiFi のチェックインは窓が頼む (前は画面の JS。`window.memoria.getCurrentWifiInfo` はそのまま使える)。`/` が前の画面のうちは両方が頼むが、結果は同じ
+- デスクトップ版: 登録の名前とデータの置き場は Electron 版と別。切り替えるときは、Electron 版の自動起動を切ってから消すこと。画面が端末に覚えた印 (案内を見たなど) は引き継がない

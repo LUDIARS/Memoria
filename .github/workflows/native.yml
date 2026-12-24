@@ -48,9 +48,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch the C++ submodules
         run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica
+      # memoria-desktop の確かめ (ctest の memoria_desktop_smoke) は、ランナーに入っている WebView2 Runtime で本物の画面を開く
       # SQLite はソースから静的に作る (native/cmake/MemoriaDependencies.cmake)。OpenSSL はランナーに入っているもの
       - name: Configure
-        run: cmake -S native -B build -A x64
+        run: cmake -S native -B build -A x64 -DMEMORIA_DESKTOP_SMOKE_TEST=ON
       - name: Build
         run: cmake --build build --config Release
       - name: Test
