@@ -1,7 +1,11 @@
-// 見比べる画像の材料: 日記・傾向・今月の目標。中身は全部、作り物。目標のロードマップは LUDIARS_ROOT が要るので、無ければ「読めません」になる
+// ブラウザで開く画面の材料: 日記・傾向・今月の目標。中身は全部、作り物。目標のロードマップは LUDIARS_ROOT が要るので、無ければ「読めません」になる
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { plate } from './meals.mjs';
+
 const DAY_MS = 86_400_000;
 const dayText = (back) => new Date(Date.now() - back * DAY_MS).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
-const TODAY = dayText(0);
 const SHOWN = dayText(1);
 const at = (day, time) => new Date(`${day}T${time}+09:00`).toISOString();
 const SITES = [['docs.example.test', '文書サイト', 'docs', '仕様と手引きを置く所'], ['video.example.test', '動画サイト', 'video', '講演や解説の動画'], ['news.example.test', 'ニュース', 'news', '技術の記事のまとめ'], ['shop.example.test', '', '', ''], ['forum.example.test', '掲示板', 'community', '質問と答え']];
@@ -27,7 +31,7 @@ function seedDay(db, day) {
   }
   const event = db.prepare('INSERT INTO activity_events (kind, occurred_at, source, ref_id, content) VALUES (?, ?, ?, ?, ?)');
   for (let index = 0; index < 14; index += 1) event.run(index % 3 ? 'claude_code_prompt' : 'git_commit', at(day, `${String(9 + index % 10).padStart(2, '0')}:20:00`), 'engine', `0123456789ab${index}`, index % 3 ? '日記の画面の並びを直して、試験も足してください' : 'メモリの割り当てを 1 か所にまとめる');
-  const meal = db.prepare("INSERT INTO meals (photo_path, eaten_at, description, calories, additions_json, nutrients_json, ai_status) VALUES ('x.jpg', ?, ?, ?, ?, ?, 'done')");
+  const meal = db.prepare("INSERT INTO meals (photo_path, eaten_at, description, calories, additions_json, nutrients_json, ai_status) VALUES ('sample.png', ?, ?, ?, ?, ?, 'done')");
   meal.run(at(day, '12:15:00'), 'カレーライス', 812, JSON.stringify([{ name: 'らっきょう', calories: 20 }]), JSON.stringify({ protein_g: 20, fat_g: 22, carbs_g: 110, fiber_g: 6, sodium_mg: 1800 }));
   meal.run(at(day, '19:30:00'), '焼き魚の定食', 640, null, JSON.stringify({ protein_g: 35, fat_g: 18, carbs_g: 80, fiber_g: 5, sodium_mg: 1500 }));
   const dig = db.prepare("INSERT INTO dig_sessions (query, status, created_at, result_json) VALUES (?, 'done', ?, ?)");
@@ -51,7 +55,9 @@ function seedWalks(db) {
   }
 }
 
-export function seed(db) {
+export function seed(db, dir) {
+  mkdirSync(join(dir, 'meals'));
+  writeFileSync(join(dir, 'meals', 'sample.png'), plate([150, 90, 20]));
   try { db.exec('ALTER TABLE app_samples ADD COLUMN input_active INTEGER'); } catch { /* もうある */ }		// Node 版の集計が要る列
   seedDiaries(db);
   seedDay(db, SHOWN);
@@ -70,9 +76,8 @@ export function seed(db) {
   for (const [key, value] of Object.entries({ 'user.age': '30', 'user.sex': 'male', 'user.weight_kg': '62', 'user.height_cm': '171', 'user.activity_level': 'light' })) db.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?)').run(key, value);
 }
 
-const tab = (name) => `.tab[data-tab="${name}"]`;
 export const pages = [
-  { name: 'diary-day', path: `/ui/diary?date=${SHOWN}`, clicks: [tab('diary'), ...SHOWN.slice(0, 7) === TODAY.slice(0, 7) ? [] : ['#diaryPrevMonth'], `.diary-cell[data-date="${SHOWN}"]`] },
-  { name: 'trends', path: '/ui/trends', clicks: [tab('trends')] },
-  { name: 'goals', path: '/ui/goals', clicks: [tab('goals')] },
+  { name: 'diary-day', path: `/ui/diary?date=${SHOWN}` },
+  { name: 'trends', path: '/ui/trends' },
+  { name: 'goals', path: '/ui/goals' },
 ];

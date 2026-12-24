@@ -1,6 +1,6 @@
 // 画面の小さな JS (native/server/ui/assets/ui.js) の動きを、ブラウザの代わりに jsdom で確かめる: 部分の差し替え・ページ送り・確かめ・検索・取り直し。
 //   MEMORIA_JSDOM=<jsdom を入れたディレクトリ> node native/parity/ui-script.mjs --native <memoria-server> [--server <server ディレクトリ>]
-// jsdom はリポの依存に入れない。無ければ何もせずに終わる。見た目は ui-shots.mjs で確かめる
+// jsdom はリポの依存に入れない。無ければ何もせずに終わる。見た目と、本物のブラウザでの動きは browser.mjs で確かめる
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';

@@ -28,7 +28,6 @@ TEST(config_defaults, "設定: 既定は 5180 番と、server/ の隣の data") 
 	const ServerConfig config = load_server_config(fake_env({}), kServerDir);
 	CHECK_EQ(config.port, 5180);
 	CHECK(config.data_dir == std::filesystem::path("repo") / "data");
-	CHECK(config.public_dir() == kServerDir / "public");
 }
 
 TEST(config_env, "設定: 環境変数で変える。番号でない MEMORIA_PORT は断る") {

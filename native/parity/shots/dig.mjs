@@ -1,4 +1,4 @@
-// 見比べる画像の材料: ディグる・キュー。中身は全部、作り物
+// ブラウザで開く画面の材料: ディグる・キュー。中身は全部、作り物
 const TOPICS = [
   ['WebGPU の readback を速くする', 'WebGPU の描画', 'WebGPU の readback と staging buffer', 'mapAsync を待つ間に staging buffer を使い回すと、readback の待ちが減る。compute pass との同期が要る。', ['readback', 'staging buffer', '同期', 'compute shader']],
   ['compute shader の並列化', 'WebGPU の描画', 'compute shader の workgroup の決め方', 'workgroup の大きさは GPU ごとに違う。dispatch の数と storage buffer の並びで、処理の速さが変わる。', ['compute shader', 'workgroup', 'storage buffer', '最適化']],
@@ -23,8 +23,8 @@ export function seed(db) {
 }
 
 export const pages = [
-  { name: 'dig', path: '/ui/dig?open=1', clicks: ['.tab[data-tab="dig"]', '.dig-history-item[data-id="1"]'] },
-  { name: 'dig-pending', path: '/ui/dig?open=6', clicks: ['.tab[data-tab="dig"]', '.dig-history-item[data-id="6"]'] },
+  { name: 'dig', path: '/ui/dig?open=1' },
+  { name: 'dig-pending', path: '/ui/dig?open=6' },
   { name: 'dig-cloud', path: '/ui/dig?cloud=2' },
-  { name: 'queue', path: '/ui/queue', clicks: ['.tab[data-tab="queue"]'] },
+  { name: 'queue', path: '/ui/queue' },
 ];
