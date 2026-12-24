@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <portus/http.hpp>
 #include <portus/json.hpp>

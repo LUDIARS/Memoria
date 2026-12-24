@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
+import { NO_CLAUDE, saveSettings } from '../lib/fake-llm-api.mjs';
+
 const SIDE = 64;
 
 /** 下に向かって明るくなる、1 色の PNG */
@@ -28,13 +30,14 @@ const DISHES = [
 ];
 
 export function seed(db, dir) {
+  saveSettings(db, NO_CLAUDE);		// 起動時の積み直しで、本物の CLI を起こさない
   mkdirSync(join(dir, 'meals'), { recursive: true });
   const add = db.prepare('INSERT INTO meals (id, photo_path, eaten_at, lat, lon, location_label, location_source, description, calories, ai_status, ai_error, user_note, additions_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   for (let index = 0; index < 9; index += 1) {
     const [name, calories, color] = DISHES[index % DISHES.length];
     const id = 20 - index;
     if (color) writeFileSync(join(dir, 'meals', `${id}.png`), plate(color));
-    const state = index === 1 ? 'pending' : index === 6 ? 'error' : 'done';
+    const state = index === 5 ? 'pending' : index === 6 ? 'error' : 'done';
     add.run(id, color ? `${id}.png` : '', `2026-12-${String(20 - Math.floor(index / 3)).padStart(2, '0')}T${['10', '03', '22'][index % 3]}:15:00.000Z`, index % 4 === 3 ? null : 35.68 + index / 100, index % 4 === 3 ? null : 139.76, index % 4 === 3 ? null : ['手動入力', 'GPS 軌跡 ±5分 (12:14)', '写真メタデータ (EXIF)'][index % 3], index % 4 === 3 ? 'none' : 'manual',
       state === 'done' ? name : null, state === 'done' ? calories : null, state, state === 'error' ? 'vision output is not JSON' : null, index === 0 ? '大盛り。福神漬けは残した' : null,
       index === 0 ? JSON.stringify([{ name: 'バニラアイス', calories: 180, added_at: '2026-12-20T11:00:00.000Z' }, { name: 'コーヒー', calories: null, added_at: '2026-12-20T11:10:00.000Z' }]) : null);

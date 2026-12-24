@@ -57,7 +57,7 @@ Html photo_form(bool has_map) {
 	return html(R"(<form class="foundation-form meal-form" method="post" action="/ui/meals/new/photo" enctype="multipart/form-data" data-part="meal-list" data-photo-form>
 <p class="muted" data-progress></p><img class="meal-preview" alt="選んだ写真" data-preview hidden>
 <label class="field" data-choose>写真 <input type="file" name="photo" accept="image/*" required></label>
-{}<p class="muted">場所も、空欄なら写真か GPS の記録から入れます。</p>{}
+{}<p class="muted">場所が空欄なら、写真か GPS の記録から入れます。</p>{}
 <div class="actions"><button data-while="登録中…">登録</button><button class="ghost" type="button" data-skip hidden>この写真は登録しない</button></div></form>)",
 		fields_part(fields), note_part(""));
 }
