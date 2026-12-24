@@ -17,6 +17,7 @@
 
 namespace memoria::server::testing_support {
 
+//Thread-safety: thread-compatible。requests だけは、中のスレッドが返している間も、どのスレッドから呼んでもよい
 class CannedServer {
 public:
 	//responses は、来た接続へ順に返す。空文字列は「何も返さずに待たせる」
