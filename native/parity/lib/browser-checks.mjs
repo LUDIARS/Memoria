@@ -68,6 +68,7 @@ export const CHECKS = {
     writeFileSync(file, JSON.stringify({ bookmarks: [{ url: 'https://import.test/1', title: 'ブラウザから取り込み', memo: '', categories: [], html: '<p>あ</p>' }] }));
     const page = await open(LIST);
     await page.chooseFiles(`form[action="${LIST}/import"] input[type="file"]`, [file]);
+    await page.click(`details:has(form[action="${LIST}/import"]) summary`);
     await page.click(`form[action="${LIST}/import"] button`);
     await page.has(NOTICE);
     assertPosts(page, base, [`${LIST}/import`]);
@@ -139,6 +140,8 @@ export const CHECKS = {
   },
   '初めての端末では案内に誘い、2 度目は誘わない': async ({ open }) => {
     const page = await open(LIST, { isFirstVisit: true });
+    await page.evaluate(() => localStorage.removeItem('memoria.tutorial.shown'));		// 先に開いた画面が印を付けている (置き場は同じ)
+    await page.goto(LIST);
     await page.until('誘いが出る', () => document.getElementById('popup').textContent.includes('はじめての Memoria'));
     await page.click('#popup [data-dismiss]');
     await page.until('誘いが閉じる', () => document.getElementById('popup').hidden);
@@ -166,7 +169,7 @@ export async function checkTheTool({ open }) {
     wide.textContent = 'あ'.repeat(400);
     document.body.append(code, image, wide);
     const style = document.styleSheets[0];
-    style.insertRule('#too-wide { white-space: nowrap; }', style.cssRules.length);
+    style.insertRule('#too-wide { white-space: nowrap; width: max-content; }', style.cssRules.length);
     setTimeout(() => { throw new Error('わざと'); });
   });
   await page.settle();

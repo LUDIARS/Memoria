@@ -107,7 +107,7 @@ TEST(ui_maps, "画面: Google へつなげるのは、鍵のある地図の画�
 	};
 	CHECK(!policy(false).contains("google"));
 	const std::string open = policy(true);
-	CHECK(open.contains("script-src 'self' 'unsafe-eval' https://*.googleapis.com") && open.contains("worker-src blob:") && open.contains("form-action 'self'"));
+	CHECK(open.contains("script-src 'self' 'unsafe-eval' https://*.googleapis.com") && open.contains("worker-src 'self' blob:") && open.contains("form-action 'self'"));
 	const std::string scripts = open.substr(open.find("script-src"), open.find(';', open.find("script-src")) - open.find("script-src"));
 	CHECK(!scripts.contains("'unsafe-inline'"));
 
