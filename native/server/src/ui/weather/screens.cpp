@@ -25,9 +25,6 @@ constexpr int kBadRequest = 400;
 constexpr int kNotFound = 404;
 constexpr const char* kSettings = "settings";
 
-//緯度と経度を書かないと、API は 0, 0 の天気を返す。数でない値を書くと「指定なし」と読まれ、決めた場所か GPS が使われる
-constexpr const char* kUnspecified = "auto";
-
 struct Parts {
 	Html today = weather_screen::today_waiting(std::string(kPath) + "/today");
 	Json briefing = {};
@@ -61,7 +58,7 @@ Json asked(const Visit& visit, const std::string& api) {
 }
 
 std::string today_api(bool is_forced) {
-	return address("/api/weather/today", { { "lat", kUnspecified }, { "lon", kUnspecified }, { "force", is_forced ? "1" : "" } });
+	return address("/api/weather/today", { { "force", is_forced ? "1" : "" } });
 }
 
 Html today_part(const Visit& visit, bool is_forced) {
@@ -90,7 +87,7 @@ Reply check_rain(Visit& visit) {
 }
 
 Reply compare(Visit& visit) {
-	return show_parts(visit, { .ensemble = asked(visit, address("/api/weather/ensemble", { { "lat", kUnspecified }, { "lon", kUnspecified } })) });
+	return show_parts(visit, { .ensemble = asked(visit, "/api/weather/ensemble") });
 }
 
 Reply give_verdict(Visit& visit) {

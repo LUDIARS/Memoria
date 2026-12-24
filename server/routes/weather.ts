@@ -45,10 +45,14 @@ function todayLocal(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** 緯度と経度の query。 書いていないものは NaN (Number(null) は 0 なので、ギニア湾の天気になってしまう)。 */
+function queriedPlace(url: URL): { lat: number; lon: number } {
+  const [lat, lon] = ['lat', 'lon'].map(name => Number(url.searchParams.get(name) || NaN));
+  return { lat, lon };
+}
+
 function resolveLocation(db: Db, c: Context): { lat: number; lon: number; source: string } | null {
-  const url = new URL(c.req.url);
-  const qLat = Number(url.searchParams.get('lat'));
-  const qLon = Number(url.searchParams.get('lon'));
+  const { lat: qLat, lon: qLon } = queriedPlace(new URL(c.req.url));
   if (Number.isFinite(qLat) && Number.isFinite(qLon)) {
     return { lat: qLat, lon: qLon, source: 'query' };
   }
@@ -110,9 +114,7 @@ export function makeWeatherRouter(deps: WeatherRouterDeps): Hono {
     if (!featureEnabled(db, 'weather_enabled')) {
       return c.json({ error: 'weather feature disabled' }, 404);
     }
-    const url = new URL(c.req.url);
-    const lat = Number(url.searchParams.get('lat'));
-    const lon = Number(url.searchParams.get('lon'));
+    const { lat, lon } = queriedPlace(new URL(c.req.url));
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
       return c.json({ error: 'lat and lon required' }, 400);
     }

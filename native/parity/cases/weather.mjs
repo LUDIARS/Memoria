@@ -119,11 +119,11 @@ const patchConfig = (body) => [change('PATCH', 'config', body), get('config')];
 const patchSources = (body) => [change('PATCH', 'sources', body), get('sources')];
 
 const cards = [
-  get('latest'), get('snapshot/2026-01-02'), get('today', '場所を書かない'), get('today', '取ってあったもの'), ...Object.keys(ODD_FORECASTS).flatMap((lat) => [get(`today?force=1&lat=${lat}.5&lon=-7`), get('today'), get('latest')]),
-  ...Array.from({ length: 30 }, (_, i) => get(`forecast?lat=${i / 4}&lon=${i}`)), get('today?force=1&lat=1.25'), get('today?force=1&lat=&lon=3'), get('forecast'), get('forecast?lat=x&lon=1'), get('forecast?lat=1&lon=Infinity'), get('forecast?lat=1e-7&lon=%2B0x10'), get('forecast?lat=1&lat=2&lon=3'),
+  get('latest'), get('snapshot/2026-01-02'), get('today', '場所を書かない'), get('ensemble', '場所を書かない'), get('today?lat=0&lon=0'), get('today', '取ってあったもの'), ...Object.keys(ODD_FORECASTS).flatMap((lat) => [get(`today?force=1&lat=${lat}.5&lon=-7`), get('today'), get('latest')]),
+  ...Array.from({ length: 30 }, (_, i) => get(`forecast?lat=${i / 4}&lon=${i}`)), get('today?force=1&lat=1.25'), get('today?force=1&lat=&lon=3'), get('forecast'), get('forecast?lat=1'), get('forecast?lon=1'), get('forecast?lat=0&lon=0'), get('forecast?lat=x&lon=1'), get('forecast?lat=1&lon=Infinity'), get('forecast?lat=1e-7&lon=%2B0x10'), get('forecast?lat=1&lat=2&lon=3'),
   get('today?force=1&lat=x&lon=1', '固定も GPS も無い'), get('ensemble?lat=x'), ...['2026-1-02', 'x', '2026-01-02x', '9999-99-99'].map((date) => get(`snapshot/${date}`)),
   ...[{}, [], { lat: 'x' }, { lat: 91 }, { lat: -90, lon: 180 }, { lon: -180.1 }, { lat: null }, { lon: '' }, { lat: ' 35.5 ', lon: true }, { lat: [], lon: [7] }, { lat: 0, lon: 0 }, { lat: 5, lon: {} }, { lat: '1e1', lon: '0x20' }].flatMap(patchConfig),
-  change('PATCH', 'config', '{'), get('today?force=1&lat=x', '固定の場所'), get('ensemble?lat=x&label=%E5%9B%BA%E5%AE%9A'),
+  change('PATCH', 'config', '{'), get('today?force=1&lat=x', '固定の場所'), get('today?force=1', '固定の場所'), get('ensemble', '固定の場所'), get('ensemble?lat=x&label=%E5%9B%BA%E5%AE%9A'),
 ];
 const settings = [
   get('sources'), ...[{}, [], { enabled: 'x' }, { enabled: [] }, { enabled: ['metno', 'x', 5, 'openweathermap', 'metno'] }, { agreement_threshold: 1.5 }, { agreement_threshold: -3 }, { agreement_threshold: '1' }, { agreement_threshold: 1 / 3 }, { briefing_hour: 6.5 }, { briefing_hour: 99 }, { briefing_hour: -2 },
