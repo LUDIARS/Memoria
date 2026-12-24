@@ -27,7 +27,7 @@ Codex CLI、Claude Code、Unity、Unreal Engine、Git など、登録した公�
 
 ## 巡回の重なり (C++ 版)
 
-`native/server/src/release_watch/collector.cpp` が、上の `service.ts` と `coordinator.ts` にあたる。
+`native/server/src/release_watch/collector.hpp` が、上の `service.ts` と `coordinator.ts` にあたる。
 
 - 同時に動くのは 1 つだけ。動いている間に来た巡回は、待たずに「動いている」と返す (HTTP では 409)。
 - ソースごとの失敗はそのソースの `error` に入れ、前に見つけた版は残す。新しい版だけを要約し、要約に失敗した版も一覧には載せる。

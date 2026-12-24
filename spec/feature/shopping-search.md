@@ -33,7 +33,7 @@
 
 ## 巡回の順番待ち (C++ 版)
 
-`native/server/src/shopping/collector.cpp` が、上の `crawl-coordinator.ts` にあたる。
+`native/server/src/shopping/collector.hpp` が、上の `crawl-coordinator.ts` にあたる。
 
 - 日次の一覧作りと画面からの検索は、同じ所を通り、同時に動くのは 1 つだけ。
 - 同じ語をもう探していれば、新しく巡回せず、その結果を待って返す。ほかの仕事が動いていれば、待たずに「動いている」と返す。

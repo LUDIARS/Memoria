@@ -50,7 +50,7 @@ pollAllFeeds(db)              # 定期 tick / 手動更新の入口 (多重起�
 
 ### C++ 版の巡回
 
-`native/server/src/rss/collector.cpp` が、上の `poll.ts` にあたる。
+`native/server/src/rss/collector.hpp` が、上の `poll.ts` にあたる。
 
 - 有効なフィードを 1 つずつ順に取る。1 つが失敗しても、理由をそのフィードに残して次へ進む。1 つにつき 20 秒まで待つ。
 - 重ねて呼ばれた巡回は、待たずに `skipped: true` を返す。
