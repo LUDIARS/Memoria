@@ -113,7 +113,8 @@ Html activity_list(const std::string& date, const Json& items, std::size_t offse
 	}
 	const std::size_t shown = offset + items.items().size();
 	const std::string next = address(std::string(kPath) + "/" + path_part(date) + "/activity", { { "offset", std::to_string(shown) } });
-	return html(R"(<ul id="day-activity" class="plain-list">{}</ul>{})", rows, more_bar({ .list = "day-activity", .next = next, .shown = shown, .total = total }));
+	const Html more = items.items().size() < total ? more_bar({ .list = "day-activity", .next = next, .shown = shown, .total = total }) : Html();
+	return html(R"(<ul id="day-activity" class="plain-list">{}</ul>{})", rows, more);
 }
 
 Html work_view(const Visit& visit, const DiaryPlace& place, const Json& entry, const WritingState& state) {

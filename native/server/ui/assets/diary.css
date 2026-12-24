@@ -26,9 +26,9 @@
 .written { margin: 0 0 14px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
 #diary-improve { margin-top: 14px; }
 summary { cursor: pointer; }
-.materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
+.materials { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
 .materials > .panel { margin: 0; min-width: 0; }
-.materials > .wide { grid-column: 1 / -1; }
+.materials > .wide { grid-column: span 2; }
 .materials .empty { padding: 12px; }
 .plain-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .plain-list > li { padding: 7px 0; border-bottom: 1px solid var(--border); }
@@ -36,16 +36,22 @@ summary { cursor: pointer; }
 .plain-list p { margin: 2px 0 0; color: var(--soft-text); font-size: 12px; white-space: pre-wrap; }
 .plain-list .url { font-size: 11px; }
 .plain-list .time { font-variant-numeric: tabular-nums; color: var(--muted); }
+.rows .toolbar { margin-bottom: 0; }
 .labels { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .meal { display: flex; gap: 10px; align-items: center; }
 .meal img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--hover); }
-.amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .amount { display: grid; gap: 2px; align-content: start; padding: 8px 10px; background: var(--hover); border-radius: 8px; }
 .amount strong { font-size: 15px; }
 .amount.over strong { color: var(--danger); } .amount.under strong { color: var(--accent); } .amount.near strong { color: var(--good); }
 
+@media (max-width: 1080px) {
+	.materials { grid-template-columns: minmax(0, 1fr); }
+	.materials > .wide { grid-column: auto; }
+}
 @media (max-width: 860px) {
 	.diary-layout { display: block; }
 	.diary-side { margin-bottom: 12px; }
 	.day { min-height: 38px; }
+	.amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -19,3 +19,4 @@
 .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--hover); color: var(--muted); font-size: 11px; line-height: 24px; text-align: center; }
 .dot.done { background: var(--good-bg); color: var(--good); }
 .dot.doing { background: var(--busy-bg); color: var(--busy); }
+.targets li:last-child { border-bottom: 0; }

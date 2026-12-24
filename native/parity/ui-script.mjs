@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { openWith } from './lib/db-shape.mjs';
+import { NO_CLAUDE, saveSettings, startFakeApi } from './lib/fake-llm-api.mjs';
 import { startNativeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -220,6 +221,8 @@ const CHECKS = {
   },
   '日記: AI ノートを、古い日から 1 日ずつ続けて作る。止めれば、いまの日で終わる': async (open, db) => {
     for (const day of ['01', '02', '03']) db.prepare("INSERT INTO diary_entries (date, status) VALUES (?, 'done')").run(`2026-03-${day}`);
+    const llm = await startFakeApi();		// 空の返事 = 記事にする話題なし
+    saveSettings(db, { 'llm.article_topics.provider': 'gamma', 'llm.gamma.base_url': `${llm.base}/scripted/v1` });
     const page = await open('/ui/diary/ai-notes?from=2026-03-01&to=2026-03-31');
     runModule(page.window, 'diary.js');
     assert.equal(page.$('#make-notes').hidden, false);
@@ -232,10 +235,12 @@ const CHECKS = {
     await until(() => page.$('.progress-text').textContent === '終わりました: 成功 2 日 / 失敗 0 日', '残りの日が終わる');
     assert.deepEqual(sent().slice(1), ['POST /ui/diary/2026-03-02/ai-note', 'POST /ui/diary/2026-03-03/ai-note']);
     assert.match(page.$('#note-2026-03-02 .result').textContent, /^✅ 2026-03-02: AI記事/);
+    llm.close();
   },
 };
 
 function seed(db) {
+  saveSettings(db, NO_CLAUDE);		// 手元の本物の claude を起こさない
   const add = db.prepare("INSERT INTO bookmarks (id, url, title, html_path, status, created_at, updated_at) VALUES (?, ?, ?, '', 'done', ?, '2025-01-01 00:00:00')");
   for (let id = 1; id <= 60; id += 1) add.run(id, `https://a.test/${id}`, `題名 ${id}`, `2025-01-01 00:${String(id - 1).padStart(2, '0')}:00`);
   db.prepare("INSERT INTO word_clouds (origin, origin_bookmark_id, label, status, result_json) VALUES ('bookmark', 1, 'x', 'done', ?)").run(JSON.stringify({ words: [{ word: '語', weight: 5, kept: true }] }));

@@ -19,7 +19,7 @@ enum class BookmarkList {
 //metrics は 1 日の集計 (/api/diary/{date} の live_metrics)
 [[nodiscard]] Html browsing_view(const std::string& date, const portus::Json& metrics);
 
-//続きの分も同じ形で出す。offset は、いま何件目からか
+//続きの分も同じ形で出す。全部が 1 度に収まっていれば、件数は出さない。offset は、いま何件目からか
 [[nodiscard]] Html bookmark_list(BookmarkList kind, const std::string& date, const portus::Json& items, std::size_t offset, std::size_t total);
 [[nodiscard]] Html dig_list(const std::string& date, const portus::Json& items, std::size_t offset, std::size_t total);
 

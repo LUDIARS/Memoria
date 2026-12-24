@@ -106,10 +106,19 @@ Html bookmark_item(const Json& bookmark) {
 		js::truthy(count) ? badge("×" + plain(count)) : Html(), outside_link(url, url), summary.empty() ? Html() : html(R"(<p>{}</p>)", js::slice_units(summary, kMaxSummaryUnits)));
 }
 
+std::string_view dig_status(std::string_view status) {
+	if (status == "done") return "";
+	return status == "pending" ? " · 調査中" : status == "error" ? " · 失敗" : status;
+}
+
 Html dig_item(const Json& dig) {
 	const std::string& summary = dig.at("summary").as_string();
-	return html(R"(<li><a href="{}">{}</a> <span class="muted">{} 件 · {}</span>{}</li>)", Link(address("/ui/dig", { { "open", plain(dig.at("id")) } })), dig.at("query").as_string(),
-		plain(dig.at("source_count")), dig.at("status").as_string(), summary.empty() ? Html() : html(R"(<p>{}</p>)", summary));
+	return html(R"(<li><a href="{}">{}</a> <span class="muted">{} 件{}</span>{}</li>)", Link(address("/ui/dig", { { "open", plain(dig.at("id")) } })), dig.at("query").as_string(),
+		plain(dig.at("source_count")), dig_status(dig.at("status").as_string()), summary.empty() ? Html() : html(R"(<p>{}</p>)", summary));
+}
+
+Html rest_bar(const More& more, const Json& items) {
+	return items.items().size() < more.total ? more_bar(more) : Html();
 }
 
 std::size_t total_of(const Json& total, const Json& items) {
@@ -125,7 +134,8 @@ Html bookmark_list(BookmarkList kind, const std::string& date, const Json& items
 	Html rows;
 	for (const Json& bookmark : items.items()) rows += bookmark_item(bookmark);
 	const std::size_t shown = offset + items.items().size();
-	return html(R"(<ul id="{}" class="plain-list">{}</ul>{})", id, rows, more_bar({ .list = id, .next = list_page(date, "bookmarks", is_created ? "created" : "accessed", shown), .shown = shown, .total = total }));
+	const Html more = rest_bar({ .list = id, .next = list_page(date, "bookmarks", is_created ? "created" : "accessed", shown), .shown = shown, .total = total }, items);
+	return html(R"(<ul id="{}" class="plain-list">{}</ul>{})", id, rows, more);
 }
 
 Html dig_list(const std::string& date, const Json& items, std::size_t offset, std::size_t total) {
@@ -133,7 +143,7 @@ Html dig_list(const std::string& date, const Json& items, std::size_t offset, st
 	Html rows;
 	for (const Json& dig : items.items()) rows += dig_item(dig);
 	const std::size_t shown = offset + items.items().size();
-	return html(R"(<ul id="day-digs" class="plain-list">{}</ul>{})", rows, more_bar({ .list = "day-digs", .next = list_page(date, "digs", "", shown), .shown = shown, .total = total }));
+	return html(R"(<ul id="day-digs" class="plain-list">{}</ul>{})", rows, rest_bar({ .list = "day-digs", .next = list_page(date, "digs", "", shown), .shown = shown, .total = total }, items));
 }
 
 Html browsing_view(const std::string& date, const Json& metrics) {

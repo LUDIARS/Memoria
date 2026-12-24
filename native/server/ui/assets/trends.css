@@ -1,5 +1,5 @@
 /* 傾向 */
-.trend-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; align-items: start; }
+.trend-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .trend-cards .panel { margin: 0; min-width: 0; }
 .trend-cards h3 { margin: 0 0 6px; font-size: 14px; }
 .trend-cards .panel > .muted { margin: 0 0 10px; }
@@ -16,3 +16,7 @@
 .keyword:hover { text-decoration: underline; }
 .keyword small { color: var(--muted); font-weight: 400; }
 .k0 { font-size: 12px; } .k1 { font-size: 13px; } .k2 { font-size: 15px; font-weight: 600; } .k3 { font-size: 17px; font-weight: 600; } .k4 { font-size: 19px; font-weight: 700; }
+
+@media (max-width: 960px) {
+	.trend-cards { grid-template-columns: minmax(0, 1fr); }
+}
