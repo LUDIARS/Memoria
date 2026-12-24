@@ -438,7 +438,6 @@ wifi::LocatorDeps App::locator_deps() {
 furusato::GiftAppDeps App::gift_app_deps() {
 	return {
 		.database = database_, .llm = llm_,
-		.ui_dir = config_.server_dir / "plugins" / "memoria-plugin" / "plugins" / "furusato-nozei" / "ui",		//画面の段で作り直すまでは、今のファイルをそのまま配る
 		.announce = [this](const std::string& text) { return bot_.announce(text); },
 		.record_donation = [](db::Database& db, double amount_yen) { user_apps::record_trend(db, furusato::kAppId, "furusato_donation_yen", amount_yen); },
 		.log = log_,

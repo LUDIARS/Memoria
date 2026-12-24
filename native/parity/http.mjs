@@ -222,7 +222,7 @@ async function runSuite(name, suite) {
     if (args.verbose) for (const notice of new Set(push?.received)) console.log(`     ${notice}`);
   } finally {
     await Promise.all(servers.map((server) => server.stop()));
-    await outside?.stop();
+    await outside?.stop?.();
     await push?.stop();
     rmSync(work, { recursive: true, force: true });
   }

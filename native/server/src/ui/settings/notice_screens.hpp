@@ -4,6 +4,9 @@
 
 namespace memoria::server::ui {
 
+//この端末を登録するボタン。Page::scripts に "notices.js" が要る。はじめての案内でも使う
+[[nodiscard]] Html subscribe_form(const Visit& visit);
+
 void add_notice_settings_screens(Screens& screens);
 
 }

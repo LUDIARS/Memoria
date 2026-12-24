@@ -156,10 +156,14 @@ std::optional<std::string> extension_origin(const RequestOrigin& request) {
 	return is_direct_loopback(direct) ? request.origin : std::nullopt;
 }
 
+bool is_known_address(std::string_view remote_address, const MachineNames& machine) {
+	return is_loopback_address(remote_address) || has_address(machine, remote_address) || is_tailscale_peer(machine, remote_address);
+}
+
 bool is_known_source(const RequestOrigin& request, const MachineNames& machine) {
 	if (extension_origin(request)) return true;
 	if (is_started_by_other_page(request)) return false;
-	if (!is_loopback_address(request.remote_address) && !has_address(machine, request.remote_address) && !is_tailscale_peer(machine, request.remote_address)) return false;
+	if (!is_known_address(request.remote_address, machine)) return false;
 	const std::optional<portus::Url> url = request_url(request);
 	if (!url) return false;
 	const std::string host = without_trailing_dot(url->host);

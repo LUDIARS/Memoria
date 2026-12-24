@@ -21,7 +21,7 @@ const EVIL = 'https://evil.example';
 
 export const requests = [
   // 使えないと困るもの
-  visit('extension', EXTENSION), get('/api/extension/rules', EXTENSION_READ, '拡張機能の決まり'), post('/api/bookmark', { url: 'https://saved.test/', title: '保存', html: '<p>x</p>' }, { host: 'localhost:5180' }, '画面の印を外した取り込み'),
+  visit('extension', EXTENSION), get('/api/extension/rules', EXTENSION_READ, '拡張機能の決まり'), { ...post('/api/bookmark', { url: 'https://saved.test/', title: '保存', html: '<p>x</p>' }, { host: 'localhost:5180' }, '画面の印を外した取り込み'), mask: ['queueDepth'] },
   preflight(EXTENSION.origin, '拡張機能の下調べ'),
   get('/api/bookmarks', TOOL, 'MCP'), event(TOOL, 'フック'), post('/api/external-chat/messages', { source: 's', content: 'こんにちは' }, TOOL, 'MCP の会話'), get('/api/tasks', TOOL, 'ほかのサービス'),
   ...[['公開用の名前', PUBLIC], ['Tailscale の名前', TAILNET], ['この端末の画面', OWN_PAGE]].flatMap(([note, headers]) => [get('/api/bookmarks', headers, note), event(headers, note), get('/api/diary?month=2026-01', headers, note)]),

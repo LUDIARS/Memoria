@@ -14,6 +14,7 @@ import { openWith } from './lib/db-shape.mjs';
 import { NO_CLAUDE, saveSettings, startFakeApi } from './lib/fake-llm-api.mjs';
 import { MAP_CHECKS, seedMaps } from './lib/map-checks.mjs';
 import { actioTask, startActio } from './lib/fake-actio.mjs';
+import { settingChecks } from './lib/setting-checks.mjs';
 import { startNativeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -111,6 +112,7 @@ async function openWindow(base, path, prepare) {
   window.navigator.geolocation = { getCurrentPosition: (found, failed) => (window.position ? found({ coords: window.position }) : failed({ code: 1 })) };
   window.opened = [];
   window.open = (address) => window.opened.push(address);
+  window.localStorage.setItem('memoria.tutorial.shown', '1');		// 初めての端末に出る案内は、確かめるときだけ prepare で外す
   prepare?.(window, JSDOM);
   runModule(window, 'ui.js');
   runTabScripts(window);
@@ -433,6 +435,9 @@ const CHECKS = {
     assert.deepEqual([maps.host, maps.searchParams.get('origin'), maps.searchParams.get('destination')], ['www.google.com', '東京 & 駅', '品川']);
     assert.equal(from.value, '東京 & 駅');
   },
+
+  //G8
+  ...settingChecks(until),
 };
 
 function seed(db) {

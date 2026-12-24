@@ -713,6 +713,32 @@ add_library(memoria_server_core STATIC
 	src/ui/source_settings/source_config.cpp
 
 	#G8
+	src/ui/gifts/gift_place.cpp
+	src/ui/gifts/gift_views.cpp
+	src/ui/gifts/screens.cpp
+	src/ui/packets/answer_views.cpp
+	src/ui/packets/endpoint_view.cpp
+	src/ui/packets/flow_table.cpp
+	src/ui/packets/packet_place.cpp
+	src/ui/packets/process_view.cpp
+	src/ui/packets/screens.cpp
+	src/ui/packets/traffic_view.cpp
+	src/ui/settings/ai_screens.cpp
+	src/ui/settings/auto_flags.cpp
+	src/ui/settings/connection_screens.cpp
+	src/ui/settings/connection_views.cpp
+	src/ui/settings/discord_screens.cpp
+	src/ui/settings/home_screens.cpp
+	src/ui/settings/line_panels.cpp
+	src/ui/settings/maps_key_form.cpp
+	src/ui/settings/model_rows.cpp
+	src/ui/settings/personal_screens.cpp
+	src/ui/settings/presence_rules.cpp
+	src/ui/settings/screens.cpp
+	src/ui/settings/setting_fields.cpp
+	src/ui/settings/setup_screens.cpp
+	src/ui/tutorial/screens.cpp
+	src/ui/tutorial/step_views.cpp
 
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
@@ -837,6 +863,13 @@ set(memoria_ui_assets
 	shopping.css
 
 	#G8
+	first-visit.js
+	gifts.css
+	packets.css
+	settings.css
+	settings.js
+	tutorial.css
+	tutorial.js
 
 )
 list(TRANSFORM memoria_ui_assets PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/)
@@ -920,6 +953,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/ui_maps_meals_test.cpp
 		tests/ui_test.cpp
 		tests/ui_text_test.cpp
+		tests/ui_userapps_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp
