@@ -218,6 +218,9 @@ export function makeMealRouter(deps: MealRouterDeps): Hono {
       if (isFinite(n)) calories = Math.round(n);
     }
 
+    // calories 未指定なら LLM で背景推定 (description を食品名として渡す)。
+    // `features.meals.auto_vision` 連動 — OFF だと calories は null のまま (= 「— kcal」 表示)。
+    const wantsEstimate = calories == null && featureEnabled(db, 'meals_auto_vision');
     const id = insertMeal(db, {
       photo_path: '', // 写真なしマーカー
       eaten_at: eatenAt,
@@ -229,16 +232,12 @@ export function makeMealRouter(deps: MealRouterDeps): Hono {
       description,
       calories,
       items_json: null,
-      ai_status: calories != null ? 'done' : 'pending',
+      ai_status: wantsEstimate ? 'pending' : 'done',
       ai_error: null,
       user_note: typeof body.user_note === 'string' ? (body.user_note.trim() || null) : null,
     });
 
-    // calories 未指定なら LLM で背景推定 (description を食品名として渡す)。
-    // `features.meals.auto_vision` 連動 — OFF だと calories は null のまま (= 「— kcal」 表示)。
-    if (calories == null && featureEnabled(db, 'meals_auto_vision')) {
-      enqueueCalorieEstimate(id, -1, description);
-    }
+    if (wantsEstimate) enqueueCalorieEstimate(id, -1, description);
 
     const created = getMeal(db, id);
     return c.json({ meal: created }, 201);
@@ -367,7 +366,9 @@ export function makeMealRouter(deps: MealRouterDeps): Hono {
     const meal = getMeal(db, id);
     if (!meal) return c.json({ error: 'not found' }, 404);
     updateMeal(db, id, { ai_status: 'pending', ai_error: null });
-    enqueueMealVision(id);
+    const name = meal.user_corrected_description || meal.description;
+    if (!meal.photo_path && name) enqueueCalorieEstimate(id, -1, name);
+    else enqueueMealVision(id);
     return c.json({ meal: getMeal(db, id), queued: true });
   });
 
