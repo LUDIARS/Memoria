@@ -6,13 +6,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/dev-throughput/[^/]+\\.ts$"
-    },
-    {
       "pathPattern": "(^|/)server/public/src/dev-throughput-view\\.ts$"
     },
     {
       "pathPattern": "(^|/)server/shared/code-file-filter\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/dev-throughput/[^/]+\\.(?:ts|mjs)$"
     },
     {
       "pathPattern": "^native/server/src/(?:dev_throughput)/(?:.*/)?[^/]+$"

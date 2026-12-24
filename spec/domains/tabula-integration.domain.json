@@ -4,9 +4,22 @@
   "role": "semantic",
   "presetRules": [],
   "templateRules": [],
-  "membership": [{"pathPattern": "(^|/)server/tabula/"},
-    { "pathPattern": "^native/server/src/(?:tabula)/(?:.*/)?[^/]+$" },
-    { "pathPattern": "^native/server/tests/(?:tabula_test)\\.[^/]+$" }
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/tabula/"
+    },
+    {
+      "pathPattern": "^augur/contracts/text-note-import\\.contract\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:tabula)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:tabula_test)\\.[^/]+$"
+    }
   ],
-  "specRefs": ["spec/feature/local-tabula.md", "spec/feature/tabula-extraction.md"]
+  "specRefs": [
+    "spec/feature/local-tabula.md",
+    "spec/feature/tabula-extraction.md"
+  ]
 }

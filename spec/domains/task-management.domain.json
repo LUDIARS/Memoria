@@ -33,6 +33,9 @@
       "pathPattern": "(^|/)server/tasks/[^/]+$"
     },
     {
+      "pathPattern": "(^|/)server/scripts/migrate-tasks-to-actio\\.mjs$"
+    },
+    {
       "pathPattern": "^native/server/src/(?:tasks|goals|staleness)/(?:.*/)?[^/]+$"
     },
     {

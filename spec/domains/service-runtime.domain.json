@@ -8,19 +8,10 @@
       "pathPattern": "(^|/)augur/(?:contracts/qs-lock\\.contract|probes/(?:qs-lock|run-qs-lock))\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/(?:index|bootstrap|runtime-paths|external-ts-loader|app-catalog|notifications|push|browser-host-config)\\.ts$"
-    },
-    {
       "pathPattern": "(^|/)server/scripts/build-server\\.(?:mjs|test\\.ts)$"
     },
     {
       "pathPattern": "(^|/)native/(?:CMakeLists\\.txt|README\\.md)$"
-    },
-    {
-      "pathPattern": "(^|/)server/lib/[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)server/shared/[^/]+$"
     },
     {
       "pathPattern": "(^|/)server/core/[^/]+$"
@@ -29,7 +20,19 @@
       "pathPattern": "(^|/)server/hooks/[^/]+$"
     },
     {
-      "pathPattern": "(^|/)server/[^/]+\\.(?:ts|mjs|js)$"
+      "pathPattern": "(^|/)server/(?:app-catalog|bootstrap|browser-host-config|env-cli\\.config|external-ts-loader|frontend-updates|index|llm-model|notifications|push|runtime-paths|service-version)(?:\\.test)?\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/eslint\\.config\\.js$"
+    },
+    {
+      "pathPattern": "(^|/)server/lib/(?:activity-sampler|app-activity-sampler|env-bootstrap|fetch-page|ingest-auth|legatus-subscriber|local-request|mcp-server|packet-known-endpoints|packet-process-attribution|place-resolver|privacy|queues|repo-watch|scheduler|scoped-access|steam-client|steam-vdf|stored-html|transit-detect|transit-google|transit-stations-seed|weather|wifi-info|ws-locations)(?:\\.test)?\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/shared/(?:contract-runtime|diary-append|llm-cli|llm-model|notify-sink|public-connection|r18-content|sensitive-content|task-select|text-summary)(?:\\.test)?\\.ts$"
+    },
+    {
+      "pathPattern": "^augur/(?:contracts/(?:llm-model|pinned-retrieval|security-access|security-address|security-html|security-summary)\\.contract|probes/pinned-retrieval|shared/contract-runtime)\\.ts$"
     },
     {
       "pathPattern": "^native/server/src/[^/]+$"
