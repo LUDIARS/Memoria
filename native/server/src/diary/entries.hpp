@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記の行 (diary_entries) と、その大きな列の置き場所
 #include <cstddef>

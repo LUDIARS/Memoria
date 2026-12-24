@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //自動で書いた記事の行 (ai_articles)。返す行の source_refs と tags は、JSON を読んだ配列
 #include <cstdint>

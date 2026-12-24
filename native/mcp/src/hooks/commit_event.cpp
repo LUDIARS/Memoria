@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "hooks/commit_event.hpp"
 
 #include <algorithm>

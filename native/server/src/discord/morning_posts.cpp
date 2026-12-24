@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/morning_posts.hpp"
 
 #include <cmath>

@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //Actio のタスクを、Memoria の API が返してきた形 (手元の表の行と同じキー) に直す
 #include <string_view>

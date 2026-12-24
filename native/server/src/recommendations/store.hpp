@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめの表 (recommendation_runs = 作った履歴、recommendation_not_useful = 参考にならないと言われたもの)
 #include <cstdint>

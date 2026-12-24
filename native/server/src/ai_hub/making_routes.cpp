@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #include <cmath>
 #include <exception>
 #include <optional>

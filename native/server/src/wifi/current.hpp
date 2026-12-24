@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //この本体が動いている PC の、いまの WiFi と有線
 #include <atomic>

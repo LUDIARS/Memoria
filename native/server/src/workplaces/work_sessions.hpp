@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //位置の記録から、その日の仕事のまとまりを見つける (/api/work-sessions)
 #include <string>

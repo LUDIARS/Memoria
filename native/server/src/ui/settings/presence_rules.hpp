@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定 > 帰宅・出発: 知らせの決まりを 1 つずつ直す。API は全部の決まりを置き換える形なので、ここで 1 つだけを入れ替えて渡す
 #include <string>

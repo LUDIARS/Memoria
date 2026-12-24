@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "weather/settings.hpp"
 
 #include <algorithm>

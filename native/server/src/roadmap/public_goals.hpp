@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //公開ページのロードマップを、公開の目標としてそのまま見せる (server/roadmap/public-goals.ts)
 #include <filesystem>

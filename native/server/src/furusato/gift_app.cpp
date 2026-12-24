@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/gift_app.hpp"
 
 #include <chrono>

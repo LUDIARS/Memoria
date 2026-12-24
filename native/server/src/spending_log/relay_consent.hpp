@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //支出を手元の LLM へ渡すことへの本人の同意と、その相手 (server/spending-log/settings.ts・relay-policy.ts)。始めは「同意なし」
 #include <optional>

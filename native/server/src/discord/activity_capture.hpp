@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //自分の発言・在席・通話・リアクションを、活動の記録に残す (server/discord/activity-capture.ts)
 #include <cstdint>

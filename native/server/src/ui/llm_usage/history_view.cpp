@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/llm_usage/history_view.hpp"
 
 #include <algorithm>

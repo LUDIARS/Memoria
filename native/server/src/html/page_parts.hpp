@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //ページから、よく使う所だけを読む
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //WebPush の経路 (server/routes/push.ts)
 #include "db/shared_database.hpp"

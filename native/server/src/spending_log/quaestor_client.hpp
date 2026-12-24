@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //Quaestor から支出の記録を取る (server/spending-log/quaestor-client.ts)
 #include <string>

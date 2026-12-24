@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE へ送るための設定 (app_settings)。トークンは画面にも記録にも出さない
 #include <optional>

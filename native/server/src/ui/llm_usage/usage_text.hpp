@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //使用量の数と時刻の書き方
 #include <cstdint>

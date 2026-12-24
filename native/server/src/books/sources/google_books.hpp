@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //Google Books (鍵は要らない)。洋書に強く、平均の評価が取れる
 #include <optional>

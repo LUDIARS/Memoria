@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //宛先とプロセスが何なのかを、LLM に推し量らせる: 依頼文と、返事の読み方
 #include <string>

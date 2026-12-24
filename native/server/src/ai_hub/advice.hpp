@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //直近 1 週間の日記・コミット・おすすめ・ニュース・タスクを見て、次の一手を助言させる (server/ai-hub/advice.ts)
 #include <functional>

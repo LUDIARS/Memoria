@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //LLM の使用量の口 (server/llm-usage/router.ts)。同じ端末からだけ通す (app.cpp)
 #include "config.hpp"

@@ -1,3 +1,4 @@
+// Domain: line-integration
 #include "line_relay/pending.hpp"
 
 #include <cstddef>

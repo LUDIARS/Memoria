@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "page_address.hpp"
 
 #include <algorithm>

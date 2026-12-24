@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //画面から届いた本の形を確かめる。間違いの知らせ方は Node 版と同じ
 #include <portus/json.hpp>

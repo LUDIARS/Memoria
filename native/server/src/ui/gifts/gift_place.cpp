@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/gifts/gift_place.hpp"
 
 #include <algorithm>

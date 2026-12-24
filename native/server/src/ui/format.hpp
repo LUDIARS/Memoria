@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //API の値 (JSON) を、画面に出す文字にする
 #include <cstdint>

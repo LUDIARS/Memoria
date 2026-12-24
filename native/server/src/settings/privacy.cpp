@@ -1,3 +1,4 @@
+// Domain: http-api
 #include "settings/privacy.hpp"
 
 #include <algorithm>

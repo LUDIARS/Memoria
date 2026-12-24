@@ -1,3 +1,4 @@
+// Domain: github-access
 #pragma once
 //この PC の利用者の GitHub の鍵。MEMORIA_GH_TOKEN、GITHUB_TOKEN、`gh auth token` の順に探す
 #include <string>

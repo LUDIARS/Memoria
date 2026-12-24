@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //タグの中の属性の並びを読む
 #include <optional>

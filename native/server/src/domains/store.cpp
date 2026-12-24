@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #include "domains/store.hpp"
 
 #include "db/json_row.hpp"

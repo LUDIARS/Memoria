@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //外から来た URL を、リンクと画像にする。http と https だけを通す (Markup の Link は、同じサイトの中のパスも通す)
 #include <optional>

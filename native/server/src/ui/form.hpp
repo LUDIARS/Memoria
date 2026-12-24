@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面のフォームが送ってきた値。ふつうのフォーム (application/x-www-form-urlencoded) と、ファイル付き (multipart/form-data) を受ける
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //GPS の記録から乗車を見つけて、transit_rides に足す (server/lib/transit-detect.ts の runDetection)
 #include <optional>

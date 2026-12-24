@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //語の関係の図の並べ方。力学の計算を決まった回数だけ回す (30 語なので、1 ミリ秒ほどで終わる)
 #include <vector>

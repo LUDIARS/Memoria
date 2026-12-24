@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include "spending_log/advice_prompt.hpp"
 
 #include <utility>

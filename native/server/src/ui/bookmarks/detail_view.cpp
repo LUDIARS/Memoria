@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/bookmarks/detail_view.hpp"
 
 #include <optional>

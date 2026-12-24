@@ -1,3 +1,4 @@
+// Domain: network-monitor
 //通信の記録: 見比べ (packet-monitor・llm.mjs の packets) で届かない所。Sysmon の記録・名前引きの待ち方・控え
 #include "packet_monitor/process_traffic.hpp"
 #include "packet_monitor/reverse_names.hpp"

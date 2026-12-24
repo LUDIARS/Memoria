@@ -1,0 +1,22 @@
+{
+  "name": "line-integration",
+  "description": "LINE との連携。Messaging API での送信と設定、LINE の会話からの頼みごとの読み取り、確認待ち、操作の実行と返事を持つ。操作の中身は各ドメインが持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^server/(?:line|line-relay)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:line|line_relay)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:line_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"line-integration\" domain: LINE との連携。Messaging API での送信と設定、LINE の会話からの頼みごとの読み取り、確認待ち、操作の実行と返事を持つ。操作の中身は各ドメインが持つ。",
+  "specRefs": [
+    "spec/feature/line-relay.md"
+  ],
+  "rationale": "Discord 連携と同じ役割の別の口で、送り先の API と会話の形の都合で変わる。"
+}

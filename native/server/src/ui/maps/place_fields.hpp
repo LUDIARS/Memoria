@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //場所 (緯度と経度) を直す欄。Google の地図で選ぶ・名前で探す・現在地を入れるのは place-picker.js。
 //使う画面は、scripts に "place-picker.js"、styles に "maps.css"、outside に maps_outside(visit) を入れる

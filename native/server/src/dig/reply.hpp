@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //ディグの返事を読む
 #include <string>

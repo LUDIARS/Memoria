@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食事の写真と食品の名前を LLM に見せて、内容・カロリー・栄養素を推定させる (server/meals.ts)
 #include <filesystem>

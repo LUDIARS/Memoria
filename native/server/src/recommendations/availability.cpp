@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "recommendations/availability.hpp"
 
 #include "llm/llm_config.hpp"

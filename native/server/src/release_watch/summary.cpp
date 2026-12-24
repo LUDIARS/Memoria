@@ -1,3 +1,4 @@
+// Domain: release-watch
 #include "release_watch/summary.hpp"
 
 #include <string_view>

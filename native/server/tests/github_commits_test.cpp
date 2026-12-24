@@ -1,3 +1,4 @@
+// Domain: github-access
 #include "github/user_commits.hpp"
 
 #include <stdexcept>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //縦棒と、積み上げの横棒。chart.hpp と同じく、サーバで SVG にする。使う画面は Page::styles に "bar-charts.css" を足す
 #include <cstddef>

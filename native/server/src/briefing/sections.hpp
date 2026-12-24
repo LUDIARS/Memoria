@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //ブリーフィングの節 (server/briefing/sources/)。どれも材料を集めて文にするだけで、送り先は知らない。
 //材料が取れなければ、失敗したと書いた節を返す。停止は runtime::Stopped

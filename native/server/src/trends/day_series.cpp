@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #include "trends/day_series.hpp"
 
 #include <cmath>

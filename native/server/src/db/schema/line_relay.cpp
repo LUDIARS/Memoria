@@ -1,3 +1,4 @@
+// Domain: persistence
 //LINE の中継
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

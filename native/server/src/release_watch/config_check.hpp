@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //更新の監視の設定と、保存した一覧の形を確かめる
 #include <optional>

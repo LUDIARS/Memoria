@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //gps_locations へ書く 1 点分の入力 (server/db.ts の GpsLocationInput と同じ形)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/month_view.hpp"
 
 #include <array>

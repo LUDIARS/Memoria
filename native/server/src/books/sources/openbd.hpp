@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //openBD (鍵は要らない)。和書の表紙と書誌が正確だが、ISBN でしか引けない。ほかの相手が見つけた本を補うのに使う
 #include <map>

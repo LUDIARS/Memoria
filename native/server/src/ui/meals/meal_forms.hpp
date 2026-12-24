@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //食事の登録・直し・後から足した品のフォームと、送られてきた欄から API へ渡す本文を作る所
 #include <string>

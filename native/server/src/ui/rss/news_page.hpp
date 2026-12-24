@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ニュースの画面の、中の切り替えと「全部を取り直す」の付いた枠
 #include <string>

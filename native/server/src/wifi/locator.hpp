@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //この PC の居場所を、周りの WiFi から決まった間隔で調べる (server/wifi-location.ts の startWifiLocation)。
 //  スマホが手元に無い間も、大体の居場所が残るようにするためのもの。netsh を使うので Windows だけ

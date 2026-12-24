@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //RSS 2.0・Atom・RDF (RSS 1.0)・Google トレンドの XML を、同じ形の記事の並びにする (server/rss/parse.ts)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: github-access
 #pragma once
 //作業一覧 (repo_watch) に登録した GitHub のリポ。コミットを数える相手になる
 #include <string>

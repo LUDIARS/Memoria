@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //コミットを、リポごとの数とはじめの 3 件にまとめる
 #include <vector>

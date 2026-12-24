@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //繋がっている WiFi を、OS のコマンドの出力から読む (server/lib/wifi-info.ts)
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include <atomic>
 #include <chrono>
 #include <cstdio>

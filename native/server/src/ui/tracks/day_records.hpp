@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //軌跡の画面のうち、1 日の分と、届いた点の記録
 #include <string_view>

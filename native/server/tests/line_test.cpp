@@ -1,3 +1,4 @@
+// Domain: line-integration
 //応答と DB の行は native/parity/cases/{line,line-relay}.mjs で Node 版と比べる。ここは、文の切り方と、時間の経つもの
 #include <chrono>
 #include <vector>

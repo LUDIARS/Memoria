@@ -9,6 +9,12 @@
     },
     {
       "pathPattern": "(^|/)server/public/src/spending-view\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:spending_log)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:spending_log_test)\\.[^/]+$"
     }
   ]
 }

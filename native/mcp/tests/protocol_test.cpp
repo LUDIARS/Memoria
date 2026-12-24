@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //答えは native/parity/mcp.mjs で Node 版と比べる。ここは、答えない文と、わざと変えた所
 #include "protocol.hpp"
 

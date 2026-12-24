@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記と週報を、決まった時刻に積む: 毎日 0 時に前の日の日記、日曜の 23 時にその週の週報
 #include <cstdint>

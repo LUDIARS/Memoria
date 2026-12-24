@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "weather/codes.hpp"
 
 #include "js/coerce.hpp"

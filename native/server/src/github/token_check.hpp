@@ -1,3 +1,4 @@
+// Domain: github-access
 #pragma once
 //GitHub の鍵が使えるかを確かめ、だめなら理由の見当を付ける (server/diary.ts の pingGithub)
 #include <string>

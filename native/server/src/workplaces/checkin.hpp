@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //いまいる作業場所を決めて、設定 (workplace.current.*) に残す
 #include <cstdint>

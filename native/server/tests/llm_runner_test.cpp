@@ -1,3 +1,4 @@
+// Domain: ai-hub
 //CLI や API に何が届くかは native/parity/llm.mjs で Node 版と比べる。ここは、止め方・同時の呼び出し・上限・秘密の扱い
 #include "llm/runner.hpp"
 

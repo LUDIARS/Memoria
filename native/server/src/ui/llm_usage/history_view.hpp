@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //日ごと・週ごとの推移と、手元の道具の数
 #include <portus/json.hpp>

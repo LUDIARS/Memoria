@@ -1,3 +1,4 @@
+// Domain: plugin-packages
 #pragma once
 //ユーザーアプリが残す傾向 (グラフにする数の並び)。表は db/schema/plugins.cpp
 #include <optional>

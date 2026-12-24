@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //要約が済んだことを、まとめて知らせる (server/lib/queues.ts の makeBookmarkPusher)。続けて保存したときに、1 件ずつ鳴らさない
 #include <chrono>

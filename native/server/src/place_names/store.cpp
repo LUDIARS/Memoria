@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "place_names/store.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM の設定の画面が一緒に扱う、日記の覚え書きと利用者の体の情報 (適正カロリーの計算に使う)
 #include <portus/json.hpp>

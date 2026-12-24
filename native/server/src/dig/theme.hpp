@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //調べたいことの文から、続きものをまとめるための短いテーマを取り出す
 #include <optional>

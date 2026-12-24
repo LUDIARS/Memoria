@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/worklog/browsing_view.hpp"
 
 #include <cstddef>

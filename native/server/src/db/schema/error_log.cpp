@@ -1,3 +1,4 @@
+// Domain: persistence
 //HTTP の失敗の記録 (server/error-log/store.ts)
 #include "db/schema/schema.hpp"
 

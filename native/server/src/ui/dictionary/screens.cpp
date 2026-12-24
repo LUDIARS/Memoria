@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dictionary/screens.hpp"
 
 #include <stdexcept>

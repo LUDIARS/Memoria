@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面への 1 回の要求。番地とフォームを読み、API を呼び、画面を返す
 #include <optional>

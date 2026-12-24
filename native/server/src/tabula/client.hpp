@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //Tabula に文書を作る (server/tabula/client.ts)
 #include <optional>

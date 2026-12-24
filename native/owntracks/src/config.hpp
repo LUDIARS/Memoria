@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //OwnTracks 購読プロセスの設定。環境変数から読む (server/owntracks/config.ts と同じ名前・既定値)
 #include <functional>

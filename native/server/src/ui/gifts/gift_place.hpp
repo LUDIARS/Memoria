@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ユーザーアプリ > ふるさと納税 の、いま見ている所
 #include <string>

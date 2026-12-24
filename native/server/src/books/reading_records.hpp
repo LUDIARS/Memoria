@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //読んだ本の記録のファイルを読む (server/books/import-parse.ts)。Kindle のデータの書き出し・ブクログ・読書メーターの CSV と、Kindle の My Clippings.txt
 #include <optional>

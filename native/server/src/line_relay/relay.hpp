@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //Concordia から届いた出来事をまとめて処理する (server/line-relay/relay.ts)。LINE へ返すのは Concordia
 #include <vector>

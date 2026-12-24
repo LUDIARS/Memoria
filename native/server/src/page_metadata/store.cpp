@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "page_metadata/store.hpp"
 
 namespace memoria::server::page_metadata {

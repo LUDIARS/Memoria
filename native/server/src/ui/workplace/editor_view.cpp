@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/workplace/editor_view.hpp"
 
 #include <string>

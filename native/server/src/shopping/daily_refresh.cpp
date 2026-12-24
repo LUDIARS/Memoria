@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #include "shopping/daily_refresh.hpp"
 
 #include <portus/util.hpp>

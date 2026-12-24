@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //PacketMonitor の記録の置き場から、差し込み口ごとのまとめを作る
 #include <cstddef>

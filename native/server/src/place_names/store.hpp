@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //gps_locations の、場所の名前の列 (server/db.ts)
 #include <cstdint>

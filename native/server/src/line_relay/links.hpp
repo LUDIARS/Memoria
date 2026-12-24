@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //「つなぐ」ための 6 桁のコードと、つないだトーク (server/line-relay/links.ts)。
 //つないだトークの発言は、この Memoria の利用者の操作として扱う

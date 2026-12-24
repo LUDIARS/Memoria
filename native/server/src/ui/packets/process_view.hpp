@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //通信の記録: プロセスごとの通信
 #include <cstddef>

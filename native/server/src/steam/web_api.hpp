@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //Steam の API (server/lib/steam-client.ts): 最近遊んだゲームと、番号から名前を引く公開のストア
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "meals/analysis.hpp"
 
 #include <chrono>

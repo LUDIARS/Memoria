@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //ルールの育ち方 (Lapilli packages/blackbox の lifecycle.ts)。回数を足し、次の状態を決めるのはここだけ
 #include <cstdint>

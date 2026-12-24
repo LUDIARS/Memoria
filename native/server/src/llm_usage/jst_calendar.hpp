@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //日本時間の日付 (server/llm-usage/usage-period.ts・sync-window.ts)
 #include <cstdint>

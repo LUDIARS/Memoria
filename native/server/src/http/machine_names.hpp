@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //この端末自身の名前とアドレス
 #include <string>

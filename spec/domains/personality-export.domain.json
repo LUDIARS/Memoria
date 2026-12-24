@@ -9,6 +9,9 @@
     },
     {
       "pathPattern": "(^|/)server/routes/personality-export(?:\\.test)?\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:personality)/(?:.*/)?[^/]+$"
     }
   ]
 }

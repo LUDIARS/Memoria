@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //作業場所の追加と編集のフォーム (右の枠)
 #include <portus/json.hpp>

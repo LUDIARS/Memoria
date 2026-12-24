@@ -1,3 +1,4 @@
+// Domain: plugin-packages
 #pragma once
 //「ユーザーアプリ」の画面が使う口 (/api/plugins*)。Node 版は TS のプラグインを読み込んでいたが、C++ 版のアプリは本体に入っているものだけ
 #include <functional>

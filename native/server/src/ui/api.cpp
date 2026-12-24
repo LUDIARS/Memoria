@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/api.hpp"
 
 #include <cstddef>

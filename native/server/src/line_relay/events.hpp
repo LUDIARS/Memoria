@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //Concordia が中継する LINE の webhook の本文から、扱う出来事だけを取り出す (server/line-relay/events.ts)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //遊んだ時間の控え (steam_activity) と、番号から引いた名前 (steam_apps_cache)
 #include <vector>

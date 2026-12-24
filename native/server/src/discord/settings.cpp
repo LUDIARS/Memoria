@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/settings.hpp"
 
 #include <string_view>

@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 //LLM のサービスの、保存した会話のページ (server/parsers/chat.ts)
 #include <functional>
 #include <vector>

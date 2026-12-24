@@ -1,3 +1,4 @@
+// Domain: code-volume
 #pragma once
 //memoria-server code-volume --months 2025-09,2026-09 --author <名前> …: GitHub の本人のコミットから、月ごとの変更行数を集計する (server/scripts/code-volume.ts)
 #include <string>

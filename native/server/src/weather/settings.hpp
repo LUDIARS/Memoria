@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //天気の設定 (server/weather/config.ts): 使う相手と鍵、雨とみなす一致率、朝の知らせ
 #include <string>

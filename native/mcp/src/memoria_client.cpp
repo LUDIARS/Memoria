@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "memoria_client.hpp"
 
 #include <optional>

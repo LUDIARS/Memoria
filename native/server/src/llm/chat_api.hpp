@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //OpenAI と同じ形の /chat/completions に 1 往復する。api.openai.com と手元の LLM (Ollama など) の両方が使う
 #include <optional>

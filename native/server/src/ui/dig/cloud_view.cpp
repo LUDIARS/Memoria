@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dig/cloud_view.hpp"
 
 #include <algorithm>

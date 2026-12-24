@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //Concordia が名乗るための鍵 (server/line-relay/token.ts)。鍵そのものは作ったときに 1 度だけ見せ、DB には SHA-256 だけを置く
 #include <optional>

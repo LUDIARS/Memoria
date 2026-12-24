@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "memoria/shared/path_text.hpp"
 
 namespace memoria::shared {

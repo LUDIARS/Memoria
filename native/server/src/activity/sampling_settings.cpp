@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "activity/sampling_settings.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //依存を増やさないための最小のテスト枠 (Lapilli の cpp/sqlite/tests/test.hpp と同じ形)。native/ の単体テストが共に使う
 #include <string>

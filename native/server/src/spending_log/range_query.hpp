@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //期間と通貨の指定の読み方 (server/spending-log/router-deps.ts)
 #include <cstdint>

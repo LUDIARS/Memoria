@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //傾向のうち、保存したものと見たもの
 #include <string>

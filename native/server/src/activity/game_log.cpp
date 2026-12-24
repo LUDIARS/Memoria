@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "activity/game_log.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ディグの上の部分: テーマの一覧・調べたいことの欄・前の調べもの
 #include <portus/json.hpp>

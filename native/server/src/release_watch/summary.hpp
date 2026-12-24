@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //版の説明を、LLM に日本語の箇条書きへまとめさせる
 #include <string>

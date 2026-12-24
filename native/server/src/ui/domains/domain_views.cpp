@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/domains/domain_views.hpp"
 
 #include <cstddef>

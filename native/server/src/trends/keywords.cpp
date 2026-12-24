@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #include "trends/keywords.hpp"
 
 #include <functional>

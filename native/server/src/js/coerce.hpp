@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //要求の本文 (JSON) を、JavaScript と同じ決まりで文字列や数にする。Node 版の経路が String(x) や Number(x) に頼っている所で使う
 #include <optional>

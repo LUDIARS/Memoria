@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/routes.hpp"
 
 #include "http/reply.hpp"

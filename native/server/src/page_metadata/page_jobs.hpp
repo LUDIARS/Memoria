@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //初めて開いたページの情報を、待ち行列で集める (server/lib/queues.ts の maybeQueuePageMetadata)
 #include <string>

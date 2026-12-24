@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //ドメインの分類を待ち行列で行う (server/lib/queues.ts の maybeQueueDomain と、server/routes/domain.ts の作り直し)
 #include <string>

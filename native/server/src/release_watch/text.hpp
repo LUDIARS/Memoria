@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //更新の説明の文を整える
 #include <string>

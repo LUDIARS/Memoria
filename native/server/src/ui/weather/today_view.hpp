@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //今日の天気の枠
 #include <string_view>

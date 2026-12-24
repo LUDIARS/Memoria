@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //フォルダが入っている git のリポ (server/llm-usage/project-attribution.ts の repositoryRoot)
 #include <optional>

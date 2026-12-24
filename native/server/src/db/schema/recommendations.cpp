@@ -1,3 +1,4 @@
+// Domain: persistence
 //おすすめ
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

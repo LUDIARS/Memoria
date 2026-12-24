@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //API が英語で断ったわけを、画面の言葉にする
 #include <initializer_list>

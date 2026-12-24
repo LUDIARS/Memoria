@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #include "domains/classify.hpp"
 
 #include <algorithm>

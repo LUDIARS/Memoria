@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 //節の中身と応答は native/parity/cases/briefing.mjs で Node 版と比べる。ここは、時計で動く所と文の分け方
 #include "briefing/schedule.hpp"
 

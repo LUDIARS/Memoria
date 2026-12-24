@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #include "net/lookup.hpp"
 
 #ifdef _WIN32

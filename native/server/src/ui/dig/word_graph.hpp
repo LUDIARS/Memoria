@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //調べた記事に出てくる語の関係の図: よく出る語を丸と四角、同じ記事に出る 2 語を線で結ぶ。
 //中身は前の画面の digWordCloud (server/public/src/app.ts) と同じ。並べるのもここで済ませるので、画面に JS は要らない

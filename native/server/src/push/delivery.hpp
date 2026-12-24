@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //1 つの端末へ、暗号化した知らせを送る (npm の web-push の sendNotification)。暗号化と署名は Portus
 #include <functional>

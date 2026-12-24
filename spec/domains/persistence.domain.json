@@ -15,6 +15,12 @@
     },
     {
       "pathPattern": "(^|/)server/lib/bulk-save\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:db)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:memory_db|schema_migration_test)\\.[^/]+$"
     }
   ]
 }

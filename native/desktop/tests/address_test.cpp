@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //窓に出してよい番地と、起動の決まり
 #include <filesystem>
 #include <string>

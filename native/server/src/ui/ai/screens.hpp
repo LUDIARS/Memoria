@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //AI: おすすめ・AI 記事・記事ネタ・AI アドバイス・更新クローラー・トレンド
 #include "ui/screens.hpp"

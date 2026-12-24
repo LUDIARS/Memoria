@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 #include "dev_throughput/collector.hpp"
 
 #include <exception>

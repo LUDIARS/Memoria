@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ドメインの一覧と、右に開く 1 件
 #include <string>

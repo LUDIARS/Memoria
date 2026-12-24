@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面: LLM (使用量・費用・契約の残り)
 #include "ui/screens.hpp"

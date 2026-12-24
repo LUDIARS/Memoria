@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //本の設定 (app_settings の books.config)
 #include <string>

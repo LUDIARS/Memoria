@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //改行と段落を残した文字 (node-html-parser の structuredText)
 #include <algorithm>
 #include <string_view>

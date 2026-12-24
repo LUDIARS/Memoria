@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //作業ログの「ブラウジング」: 1 日 (この PC の時間帯) に見たページの集計。date は "2026-01-02"
 //  page_visits は最後に見た時刻しか持たないので、同じ URL は最後に見た日にだけ出る

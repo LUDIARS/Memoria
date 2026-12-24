@@ -1,3 +1,4 @@
+// Domain: persistence
 //LLM の使用量
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //バイト列を UTF-8 として読み、不正な並びを U+FFFD に置き換える (Node の Buffer#toString('utf8') と同じ)
 //

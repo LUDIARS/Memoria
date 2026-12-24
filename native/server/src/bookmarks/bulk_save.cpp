@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "bookmarks/bulk_save.hpp"
 
 #include <exception>

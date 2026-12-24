@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //LLM の画面の、大きな数・ドル・日本時間の書き方と、残りのグラフ
 #include <string>
 #include <vector>

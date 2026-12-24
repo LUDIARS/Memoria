@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 //応答・DB の行は native/parity/cases/llm-usage.mjs で、同じ記録を Node 版と読んで比べる。ここは、わざと変えた所と、作りにくい境目。金額は Node 版で実際に出した値
 #include "llm_usage/sync.hpp"
 

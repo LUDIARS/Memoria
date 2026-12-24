@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //助言だけが使う、この端末の中の LLM (server/spending-log/local-llm.ts)。
 //共通の llm::Runner は使わない。あちらは依頼文を Concordia へ写し、設定が無ければクラウドの CLI に頼むので、支出が端末の外へ出てしまう

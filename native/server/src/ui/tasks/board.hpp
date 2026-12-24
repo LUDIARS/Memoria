@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //Actio から読んだタスクを、画面に並べる形に分けたもの
 #include <map>

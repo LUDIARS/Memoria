@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //語の関係の図を SVG にする
 #include <set>

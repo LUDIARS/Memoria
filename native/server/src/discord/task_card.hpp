@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //登録したタスクを知らせる文 (server/discord/notify/card.ts のうち、1 件のもの)
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //ほかのサービス (Actio など) から、利用者への知らせを受け取る口 (server/routes/notifications.ts)
 #include <functional>

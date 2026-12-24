@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //記事やネタの元になった記録 (コミット・プロンプトなど) の印
 #include <portus/json.hpp>

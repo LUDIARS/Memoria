@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //活動の記録の表 (activity_events): コミット・LLM への指示・タスクの動き・Discord など
 #include <cstdint>

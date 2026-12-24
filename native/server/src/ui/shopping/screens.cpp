@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/shopping/screens.hpp"
 
 #include <array>

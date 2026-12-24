@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //読んだ本の記録を取り込む (server/books/import.ts) と、年に 1 度の取り込みの催促
 #include <cstdint>

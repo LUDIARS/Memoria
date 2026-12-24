@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/rss/article_card.hpp"
 
 #include <algorithm>

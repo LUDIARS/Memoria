@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //利用者や外から来た URL の文字列 (HTML・フィード・JSON) を安全に取る (server/shared/public-fetch.ts)
 //  転送は 5 回まで。転送のたびに行き先のアドレスを調べ直す。応答の大きさと、全体に掛ける時間に上限がある

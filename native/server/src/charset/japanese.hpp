@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //日本語の文字コードを UTF-8 にする
 #include <string>

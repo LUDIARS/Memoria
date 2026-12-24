@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //app_settings (名前と文字列の対)。ほかの領域もここを通して設定を読む
 #include <map>

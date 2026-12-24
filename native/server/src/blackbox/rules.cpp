@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #include "blackbox/rules.hpp"
 
 #include <algorithm>

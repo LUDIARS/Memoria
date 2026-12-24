@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ブックマークの一覧の見た目
 #include "ui/bookmarks/list_place.hpp"

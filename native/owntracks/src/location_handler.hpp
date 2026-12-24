@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //受信した MQTT メッセージ 1 件の処理 (server/owntracks/client.ts の 'message' と owntracks-server.ts の
 //onLocation をまとめた流れ)

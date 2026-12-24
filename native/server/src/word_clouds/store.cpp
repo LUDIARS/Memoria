@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #include "word_clouds/store.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/material_text.hpp"
 
 #include <array>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/trends/trend_card.hpp"
 
 #include <cstddef>

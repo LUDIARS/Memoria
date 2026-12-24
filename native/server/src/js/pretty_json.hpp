@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 #include <string>
 

@@ -1,0 +1,16 @@
+{
+  "name": "furusato-gifts",
+  "description": "ふるさと納税の寄付と返礼品の記録。返礼品の状態、到着の知らせ、限度額の目安、品のおすすめ、ブックマークからの取り込みを持つ。Node 版ではユーザーアプリの 1 つだった。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^native/server/src/(?:furusato)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:furusato_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"furusato-gifts\" domain: ふるさと納税の寄付と返礼品の記録。返礼品の状態、到着の知らせ、限度額の目安、品のおすすめ、ブックマークからの取り込みを持つ。Node 版ではユーザーアプリの 1 つだった。",
+  "rationale": "買い物の検索 (shopping-search) とも支出の記録 (spending-log) とも別の、制度に固有の決まりを持つ。"
+}

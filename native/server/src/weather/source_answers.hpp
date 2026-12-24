@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //4 つの相手の返事 (JSON) を、1 時間ごとの点に直す。形が違えば std::exception
 #include <vector>

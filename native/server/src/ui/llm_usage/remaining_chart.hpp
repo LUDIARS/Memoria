@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //契約の残りの推移のグラフ (SVG)。横は時刻、縦は残り 0〜100%
 #include <cstdint>

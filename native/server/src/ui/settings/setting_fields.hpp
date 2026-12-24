@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定の画面の欄。値は今の設定で埋めて出す
 #include <initializer_list>

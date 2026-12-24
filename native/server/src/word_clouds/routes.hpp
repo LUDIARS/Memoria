@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //ワードクラウドの経路 (server/routes/dict.ts の /api/wordcloud* と /api/bookmarks/:id/wordcloud)
 #include <functional>

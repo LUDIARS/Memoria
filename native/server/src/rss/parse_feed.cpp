@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "rss/parse_feed.hpp"
 
 #include <array>

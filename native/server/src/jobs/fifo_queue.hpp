@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //積んだ順に 1 つずつ動かす待ち行列 (server/queue.ts の FifoQueue)。外から今の様子を覗ける
 #include <condition_variable>

@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "recommendations/synthesis.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //薦める本の一覧と、もう薦めない本 (book_suggestions・book_suggestion_blocks 表)
 #include <cstdint>

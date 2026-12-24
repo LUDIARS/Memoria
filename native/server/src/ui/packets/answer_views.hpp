@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //通信の記録: AI の見立てと、tshark で見た中身。右の枠の同じ id の場所へ入る
 #include <string>

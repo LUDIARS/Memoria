@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/diary_help.hpp"
 
 namespace memoria::server::ui::diary_screen {

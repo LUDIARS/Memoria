@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/weather/rain_view.hpp"
 
 #include <cmath>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //互換文字をそろえる表 (js/nfkc.cpp だけが使う)。どれも先頭の値の順。ハングルの音節は計算で出すので入れない
 #include <cstddef>

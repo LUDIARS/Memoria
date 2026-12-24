@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記の「ハイライト」の依頼文と、できあがりの本文
 #include <string>

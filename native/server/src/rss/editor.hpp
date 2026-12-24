@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //LLM に頼んで、記事を採点・要約し、1 日のまとめを作る (server/rss の score.ts・summarize.ts・digest.ts)。どれも返事が来るまで戻らない
 #include <chrono>

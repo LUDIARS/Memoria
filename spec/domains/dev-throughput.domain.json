@@ -13,6 +13,12 @@
     },
     {
       "pathPattern": "(^|/)server/shared/code-file-filter\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:dev_throughput)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:dev_throughput_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

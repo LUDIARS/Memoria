@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //memoria-desktop の引数
 #include <string>

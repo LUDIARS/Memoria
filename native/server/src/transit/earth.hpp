@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //駅との距離に使う、地球の大きさ
 #include "geo/distance.hpp"

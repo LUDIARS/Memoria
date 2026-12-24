@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //ログインしたときの自動起動 (HKCU\Software\Microsoft\Windows\CurrentVersion\Run)。利用者の権限だけで動く
 #include <filesystem>

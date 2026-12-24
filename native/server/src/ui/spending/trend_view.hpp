@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //期間の支出の傾向と、手元の LLM の助言
 #include <portus/http.hpp>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //タグの並びから木を組む。閉じ忘れの直し方は node-html-parser の base_parse と parse に合わせる
 #include <algorithm>
 #include <optional>

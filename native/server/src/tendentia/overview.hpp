@@ -1,3 +1,4 @@
+// Domain: tendentia-link
 #pragma once
 //トレンドの集積サービス Tendentia の一覧から、画面に出す要点だけを写す (server/tendentia-link/summary.ts)
 #include <portus/json.hpp>

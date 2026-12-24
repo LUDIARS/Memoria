@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/ai_notes_view.hpp"
 
 #include <cstddef>

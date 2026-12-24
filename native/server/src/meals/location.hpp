@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食べた場所を決める: 手で入れたもの → 写真に書かれた位置 → その時刻の前後 5 分の位置の記録
 #include <optional>

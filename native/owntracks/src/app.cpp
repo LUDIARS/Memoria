@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "app.hpp"
 
 #include <cstdint>

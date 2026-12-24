@@ -1,3 +1,4 @@
+// Domain: books
 #include "books/single_flight.hpp"
 
 namespace memoria::server::books {

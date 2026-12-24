@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //いまいる作業場所を、位置・WiFi の名前・有線の接続から当てる。places は work_locations の行の並び
 #include <string_view>

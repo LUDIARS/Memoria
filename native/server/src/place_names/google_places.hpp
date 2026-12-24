@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //Google に、その場所の施設の名前と住所を聞く
 #include <optional>

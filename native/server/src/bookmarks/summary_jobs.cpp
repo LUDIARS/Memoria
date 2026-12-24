@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "bookmarks/summary_jobs.hpp"
 
 #include <stdexcept>

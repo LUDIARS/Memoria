@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //memoria-server: Memoria の本体 (server/index.ts) の C++ 版。server/ を作業ディレクトリにして起動する
 //  memoria-server                       本体を動かす
 //  memoria-server migrate --data <dir>  DB だけを今の形にして終わる

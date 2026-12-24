@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定 > プロフィールと、設定 > プライバシー / 表示
 #include "ui/screens.hpp"

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面と API の番地を組み立てる
 #include <initializer_list>

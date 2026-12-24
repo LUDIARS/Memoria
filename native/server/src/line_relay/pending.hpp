@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //「はい」「やめる」のボタンを待っている操作 (server/line-relay/pending.ts)。1 度だけ取り出せる
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: code-volume
 #pragma once
 //集計する月。"2026-01" の形で、境目は日本時間
 #include <string>

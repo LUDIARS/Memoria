@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //保存したページの要約と分類を LLM に頼む (server/claude.ts)
 #include <string>

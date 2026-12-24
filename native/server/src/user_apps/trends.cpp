@@ -1,3 +1,4 @@
+// Domain: plugin-packages
 #include "user_apps/trends.hpp"
 
 #include <vector>

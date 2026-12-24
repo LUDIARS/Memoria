@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //機能の入り切りと、プライバシーの設定 (server/lib/privacy.ts)
 #include <string_view>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //日記と週報の、書いている様子
 #include <set>

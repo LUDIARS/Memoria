@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //事業ごとの非公開ロードマップ (LUDIARS_ROOT/roadmap-*) を 1 つの進み具合にまとめる (server/roadmap/aggregate.ts)
 #include <cstdint>

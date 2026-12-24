@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //その日の日記のメモの末尾へ「HH:MM 本文」を 1 行足す (server/shared/diary-append.ts)。前の本文は消さない
 #include <cstdint>

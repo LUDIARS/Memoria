@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //Discord の Gateway (v10・JSON・圧縮なし) のやりとりの決まり。ソケットも時計も知らない
 #include <cstdint>

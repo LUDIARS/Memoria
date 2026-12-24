@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //書誌の相手から届いた本 1 冊。どの相手のものも、この形にそろえる
 #include <optional>

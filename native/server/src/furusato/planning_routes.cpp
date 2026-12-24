@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include <algorithm>
 #include <exception>
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #include "shopping/settings.hpp"
 
 #include <algorithm>

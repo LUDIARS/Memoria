@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面: ログ > レシート・クレカ・消費傾向
 #include "ui/screens.hpp"

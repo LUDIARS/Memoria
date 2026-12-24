@@ -1,3 +1,4 @@
+// Domain: code-volume
 #pragma once
 //月と本人の名前ごとにコミットを探し、控えに無いものだけを取る
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include <algorithm>
 #include <array>
 #include <cstddef>

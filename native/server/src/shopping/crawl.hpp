@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //店のページを取りに行って、品を集める
 #include <optional>

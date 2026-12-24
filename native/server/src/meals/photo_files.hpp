@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食事の写真のファイル (<data>/meals/)
 #include <filesystem>

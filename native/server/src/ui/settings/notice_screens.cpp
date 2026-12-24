@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/notice_screens.hpp"
 
 #include <cstddef>

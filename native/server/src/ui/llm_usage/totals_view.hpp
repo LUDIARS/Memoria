@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //今日・期間・全部の集計と、モデルとプロジェクトごとの表。dashboard は /api/llm-usage の応答
 #include <portus/json.hpp>

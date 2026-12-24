@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //動いている実行ファイルの場所
 #include <filesystem>

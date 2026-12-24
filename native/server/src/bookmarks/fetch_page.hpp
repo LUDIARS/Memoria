@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //ページの HTML と題名を取る (server/lib/fetch-page.ts)
 #include <chrono>

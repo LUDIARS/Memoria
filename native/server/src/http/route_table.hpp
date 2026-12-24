@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //領域ごとの経路を 1 つの表にまとめる
 #include <vector>

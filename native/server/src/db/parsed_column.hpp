@@ -1,3 +1,4 @@
+// Domain: persistence
 #pragma once
 //文字列の列に入れてある JSON を読む
 #include <portus/json.hpp>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/ai/article_place.hpp"
 
 #include <algorithm>

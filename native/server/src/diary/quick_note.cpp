@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/quick_note.hpp"
 
 #include <portus/text.hpp>

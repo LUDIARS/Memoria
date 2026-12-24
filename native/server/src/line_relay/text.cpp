@@ -1,3 +1,4 @@
+// Domain: line-integration
 #include "line_relay/text.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/day_health_view.hpp"
 
 #include <algorithm>

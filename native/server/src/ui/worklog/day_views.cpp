@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/worklog/day_views.hpp"
 
 #include <algorithm>

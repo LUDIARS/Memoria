@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //成長型の判断 (Lapilli packages/blackbox の engine.ts): 使えるルールがあればそれで決め、無ければ LLM に聞く。
 //LLM が出したルールの候補は、その後の判断と突き合わせて一致が続けば使い始め、人の OK が続けば卒業する

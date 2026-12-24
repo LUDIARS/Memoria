@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //パスと UTF-8 の文字列の行き来。C++20 から u8string が char8_t になり、u8path は非推奨になった
 //  Windows の std::string は既定では ANSI のコードページとして読まれるので、必ずここを通す

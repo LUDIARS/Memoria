@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "xml/doctype.hpp"
 
 #include <algorithm>

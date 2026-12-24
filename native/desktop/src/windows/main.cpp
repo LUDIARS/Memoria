@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //memoria-desktop: Memoria の窓。本体 (memoria-server) を起こし、その画面を WebView2 で出して常駐する
 //  memoria-desktop [--hidden] [--devtools] | --smoke
 #include <cstdlib>

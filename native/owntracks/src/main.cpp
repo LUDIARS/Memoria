@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 //memoria-owntracks: OwnTracks の位置を MQTT で受けて Memoria の SQLite (gps_locations) へ書く常駐プロセス
 //  server/owntracks-server.ts の C++ 版。server/ を作業ディレクトリにして起動する (`npm run owntracks` と同じ)
 #include "app.hpp"

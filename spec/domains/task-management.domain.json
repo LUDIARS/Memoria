@@ -31,6 +31,12 @@
     },
     {
       "pathPattern": "(^|/)server/tasks/[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:tasks|goals|staleness)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:tasks_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

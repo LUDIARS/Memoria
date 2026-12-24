@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面の全部の経路。画面は /ui/ の下にあり、/ はそこへ案内する
 #include <filesystem>

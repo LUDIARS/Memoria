@@ -21,6 +21,12 @@
     },
     {
       "pathPattern": "(^|/)server/parsers/[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:bookmarks|diary|dictionary|external_chat|implementation_notes)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:bookmark_saving_test|summary_jobs_test|diary_(?:schedule_)?test)\\.[^/]+$"
     }
   ]
 }

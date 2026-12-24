@@ -1,3 +1,4 @@
+// Domain: persistence
 //タスク・目標の評価・作業の委託・タスクの確認
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

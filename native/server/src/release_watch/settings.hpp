@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //更新の監視の設定と、最後に作った一覧。どちらも app_settings に JSON で置く
 #include <optional>

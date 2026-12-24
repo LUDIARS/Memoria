@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記と週報の日付の計算。日付は "2026-01-02" の形で受け、月の長さを超えた日は翌月へ繰り越す (JS の Date と同じ)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //写真に書かれた撮影日時と位置を読む。Node 版の部品 (exifr 7.1.3) と同じ値を返す
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面: データベース > 天気
 #include "ui/screens.hpp"

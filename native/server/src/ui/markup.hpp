@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //portus/markup.hpp を画面で使う入り口。画面のファイルは、必ずこちらを読み込む。
 //値の無いひな形 (html("<hr>")) を書くと Portus の中の変数が余り、-Werror と /WX で止まるので、そこだけ警告を切る

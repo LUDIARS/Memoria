@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //崩れた HTML も読む、小さな木。node-html-parser (既定の設定) と同じ形の木を作る
 //  <script> <noscript> <style> <pre> の中は、タグを読まずに 1 つの文字列として持つ。コメントは捨てる

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "wifi/report.hpp"
 #include "wifi/wired.hpp"
 #include "workplaces/checkin.hpp"

@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //鍵で守る経路の条件 (server/lib/scoped-access.ts)。同じ端末からの直接の要求は鍵なしで通し、中継を通ったものには鍵を求める
 #include <optional>

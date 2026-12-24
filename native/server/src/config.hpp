@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //起動の設定。環境変数の名前と既定値は Node 版 (server/index.ts) と同じ
 #include <filesystem>

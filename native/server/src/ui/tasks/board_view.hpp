@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //タスクの画面の中身: 上の切り替え・目標・分類・2 つの並び
 #include "ui/markup.hpp"

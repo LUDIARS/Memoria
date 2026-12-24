@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include <exception>
 #include <stdexcept>
 #include <string_view>

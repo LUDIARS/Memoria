@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/gps_summary.hpp"
 
 #include <algorithm>

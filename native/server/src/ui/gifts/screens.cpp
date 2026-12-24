@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/gifts/screens.hpp"
 
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "weather/asked_location.hpp"
 
 #include <cmath>

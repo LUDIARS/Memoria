@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //用語の辞書 (dictionary_entries と、語の出どころの dictionary_links)
 #include <cstdint>

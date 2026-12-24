@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "main_window.hpp"
 
 #include <exception>

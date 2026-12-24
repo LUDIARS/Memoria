@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //手元の一覧に無い駅を、Google の Places Autocomplete で探す (server/lib/transit-google.ts)
 #include <string>

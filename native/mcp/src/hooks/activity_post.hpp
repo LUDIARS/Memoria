@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //フックが見たことを、活動の記録 (POST /api/activity/event) へ送る
 #include <string>

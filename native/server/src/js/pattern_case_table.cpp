@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //自動生成: native/server/tools/generate_tables.mjs。手で直さない
 #include "js/pattern_case_table.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/day_browsing_view.hpp"
 
 #include <algorithm>

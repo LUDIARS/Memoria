@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/movement.hpp"
 
 #include <algorithm>

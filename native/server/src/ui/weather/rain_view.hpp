@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //雨の確かめ (場所ごとの判断)・自分で可否を付ける判断・予報の突き合わせの表
 #include <portus/json.hpp>

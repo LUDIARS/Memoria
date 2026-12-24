@@ -1,3 +1,4 @@
+// Domain: persistence
 //設定と WebPush の購読
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

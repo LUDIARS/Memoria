@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //1 日の位置の記録: 点の数・概算の距離・いた範囲・動いていた時間帯。滞在した場所は推測しない
 #include <optional>

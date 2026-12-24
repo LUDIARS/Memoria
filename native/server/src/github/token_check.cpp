@@ -1,3 +1,4 @@
+// Domain: github-access
 #include "github/token_check.hpp"
 
 #include <chrono>

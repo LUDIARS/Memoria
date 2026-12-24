@@ -1,3 +1,4 @@
+// Domain: persistence
 //閲覧の記録・ページの情報・ドメインの辞書
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

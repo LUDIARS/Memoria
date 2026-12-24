@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //返事を待たせずに、裏で URL を保存する
 #include <string>

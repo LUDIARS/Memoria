@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //届いた位置の受け口。どこから届いても (HTTP・MQTT・WiFi)、書いて、画面へ流して、続きの処理へ渡す
 #include <cstdint>

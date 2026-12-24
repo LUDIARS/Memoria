@@ -1,3 +1,4 @@
+// Domain: persistence
 //ディグ (深掘りの調べもの)
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

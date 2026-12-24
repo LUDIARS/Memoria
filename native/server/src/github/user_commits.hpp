@@ -1,3 +1,4 @@
+// Domain: github-access
 #pragma once
 //GitHub の、ある人のコミットの一覧 (server/diary.ts の fetchGithubRange)
 #include <cstddef>

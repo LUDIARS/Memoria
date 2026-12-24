@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/request_body.hpp"
 
 #include <cmath>

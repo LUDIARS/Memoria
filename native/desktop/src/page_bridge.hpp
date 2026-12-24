@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //画面の JS から呼ぶ window.memoria。名前と返り値は Electron 版 (desktop/src/preload.ts) と同じ
 //  画面 → 窓: {"id":1,"call":"setAutoLaunch","enabled":true}

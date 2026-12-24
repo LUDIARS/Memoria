@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //辞書の一覧と、右に開くエントリ
 #include <string>

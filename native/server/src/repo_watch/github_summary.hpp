@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //一覧に出す、リポの今の様子を GitHub から取る (server/lib/repo-watch.ts)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //案件 (リポジトリ) の名前と、案件から作った記事を見つける (server/ai-hub/project-confidentiality.ts)
 #include <optional>

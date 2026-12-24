@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "window_notice.hpp"
 
 namespace memoria::desktop {

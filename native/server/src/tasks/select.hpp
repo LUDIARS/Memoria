@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //知らせに載せるタスクを選ぶ (server/shared/task-select.ts)。LINE・Discord・帰宅と出発の知らせが同じ条件を使う
 #include <cstdint>

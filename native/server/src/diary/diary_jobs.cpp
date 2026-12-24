@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/diary_jobs.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: persistence
 #include "db/day_window.hpp"
 
 #include <portus/json.hpp>

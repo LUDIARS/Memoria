@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/trends/saved_view.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 #pragma once
 //開発量の数え方。Revisor に入った PR と、GitHub のコミット・コードの追加行
 #include <cstdint>

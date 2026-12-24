@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 const { values: args } = parseArgs({ options: { server: { type: 'string' } } });
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const serverDir = resolve(args.server ?? join(src, '..', '..', '..', 'server'));
-const NOTE = '//自動生成: native/server/tools/generate_tables.mjs。手で直さない\n';
+const NOTE = '// Domain: native-foundation\n//自動生成: native/server/tools/generate_tables.mjs。手で直さない\n';
 
 // C++ の文字列リテラルの中身。目に見えない文字と、読み違えやすい文字はコードで書く
 const literal = (text) => [...text].map((char) => {

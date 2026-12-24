@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/goals/own_goals_view.hpp"
 
 #include <cstddef>

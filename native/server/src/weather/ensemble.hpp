@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //いくつもの予報を 1 時間ごとに突き合わせる (server/weather/ensemble.ts)
 #include <cstdint>

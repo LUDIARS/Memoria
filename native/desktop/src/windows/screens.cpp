@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "screens.hpp"
 
 #include <windows.h>

@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "rss/feed_settings.hpp"
 
 #include <cmath>

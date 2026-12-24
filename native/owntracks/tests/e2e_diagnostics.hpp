@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //結合テスト: ブローカーが起動しなかったときに、原因を CI の 1 回のログで絞れるだけの情報を stderr へ出す (POSIX だけ)
 //  秘匿値は出さない (ファイルは中身ではなく大きさと権限だけを出す)

@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //済んだクラウドを何枚か 1 枚にまとめる (LLM は使わない)
 #include <vector>

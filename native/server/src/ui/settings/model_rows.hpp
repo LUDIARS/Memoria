@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定 > AI / モデル: 仕事ごとの LLM とモデルの表
 #include <portus/json.hpp>

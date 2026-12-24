@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //日本語などの入ったホスト名を、DNS で引ける ASCII の名前にする (IDNA)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //開始タグの中の属性 (xml/loose_parser.cpp だけが使う)
 #include <string>

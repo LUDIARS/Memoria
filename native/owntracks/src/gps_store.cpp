@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "gps_store.hpp"
 
 #include <optional>

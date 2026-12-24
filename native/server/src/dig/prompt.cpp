@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "dig/prompt.hpp"
 
 #include <algorithm>

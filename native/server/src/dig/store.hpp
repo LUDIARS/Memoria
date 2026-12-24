@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //dig_sessions の表。1 回の調べものが 1 行で、結果は 3 段階 (検索結果・下見・本調査) で別々の列に入る
 #include <cstdint>

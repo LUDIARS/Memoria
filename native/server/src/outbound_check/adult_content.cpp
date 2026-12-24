@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #include "outbound_check/adult_content.hpp"
 
 #include <algorithm>

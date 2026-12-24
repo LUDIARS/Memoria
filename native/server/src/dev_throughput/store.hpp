@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 #pragma once
 //日ごとの開発量の行。1 日 1 行で、マージ・コミット・コードの行数は別々に上書きする
 #include <optional>

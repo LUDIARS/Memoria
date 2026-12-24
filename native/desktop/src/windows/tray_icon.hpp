@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //タスクバーの隅の印と、そのメニュー
 #include <functional>

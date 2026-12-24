@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //開いた 1 日の日記
 #include <string>

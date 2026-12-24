@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "steam/local_library.hpp"
 
 #include <algorithm>

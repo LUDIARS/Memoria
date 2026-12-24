@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //作業場所の一覧と、いまいる場所の確かめ
 #include <string>

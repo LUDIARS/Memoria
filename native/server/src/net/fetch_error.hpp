@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //外の URL を取るときの失敗。文面は利用者にそのまま見える
 #include <stdexcept>

@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //LLM に頼む文と、返事の読み方 (server/rss の score.ts・summarize.ts・digest.ts)
 #include <optional>

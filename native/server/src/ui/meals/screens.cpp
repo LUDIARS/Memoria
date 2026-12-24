@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/meals/screens.hpp"
 
 #include <algorithm>

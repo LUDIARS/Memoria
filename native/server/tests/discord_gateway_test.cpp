@@ -1,3 +1,4 @@
+// Domain: discord-integration
 //Discord とのつなぎ方。届く要求の全体は native/parity/cases/discord-gateway.mjs で Node 版と比べる。ここは、やりとりの決まりと、止め方・諦め方・守り
 #include "discord/gateway.hpp"
 

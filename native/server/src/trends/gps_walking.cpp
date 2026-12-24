@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #include "trends/gps_walking.hpp"
 
 #include <algorithm>

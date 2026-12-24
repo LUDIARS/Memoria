@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "wifi/geolocation.hpp"
 
 #include <cstddef>

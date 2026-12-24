@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //word_clouds の表。ある語から次のクラウドを作ると、parent_cloud_id で木に繋がる
 #include <cstdint>

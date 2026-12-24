@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //ドメインの先頭のページを取り、何のサイトかを LLM に聞く (server/domain-catalog.ts)
 #include <string>

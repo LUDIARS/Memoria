@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ワードクラウドの語の並び。大きさは重みで決まり、押すと「ディグる・辞書に登録・今後出さない」の窓が開く
 #include <set>

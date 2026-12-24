@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 //たくさんの形と壊れた写真は native/parity/photo-samples.mjs で Node 版 (exifr) と比べる。ここは、Node 版では終わらない壊れ方と、代表の形
 #include "photo_meta/photo_meta.hpp"
 

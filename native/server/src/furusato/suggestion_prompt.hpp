@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #pragma once
 //「おすすめ」を書かせる依頼文
 #include <string>

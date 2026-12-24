@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の発言と返事の文を、文字 (Unicode の番号) で数えて扱う
 #include <cstddef>

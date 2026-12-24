@@ -1,3 +1,4 @@
+// Domain: persistence
 //駅の一覧と乗車の記録
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

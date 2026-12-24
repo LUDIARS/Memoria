@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //Discord の REST (v10)。送りすぎの制限を守り、相手の一時的な失敗はやり直す
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #pragma once
 //年収などの設定・返礼品・気になる品・AI の提案の読み書き。行は { 列名: 値 } の JSON で返し、無ければ null
 #include <cstdint>

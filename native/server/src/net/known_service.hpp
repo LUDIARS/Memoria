@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //決まった相手 (Google の地図や駅の一覧など) の API への 1 往復。利用者や外から来た URL には使わない (public_fetch.hpp を使う)
 #include <cstddef>

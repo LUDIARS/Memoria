@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/ai/recommend_view.hpp"
 
 #include <algorithm>

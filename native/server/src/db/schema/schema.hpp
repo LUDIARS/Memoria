@@ -1,3 +1,4 @@
+// Domain: persistence
 #pragma once
 //memoria.db のスキーマ。表は領域ごとのファイルに分けて持つ (db/schema/<領域>.cpp)
 //  - 何度呼んでも同じ結果になる。古い DB には足りない列だけを足す

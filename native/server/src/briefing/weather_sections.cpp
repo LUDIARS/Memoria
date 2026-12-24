@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include <cmath>
 #include <cstddef>
 #include <optional>

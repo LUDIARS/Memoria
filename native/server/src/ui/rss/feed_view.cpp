@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/rss/feed_view.hpp"
 
 #include <algorithm>

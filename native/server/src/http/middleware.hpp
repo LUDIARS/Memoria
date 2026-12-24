@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //すべての要求に掛かる層。並びは server/index.ts と同じ (外側から: 失敗の記録・守りの見出し・CORS)。
 //アクセスログは Portus が 1 要求 1 行で書く

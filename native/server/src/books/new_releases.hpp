@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //良かった本の著者とシリーズの新刊を探す (server/books/new-release.ts)
 #include <cstdint>

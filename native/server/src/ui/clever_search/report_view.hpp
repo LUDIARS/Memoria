@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //全体検索の報告
 #include <string>

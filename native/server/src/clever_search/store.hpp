@@ -1,3 +1,4 @@
+// Domain: clever-search
 #pragma once
 //横断検索の写し (clever_search_sources) を引く所と、作った報告の控え (clever_search_reports)
 #include <cstdint>

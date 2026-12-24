@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #pragma once
 //自宅との距離から「家・近く・外」を決め、移り変わりを出来事にする (server/home-presence/zone.ts・detect.ts)
 #include <array>

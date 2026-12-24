@@ -1,3 +1,4 @@
+// Domain: ai-hub
 //始め方と結果は native/parity/cases/agents.mjs で Node 版と比べる。ここは、止まるときと上限 (わざと変えた所)
 #ifndef _WIN32
 #include "agents/runs.hpp"

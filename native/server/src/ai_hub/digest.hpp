@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //1 日の作業の記録から話題を選び、上位を記事にして、残りをネタとして取っておく (server/ai-hub/digest.ts)
 #include <portus/json.hpp>

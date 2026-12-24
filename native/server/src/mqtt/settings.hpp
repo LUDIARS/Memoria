@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //MQTT の設定。環境変数の名前と既定値は Node 版 (server/mqtt/broker.ts・server/owntracks/config.ts) と同じ
 #include <optional>

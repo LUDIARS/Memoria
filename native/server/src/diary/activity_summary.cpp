@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/activity_summary.hpp"
 
 #include <algorithm>

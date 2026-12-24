@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #pragma once
 //閲覧の記録の口 (server/routes/visit.ts のうち、訪問・ブラウザの拡張・作業ログのブラウジング)
 //  Legatus が送り込む /api/visits/external と /stats は移さない (計画書の 7 章)

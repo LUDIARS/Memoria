@@ -1,3 +1,4 @@
+// Domain: persistence
 //位置と作業場所
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

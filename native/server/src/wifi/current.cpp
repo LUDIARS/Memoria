@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "wifi/current.hpp"
 
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //開いたブックマーク 1 件の見た目 (右の枠)
 #include <string>

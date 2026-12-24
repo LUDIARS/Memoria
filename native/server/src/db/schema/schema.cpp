@@ -1,3 +1,4 @@
+// Domain: persistence
 #include "db/schema/schema.hpp"
 
 namespace memoria::server::db {

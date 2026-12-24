@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //1 つの調べもの: 調査中は届いた所から (検索結果 → AI の下見)、済んだらまとめ・語の図・集めた記事
 #include <portus/json.hpp>

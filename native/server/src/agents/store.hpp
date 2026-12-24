@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //作業を任せる先のプロジェクト (agent_projects) と、任せた 1 回ごとの記録 (agent_runs)
 #include <cstdint>

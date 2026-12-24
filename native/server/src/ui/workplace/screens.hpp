@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面: データベース > 作業場所
 #include "ui/screens.hpp"

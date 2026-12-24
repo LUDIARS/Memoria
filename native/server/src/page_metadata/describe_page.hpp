@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //ページを 1 つ取り、題名やリンクカードの材料を読んで、何のページかを LLM に聞く (server/page-metadata.ts)
 #include <string>

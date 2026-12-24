@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //フォームを送ったあと、次に開く画面へ渡すひと言。短い間だけのクッキーに入れ、1 度出したら消す
 #include <optional>

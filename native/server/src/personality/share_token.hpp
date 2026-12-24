@@ -1,3 +1,4 @@
+// Domain: personality-export
 #pragma once
 //性格の傾向を外 (Voluptas) へ渡すための鍵 (server/personality-export/share-token.ts)。DB にはハッシュだけを残し、鍵そのものは発行の応答で 1 度だけ返す
 #include <cstdint>

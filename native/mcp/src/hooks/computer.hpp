@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //この端末と利用者の名前
 #include <string>

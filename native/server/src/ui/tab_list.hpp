@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面のタブの一覧。並びは今の画面と同じ
 #include <span>

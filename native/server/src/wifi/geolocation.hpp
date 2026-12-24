@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //周りの WiFi の機器から、いまの場所を Google に聞く (Geolocation API)
 #include <string>

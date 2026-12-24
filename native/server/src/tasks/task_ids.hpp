@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //Actio のタスクの番号 (文字列) と、Memoria が外へ見せる番号 (数) の対応 (server/tasks/identity.ts)。手元に残すのはこれだけ
 #include <cstdint>

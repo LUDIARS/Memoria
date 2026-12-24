@@ -1,3 +1,4 @@
+// Domain: code-volume
 //集計と出力は native/parity/code-volume.mjs で Node 版と比べる。ここは、月の境目と、数の見せ方
 #include "code_volume/report.hpp"
 

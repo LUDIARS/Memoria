@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //画面で使う言い換え: タスクの期日・リポの「何時間前」・天気の絵
 #include <cstdint>
 #include <string>

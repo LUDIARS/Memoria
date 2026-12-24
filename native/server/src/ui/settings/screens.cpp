@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/screens.hpp"
 
 #include "ui/settings/ai_screens.hpp"

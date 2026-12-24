@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //見えているサーバーとチャンネルの控え。Gateway の出来事で新しくする
 #include <map>

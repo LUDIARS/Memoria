@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //page_metadata の表 (URL ごとの題名・説明・絵)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 //本物の端末に近い相手 (mqtt.js・mosquitto_pub) との見比べは native/parity/cases/mqtt.mjs。ここは、パケットの細かい所と、止まり方
 #include <atomic>
 #include <chrono>

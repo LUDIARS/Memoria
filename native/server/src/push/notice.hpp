@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //利用者への知らせ (server/notifications.ts の sendNotificationToAll に渡すもの)
 #include <functional>

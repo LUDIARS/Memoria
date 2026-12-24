@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/llm_usage/sessions_view.hpp"
 
 #include <string>

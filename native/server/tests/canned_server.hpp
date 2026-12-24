@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //テスト用の相手: 決めた文字列を順に返すだけの HTTP サーバ (127.0.0.1)。届いた要求を覚えておく
 #include <atomic>

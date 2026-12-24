@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //要求の本文やクエリの形を確かめる部品。間違いの知らせ方は、Node 版の部品 (zod 4) と同じ形にする
 #include <cstddef>

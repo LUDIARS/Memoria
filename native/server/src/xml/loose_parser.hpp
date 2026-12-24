@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //フィードなどの、少し崩れた XML を読む。Node 版の fast-xml-parser 4.5 と同じ木になる
 //  (removeNSPrefix・trimValues・processEntities: false の設定。RSS・更新の監視・書誌が使っている)

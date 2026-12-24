@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "smoke_run.hpp"
 
 #include <chrono>

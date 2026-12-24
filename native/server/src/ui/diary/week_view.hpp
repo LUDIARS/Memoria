@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //開いた 1 週の週報
 #include "ui/diary/diary_place.hpp"

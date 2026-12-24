@@ -1,3 +1,4 @@
+// Domain: persistence
 //支出の記録 (server/spending-log/schema.ts)。この表の中身は端末の外へ出さない
 #include <optional>
 #include <string>

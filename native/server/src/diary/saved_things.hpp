@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //1 日に保存した・開いたしおりと、その日のディグ
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #pragma once
 //知らせの送り先 (server/shared/notify-sink.ts)。送り方は、それぞれの領域が関数で渡す
 #include <array>

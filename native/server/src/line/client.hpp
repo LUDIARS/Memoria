@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の Messaging API で文を送る (server/line/client.ts)
 #include <cstddef>

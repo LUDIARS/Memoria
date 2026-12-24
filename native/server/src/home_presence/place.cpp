@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #include "home_presence/place.hpp"
 
 #include <cmath>

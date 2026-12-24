@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ふるさと納税: 1 年のまとめと、返礼品・気になる品・提案・年収の枠
 #include <cstddef>

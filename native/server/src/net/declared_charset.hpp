@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //応答の見出しか、本文の初めに書かれた文字コードの名前を読む
 #include <string>

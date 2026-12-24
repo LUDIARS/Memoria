@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 //イベントループを回した本物の WebSocket で確かめる
 #include "locations/live_feed.hpp"
 

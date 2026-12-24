@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 //ふつうのファイルは native/parity/cases/steam.mjs で Node 版と比べる。ここは、崩れた中身 (期待値は Node 版の parseVdf の結果)
 #include "steam/vdf.hpp"
 

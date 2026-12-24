@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //通信の記録: 右に開く、宛先 1 つの詳しい様子
 #include <cstddef>

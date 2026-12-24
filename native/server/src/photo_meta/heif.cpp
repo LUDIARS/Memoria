@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "photo_meta/heif.hpp"
 
 #include <cstddef>

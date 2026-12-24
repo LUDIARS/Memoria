@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //起動と途切れの記録は native/parity/cases/activity.mjs で Node 版と比べる。ここは、書いている間と終わり方
 #include "uptime/tracker.hpp"
 

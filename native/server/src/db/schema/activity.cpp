@@ -1,3 +1,4 @@
+// Domain: persistence
 //活動 (サーバーの稼働・開発・アプリ・Steam)
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

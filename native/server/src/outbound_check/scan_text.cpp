@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #include "outbound_check/scan_text.hpp"
 
 #include <algorithm>

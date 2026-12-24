@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //動いている Bot の組み立て: つなぎ・出来事の受け持ち・決まった間隔の仕事
 #include <functional>

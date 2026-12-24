@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //Steam の控えの口 (/api/activity/steam/*)
 #include "db/shared_database.hpp"

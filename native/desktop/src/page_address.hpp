@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //窓に出してよい番地は、自分の本体の画面だけ。それ以外の行き先は、既定のブラウザに渡すか、捨てる
 #include <string>

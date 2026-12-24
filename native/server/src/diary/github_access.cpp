@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/github_access.hpp"
 
 #include <lapilli/sqlite.hpp>

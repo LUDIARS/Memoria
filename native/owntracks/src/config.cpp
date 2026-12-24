@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "config.hpp"
 
 #include <memoria/shared/env.hpp>

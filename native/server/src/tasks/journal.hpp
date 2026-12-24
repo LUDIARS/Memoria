@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //タスクを作る・直す。Actio へ書いたあと、その日の日記のメモと活動の記録に残す (server/shared/task-registration.ts・task-mutation.ts)。
 //画面・LINE・Discord のどこから作っても、ここを通す

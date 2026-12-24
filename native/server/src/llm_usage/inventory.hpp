@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //手元の道具の数: スキル・メモリ・Genius のカード・判断の記録・手元の LLM のモデル (server/llm-usage/inventory.ts・inventory-store.ts)。1 日に 1 行
 #include <optional>

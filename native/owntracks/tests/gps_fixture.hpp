@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //テスト用の gps_locations。server/db.ts の openDb が作る DDL (CREATE TABLE と索引、後から ALTER で
 //足した列を作った後の索引) をそのまま写した。Node サーバの openDb が作った DB と同じ形であることは

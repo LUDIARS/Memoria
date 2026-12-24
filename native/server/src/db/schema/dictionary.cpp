@@ -1,3 +1,4 @@
+// Domain: persistence
 //用語の辞書・ワードクラウド・除外語
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

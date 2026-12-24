@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM の返事から、記事の本文と JSON の配列を取り出す
 #include <optional>

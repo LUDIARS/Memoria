@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //フィードと記事のページの文字を整える (server/rss/parse.ts と summarize.ts の小さな関数)
 #include <cstddef>

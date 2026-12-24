@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //スマホの共有の受け口 GET /share (server/routes/misc.ts)。PWA の共有シートと、iOS のショートカットが呼ぶ
 #include <functional>

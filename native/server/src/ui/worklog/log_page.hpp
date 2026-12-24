@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ログの画面に共通の形: 上に日付の送りとその日のまとめ、下に記録
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 //ページの読み方は native/parity/cases/rail-status.mjs で Node 版と比べる。ここは、取り直しと古さの印
 #include "rail_status/board.hpp"
 

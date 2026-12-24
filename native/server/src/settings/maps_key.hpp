@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //地図の鍵を gcloud から引き当てる。利用者が gcloud に入っている PC で、鍵を写す手間を省くためのもの
 #include <functional>

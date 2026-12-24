@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "roadmap/public_goals.hpp"
 
 #include <cmath>

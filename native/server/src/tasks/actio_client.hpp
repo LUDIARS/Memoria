@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //Actio のタスクの API への 1 往復 (server/tasks/client.ts)。タスクの中身は Actio だけが持つので、届かなくても手元の古い表には戻らない
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //楽天ブックスの検索 (アプリの ID が要る)。売れ筋の順が取れる
 #include <string>

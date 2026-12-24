@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //WebPush の購読の表 (push_subscriptions)。端末ごとの届け先と鍵
 #include <string>

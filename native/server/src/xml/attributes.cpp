@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "xml/attributes.hpp"
 
 #include <cstddef>

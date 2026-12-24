@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //任せる仕事 1 つ分の決めごと: どの CLI に、どのモデルで、どんな依頼文を渡すか
 #include <optional>

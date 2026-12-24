@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //傾向の札と、数の読み方
 #include <string>

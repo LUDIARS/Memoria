@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #pragma once
 //ブックマークの傾向: 分類・保存と閲覧の数・よく開くサイト
 #include <cstdint>

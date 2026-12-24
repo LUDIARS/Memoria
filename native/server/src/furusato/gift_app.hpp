@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #pragma once
 //ふるさと納税 (Node 版ではユーザーアプリの 1 つ)。画面か API が最初に使われたときに、表を作り、到着の見張りを始める
 #include <functional>

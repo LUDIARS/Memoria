@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/endpoints/screens.hpp"
 
 #include <array>

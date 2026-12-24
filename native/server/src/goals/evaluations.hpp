@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //目標の達成の記録 (goal_eval_logs)。毎朝 7 時に、そのときの状態を 1 日 1 行ずつ残す (server/goals)
 #include <cstdint>

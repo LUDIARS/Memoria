@@ -1,0 +1,22 @@
+{
+  "name": "home-presence-notice",
+  "description": "帰宅と出発の知らせ。位置から家に居るかを判定し、送り先ごとの設定に従って LINE と Discord へ知らせる。位置の受信と保存は location-and-presence が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^server/home-presence/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:home_presence)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:home_presence_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"home-presence-notice\" domain: 帰宅と出発の知らせ。位置から家に居るかを判定し、送り先ごとの設定に従って LINE と Discord へ知らせる。位置の受信と保存は location-and-presence が持つ。",
+  "specRefs": [
+    "spec/feature/home-presence-notify.md"
+  ],
+  "rationale": "位置の記録とは別に、いつ・誰に知らせるかの決まりで変わる。"
+}

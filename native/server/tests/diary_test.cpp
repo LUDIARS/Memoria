@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include <cmath>
 #include <filesystem>
 #include <iterator>

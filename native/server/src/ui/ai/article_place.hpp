@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //AI 記事の見ている場所 (日付とタグの絞り込み、開いている記事)。番地のクエリと行き来する
 #include <cstddef>

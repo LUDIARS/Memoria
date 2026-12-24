@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "charset/japanese.hpp"
 
 #include <cstddef>

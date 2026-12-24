@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include "spending_log/stay_match.hpp"
 
 #include <algorithm>

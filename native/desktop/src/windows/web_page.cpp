@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "web_page.hpp"
 
 #include <utility>

@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //判断ルールの指紋 (Lapilli packages/blackbox の fingerprint.ts)。
 //LLM は同じルールを語順や説明文だけ変えて何度も出してくるので、条件と出力の中身だけで同じものと見なす

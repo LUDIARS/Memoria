@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記の「天気」の節。その日に取ってあった予報 (weather_snapshots) のうち、いちばん新しいものから作る
 #include <string>

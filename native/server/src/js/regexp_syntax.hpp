@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //正規表現の文を読んだ木 (regexp.hpp の中身)
 #include <cstdint>

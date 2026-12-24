@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/settings/home_screens.hpp"
 
 #include <string>

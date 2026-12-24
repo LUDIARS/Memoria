@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/event_desk.hpp"
 
 namespace memoria::server::discord {

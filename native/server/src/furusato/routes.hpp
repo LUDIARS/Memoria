@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #pragma once
 //ふるさと納税の口 (/plugins/furusato-nozei/…)。Chrome 拡張は、ここの /api/bookmarks へ直接送ってくる
 #include "furusato/gift_app.hpp"

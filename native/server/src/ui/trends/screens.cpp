@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/trends/screens.hpp"
 
 #include <algorithm>

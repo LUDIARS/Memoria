@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 //受け取り・解析・応答は native/parity/cases/meals.mjs で Node 版と比べる。ここは、わざと変えた所と、ファイルの扱い
 #include "meals/meal_jobs.hpp"
 

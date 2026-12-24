@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //正規表現を、1 歩ずつ進める命令の並びにしたもの (regexp.hpp の中身)
 #include <cstddef>

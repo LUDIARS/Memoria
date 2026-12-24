@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "extension_rules/rules.hpp"
 
 #include <optional>

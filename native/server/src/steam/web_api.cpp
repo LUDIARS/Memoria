@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "steam/web_api.hpp"
 
 #include <stdexcept>

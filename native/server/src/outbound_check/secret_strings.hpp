@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 #pragma once
 //秘密の鍵・アクセストークン・メールアドレスの形をした文字の並び。どれも最初に見つかった場所を返す
 #include <cstddef>

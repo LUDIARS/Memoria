@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //書誌の表記をそろえる (server/books/bib.ts)。同じ本が Google Books・openBD・NDL・楽天から少しずつ違う表記で来るので、
 //持っているかと重なりは、すべて title_key で見る

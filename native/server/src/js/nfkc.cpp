@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "js/nfkc.hpp"
 
 #include <algorithm>

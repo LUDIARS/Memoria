@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #include "briefing/compose.hpp"
 
 #include <algorithm>

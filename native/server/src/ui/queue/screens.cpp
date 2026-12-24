@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/queue/screens.hpp"
 
 #include <algorithm>

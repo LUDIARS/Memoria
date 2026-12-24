@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //軌跡の画面のうち、位置を送ってくる端末・この PC の接続・受け口の鍵
 #include <string>

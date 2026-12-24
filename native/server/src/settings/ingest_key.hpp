@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //端末や別のサービスが記録を送り込む口 (/api/locations/ingest など) の鍵 (server/lib/ingest-auth.ts)
 #include <optional>

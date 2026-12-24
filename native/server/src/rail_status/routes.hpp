@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //関東の運行情報を見る口 (server/rail-status/router.ts)
 #include "http/route_table.hpp"

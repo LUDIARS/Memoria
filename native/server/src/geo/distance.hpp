@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //地球の上の 2 点の距離
 namespace memoria::server::geo {

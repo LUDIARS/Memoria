@@ -1,3 +1,4 @@
+// Domain: line-integration
 #include "line_relay/links.hpp"
 
 #include <cstddef>

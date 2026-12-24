@@ -1,3 +1,4 @@
+// Domain: persistence
 #pragma once
 //テスト用の、メモリの中だけの DB と、1 つの値を読む近道
 #include <cstdint>

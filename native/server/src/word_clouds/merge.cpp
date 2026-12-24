@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #include "word_clouds/merge.hpp"
 
 #include <algorithm>

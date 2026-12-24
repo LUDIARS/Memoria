@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //日本語の混ざる名前を並べるための鍵 (localeCompare の代わり)
 #include <string>

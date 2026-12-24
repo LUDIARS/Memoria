@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #pragma once
 //品を集める仕事の順番待ち。同時に動くのは 1 つだけで、毎日の一覧作りと、画面からの検索の両方がここを通る
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //設定 > AI / モデル
 #include "ui/screens.hpp"

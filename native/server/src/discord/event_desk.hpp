@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #pragma once
 //Gateway から届いた出来事を、届いた順に受け持ちへ渡す。待つ仕事は、別のスレッドへ回す
 #include <cstdint>

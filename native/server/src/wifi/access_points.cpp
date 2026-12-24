@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "wifi/access_points.hpp"
 
 #include <algorithm>

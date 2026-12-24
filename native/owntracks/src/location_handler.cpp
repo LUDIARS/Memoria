@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "location_handler.hpp"
 
 #include <exception>

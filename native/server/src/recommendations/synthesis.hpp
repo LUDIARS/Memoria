@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //アナリストの結果を 1 つにまとめて、おすすめの一覧にする
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //更新クローラー: 監視しているサイトごとの、新しい版の日本語のまとめ
 #include <array>

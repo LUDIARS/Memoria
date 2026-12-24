@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //判断ルールの条件 (Lapilli packages/blackbox の condition.ts)。{"op":"cmp","feature":"peakPop","cmp":">=","value":60} のような JSON の木
 #include <string>

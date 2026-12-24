@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/calorie_balance.hpp"
 
 #include <array>

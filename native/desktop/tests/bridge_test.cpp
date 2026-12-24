@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //window.memoria の依頼と返事
 #include <cstddef>
 #include <optional>

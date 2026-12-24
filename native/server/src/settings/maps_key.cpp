@@ -1,3 +1,4 @@
+// Domain: http-api
 #include "settings/maps_key.hpp"
 
 #include <algorithm>

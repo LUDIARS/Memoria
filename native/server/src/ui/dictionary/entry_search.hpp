@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //辞書に、もうその語があるか
 #include <string_view>

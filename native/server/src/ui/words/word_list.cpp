@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/words/word_list.hpp"
 
 #include <algorithm>

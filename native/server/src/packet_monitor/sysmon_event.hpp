@@ -1,3 +1,4 @@
+// Domain: network-monitor
 #pragma once
 //Sysmon の「繋いだ」記録 (Event 3) の XML を読む。取り出すところは OS ごとに違うが、読み方はここだけ
 #include <optional>

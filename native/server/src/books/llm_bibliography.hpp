@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //書誌の相手から見つからなかった本を、LLM に聞く (server/books/llm-bib.ts)
 #include <optional>

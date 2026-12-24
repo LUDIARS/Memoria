@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //画面: ログ > 開発量
 #include "ui/screens.hpp"

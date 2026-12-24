@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //MQTT 3.1.1 (と 3.1) のパケットのうち、broker が受けるものの読み方と、返すものの書き方。
 //固定ヘッダと PUBLISH は Portus のものを使う

@@ -4,6 +4,9 @@
   "role": "semantic",
   "presetRules": [],
   "templateRules": [],
-  "membership": [{"pathPattern": "(^|/)server/tabula/"}],
+  "membership": [{"pathPattern": "(^|/)server/tabula/"},
+    { "pathPattern": "^native/server/src/(?:tabula)/(?:.*/)?[^/]+$" },
+    { "pathPattern": "^native/server/tests/(?:tabula_test)\\.[^/]+$" }
+  ],
   "specRefs": ["spec/feature/local-tabula.md", "spec/feature/tabula-extraction.md"]
 }

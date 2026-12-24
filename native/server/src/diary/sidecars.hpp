@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //日記の大きな列 (集計とコミット) の置き場所: <data>/diary/<日付>.json。DB の行は要約だけを持つ
 #include <filesystem>

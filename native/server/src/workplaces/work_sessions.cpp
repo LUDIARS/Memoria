@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "workplaces/work_sessions.hpp"
 
 #include <algorithm>

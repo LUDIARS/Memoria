@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "geo/distance.hpp"
 
 #include <algorithm>

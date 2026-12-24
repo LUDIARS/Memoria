@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 //予報の読み方・突き合わせ・応答は native/parity/cases/weather.mjs で Node 版と比べる。ここは、決まった時刻にしか動かないものと、知らせの文
 #include <stdexcept>
 #include <string>

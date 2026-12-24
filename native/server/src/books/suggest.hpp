@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //薦める本を作る (server/books/suggest.ts)。LLM の提案・楽天の売れ筋・Google Books の高評価の 3 つを合わせる
 #include <cstdint>

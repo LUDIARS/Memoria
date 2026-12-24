@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>

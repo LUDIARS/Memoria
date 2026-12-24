@@ -1,3 +1,4 @@
+// Domain: hub-ai-article-sharing
 //規則ごとの例と、部品を並べ替えて作った約 7,200 個の文は native/parity/check-samples.mjs で Node 版と比べる。ここは代表と、わざと変えた所
 #include <string>
 #include <vector>

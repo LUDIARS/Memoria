@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #pragma once
 //「今日までの n 日」の、日ごとの並び
 #include <cstdint>

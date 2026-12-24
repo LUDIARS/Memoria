@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //契約の残り。Concordia に聞くので、画面を開いたあとに取りに行く
 #include "ui/llm_usage/llm_place.hpp"

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //見比べの道具の C++ 側。標準入力の JSON にある仕事を順に動かし、結果を JSON で標準出力へ書く。Node 側は native/parity/lib/node-probe.mjs
 //  { "openaiBaseUrl", "runs": [{ "settings", "task", "prompt", "tools", "timeoutMs" }], "queue": { "historyLimit", "jobs": [{ "meta", "error" }] },
 //    "books": [{ "name" } か { "file" } か { "reply" }], "texts": [html], "photos": [写真のファイル], "shops": [{ "html", "source", "query" }], "forms": [文字], "patterns": [[正規表現, [文]]], "checks": [{ "title", "body", "sources", "terms", "known": [出所の JSON] }], "pages": [html], "rails": [html], "packets": [{ "dir", "names", "connections", "paths" }], "walks": [{ "config", "radius", "steps": [{ "now", "at", "lat", "accuracy" }] }], "background": { "dataDir", "sql", "jobs": [[種類, 引数...]] } }

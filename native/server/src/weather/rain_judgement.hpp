@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //いくつもの予報から「本当に雨か」を決める (weather.will_rain)
 #include <cstdint>

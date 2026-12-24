@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #include "photo_meta/tiff.hpp"
 
 #include <algorithm>

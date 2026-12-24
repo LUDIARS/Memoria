@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "applications/classify.hpp"
 
 #include <algorithm>

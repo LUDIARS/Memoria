@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめを作る回の始まりと終わり (server/recommendations-ai.ts の inFlight)。同時に作るのは 1 つだけ
 //  作る中身 (材料集めと LLM) は maker.hpp

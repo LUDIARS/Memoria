@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //本体を探す・待つ
 #include <chrono>
 #include <filesystem>

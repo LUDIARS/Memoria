@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include <exception>
 
 #include <portus/util.hpp>

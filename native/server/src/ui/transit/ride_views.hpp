@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //乗車の記録の一覧と、手で足すフォーム
 #include <string>

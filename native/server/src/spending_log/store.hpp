@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //支出の記録の読み書きと、日ごとのまとめ (server/spending-log/store.ts)
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM の設定の画面の口 (/api/llm/config)
 #include "config.hpp"

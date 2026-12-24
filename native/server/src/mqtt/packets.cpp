@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "mqtt/packets.hpp"
 
 #include <string_view>

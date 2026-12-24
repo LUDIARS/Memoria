@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食事の記録の表 (meals)。写真の無い食事は photo_path が空文字列
 #include <cstdint>

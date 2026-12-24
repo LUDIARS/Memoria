@@ -1,3 +1,4 @@
+// Domain: llm-observatory
 #pragma once
 //CLI が残した記録のファイルを探す (server/llm-usage/native-log-reader.ts)
 #include <filesystem>

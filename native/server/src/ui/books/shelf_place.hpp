@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //本棚で選んでいるもの。番地のクエリと行き来する
 #include <cstddef>

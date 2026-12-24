@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/limit_estimate.hpp"
 
 #include <algorithm>

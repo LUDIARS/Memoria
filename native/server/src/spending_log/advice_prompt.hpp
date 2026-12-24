@@ -1,3 +1,4 @@
+// Domain: spending-log
 #pragma once
 //助言の依頼文 (server/spending-log/advice-prompt.ts)。載せるのは集計だけで、品名・座標・1 件ごとの記録は載せない
 #include <string>

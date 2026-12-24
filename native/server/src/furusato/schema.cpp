@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/schema.hpp"
 
 #include "db/schema/statements.hpp"

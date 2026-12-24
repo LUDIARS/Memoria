@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //結合テスト用の子プロセス操作 (POSIX だけ)
 #include <string>

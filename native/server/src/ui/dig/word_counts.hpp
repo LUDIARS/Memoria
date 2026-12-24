@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //文から、図に出す語を数える (前の画面の digCloudTokenize)
 #include <cstddef>

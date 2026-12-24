@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //git の post-commit のフックから、活動の記録を作る
 #include <optional>

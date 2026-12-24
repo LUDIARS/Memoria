@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 #pragma once
 //日本時間の暦日。集計の 1 日は日本時間の 0:00〜23:59:59 で、この PC の時間帯によらない
 #include <cstddef>

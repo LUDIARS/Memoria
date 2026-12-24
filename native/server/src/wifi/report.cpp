@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "wifi/report.hpp"
 
 #include <cctype>

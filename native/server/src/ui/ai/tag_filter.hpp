@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //AI 記事のタグ: 分類ごとの色の印と、日付とタグで絞り込む欄
 #include <string>

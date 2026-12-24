@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ディグの画面で開いているもの (テーマ・調べもの・雲)。番地のクエリと行き来する
 #include <string>

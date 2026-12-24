@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //予報を突き合わせる相手 (server/weather/sources/)。返事の形の違いはここで吸い取り、1 時間ごとの「雨か」だけを外へ出す
 #include <optional>

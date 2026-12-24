@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //リポの画面の中で使う、短い言い換え
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //閉じ忘れない HANDLE
 #include <utility>

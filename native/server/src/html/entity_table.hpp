@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //HTML の実体参照の表 (entity_table.cpp は自動生成)。どちらも名前の順
 #include <cstddef>

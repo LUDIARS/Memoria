@@ -1,3 +1,4 @@
+// Domain: persistence
 //ブックマーク (本文・分類・アクセスの履歴)
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //ブックマークの表 (bookmarks・bookmark_categories・accesses)
 #include <cstdint>

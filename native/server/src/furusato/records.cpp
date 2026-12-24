@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include "furusato/records.hpp"
 
 #include <span>

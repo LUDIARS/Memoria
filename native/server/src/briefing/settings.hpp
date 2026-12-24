@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //ブリーフィングの設定 (server/briefing/config.ts)
 #include <optional>

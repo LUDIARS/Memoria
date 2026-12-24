@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //実体参照を文字へ戻す
 #include <string>

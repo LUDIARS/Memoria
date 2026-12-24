@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //本体がいつ動いていたかの記録 (server/local/uptime.ts)。1 秒ごとに heartbeat.json へ今の時刻を書き、
 //次の起動でその時刻との差を見て、強制終了でも止まっていた間が分かるようにする

@@ -1,3 +1,4 @@
+// Domain: spending-log
 #include "spending_log/local_llm.hpp"
 
 #include <stdexcept>

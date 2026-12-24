@@ -1,3 +1,4 @@
+// Domain: dev-throughput
 #pragma once
 #include "db/shared_database.hpp"
 #include "dev_throughput/collector.hpp"

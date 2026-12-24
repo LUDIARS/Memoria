@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "xml/loose_parser.hpp"
 
 #include <algorithm>

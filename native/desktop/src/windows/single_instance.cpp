@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "single_instance.hpp"
 
 #include "main_window.hpp"

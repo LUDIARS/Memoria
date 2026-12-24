@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "server_layout.hpp"
 
 #include <system_error>

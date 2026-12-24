@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //毎日、設定した時刻 (既定は 6 時) に、昨日の記事と今日の助言を作る (server/ai-hub/scheduler.ts)
 #include <cstdint>

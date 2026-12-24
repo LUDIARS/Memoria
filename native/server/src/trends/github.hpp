@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #pragma once
 //日ごとのコミットの数。画面が期間を切り替えるたびに GitHub へ聞かないよう、5 分だけ覚えておく
 #include <cstdint>

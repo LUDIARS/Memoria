@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //サイトの URL から、登録できるフィードを探す (server/rss/sources.ts の discoverFeeds と discovery-markup.ts)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: persistence
 //AI ハブ (記事・種・助言・外へ出さない語)
 #include "db/schema/schema.hpp"
 #include "db/schema/statements.hpp"

@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #include "page_metadata/sent_page.hpp"
 
 #include <optional>

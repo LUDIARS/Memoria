@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "html/page_parts.hpp"
 
 #include <algorithm>

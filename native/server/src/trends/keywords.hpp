@@ -1,3 +1,4 @@
+// Domain: usage-trends
 #pragma once
 //よく出てくる言葉: 見たページとブックマークの題名、ディグの問い、辞書の言葉から数える
 #include <string>

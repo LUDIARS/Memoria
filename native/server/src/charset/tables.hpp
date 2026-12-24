@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //文字コードの表 (*_table.cpp は自動生成)
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "js/lower_case.hpp"
 
 #include <algorithm>

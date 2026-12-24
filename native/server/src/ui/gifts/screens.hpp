@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //ユーザーアプリ > ふるさと納税 (/plugins/furusato-nozei/api/*)
 #include "ui/screens.hpp"

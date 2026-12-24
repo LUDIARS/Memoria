@@ -1,3 +1,4 @@
+// Domain: word-clouds
 #pragma once
 //クラウドの元になったページの一覧。画面で、語の出どころを開けるようにする
 #include <functional>

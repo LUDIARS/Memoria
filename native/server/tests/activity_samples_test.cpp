@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 //xdotool の読み方と、入れる行は native/parity/cases/apps.mjs で Node 版と比べる。ここは、Linux で動かない OS の分と、失敗の扱い
 #include "activity/samplers.hpp"
 

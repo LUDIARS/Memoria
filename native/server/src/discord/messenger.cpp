@@ -1,3 +1,4 @@
+// Domain: discord-integration
 #include "discord/messenger.hpp"
 
 #include <exception>

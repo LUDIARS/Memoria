@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //道具 (tool) の引数の決まり。1 つの表から、相手に見せる JSON Schema と、届いた値の確かめの両方を作る
 #include <optional>

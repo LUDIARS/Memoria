@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/diary/week_view.hpp"
 
 #include <string>

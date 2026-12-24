@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //1 日の食事: カロリーと栄養素の合計
 #include <string>

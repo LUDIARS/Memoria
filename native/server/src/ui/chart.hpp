@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //グラフ。サーバで SVG と <progress> にするので、JS は要らない。地図や動く図のように、触って動かすものだけ JS で描く
 #include <optional>

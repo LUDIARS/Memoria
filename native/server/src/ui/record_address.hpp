@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //記録の種類と番号から、それを開く画面の番地 (辞書のつながり・全体検索の引用)
 #include <string>

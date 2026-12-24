@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "memoria/shared/file_text.hpp"
 
 #include <fstream>

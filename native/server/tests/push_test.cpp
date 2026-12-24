@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //応答・届く中身・署名は native/parity/cases/push.mjs で Node 版と比べる。ここは、鍵の置き方と、断られたとき・止まるときの扱い
 #include "push/sender.hpp"
 

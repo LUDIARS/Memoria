@@ -1,3 +1,4 @@
+// Domain: transit-rides
 #pragma once
 //時計で動く移動の仕事: 駅の一覧の取り込みと、1 時間ごとの乗車の検出 (server/lib/scheduler.ts の startTransitDetectionInterval)
 #include <portus/log.hpp>

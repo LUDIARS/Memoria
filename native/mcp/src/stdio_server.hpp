@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //標準入力から 1 行ずつ頼みごとを読み、標準出力へ答えを書く (MCP の stdio)
 #include <iosfwd>

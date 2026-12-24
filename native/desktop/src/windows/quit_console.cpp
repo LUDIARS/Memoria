@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #include "quit_console.hpp"
 
 namespace memoria::desktop {

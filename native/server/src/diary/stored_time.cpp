@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #include "diary/stored_time.hpp"
 
 #include <cstddef>

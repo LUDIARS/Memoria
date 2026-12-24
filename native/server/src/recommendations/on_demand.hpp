@@ -1,3 +1,4 @@
+// Domain: daily-briefing
 #pragma once
 //おすすめを作り直し、できあがるまで待つ (Discord からの頼みと、毎朝の投稿)
 #include <portus/json.hpp>

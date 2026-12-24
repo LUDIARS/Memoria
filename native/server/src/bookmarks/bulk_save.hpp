@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //いくつかの URL をまとめて保存する (server/lib/bulk-save.ts)。履歴やディグの結果からの保存と、スマホの共有が使う
 #include <portus/json.hpp>

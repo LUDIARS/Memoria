@@ -1,3 +1,4 @@
+// Domain: concordia-integration
 #pragma once
 //画面で入れたリポの書き方を揃える (server/lib/repo-watch.ts の parseRepoInput)
 #include <optional>

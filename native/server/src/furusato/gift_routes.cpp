@@ -1,3 +1,4 @@
+// Domain: furusato-gifts
 #include <cmath>
 #include <cstdint>
 #include <optional>

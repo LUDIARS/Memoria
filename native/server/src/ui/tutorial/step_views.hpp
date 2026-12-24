@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //はじめての案内の、1 枚ずつの中身
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #include "locations/inbox.hpp"
 
 #include <exception>

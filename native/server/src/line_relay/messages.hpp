@@ -1,3 +1,4 @@
+// Domain: line-integration
 #pragma once
 //LINE の返事の形 (server/line-relay/messages.ts)。確認は 2 つのボタンで、押すと "mm:yes:<番号>" か "mm:no:<番号>" が届く
 #include <optional>

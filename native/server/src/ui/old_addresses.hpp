@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //前の画面の番地 (/?tab=…) から、新しい画面の番地へ。
 //知らせ (WebPush) の url と、すでに届いて端末に残っている知らせは、Node 版と同じこの形のまま

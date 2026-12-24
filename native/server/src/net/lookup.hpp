@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //ホスト名からアドレスを引く
 #include <functional>

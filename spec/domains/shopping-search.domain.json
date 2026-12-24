@@ -16,6 +16,12 @@
     },
     {
       "pathPattern": "(^|/)server/public/src/shopping-view\\.ts$"
+    },
+    {
+      "pathPattern": "^native/server/src/(?:shopping)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/server/tests/(?:shopping_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

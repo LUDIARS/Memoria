@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #include "ai_hub/day_material.hpp"
 
 #include <cstddef>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //日付の文字列を、V8 の Date.parse と同じ単位に区切る (js/date_parse.cpp だけが使う)
 #include <cstddef>

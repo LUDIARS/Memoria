@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //その日に遊んだゲーム。Steam の控えと、ゲームに分類したアプリの控えを合わせる
 #include <string>

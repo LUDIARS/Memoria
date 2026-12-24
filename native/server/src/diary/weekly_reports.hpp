@@ -1,3 +1,4 @@
+// Domain: memo-and-diary
 #pragma once
 //週報の行 (weekly_reports)
 #include <optional>

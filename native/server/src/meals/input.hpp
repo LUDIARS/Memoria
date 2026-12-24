@@ -1,3 +1,4 @@
+// Domain: environment-sensing
 #pragma once
 //食事の経路が受け取る値の読み方
 #include <cstdint>

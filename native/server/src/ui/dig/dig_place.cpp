@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "ui/dig/dig_place.hpp"
 
 #include <utility>

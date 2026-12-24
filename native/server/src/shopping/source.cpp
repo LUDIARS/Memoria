@@ -1,3 +1,4 @@
+// Domain: shopping-search
 #include "shopping/source.hpp"
 
 namespace memoria::server::shopping {

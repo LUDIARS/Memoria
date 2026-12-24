@@ -1,3 +1,4 @@
+// Domain: task-management
 #pragma once
 //Concordia・Genius・Chrome 拡張・MCP が使うタスクの口。Actio へ取り次ぐだけで、手元には置かない
 #include "http/route_table.hpp"

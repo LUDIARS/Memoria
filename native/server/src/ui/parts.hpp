@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 //どのタブでも使う、画面の小さな部品
 #include <cstddef>

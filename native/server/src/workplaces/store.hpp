@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //作業場所の一覧 (work_locations)
 #include <cstdint>

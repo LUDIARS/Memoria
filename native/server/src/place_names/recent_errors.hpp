@@ -1,3 +1,4 @@
+// Domain: location-and-presence
 #pragma once
 //場所の名前を調べる API の最近の失敗 (/api/locations/resolve-debug で見る)
 #include <deque>

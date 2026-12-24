@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #include "activity/events.hpp"
 
 #include <algorithm>

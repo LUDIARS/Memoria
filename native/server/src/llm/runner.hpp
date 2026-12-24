@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //LLM に 1 つ頼んで、返事の文を受け取る (server/llm.ts の runLlm)。日記や要約など、どの領域もここを通す
 #include <functional>

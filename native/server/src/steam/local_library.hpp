@@ -1,3 +1,4 @@
+// Domain: activity-tracking
 #pragma once
 //この PC の Steam のファイルから、最近遊んだゲームを読む (server/lib/steam-vdf.ts)。API の鍵が無いときに使う
 #include <filesystem>

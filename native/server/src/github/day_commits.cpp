@@ -1,3 +1,4 @@
+// Domain: github-access
 #include "github/day_commits.hpp"
 
 #include <chrono>

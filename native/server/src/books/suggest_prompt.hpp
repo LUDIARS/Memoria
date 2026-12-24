@@ -1,3 +1,4 @@
+// Domain: books
 #pragma once
 //読んだ本の傾向から薦める本を、LLM に聞く文と、その返事 (server/books/suggest-prompt.ts)
 #include <string>

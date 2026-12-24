@@ -1,3 +1,4 @@
+// Domain: feed-ingestion
 #pragma once
 //関東の運行情報の控え (server/rail-status/cache.ts)。相手へ聞くのは 5 分ごとに 1 回だけで、画面からの要求では聞かない
 #include <cstdint>

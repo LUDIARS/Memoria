@@ -1,3 +1,4 @@
+// Domain: persistence
 //古い DB からの引き上げ。新しい DB の形が Node 版と同じことは parity (native/parity) で見る
 #include "db/schema/schema.hpp"
 #include "memory_db.hpp"

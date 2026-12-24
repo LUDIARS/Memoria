@@ -1,3 +1,4 @@
+// Domain: tabula-integration
 #pragma once
 //拡張や保存したページから取り出した会話と Notion のページを、Tabula の文書にする (server/tabula/extraction.ts)
 #include <string>

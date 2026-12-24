@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //Claude Code と Codex の UserPromptSubmit のフックから、活動の記録を作る
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: home-presence-notice
 #pragma once
 //帰宅と出発の知らせの設定・知らせの決まり・判定の状態 (server/home-presence/config.ts・state.ts)。どれも app_settings に JSON で入れる
 #include <optional>

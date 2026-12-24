@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 #pragma once
 //ログインしたときに起こすコマンド (HKCU\...\Run に書く文)
 #include <filesystem>

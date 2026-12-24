@@ -1,3 +1,4 @@
+// Domain: ai-hub
 #pragma once
 //前置きの付いた返事から、``` で囲まれた中身を取り出す。返事の全体が 1 つの囲みのものは reply_json.hpp
 #include <string_view>

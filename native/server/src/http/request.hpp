@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //要求の中身を読む近道
 #include <optional>

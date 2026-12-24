@@ -1,3 +1,4 @@
+// Domain: release-watch
 #pragma once
 //相手から版の一覧を取る。新しい順に limit 個まで。失敗は std::exception、停止は runtime::Stopped
 #include <cstddef>

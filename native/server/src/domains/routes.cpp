@@ -1,3 +1,4 @@
+// Domain: browsing-history
 #include "domains/routes.hpp"
 
 #include <algorithm>

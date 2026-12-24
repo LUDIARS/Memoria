@@ -1,3 +1,4 @@
+// Domain: web-frontend
 //日記の画面の、見た目でない所 (暦の並び・位置の点の分け方) と、棒のグラフ。
 //分け方の期待値は、前の画面の classifyAll (server/public/src/app.ts) が出したもの
 #include <cmath>

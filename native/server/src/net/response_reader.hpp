@@ -1,3 +1,4 @@
+// Domain: public-web-access
 #pragma once
 //HTTP/1.1 の応答を、上限を守って読む
 #include <cstddef>

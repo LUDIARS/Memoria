@@ -1,3 +1,4 @@
+// Domain: github-access
 #include "github/watched_repos.hpp"
 
 namespace memoria::server::github {

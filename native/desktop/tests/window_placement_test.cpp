@@ -1,3 +1,4 @@
+// Domain: plugin-framework
 //窓の大きさの覚え
 #include <optional>
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: clever-search
 #pragma once
 //横断検索の言葉のそろえ方
 #include <string>
