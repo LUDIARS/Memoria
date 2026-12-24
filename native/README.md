@@ -7,9 +7,9 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 | ディレクトリ | 実行ファイル | 置き換える TS | 状態 |
 |---|---|---|---|
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
-| `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中 (本番ではまだ使えない) |
+| `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の段は全部済み。本社PC での確認と切り替えはまだ |
 | `mcp/` | `memoria-mcp` | `mcp-server/index.js` (MCP)・`server/hooks/` (Claude Code・Codex・git のフック) | Linux で検証済み。Windows は未確認。使い方は `memoria-mcp hook …`・`memoria-mcp install-git-hook` |
-| `desktop/` | `memoria-desktop` | `desktop/` (Electron) | Windows だけ。実機は未確認。説明は [desktop/README.md](desktop/README.md) |
+| `desktop/` | `memoria-desktop` | `desktop/` (Electron) | Windows だけ。CI の Windows では画面まで開く。実機は未確認。説明は [desktop/README.md](desktop/README.md) |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
