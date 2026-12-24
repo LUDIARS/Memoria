@@ -39,7 +39,7 @@ const checkin = (latitude, longitude, screen) => both('POST', '/api/work-locatio
 const geo = (isOn) => ({ method: 'PATCH', path: '/api/privacy/settings', body: { workplace_geo_enabled: isOn }, rewrite: () => '' });
 const places = [
   both('GET', '/api/work-locations', undefined, { path: PLACES, shows: ['自宅 &lt;b&gt;', '🏠 自宅', '東京都 &amp; 1', '&lt;i&gt;', '📶 &quot;5G&quot;', '35.7000, 139.7000', 'query=35.7%2C139.7', 'by 持ち主', '位置は未登録', '<span>javascript:alert(1)</span>', 'href="https://a.test/?x=1&amp;y=2"', 'ここで作業中', 'checkin.js'], hides: ['href="javascript'] }),
-  open(`${PLACES}?open=1`, { shows: ['作業場所を変更', 'name="is_home" checked', 'value="30.5"', '静か\n&lt;/textarea&gt;', 'value="Home, &quot;5G&quot;"', 'action="/ui/database/workplace/1/delete"'] }), open(`${PLACES}?open=2`, { shows: ['name="latitude" value=""', 'value="javascript:alert(1)"'] }),
+  open(`${PLACES}?open=1`, { shows: ['作業場所を変更', 'data-place="name"', 'name="is_home" checked', 'value="30.5"', '静か\n&lt;/textarea&gt;', 'value="Home, &quot;5G&quot;"', 'action="/ui/database/workplace/1/delete"'] }), open(`${PLACES}?open=2`, { shows: ['name="latitude" value=""', 'value="javascript:alert(1)"'] }),
   open(`${PLACES}?open=new`, { shows: ['作業場所を追加', 'action="/ui/database/workplace/add"'], hides: ['data-at-once', '/delete"'] }), open(`${PLACES}?open=here`, { shows: ['data-at-once'] }), open(`${PLACES}?open=99`, { shows: ['class="detail" hidden'] }),
   checkin(35.7, 139.7, { shows: ['📍 自宅 &lt;b&gt; (0m)'] }), checkin(10, 10, { shows: ['近くに登録した作業場所がありません'] }), open(`${PLACES}/checkin`, { form: { latitude: '', longitude: '' }, status: 400, shows: ['現在地を取れませんでした'] }),
   both('POST', '/api/work-locations', place(FULL), { path: `${PLACES}/add`, form: { ...PLACE, ...full }, shows: ['場所を追加しました', '喫茶店'] }), both('POST', '/api/work-locations', place({ name: '名前だけ' }), { path: `${PLACES}/add`, form: { ...PLACE, name: '名前だけ', latitude: 'x', radius_m: '-3' } }), open(`${PLACES}/add`, { form: { ...PLACE, name: ' ' }, status: 400, shows: ['名前を入力してください'] }),
@@ -85,5 +85,5 @@ export async function setup() {
   };
 }
 
-const nothing = (name, requests) => ({ name, setup: async () => ({ seed: () => {}, requests }) });
+const nothing = (name, requests) => ({ name, setup: async () => ({ seed: () => {}, requests, stop: async () => {} }) });
 export const variants = [nothing('empty', [open(PLACES, { shows: ['まだ登録された場所がありません'] }), open(APPS, { shows: ['まだアプリがありません'] }), open(REPOS, { shows: ['まだリポがありません', 'トークンが未設定'] })])];
