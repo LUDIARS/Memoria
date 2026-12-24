@@ -12,6 +12,7 @@
 
 namespace memoria::server::recommendations {
 
+//Thread-safety: thread-safe。launch は鍵の外で呼ぶので、その中から finished・fail を呼んでよい
 class Runs {
 public:
 	//裏で作り始めて、すぐ戻る。結果か失敗を DB に書いたら finished(id) を呼ぶ。

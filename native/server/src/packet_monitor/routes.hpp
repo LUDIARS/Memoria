@@ -31,6 +31,7 @@ struct MonitorDeps {
 };
 
 //本体が動いている間だけ覚えておくもの (名前の控え・見た中身の控え・プロセスの控え) を持つ
+//Thread-safety: thread-safe。経路のハンドラは HTTP サーバのスレッドから同時に動く
 class Monitor {
 public:
 	explicit Monitor(MonitorDeps deps);

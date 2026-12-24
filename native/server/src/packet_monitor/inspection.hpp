@@ -32,6 +32,7 @@ struct InspectionRequest {
 [[nodiscard]] portus::Json inspect(const std::string& tshark, const InspectionRequest& request, const runtime::StopFlag& stop);
 
 //見た中身の控え。通信の中身なので、ファイルには残さず、次のまとめで捨てる
+//Thread-safety: thread-safe
 class InspectionCache {
 public:
 	[[nodiscard]] std::optional<portus::Json> find(const InspectionRequest& request) const;

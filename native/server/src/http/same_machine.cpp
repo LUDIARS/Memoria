@@ -8,6 +8,8 @@
 #include <portus/url.hpp>
 #include <portus/util.hpp>
 
+#include "js/ascii_integer.hpp"
+
 namespace memoria::server::http {
 
 namespace {
@@ -43,8 +45,8 @@ bool is_ipv4_loopback(std::string_view address) {
 bool is_tailscale_address(std::string_view normalized) {
 	if (portus::starts_with(normalized, kTailscaleIpv6)) return true;
 	const std::vector<std::string> parts = ipv4_parts(normalized);
-	if (parts.empty() || std::stoi(parts[0]) != kTailscaleFirst) return false;
-	const int second = std::stoi(parts[1]);
+	if (parts.empty() || js::parse_ascii_integer<int>(parts[0]) != kTailscaleFirst) return false;
+	const int second = js::parse_ascii_integer<int>(parts[1]).value_or(0);		//ipv4_parts が 3 桁までの数と確かめている
 	return second >= kTailscaleSecondLow && second <= kTailscaleSecondHigh;
 }
 

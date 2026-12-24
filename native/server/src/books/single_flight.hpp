@@ -10,6 +10,7 @@
 
 namespace memoria::server::books {
 
+//Thread-safety: thread-safe。work の中から同じものを run_or_join しない (自分を待って止まる)
 class SingleFlight {
 public:
 	using Work = std::function<portus::Json()>;

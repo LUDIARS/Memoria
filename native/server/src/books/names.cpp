@@ -9,6 +9,7 @@
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "js/ascii_integer.hpp"
 #include "js/lower_case.hpp"
 #include "js/utf8.hpp"
 
@@ -140,15 +141,15 @@ int days_in_month(int year, int month) {
 
 std::optional<std::string> joined(const Date& date) {
 	constexpr int kFirstYear = 1000;
-	const int year = std::stoi(date.year);
-	if (year < kFirstYear) return std::nullopt;
+	const auto year = js::parse_ascii_integer<int>(date.year);
+	if (!year || *year < kFirstYear) return std::nullopt;
 	if (date.month.empty()) return date.year;
-	const int month = std::stoi(date.month);
-	if (month < 1 || month > 12) return std::nullopt;
+	const auto month = js::parse_ascii_integer<int>(date.month);
+	if (!month || *month < 1 || *month > 12) return std::nullopt;
 	std::string out = date.year + "-" + padded(date.month);
 	if (date.day.empty()) return out;
-	const int day = std::stoi(date.day);
-	if (day < 1 || day > days_in_month(year, month)) return std::nullopt;
+	const auto day = js::parse_ascii_integer<int>(date.day);
+	if (!day || *day < 1 || *day > days_in_month(*year, *month)) return std::nullopt;
 	return out + "-" + padded(date.day);
 }
 

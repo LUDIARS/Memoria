@@ -23,6 +23,7 @@ struct TextSummaryRequest {
 	int timeout_ms = 0;
 };
 
+//Thread-safety: thread-safe。同時に動かせる数を超えた分は断る
 class TextSummarizer {
 public:
 	using Clock = std::function<std::int64_t()>;

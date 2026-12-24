@@ -41,6 +41,7 @@ struct BotDeps {
 	FindDiary find_diary;
 };
 
+//Thread-safety: start と stop は main のスレッドだけが呼ぶ。is_ready と投稿は、start の後ならどのスレッドから呼んでもよい
 class Bot {
 public:
 	explicit Bot(BotDeps deps);

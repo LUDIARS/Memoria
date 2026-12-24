@@ -24,6 +24,7 @@ struct SamplerDeps {
 	portus::Logger log;
 };
 
+//Thread-safety: thread-safe。configure は動いている回を止めずに予定だけを入れ直す。stop は仕事の中から呼ばない
 class Samplers {
 public:
 	explicit Samplers(SamplerDeps deps);

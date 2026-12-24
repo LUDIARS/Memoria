@@ -74,6 +74,7 @@
 
 namespace memoria::server {
 
+//Thread-safety: thread-compatible。組み立て・start_periodic_tasks・stop は main のスレッドだけが呼ぶ。経路のハンドラは HTTP サーバのスレッドから同時に動く
 class App {
 public:
 	//DB を開いてスキーマを今の形にする

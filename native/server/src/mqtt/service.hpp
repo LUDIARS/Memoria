@@ -15,6 +15,7 @@
 
 namespace memoria::server::mqtt {
 
+//Thread-safety: thread-safe。deliver は中のスレッドで呼ぶ。その中から start・stop を呼ばない
 class Service {
 public:
 	using Deliver = std::function<void(const locations::Fix& fix)>;

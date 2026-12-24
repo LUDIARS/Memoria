@@ -24,7 +24,7 @@ struct Channel {
 
 [[nodiscard]] Channel channel_from(const portus::Json& written, const std::string& guild_id);
 
-//どのスレッドから呼んでもよい
+//Thread-safety: thread-safe
 class ChannelBook {
 public:
 	//サーバーとチャンネルについての出来事なら、控えを直す

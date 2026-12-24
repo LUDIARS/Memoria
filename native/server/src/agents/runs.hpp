@@ -37,6 +37,7 @@ struct RunDeps {
 	std::chrono::milliseconds patience = std::chrono::minutes(30);		//裏で走らせるものは、これを過ぎたら止める
 };
 
+//Thread-safety: thread-safe。任せた仕事は別のスレッドで動く。stop は仕事の中から呼ばない
 class Runs {
 public:
 	explicit Runs(RunDeps deps);

@@ -7,6 +7,8 @@
 
 #include <portus/util.hpp>
 
+#include "js/ascii_integer.hpp"
+
 namespace memoria::server::wifi {
 
 namespace {
@@ -44,7 +46,7 @@ std::optional<double> find_percent(std::string_view line) {
 		const std::string_view number = before.substr(0, before.find_last_not_of(" \t") + 1);
 		std::size_t digits = 0;
 		while (digits < kMaxPercentDigits && digits < number.size() && is_digit(number[number.size() - digits - 1])) ++digits;
-		if (digits > 0) return std::stod(std::string(number.substr(number.size() - digits)));
+		if (digits > 0) return js::parse_ascii_integer<int>(number.substr(number.size() - digits));
 	}
 	return std::nullopt;
 }

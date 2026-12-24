@@ -14,6 +14,7 @@ WindowRect rect_of(const RECT& rect) {
 }
 
 BOOL CALLBACK collect(HMONITOR monitor, HDC, LPRECT, LPARAM target) {
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): 下で渡した screens をそのまま受け取る (§C2.5)
 	auto& screens = *reinterpret_cast<std::vector<Screen>*>(target);
 	MONITORINFO info{};
 	info.cbSize = sizeof info;
@@ -31,6 +32,7 @@ BOOL CALLBACK collect(HMONITOR monitor, HDC, LPRECT, LPARAM target) {
 
 std::vector<Screen> connected_screens() {
 	std::vector<Screen> screens;
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): EnumDisplayMonitors は渡す値を LPARAM で受け取る (§C2.5)
 	EnumDisplayMonitors(nullptr, nullptr, collect, reinterpret_cast<LPARAM>(&screens));
 	if (screens.empty()) screens.push_back({ { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) }, kPlainDpi });
 	return screens;

@@ -101,6 +101,7 @@ public:
 	InheritedHandles(const InheritedHandles&) = delete;
 	InheritedHandles& operator=(const InheritedHandles&) = delete;
 
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): 中身が非公開の構造体なので、Win32 が答えた大きさのバイト列に置く (§C2.5)
 	[[nodiscard]] LPPROC_THREAD_ATTRIBUTE_LIST list() { return reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage_.data()); }
 
 private:

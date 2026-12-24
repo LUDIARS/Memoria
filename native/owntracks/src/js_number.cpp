@@ -34,7 +34,10 @@ std::string js_number_to_string(double x) {
 		if (sci[i] != '.') digits.push_back(sci[i]);
 	}
 	const int k = static_cast<int>(digits.size());
-	const int n = std::atoi(sci.c_str() + e + 1) + 1;
+	const char* const exponent = sci.data() + e + 1;		//to_chars は必ず "+" か "-" を付ける。from_chars は "+" を読まない
+	int power = 0;
+	if (std::from_chars(exponent + (*exponent == '+' ? 1 : 0), sci.data() + sci.size(), power).ec != std::errc()) throw std::runtime_error("to_chars wrote no exponent");
+	const int n = power + 1;
 
 	std::string out;
 	if (k <= n && n <= 21) {

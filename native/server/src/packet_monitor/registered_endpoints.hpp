@@ -12,6 +12,7 @@
 
 namespace memoria::server::packet_monitor {
 
+//Thread-safety: thread-safe
 class RegisteredEndpoints {
 public:
 	RegisteredEndpoints(const std::filesystem::path& data_dir, portus::Logger log);

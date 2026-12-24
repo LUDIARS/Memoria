@@ -43,7 +43,7 @@ struct RestDeps {
 	portus::Logger log;
 };
 
-//どのスレッドから呼んでもよい。返事が来るまで戻らない
+//Thread-safety: thread-safe。返事が来るまで戻らない
 class Rest {
 public:
 	explicit Rest(RestDeps deps) : deps_(std::move(deps)) {}

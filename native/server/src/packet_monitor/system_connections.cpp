@@ -141,6 +141,7 @@ std::vector<Connection> read_sockets() {
 	std::vector<Connection> sockets;
 	ProcessTable processes;
 	if (const std::vector<unsigned char> bytes = tcp_table(AF_INET6); !bytes.empty()) {
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): GetExtendedTcpTable はバイトの領域に表を書く (§C2.5)
 		const auto* table = reinterpret_cast<const MIB_TCP6TABLE_OWNER_PID*>(bytes.data());
 		for (DWORD i = 0; i < table->dwNumEntries; ++i) {
 			const MIB_TCP6ROW_OWNER_PID& row = table->table[i];
@@ -148,6 +149,7 @@ std::vector<Connection> read_sockets() {
 		}
 	}
 	if (const std::vector<unsigned char> bytes = tcp_table(AF_INET); !bytes.empty()) {
+		// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): GetExtendedTcpTable はバイトの領域に表を書く (§C2.5)
 		const auto* table = reinterpret_cast<const MIB_TCPTABLE_OWNER_PID*>(bytes.data());
 		for (DWORD i = 0; i < table->dwNumEntries; ++i) {
 			const MIB_TCPROW_OWNER_PID& row = table->table[i];

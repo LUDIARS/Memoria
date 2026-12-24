@@ -8,6 +8,7 @@
 #include <portus/text.hpp>
 
 #include "http/request.hpp"
+#include "js/ascii_integer.hpp"
 #include "js/date_parse.hpp"
 
 namespace memoria::server::llm_usage {
@@ -29,8 +30,11 @@ std::int64_t jst_midnight(const std::string& date) {
 bool is_calendar_date(const std::string& text) {
 	if (!http::looks_like_date(text) || text < kFirstYear) return false;
 	namespace chrono = std::chrono;
-	return chrono::year_month_day(chrono::year(std::stoi(text)), chrono::month(static_cast<unsigned>(std::stoi(text.substr(5, 2)))),
-		chrono::day(static_cast<unsigned>(std::stoi(text.substr(8, 2))))).ok();
+	const std::string_view date = text;
+	const auto year = js::parse_ascii_integer<int>(date.substr(0, 4));
+	const auto month = js::parse_ascii_integer<unsigned>(date.substr(5, 2));
+	const auto day = js::parse_ascii_integer<unsigned>(date.substr(8, 2));
+	return year && month && day && chrono::year_month_day(chrono::year(*year), chrono::month(*month), chrono::day(*day)).ok();
 }
 
 std::string valid_date(const std::string& text, const char* name) {

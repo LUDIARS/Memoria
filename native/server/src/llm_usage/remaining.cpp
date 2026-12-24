@@ -6,6 +6,7 @@
 #include <cmath>
 #include <utility>
 
+#include "js/ascii_integer.hpp"
 #include "net/known_service.hpp"
 #include "net/web_url.hpp"
 
@@ -27,8 +28,9 @@ std::int64_t parse_start(const std::string& text, std::int64_t now) {
 	constexpr std::size_t kMaxDigits = 15;		//今より後の数は、どれも断る
 	const bool is_number = !text.empty() && std::ranges::all_of(text, [](char c) { return c >= '0' && c <= '9'; });
 	const std::string digits = is_number ? text.substr(std::min(text.find_first_not_of('0'), text.size() - 1)) : "";
-	if (digits.empty() || digits.size() > kMaxDigits || std::stoll(digits) > now) throw InvalidSpan("開始日時は現在以前の日時を指定してください");
-	return std::stoll(digits);
+	const auto start = digits.size() > kMaxDigits ? std::nullopt : js::parse_ascii_integer<std::int64_t>(digits);
+	if (!start || *start > now) throw InvalidSpan("開始日時は現在以前の日時を指定してください");
+	return *start;
 }
 
 bool is_finite_number(const Json* value) {

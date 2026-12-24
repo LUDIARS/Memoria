@@ -74,6 +74,7 @@ struct ProcessReport {
 [[nodiscard]] ProcessReport summarize_connections(const ConnectionSnapshot& snapshot);
 
 //画面が続けて聞いてもそのたびに読まないよう、30 秒は同じ答えを返す
+//Thread-safety: thread-safe。read は鍵の中で呼ぶので、その中から report を呼ばない
 class ProcessWatch {
 public:
 	explicit ProcessWatch(ConnectionReader read) : read_(std::move(read)) {}

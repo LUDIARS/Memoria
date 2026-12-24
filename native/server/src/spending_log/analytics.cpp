@@ -13,6 +13,7 @@
 
 #include <lapilli/js_math.hpp>
 
+#include "js/ascii_integer.hpp"
 #include "js/date_parse.hpp"
 #include "js/plain_order.hpp"
 
@@ -156,8 +157,9 @@ std::vector<Month> monthly_totals(const Records& records) {
 
 std::string previous_month(const std::string& month) {
 	constexpr int kFirstPlainYear = 100;		//Date.UTC は 0〜99 年を 1900 年代と読む
-	int year = std::stoi(month.substr(0, 4));
-	int number = std::stoi(month.substr(5, 2)) - 1;
+	const std::string_view digits_of = month;		//YYYY-MM。日付は contract.cpp が受け取るときに確かめている
+	int year = js::parse_ascii_integer<int>(digits_of.substr(0, 4)).value();
+	int number = js::parse_ascii_integer<int>(digits_of.substr(5, 2)).value() - 1;
 	if (year < kFirstPlainYear) year += 1900;
 	if (number == 0) {
 		--year;

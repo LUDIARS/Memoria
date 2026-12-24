@@ -41,6 +41,7 @@ struct GatewayDeps {
 	GatewayPace pace = {};
 };
 
+//Thread-safety: thread-compatible。on_event は中のスレッドで呼ぶ。その中から stop を呼ばない
 class Gateway {
 public:
 	explicit Gateway(GatewayDeps deps);

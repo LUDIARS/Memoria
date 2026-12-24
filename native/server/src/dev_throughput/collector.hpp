@@ -32,6 +32,7 @@ struct CollectorDeps {
 //検索の間。ふだんは 2.5 秒で、MEMORIA_GITHUB_SEARCH_GAP_MS で変えられる (見比べの偽の相手のため)
 [[nodiscard]] std::chrono::milliseconds search_gap(const EnvLookup& env);
 
+//Thread-safety: thread-safe。集めるのは一度に 1 つのスレッドだけ
 class Collector {
 public:
 	explicit Collector(CollectorDeps deps);

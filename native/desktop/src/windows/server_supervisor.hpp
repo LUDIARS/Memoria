@@ -26,6 +26,7 @@ struct SupervisorEvents {
 	std::function<void(NoticeKind, std::string)> on_silent;		//答えない。見張りは続け、答えたら on_ready を呼ぶ
 };
 
+//Thread-safety: start・watch・stop は窓のスレッドだけが呼ぶ。events は見張りのスレッドから呼び、その中から stop を呼ばない
 class ServerSupervisor {
 public:
 	ServerSupervisor(int port, ServerSearch search, portus::Logger log, SupervisorEvents events);

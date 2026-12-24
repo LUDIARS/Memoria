@@ -50,6 +50,7 @@ struct Round {
 	[[nodiscard]] portus::Json to_json() const;
 };
 
+//Thread-safety: thread-safe。重ねて呼ばれた visit_all は、待たずに「飛ばした」と返す
 class Collector {
 public:
 	explicit Collector(CollectorDeps deps) : deps_(std::move(deps)) {}

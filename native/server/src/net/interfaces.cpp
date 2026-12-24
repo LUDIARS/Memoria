@@ -60,9 +60,11 @@ std::vector<Interface> active_interfaces() {
 	for (int attempt = 0; attempt < kAttempts && result == ERROR_BUFFER_OVERFLOW; ++attempt) {
 		buffer.resize(size);
 		result = GetAdaptersAddresses(AF_UNSPEC, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+			// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): GetAdaptersAddresses はバイトの領域に構造体を並べて書く (§C2.5)
 			nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()), &size);
 	}
 	if (result != NO_ERROR) return out;
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): GetAdaptersAddresses はバイトの領域に構造体を並べて書く (§C2.5)
 	for (const auto* adapter = reinterpret_cast<const IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter; adapter = adapter->Next) {
 		if (adapter->OperStatus != IfOperStatusUp) continue;
 		Interface found;

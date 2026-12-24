@@ -28,6 +28,7 @@ struct MainWindowEvents {
 	std::function<void()> on_session_end;						//ログオフ・電源を切る。戻ったら、すぐに終わらされる
 };
 
+//Thread-safety: main-thread-only (窓を作ったスレッド)。post だけは、どのスレッドから呼んでもよい
 class MainWindow {
 public:
 	//作るだけで、出さない。失敗は WindowsError

@@ -13,6 +13,7 @@
 
 namespace memoria::server::bookmarks {
 
+//Thread-safety: thread-safe。notify は鍵の外で呼ぶ
 class SummaryNotices {
 public:
 	static constexpr std::size_t kBatchSize = 5;

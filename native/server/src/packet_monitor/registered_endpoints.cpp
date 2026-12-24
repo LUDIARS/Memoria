@@ -1,13 +1,14 @@
 // Domain: network-monitor
 #include "packet_monitor/registered_endpoints.hpp"
 
-#include <fstream>
+#include <exception>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
 
+#include <lapilli/fs.hpp>
 #include <memoria/shared/file_text.hpp>
 #include <portus/text.hpp>
 #include <portus/util.hpp>
@@ -80,10 +81,11 @@ Json RegisteredEndpoints::list_all() const {
 }
 
 void RegisteredEndpoints::save() const {
-	std::ofstream file(path_, std::ios::binary | std::ios::trunc);
-	file << js::pretty_json(list_all());
-	file.close();
-	if (!file) log_.warn("[packet-monitor] registered save failed: ファイルに書けません");
+	try {
+		lapilli::fs::write_file_atomic(path_, js::pretty_json(list_all()), false);		//途中で落ちても、前の中身が残る
+	} catch (const std::exception&) {
+		log_.warn("[packet-monitor] registered save failed: ファイルに書けません");
+	}
 }
 
 }
