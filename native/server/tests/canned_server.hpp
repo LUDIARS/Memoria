@@ -2,8 +2,10 @@
 //テスト用の相手: 決めた文字列を順に返すだけの HTTP サーバ (127.0.0.1)。届いた要求を覚えておく
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -54,10 +56,21 @@ private:
 		for (const portus::socket_t peer : open) portus::close_socket(peer);
 	}
 
+	//本文まで届いたか。読み残したまま閉じると、返した文が相手に届く前に捨てられることがある (Windows でまれに起きる)
+	[[nodiscard]] static bool is_whole(const std::string& request) {
+		constexpr std::string_view kBlank = "\r\n\r\n";
+		constexpr std::string_view kLength = "\r\nContent-Length: ";
+		const std::size_t head = request.find(kBlank);
+		if (head == std::string::npos) return false;
+		const std::size_t length = request.find(kLength);
+		if (length == std::string::npos || length > head) return true;
+		return request.size() >= head + kBlank.size() + std::stoul(request.substr(length + kLength.size()));
+	}
+
 	void receive(portus::socket_t peer) {
 		std::string request;
 		char buffer[4096];
-		while (!stopping_ && request.find("\r\n\r\n") == std::string::npos) {
+		while (!stopping_ && !is_whole(request)) {
 			if (portus::wait_socket(peer, portus::kRead, kPollMs) == 0) continue;
 			const long received = portus::socket_recv(peer, buffer, sizeof buffer);
 			if (received <= 0) break;
