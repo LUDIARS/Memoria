@@ -50,6 +50,7 @@
 | G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
 | G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … diary`) |
 | G4 軌跡・食事・地図 | **済**: ログ > 軌跡 (`ui/tracks/`)、食事 (`ui/meals/`)、場所を直す欄と地図の共通の部品 (`ui/maps/`・`maps.js`・`place-picker.js`)。残りは、本物の鍵で Google の地図を出して確かめること (本社PC。作った環境では、偽の `google.maps` で動きだけを見た) |
+| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、作業場所の地図 (G4 の地図の JS ができてから。いまは Google Maps へのリンク)、`checkin.js` をどの画面でも読み込むこと (いまは作業場所の画面だけ)、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -168,7 +169,7 @@ Reply save(Visit& visit) {
 | `data-plain` (フォーム) | 差し替えずに送る (ファイルの書き出し) |
 
 地図・力学配置・`/ws/locations` のように、どうしても要る所だけ `<タブ>.js` を書く: `import { enhance, notify } from './ui.js'` と `enhance('.track-map', (element) => { … })`。
-差し替えで入れ替わった要素にも、もう一度呼ばれる。値は `data-…` の属性に JSON (`dump()`) で入れるか、大きければ `/api/…` を直に `fetch` する (読むだけ。書き換えはフォームで)。
+差し替えで入れ替わった要素にも、もう一度呼ばれる。現在地を使うものの手本は `workplace.js` (`<form data-position>` は、送る前に緯度と経度の欄を入れる)。値は `data-…` の属性に JSON (`dump()`) で入れるか、大きければ `/api/…` を直に `fetch` する (読むだけ。書き換えはフォームで)。
 
 ### 地図と場所の欄
 
@@ -194,11 +195,13 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 ```
 
 - `ui-<タブ>.mjs` の 1 つの要求は、Node 版に送る API (`method`・`path`・`body`) と、C++ 版に送るフォーム (`screen: { path, form, shows }`) の組。本文は**前の画面の TS が送っていたもの**を書く。
-  終わりの DB の全部の行が同じなら通る。`fixRow` は `lib/screens.mjs` のものを使う。`path` を書かなければ、画面を開いて `shows`・`hides` を見るだけ
+  終わりの DB の全部の行が同じなら通る。`fixRow` と、要求を短く書く `open`・`both` は `lib/screens.mjs` のものを使う。`path` を書かなければ、画面を開いて `shows`・`hides` を見るだけ
 - 種には `<script>`・`&`・引用符・`javascript:` の URL・空の値・長い一覧を混ぜる
 - 全部のフォームについて、うまくいく場合と断られる場合を 1 つずつ
 - `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す。`open(番地, prepare)` と書くと、その画面の JS も読み込む順に動く
   (`prepare(window)` で、jsdom に無いものや偽の相手を先に置く)
+- `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す
+- 相手 (Actio など) が要る画像は、`shots/<タブ>.mjs` の `setup()` で偽物を立てる (手本は `shots/lifelog.mjs`)
 - 画像は PC とスマホの幅で、前の画面と並ぶ。データは作り物だけ。横にはみ出したとき、CSP に止められたとき、JS が失敗したときも FAIL になる
 
 ## 共通の部品
@@ -564,6 +567,16 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (傾向): GitHub のコミット数は、あとから読み込む (相手の返事を待つ間も、ほかの札を見られるように)
 - 画面 (目標): Actio にある個別の目標を出す (前の画面は、応答の `items` を読んでおらず、いつも出ていなかった)
 - 画面 (目標): 事業の色は、`#rgb` と `#rrggbb` のときだけ小さな四角で出す (前の画面は、枠の色に文字列のまま入れていた)
+- 画面 (タスク): 中身は `/ui/tasks/board` にあり、`/ui/tasks` は枠だけを先に出す (Actio の返事を待つ間も画面を出すため)。済みでないものを先に 200 件まで読む (前の画面は 100 件)。完了済みは、済みのものだけを読み直す
+- 画面 (タスク): 触っていない期日は送らない。前の画面は、開いて保存するだけで、日だけの期日が消え、UTC の期日が時差の分ずれていた。日だけの期日は、時刻を付けずに出す
+- 画面 (タスク): 目標の札を押すと、その目標の編集が開く (前の画面は、空の追加フォームが開いた)。分類の件数には目標も入る。削除の前に確かめる。カードに「人間」の印は出さず、「進行中」と「期限切れ」を出す
+- 画面 (タスク): 「Actio にシェア」は詳細の中だけに置く。どのタスクも Actio にあるので、押しても何も変わらない。同じ理由で、フォームの「Actio にシェアする」は無い
+- 画面 (天気): 決めた場所か、いちばん新しい GPS の天気を見る (前の画面は、緯度 0・経度 0 の天気を出していた)。API は Node 版のままで、`lat=auto&lon=auto` と書いて「指定なし」と読ませる
+- 画面 (天気): 雨の確かめと突き合わせは、押したときだけ動き、結果は開き直すと消える (前の画面と同じ)。場所か鍵を変えたら、新しい場所の予報をすぐに取り直す
+- 画面 (作業場所): 5 分ごとの自動のチェックインは `ui/assets/checkin.js`。位置情報をもう許してあるときだけ動く。前の画面は、どのタブを開いていても動いた
+- 画面 (アプリ): 「再分類」は AI の返事を待ってから答える (API が前からそうなっている)。返事が使えなければ、そのわけを出す
+- 画面 (リポ): 押すと右の枠に、開いている PR と Issue の新しい 50 件と、直近のコミットを出す (前の画面は、札の中を開いて 5 件、「more」で 50 件)
+- 画面 (交通): 駅の候補は、ブラウザの `<datalist>` で出す。結果の欄にも Google Maps へのリンクを置く
 - Discord: 宛先は `MEMORIA_DISCORD_API_BASE` で変えられる (見比べの偽の相手のため)。変えていないときは、`wss://` でない Gateway にはつながない
 - Discord: タスクの通知 (時刻と乱数のきっかけ・朝の棚卸し・`/task-review`・新しいタスクを #task へ流す働き・`/api/discord/notify-triggers*`) は移していない (計画書の 7 章)。
   #monitor のカードに「次の通知まで」は出ない。画面の「通知トリガー」は、保存に失敗したと出る。設定に残っているきっかけは消さない

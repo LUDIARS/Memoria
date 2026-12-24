@@ -45,6 +45,11 @@ export async function visitScreen(port, screen) {
   return problems.length > 0 ? [`${problems.join('、')}\n${response.body.slice(Math.max(0, response.body.indexOf('<main'))).slice(0, Number(process.env.PARITY_SHOWN ?? 1500))}`] : [];
 }
 
+/** 画面を開くか、フォームを送るだけの要求 */
+export const open = (path, more = {}) => ({ screen: { path, ...more } });
+/** Node 版に送る API の要求と、C++ 版で同じことをする画面 */
+export const both = (method, path, body, screen, note) => ({ method, path, body, screen, note });
+
 /** 画面の領域の fixRow: 失敗の記録のうち、画面の番地のもの (Node 版には無い) を除く。その分ずれる番号も落とす */
 export function fixRow(table, row) {
   if (table !== 'app_http_errors') return row;

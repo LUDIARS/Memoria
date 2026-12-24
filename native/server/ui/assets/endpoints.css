@@ -1,0 +1,8 @@
+/* データベース > 既知エンドポイント */
+.panel > h2 { font-size: 16px; }
+.endpoint { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.endpoint > div { flex: 1 1 240px; }
+.endpoints { width: 100%; border-collapse: collapse; font-size: 13px; }
+.endpoints th { text-align: left; }
+.endpoints :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.conditions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }

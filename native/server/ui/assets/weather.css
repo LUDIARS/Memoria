@@ -1,0 +1,16 @@
+/* データベース > 天気 */
+.panel > h2, .toolbar > h2 { font-size: 16px; }
+.toolbar > h2 { margin: 0; }
+.weather-facts { font-size: 13px; }
+.weather-hours { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(56px, 1fr); gap: 4px; margin: 12px 0 0; padding: 0 0 6px; overflow-x: auto; list-style: none; }
+.weather-hours li { display: grid; gap: 2px; justify-items: center; padding: 6px 2px; background: var(--hover); border-radius: 8px; font-size: 12px; }
+.weather-icon { font-size: 20px; }
+.weather-chance { min-height: 1.5em; color: var(--accent); }
+.weather-table { overflow-x: auto; }
+.weather-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.weather-table :is(th, td) { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.weather-table :is(th, td):first-child { text-align: left; }
+.weather-table .rainy { background: var(--accent-bg); }
+.labels { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.decision { display: flex; gap: 8px; align-items: center; }
+.decision-text { flex: 1; font-size: 13px; }
