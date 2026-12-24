@@ -20,6 +20,9 @@
       "pathPattern": "^spec/feature/rail-status\\.md$"
     },
     {
+      "pathPattern": "^augur/contracts/rss-discovery-(?:links|title)\\.contract\\.ts$"
+    },
+    {
       "pathPattern": "^native/server/src/(?:rss|dig|page_metadata|rail_status)/(?:.*/)?[^/]+$"
     },
     {

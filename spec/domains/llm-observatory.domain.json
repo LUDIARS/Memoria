@@ -12,10 +12,7 @@
       "pathPattern": "(^|/)server/public/src/llm-(?:view|project-view|remaining-view|history-window)\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/public/src/app\\.ts$"
-    },
-    {
-      "namePattern": "^switchTab$"
+      "pathPattern": "^augur/contracts/(?:claude-tokens|cost-estimate|dashboard|reprice|response-merge|usage-period)\\.contract\\.ts$"
     },
     {
       "pathPattern": "^native/server/src/(?:llm_usage)/(?:.*/)?[^/]+$"

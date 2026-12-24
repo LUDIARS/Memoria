@@ -5,13 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/api/(?:.*/)?[^/]+$"
+      "pathPattern": "(^|/)server/api/types/(?:agent|bookmark|config|diary|dict|dig|domain|extraction|impl|index|meal|misc|multi|push|task|visit|workplace)\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/routes/(?:config|config-setup-docs\\.test)\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/routes/[^/]+$"
+      "pathPattern": "(^|/)server/routes/(?:bookmark-security|config|config-setup-docs|extension-rules|home-presence|line|line-relay|location|notifications|push)(?:\\.test)?\\.ts$"
     },
     {
       "pathPattern": "^native/server/src/(?:http|health|input_check|settings|external_sources)/(?:.*/)?[^/]+$"

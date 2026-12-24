@@ -5,9 +5,6 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/plugins/(?:.*/)?[^/]+$"
-    },
-    {
       "pathPattern": "(^|/)server/routes/plugins\\.ts$"
     },
     {
@@ -20,7 +17,7 @@
       "pathPattern": "(^|/)mcp-server/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)service/(?:.*/)?[^/]+$"
+      "pathPattern": "(^|/)server/plugins/(?:framework-store\\.ts|memoria-plugin)$"
     },
     {
       "pathPattern": "^native/(?:desktop|mcp)/(?:.*/)?[^/]+$"

@@ -6,28 +6,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/routes/ai-hub\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/routes/ai-hub-share\\.test\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/local/multi-client\\.ts$"
-    },
-    {
       "pathPattern": "(^|/)server/shared/redaction\\.ts$"
     },
     {
       "pathPattern": "(^|/)server/shared/redaction\\.test\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/db\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)server/multi/data\\.js$"
-    },
-    {
-      "pathPattern": "(^|/)server/multi/migrations/011_ai_articles\\.sql$"
     },
     {
       "pathPattern": "^native/server/src/(?:outbound_check)/(?:.*/)?[^/]+$"

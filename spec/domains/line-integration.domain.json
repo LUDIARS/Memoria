@@ -8,6 +8,9 @@
       "pathPattern": "^server/(?:line|line-relay)/(?:.*/)?[^/]+$"
     },
     {
+      "pathPattern": "^augur/contracts/line-relay-(?:link|replies|token)\\.contract\\.ts$"
+    },
+    {
       "pathPattern": "^native/server/src/(?:line|line_relay)/(?:.*/)?[^/]+$"
     },
     {

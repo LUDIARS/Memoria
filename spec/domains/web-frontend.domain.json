@@ -5,7 +5,19 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/public/(?:.*/)?[^/]+$"
+      "pathPattern": "(^|/)server/public/[^/]+\\.(?:css|html|ico|mjs|png|svg|webmanifest)$"
+    },
+    {
+      "pathPattern": "(^|/)server/public/src/(?:ai-view|app|geo|goals-view|help-drawer|home-presence-view|line-relay-view|markdown-block|page-help|rss-view|tabula-feed|tabula-view|tutorial)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/public/src/(?:shared|types)/[^/]+$"
+    },
+    {
+      "pathPattern": "^augur/(?:contracts/markdown-(?:block|inline)\\.contract|probes/(?:run-)?markdown-boundary)\\.(?:ts|mjs)$"
+    },
+    {
+      "pathPattern": "^native/server/ui/(?:.*/)?[^/]+$"
     },
     {
       "pathPattern": "^native/server/src/(?:ui)/(?:.*/)?[^/]+$"

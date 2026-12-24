@@ -5,10 +5,16 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/discord/(?:.*/)?[^/]+$"
+      "pathPattern": "(^|/)server/routes/discord\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/routes/discord\\.ts$"
+      "pathPattern": "(^|/)server/discord/(?:activity-capture|book-rating|briefing-post|client|diary-summary|http|index|intents|layout|message-router|monitor|news|notifier|process-guard|recommend-scheduler|settings|sink|slash-commands|task-link|user-map)(?:\\.test|\\.crash-repro)?\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/discord/actions/(?:bookmark|meal|recommend|task)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/discord/notify/(?:books\\.test|card|config|daily-review(?:\\.test)?|engine|scheduler|types)\\.ts$"
     },
     {
       "pathPattern": "^native/server/src/(?:discord)/(?:.*/)?[^/]+$"

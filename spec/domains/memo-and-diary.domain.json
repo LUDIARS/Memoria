@@ -5,9 +5,6 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/memo/(?:.*/)?[^/]+$"
-    },
-    {
       "pathPattern": "(^|/)server/diary\\.ts$"
     },
     {
@@ -21,6 +18,9 @@
     },
     {
       "pathPattern": "(^|/)server/parsers/[^/]+$"
+    },
+    {
+      "pathPattern": "^augur/contracts/diary-(?:append|section-delete|section-input|section-put)\\.contract\\.ts$"
     },
     {
       "pathPattern": "^native/server/src/(?:bookmarks|diary|dictionary|external_chat|implementation_notes)/(?:.*/)?[^/]+$"

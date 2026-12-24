@@ -15,12 +15,6 @@
       "pathPattern": "(^|/)server/public/src/clever-search-view\\.ts$"
     },
     {
-      "pathPattern": "(^|/)server/public/src/app\\.ts$"
-    },
-    {
-      "namePattern": "^switchTab$"
-    },
-    {
       "pathPattern": "^native/server/src/(?:clever_search)/(?:.*/)?[^/]+$"
     },
     {
