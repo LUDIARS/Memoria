@@ -59,6 +59,37 @@ test('inbound notification rejects missing title and unsafe urls without deliver
   }
 });
 
+test('a repeated request_id is delivered once, and again only after a failed attempt', async () => {
+  const db = openDb(':memory:');
+  let attempts = 0;
+  const app = new Hono();
+  app.onError((_error, c) => c.text('failed', 500));
+  app.route('/', makeNotificationsRouter({
+    db,
+    send: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('offline');
+      return { push: { sent: 1, revoked: 0, errors: [] }, alexa: { status: 'skipped', pending: 0 } } as never;
+    },
+  }));
+  const post = (requestId: unknown) => app.request('/api/notifications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'x', source: 'actio', request_id: requestId }),
+  });
+  try {
+    assert.equal((await post('delivery-1')).status, 500);
+    assert.equal((await post('delivery-1')).status, 202);
+    const repeated = await post('delivery-1');
+    assert.equal(repeated.status, 202);
+    assert.deepEqual(await repeated.json(), { ok: true, duplicate: true });
+    assert.equal(attempts, 2);
+    assert.equal((await post('has space')).status, 400);
+  } finally {
+    db.close();
+  }
+});
+
 test('parseInboundNotification requires a label-safe source', () => {
   assert.equal(parseInboundNotification({ title: 'x' }).ok, false);
   assert.equal(parseInboundNotification({ title: 'x', source: 'has space' }).ok, false);
