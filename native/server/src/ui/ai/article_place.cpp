@@ -38,7 +38,7 @@ ArticlePlace ArticlePlace::read(const Visit& visit) {
 }
 
 bool ArticlePlace::has_tag(const std::string& tag) const {
-	return std::ranges::contains(tags, tag);
+	return std::ranges::find(tags, tag) != tags.end();
 }
 
 std::string ArticlePlace::address() const {
