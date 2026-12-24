@@ -19,9 +19,9 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SERVER_DIR } from './runtime-paths.js';
 import {
-  openDb, ensureUserStopwordsTable,
+  openDb, ensureUserStopwordsTable, updateMeal,
   getAppSettings, setDiaryDataDir, migrateDiariesToSidecar,
-  insertGpsLocation, listPendingMeals, updateMeal,
+  insertGpsLocation, listPendingMeals,
 } from './db.js';
 import { resolveUnresolvedBatch } from './lib/place-resolver.js';
 import { loadLlmConfigFromSettings } from './llm.js';
