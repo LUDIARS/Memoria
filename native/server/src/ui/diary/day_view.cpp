@@ -29,7 +29,7 @@ Html weather_tag(const Visit& visit, const std::string& date) {
 	if (!snapshot || snapshot->at("summary").is_null()) return {};
 	const Json& summary = snapshot->at("summary");
 	std::string text = summary.at("icon").as_string() + " " + summary.at("label").as_string();
-	if (summary.at("temp_max").is_number() && summary.at("temp_min").is_number()) text += " " + fixed(summary.at("temp_max").as_number(), 0) + "/" + fixed(summary.at("temp_min").as_number(), 0) + "℃";
+	if (summary.at("temp_max").is_number() && summary.at("temp_min").is_number()) text += " " + grouped(summary.at("temp_max").as_number()) + "/" + grouped(summary.at("temp_min").as_number()) + "℃";
 	const double rain = summary.at("precipitation_sum").as_number();
 	if (rain > 0) text += " ☔" + fixed(rain, 1) + "mm";
 	return html(R"(<span class="weather">{}</span>)", text);

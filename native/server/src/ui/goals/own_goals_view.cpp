@@ -49,7 +49,7 @@ Html goal_card(const Json& goal, const Html& dots) {
 
 Html own_goals_view(const Visit& visit, const std::string& month) {
 	try {
-		const Json goals = visit.get("/api/tasks?kind=goal&limit=200");
+		const Json goals = visit.get("/api/tasks?kind=goal&limit=200").at("items");
 		if (goals.items().empty()) return html(R"(<div id="own-goals"></div>)");
 		std::map<std::string, Html> dots;		//目標の番号 → 評価の並び
 		const Json evaluations = visit.get(address("/api/goal-evals", { { "month", month } }));

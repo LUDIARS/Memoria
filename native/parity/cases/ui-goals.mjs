@@ -54,9 +54,11 @@ export const setup = () => setupWith({ write: writeRoadmaps, tasks: TASKS, reque
     '事業 &lt;A&gt;', '参考成熟度 40%', '連結 B', '違反 3 件・2026-03-01', 'テーマ &lt;2026-03&gt;', '達成率 85%', '目標 1/3', 'できた &lt;目標&gt;', '計測 &amp; 値', 'class="missed"', '構成リポ 3 (うち中核 1)', '現状 &amp; 今', 'Repo&lt;1&gt;', '★★★', '★☆☆', '★★☆', '中期 80%', '休止 &lt;中&gt;', '役目 &amp; &lt;役&gt;',
     '計画未作成', '参考成熟度 —', 'この月の目標は未設定です', `data-load="${HOME}/own?month=2026-03"`, 'href="/ui/goals?month=2026-03"',
   ], hides: ['隠すもの', 'onload="x', '120%', '月末評価待ち'] }),
-  open(`${HOME}?month=2026-02`, { shows: ['達成率 30%', '先月', '1/1 達成'] }), open(`${HOME}?month=2025-01`, { shows: ['<option value="2025-01" selected>2025年1月', '計画未作成'] }), open(HOME, { shows: ['data-load="/ui/goals/own?month=20'] }),
+  open(`${HOME}?month=2025-01`, { shows: ['<option value="2025-01" selected>2025年1月', '計画未作成'] }), open(HOME, { shows: ['data-load="/ui/goals/own?month=20'] }),
   both('GET', '/api/roadmaps?month=2026-3', undefined, { path: `${HOME}?month=2026-3`, shows: ['ロードマップを読めません: month must be YYYY-MM', '公開 &lt;目標&gt;'] }),
   own_page('2026-03', { shows: ['個別 &lt;目標&gt;', '🔄 進行中', '期限: 2026-03-31', '説明 &amp; 1\n2 行目', 'title="2026-03-02 進行中">2<', 'title="2026-03-12 達成">12<', '✅ 達成', 'まだ評価の記録はありません', '2026年3月 ・ 2 件'], hides: ['目標でないタスク', '2026-02-01'] }),
+  // 個別の目標の画面は、目標のほかに評価も読む。Node 版にも同じ順で読ませる
+  both('GET', '/api/goal-evals?month=2026-03', undefined, { path: `${HOME}?month=2026-02`, shows: ['達成率 30%', '先月', '1/1 達成'] }),
 ] });
 
 export const variants = [

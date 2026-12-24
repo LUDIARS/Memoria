@@ -49,10 +49,10 @@ const open = (path, more = {}) => ({ screen: { path, ...more } });
 export const requests = [
   open(HOME, { shows: [
     'value="7" selected', `data-load="${HOME}/commits?days=7"`, '新規保存', label(0), '1 日の作業時間 (推定)', '直近 2 日の合計 <strong>3.6時間</strong>', '1.5時間', '2.1時間',
-    '新しい &amp; &lt;分類&gt;', '/ui/database/bookmarks?category=%E6%96%B0', '新規 2', '<strong class="up">+2</strong>', '3 → 0', '<strong class="down">-3</strong>', 'Vulkan', '/ui/words?word=',
+    '新しい &amp; &lt;分類&gt;', '/ui/database/bookmarks?category=%E6%96%B0', '新規 2', '<strong class="up">+2</strong>', '3 → 0', '<strong class="down">-3</strong>', '/ui/words?word=vulkan',
     '/ui/database/domain?open=a.test', '/ui/database/domain?open=unsaved.test', 'GPS 軌跡が記録されていません',
   ], hides: ['隠した語', '<分類>', '10.0時間'] }),
-  open(`${HOME}?days=30`, { shows: ['value="30" selected', '10.0時間', '直近 3 日の合計'] }), open(`${HOME}?days=365`, { shows: ['commits?days=365'] }), open(`${HOME}?days=5`, { shows: ['value="7" selected'] }), open(`${HOME}?days=%3Cb%3E`, { hides: ['<b>'] }),
+  open(`${HOME}?days=30`, { shows: ['value="30" selected', '10.0時間', '直近 3 日の合計'] }), open(`${HOME}?days=365`, { shows: ['commits?days=365'] }), open(`${HOME}?days=5`, { shows: ['value="7" selected'] }), open(`${HOME}?days=%3Ci%3E`, { shows: ['value="7" selected'], hides: ['<i>'] }),
   open(`${HOME}/commits?days=7`, { shows: ['<div id="trend-commits" hidden></div>'] }),
 ];
 

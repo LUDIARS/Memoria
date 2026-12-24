@@ -35,7 +35,7 @@ std::string hours_text(double minutes_spent) {
 
 double weight_kg(const Visit& visit) {
 	constexpr double kDefaultWeightKg = 60;
-	const double weight = js::to_number(visit.get("/api/llm/config").at("user_profile").at("weight_kg"));
+	const double weight = js::to_number(visit.get("/api/llm/config").at("config").at("user_profile").at("weight_kg"));
 	return std::isfinite(weight) && weight != 0 ? weight : kDefaultWeightKg;
 }
 

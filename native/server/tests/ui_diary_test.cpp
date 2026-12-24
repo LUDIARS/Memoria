@@ -35,9 +35,11 @@ TEST(ui_diary_month, "日記の暦: 月の日数・1 日の曜日・となりの
 	CHECK_EQ(march.first_weekday, 0);
 	CHECK_EQ(march.previous, "2026-02");
 	CHECK_EQ(march.next, "2026-04");
-	CHECK(march.mondays == std::vector<std::string>{ "2026-02-23", "2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30" });
+	const std::vector<std::string> march_mondays = { "2026-02-23", "2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30" };
+	CHECK_EQ(march.mondays, march_mondays);
 	const MonthDays june = MonthDays::of("2026-06");		//1 日は月曜
-	CHECK(june.mondays == std::vector<std::string>{ "2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22", "2026-06-29" });
+	const std::vector<std::string> june_mondays = { "2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22", "2026-06-29" };
+	CHECK_EQ(june.mondays, june_mondays);
 	CHECK_EQ(MonthDays::of("2024-02").day_count, 29);
 	CHECK_EQ(MonthDays::of("2026-01").previous, "2025-12");
 	CHECK_EQ(MonthDays::of("2025-12").next, "2026-01");
