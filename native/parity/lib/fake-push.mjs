@@ -9,6 +9,7 @@ import { join } from 'node:path';
 const HEADERS = ['ttl', 'urgency', 'content-type', 'content-encoding'];
 const HOST = 'https://push.test:8443';
 const KEY_BYTES = 65;
+const PRIVATE_KEY_BYTES = 32;
 const TWELVE_HOURS_S = 12 * 3600;
 const CLOCK_SLACK_S = 120;
 const SETTLE_MS = 10_000;
@@ -52,7 +53,9 @@ function readVapid(authorization, publicKey) {
 export async function startPush({ statusOf = () => 201 } = {}) {
   const phone = { ecdh: newKey(), auth: randomBytes(16) };
   const server = newKey();
-  const vapid = { publicKey: b64(server.getPublicKey()), privateKey: b64(server.getPrivateKey()).padStart(43, 'A') };
+  // getPrivateKey は先頭の 0 のバイトを落とす (256 回に 1 回ほど)。32 バイトに戻してから文字にする
+  const privateKey = server.getPrivateKey();
+  const vapid = { publicKey: b64(server.getPublicKey()), privateKey: b64(Buffer.concat([Buffer.alloc(PRIVATE_KEY_BYTES - privateKey.length), privateKey])) };
   const received = [];
   const problems = [];
   const handler = async (req, res) => {

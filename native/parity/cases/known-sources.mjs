@@ -17,6 +17,9 @@ const visit = (name, headers) => post('/api/access', { url: `https://${name}.tes
 const event = (headers, note) => post('/api/activity/event', { source: 'manual', kind: 'note', content: note, occurred_at: '2026-01-02T03:04:05.000Z' }, headers, note);
 const preflight = (origin, note) => ({ method: 'OPTIONS', path: '/api/access', headers: { host: 'localhost:5180', origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' }, note });
 
+// 裏の分類とページ情報の取得は、終わる時期が 2 つの本体で違う。終わってから止めないと、途中の行と済んだ行を比べてしまう
+const classified = { ...get('/api/queue/items', TOOL, '裏の仕事が終わるまで待つ'), until: (body) => body.domain.depth === 0 && body.page.depth === 0, rewrite: () => '{}' };
+
 const EVIL = 'https://evil.example';
 
 export const requests = [
@@ -27,6 +30,7 @@ export const requests = [
   ...[['公開用の名前', PUBLIC], ['Tailscale の名前', TAILNET], ['この端末の画面', OWN_PAGE]].flatMap(([note, headers]) => [get('/api/bookmarks', headers, note), event(headers, note), get('/api/diary?month=2026-01', headers, note)]),
   get('/api/bookmarks', { host: 'memoria.ai-run-do.com', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' }, 'よその画面のリンクから開く'),
   get('/api/health', PUBLIC, '同じ端末だけの経路も、公開用の名前では通る'),
+  classified,
   // 断るもの
   ...[
     get('/api/bookmarks', { host: 'evil.example' }, '名前の付け替え'), get('/api/bookmarks', { host: 'localhost:5180', origin: EVIL }, 'よそのページ'), get('/api/bookmarks', { host: 'localhost:5180', origin: 'http://localhost:3000' }, '別の番号のページ'),
