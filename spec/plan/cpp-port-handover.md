@@ -47,6 +47,7 @@
 | E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。残りは、画面を作り直すこと → G (それまでは `server/plugins/memoria-plugin` の `index.html` と `app.js` をそのまま配る) |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
+| G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -140,8 +141,11 @@ Reply save(Visit& visit) {
 |---|---|
 | `ui/parts.hpp` | ボタン 1 つのフォーム (`action_button`)、選ぶ欄 (`choices`)、印 (`badge`)、何も無いとき (`empty_note`)、右の枠 (`detail_panel`)、浮かぶ窓 (`popup_box`)、ページ送り (`more_bar`)、日付の送り (`day_bar`) |
 | `ui/chart.hpp` | 横棒 (`bar_list`) と折れ線 (`line_chart`)。JS は要らない |
-| `ui/words/word_list.hpp` | ワードクラウドの語。押すと「ディグる・辞書に登録・今後出さない」の窓が開く。「ディグる」は `/ui/dig?word=<語>&source=<元の題>` を開く (下書きを入れるのは G2) |
-| `ui/address.hpp` | 空でない値だけのクエリ (`address`)、クエリの 1 つの置き換え (`with_query`)、番地の区切りに入れる値 (`path_part`) |
+| `ui/words/word_list.hpp` | ワードクラウドの語。押すと「ディグる・辞書に登録・今後出さない」の窓が開く。「ディグる」は `/ui/dig?word=<語>&source=<元の題>` を開き、下書きが入る |
+| `ui/record_address.hpp` | 記録の種類と番号 (`bookmark`・`dig`・`cloud`・`dictionary`) から、それを開く画面の番地 |
+| `ui/page_slice.hpp` | API が全部を返す一覧を、画面で少しずつ出す (`slice_of`・`offset_of`)。続きは `more_bar` |
+| `ui/dictionary/entry_search.hpp` | 辞書に、もうその語があるか |
+| `ui/address.hpp` | 空でない値だけのクエリ (`address`)、クエリの 1 つの置き換え (`with_query`) と外し (`without_query`。開いているものを消したあとは、`open` を外して戻る)、番地の区切りに入れる値 (`path_part`) |
 | `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
 
 ### 部分の差し替えと JS
@@ -523,6 +527,14 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (ブックマーク): 詳細の番地は `?open=<番号>`。もう無い番号なら、何も開かない
 - 画面 (語): 「今後出さない」と決めた語は、次に開いたときも出さない (前の画面は、開き直すとまた出る)
 - 画面 (ノート): ほかのタブへ移ると Tabula の編集画面を閉じる (前の画面は、開いたまま隠していた)。よその Tabula を使う設定では、記事の一覧を出す (前の画面は、一覧を出す所が動いていなかった)
+- 画面 (ディグ): 語の関係の図はサーバで並べて SVG で返す (力学の計算は前の画面と同じ。重なったときの乱数だけ、決まった向きにした)。「今後出さない」語は図からも除く
+- 画面 (ディグ): 雲の親子は、丸い輪の図ではなく、字下げした木で出す (前の図は名前が重なり、外の輪が切れていた)。「全部」の横の数は出さない (前の数は、テーマの無いものを含んでいなかった)
+- 画面 (ディグ): 語の窓の「ディグる」は下書きを入れて開き直すので、欄の書きかけに継ぎ足さない。テーマや前のディグを開いたときの書きかけは残る
+- 画面 (ディグ): 「📖 辞書に追加」は、違う説明がもう書いてあれば、書き換えるか、つなぐだけにするかを聞く (前の画面は、黙って書き換えた)
+- 画面 (語): 「辞書登録モード」の切り替えは無く、雲の語の窓に「この雲とつないで登録」がある。その語にもうメモがあれば、つなぐだけにする (前の画面は、メモを雲の名前で書き換えた)
+- 画面 (辞書): つながりを外す前に確かめる。「今後出さない語」の一覧があり、また出せる (前の画面には、戻す所が無かった)
+- 画面 (クレバーサーチ): 「全引用」は 100 件ずつ。引用の題から、ブックマーク・ディグ・辞書を開ける。応答の時間は下のひと言に出す
+- 画面 (キュー): 動いている仕事は全部出す (前の画面は、最初の 1 つだけ)
 - 画面 (Markdown): `mailto:` と `#` で始まるリンクは、文字のまま出す
 - Discord: 宛先は `MEMORIA_DISCORD_API_BASE` で変えられる (見比べの偽の相手のため)。変えていないときは、`wss://` でない Gateway にはつながない
 - Discord: タスクの通知 (時刻と乱数のきっかけ・朝の棚卸し・`/task-review`・新しいタスクを #task へ流す働き・`/api/discord/notify-triggers*`) は移していない (計画書の 7 章)。

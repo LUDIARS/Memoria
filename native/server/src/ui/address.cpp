@@ -27,6 +27,13 @@ std::string with_query(std::string_view address, std::string_view name, std::str
 	return std::string(address.substr(0, mark)) + "?" + lapilli::url::serialize_query(items);
 }
 
+std::string without_query(std::string_view address, std::string_view name) {
+	const std::size_t mark = std::min(address.find('?'), address.size());
+	lapilli::url::QueryList items = lapilli::url::parse_query(address.substr(mark));
+	std::erase_if(items, [name](const auto& item) { return item.first == name; });
+	return std::string(address.substr(0, mark)) + (items.empty() ? "" : "?" + lapilli::url::serialize_query(items));
+}
+
 std::string path_part(std::string_view value) {
 	return lapilli::url::encode_uri_component(value);
 }

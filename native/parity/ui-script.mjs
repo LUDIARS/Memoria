@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { openWith } from './lib/db-shape.mjs';
+import { NO_CLAUDE, saveSettings } from './lib/fake-llm-api.mjs';
 import { startNativeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +29,7 @@ function loadJsdom() {
 }
 const { JSDOM } = loadJsdom();
 
+const NO_SEARCH = 'http://198.51.100.7:1';		// 本物の検索エンジンへ聞きに行かせない
 const LIST = '/ui/database/bookmarks';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 async function until(ready, what) {
@@ -79,6 +81,7 @@ async function openWindow(base, path) {
   window.CSS ??= {};
   window.CSS.escape ??= (value) => value;
   runModule(window, 'ui.js');
+  for (const script of window.document.querySelectorAll('script[src$="/dig.js"]')) runModule(window, script.src.split('/').at(-1));
   const { document } = window;
   return {
     window, document, requests, $: (selector) => document.querySelector(selector), all: (selector) => [...document.querySelectorAll(selector)],
@@ -198,6 +201,27 @@ const CHECKS = {
     page.document.dispatchEvent(new page.window.KeyboardEvent('keydown', { key: 'Escape' }));
     assert.equal(page.$('#popup').hidden, true);
   },
+  '図の中の語を押すと語の窓が開き、前のディグにつながる語なら、書きかけを残してそれを開く': async (open) => {
+    const page = await open('/ui/dig?open=1');
+    page.$('#dig-query').value = '書きかけ';
+    page.click('.graph-node:not(.past)');
+    await until(() => !page.$('#popup').hidden, '窓が開く');
+    page.document.dispatchEvent(new page.window.KeyboardEvent('keydown', { key: 'Escape' }));
+    page.click('.graph-node.past');
+    await until(() => page.$('#dig-result h2').textContent.includes('同期 の話'), '前のディグが開く');
+    assert.equal(new URLSearchParams(page.window.location.search).get('open'), '2');
+    assert.equal(page.$('#dig-query').value, '書きかけ');
+  },
+  'ディグは Ctrl + Enter で送る。調査が済んだら、取り直しが止まる': async (open, db) => {
+    const page = await open('/ui/dig?word=語');
+    const field = page.$('#dig-query');
+    assert.equal(field.selectionStart, field.value.length);
+    field.dispatchEvent(new page.window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+    await until(() => page.requests.includes('POST /ui/dig/start'), '送る');
+    await until(() => page.$('#dig-result .failure'), '終わりまで出る');
+    assert.equal(page.$('#dig-result').dataset.refresh, '');
+    assert.equal(db.prepare('SELECT query FROM dig_sessions WHERE id = 3').get().query, '語 について');
+  },
   'あとから読み込む所が失敗したら、わけと「もう一度」を出す': async (open) => {
     const page = await open('/ui/notes');
     await until(() => page.$('#notes .failure'), 'わけが出る');
@@ -206,6 +230,10 @@ const CHECKS = {
 };
 
 function seed(db) {
+  saveSettings(db, NO_CLAUDE);
+  const dig = db.prepare("INSERT INTO dig_sessions (id, query, status, result_json, created_at) VALUES (?, ?, 'done', ?, '2025-01-01 00:00:00')");
+  dig.run(1, '描画', JSON.stringify({ sources: [{ url: 'https://a.test/', title: '同期 同期 GPU GPU', snippet: '', topics: [] }] }));
+  dig.run(2, '同期 の話', '{"sources":[]}');
   const add = db.prepare("INSERT INTO bookmarks (id, url, title, html_path, status, created_at, updated_at) VALUES (?, ?, ?, '', 'done', ?, '2025-01-01 00:00:00')");
   for (let id = 1; id <= 60; id += 1) add.run(id, `https://a.test/${id}`, `題名 ${id}`, `2025-01-01 00:${String(id - 1).padStart(2, '0')}:00`);
   db.prepare("INSERT INTO word_clouds (origin, origin_bookmark_id, label, status, result_json) VALUES ('bookmark', 1, 'x', 'done', ?)").run(JSON.stringify({ words: [{ word: '語', weight: 5, kept: true }] }));
@@ -217,7 +245,7 @@ for (const [title, check] of Object.entries(CHECKS)) {
   execFileSync(resolve(args.native), ['migrate', '--data', dataDir], { stdio: 'ignore' });
   const db = openWith(serverDir)(join(dataDir, 'memoria.db'));
   seed(db);
-  const server = await startNativeServer(resolve(args.native), { serverDir, dataDir });
+  const server = await startNativeServer(resolve(args.native), { serverDir, dataDir, env: { MEMORIA_DUCKDUCKGO_BASE: NO_SEARCH, MEMORIA_BING_BASE: NO_SEARCH } });
   const pages = [];
   try {
     await check(async (path) => { pages.push(await openWindow(`http://localhost:${server.port}`, path)); return pages.at(-1); }, db);

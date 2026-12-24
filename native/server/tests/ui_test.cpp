@@ -115,6 +115,9 @@ TEST(ui_address, "画面: 番地は、空でない値だけを付ける。戻り
 	CHECK_STR(ui::ui_address_in("http://evil.test/ui/a", "localhost:5180"), "");
 	CHECK_STR(ui::ui_address_in("http://localhost:5180/api/a", "localhost:5180"), "");
 	CHECK_STR(ui::ui_address_in("", ""), "");
+	CHECK_STR(ui::without_query("/ui/x?q=a&open=3", "open"), "/ui/x?q=a");
+	CHECK_STR(ui::without_query("/ui/x?open=3", "open"), "/ui/x");
+	CHECK_STR(ui::without_query("/ui/x", "open"), "/ui/x");
 }
 
 TEST(ui_links, "画面: 外の URL は http と https だけをリンクと画像にする") {

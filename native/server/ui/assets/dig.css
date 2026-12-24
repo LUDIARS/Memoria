@@ -3,7 +3,7 @@
 .dig-ask .muted { margin: 0 0 10px; }
 .dig-ask .chosen { margin: 0 0 8px; font-size: 13px; }
 .dig-ask .hint { margin: 0 0 8px; padding: 8px 12px; background: var(--busy-bg); border: 1px solid var(--busy-border); border-radius: 8px; font-size: 13px; }
-.foundation-form .engine { display: flex; gap: 6px; align-items: center; margin-left: auto; color: var(--muted); font-size: 12px; }
+.foundation-form .engine { white-space: nowrap; display: flex; gap: 6px; align-items: center; margin-left: auto; color: var(--muted); font-size: 12px; }
 .foundation-form .engine select { width: auto; padding: 6px 10px; }
 .dig-history h3 { margin: 0 0 6px; font-size: 13px; }
 .dig-history ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
@@ -23,9 +23,11 @@
 .sources .snippet, .sources li > div:last-child { margin-left: 24px; }
 .sources li:has(:checked) { border-color: var(--accent); background: var(--accent-bg); }
 .sources .badge { margin-right: 4px; }
+#dig-cloud .toolbar { flex-wrap: nowrap; margin: 12px 0; }
+#dig-cloud .toolbar .grow { min-width: 0; max-width: 420px; }
 #dig-result > .actions { margin-bottom: 12px; }
 
-/* 語の関係の図と、雲のつながりの図 */
+/* 語の関係の図 */
 .graph { margin: 0 0 12px; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .graph figcaption { font-size: 12px; }
 .graph-box { overflow-x: auto; }
@@ -36,15 +38,18 @@
 .graph-node text { fill: var(--text); }
 .graph-node:hover .graph-shape { stroke-width: 2.5; }
 .graph-node.past .graph-shape { fill: var(--good-bg); stroke: var(--good); }
-.graph-node.current .graph-shape { fill: var(--accent); }
-.graph-node.current .graph-note { fill: var(--on-accent); }
-.graph-name { font-size: 12px; font-weight: 600; }
-.graph-note { fill: var(--muted); font-size: 10px; }
+
+/* 雲の親子 */
+.cloud-tree, .cloud-tree ul { list-style: none; margin: 0; padding: 0; }
+.cloud-tree ul { margin-left: 8px; padding-left: 14px; border-left: 2px solid var(--border); }
+.cloud-tree li { padding: 4px 0; font-size: 13px; }
+.cloud-tree .from { color: var(--muted); font-size: 12px; }
+.cloud-tree .current { color: var(--text); font-weight: 600; text-decoration: none; }
 
 @media (max-width: 760px) {
 	.dig-history li { flex-wrap: wrap; }
 	.dig-history .query { flex-basis: 100%; }
-	.foundation-form .engine { margin-left: 0; }
+	.foundation-form .engine { white-space: nowrap; margin-left: 0; }
 	/* 縮めると字が読めないので、図だけを横に送る */
 	.graph svg { min-width: 620px; }
 }

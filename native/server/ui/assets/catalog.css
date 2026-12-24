@@ -11,3 +11,4 @@
 .stats div { display: grid; padding: 8px 4px; background: var(--hover); border-radius: 8px; text-align: center; }
 .stats span { color: var(--muted); font-size: 11px; }
 #hidden-words { margin-top: 12px; }
+.bar .toolbar { flex-wrap: nowrap; }

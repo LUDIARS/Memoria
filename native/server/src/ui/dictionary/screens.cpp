@@ -49,7 +49,7 @@ Reply save(Visit& visit) {
 
 Reply erase(Visit& visit) {
 	visit.send("DELETE", api_of(visit));
-	return visit.back(kPath, "削除しました");
+	return visit.go(without_query(visit.opened_from(kPath), "open"), "削除しました");
 }
 
 Reply unlink(Visit& visit) {

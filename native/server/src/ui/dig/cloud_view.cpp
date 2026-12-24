@@ -10,7 +10,7 @@
 
 #include "js/coerce.hpp"
 #include "ui/address.hpp"
-#include "ui/dig/cloud_graph_view.hpp"
+#include "ui/dig/cloud_tree_view.hpp"
 #include "ui/format.hpp"
 #include "ui/links.hpp"
 #include "ui/markdown.hpp"
@@ -78,9 +78,9 @@ Html own_word_form(const DigPlace& place) {
 
 Html done_view(const Visit& visit, const DigPlace& place, const Json& cloud) {
 	const std::string& summary = cloud.at("result").at("summary").as_string();
-	const Html graph = cloud_graph_view(visit.get("/api/wordcloud/" + path_part(place.cloud) + "/graph?radius=3"), place);
-	return html(R"({}{}{}<div class="actions">{}</div>{}{}{})", origin_line(cloud, place), markdown(summary), words_part(visit, cloud, place), merge_button(visit, place), own_word_form(place),
-		graph.empty() ? Html() : html(R"(<h3>雲のつながり</h3>{})", graph), related_pages(cloud.at("related_pages")));
+	const Html tree = cloud_tree_view(visit.get("/api/wordcloud/" + path_part(place.cloud) + "/graph?radius=3"), place);
+	return html(R"({}{}{}{}{}{}{})", origin_line(cloud, place), markdown(summary), words_part(visit, cloud, place), own_word_form(place), merge_button(visit, place),
+		tree.empty() ? Html() : html(R"(<h3>雲のつながり</h3>{})", tree), related_pages(cloud.at("related_pages")));
 }
 
 }

@@ -8,3 +8,5 @@
 .citations blockquote { margin: 4px 0 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--soft-text); white-space: pre-line; }
 [id^="all-"] { margin-top: 10px; }
 details .bars { margin-top: 8px; }
+.toolbar { flex-wrap: nowrap; }
+.toolbar input[type="search"].grow { flex: 1 1 auto; min-width: 0; }

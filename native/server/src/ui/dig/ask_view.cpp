@@ -18,9 +18,9 @@ constexpr std::size_t kNamedUnits = 60;		//確かめの文に出す、問いの�
 constexpr std::string_view kPendingRefresh = "4";
 constexpr Flag kAutofocus{ "autofocus" };
 
-Html theme_item(const DigPlace& place, const std::string& theme, const std::string& hint, double count) {
+Html theme_item(const DigPlace& place, const std::string& theme, const std::string& hint, const std::string& count) {
 	return html(R"(<li><a class="{}" href="{}" data-part="{}" title="{}">{}<span class="count">{}</span></a></li>)",
-		place.theme == theme ? "active" : "", Link(place.with_theme(theme).address()), kPlaceParts, hint, theme.empty() ? "全部" : theme, count > 0 ? grouped(count) : "");
+		place.theme == theme ? "active" : "", Link(place.with_theme(theme).address()), kPlaceParts, hint, theme.empty() ? "全部" : theme, count);
 }
 
 //選んでいるテーマと、問いと一緒に送る値。テーマを変えたとき、書きかけの問いを残してここだけを差し替える
@@ -63,14 +63,11 @@ Html history_item(const Json& session, const DigPlace& place) {
 
 Html theme_side(const Visit& visit, const DigPlace& place) {
 	const Json themes = visit.get("/api/dig/themes");
-	double all = 0;
 	Html items;
 	for (const Json& theme : themes.at("items").items()) {
-		const double count = theme.at("session_count").as_number();
-		all += count;
-		items += theme_item(place, theme.at("theme").as_string(), theme.at("last_query").as_string() + "\n最終: " + date_time(theme.at("last_at")), count);
+		items += theme_item(place, theme.at("theme").as_string(), theme.at("last_query").as_string() + "\n最終: " + date_time(theme.at("last_at")), grouped(theme.at("session_count").as_number()));
 	}
-	return html(R"(<details id="dig-themes" class="side" open><summary>テーマ</summary><ul class="side-list">{}{}</ul></details>)", theme_item(place, "", "", all), items);
+	return html(R"(<details id="dig-themes" class="side" open><summary>テーマ</summary><ul class="side-list">{}{}</ul></details>)", theme_item(place, "", "", ""), items);
 }
 
 Html ask_form(const Visit& visit, const DigPlace& place, const Json& session) {

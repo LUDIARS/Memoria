@@ -583,7 +583,7 @@ add_library(memoria_server_core STATIC
 	src/ui/dictionary/entry_views.cpp
 	src/ui/dictionary/screens.cpp
 	src/ui/dig/ask_view.cpp
-	src/ui/dig/cloud_graph_view.cpp
+	src/ui/dig/cloud_tree_view.cpp
 	src/ui/dig/cloud_view.cpp
 	src/ui/dig/dig_place.cpp
 	src/ui/dig/graph_layout.cpp
