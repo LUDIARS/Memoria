@@ -5,7 +5,9 @@
 Win32 の窓に WebView2 で本体の画面を出し、タスクバーの隅に常駐する。画面は本体のものをそのまま使う。
 起動と終了の流れ、引数、環境変数、作りの一覧は [native/desktop/README.md](../../native/desktop/README.md) にある。ここには、実装が守ることだけを書く。
 
-## WebView2 との受け渡し (`native/desktop/src/windows/com_callback.hpp`)
+## WebView2 との受け渡し
+
+実装は `native/desktop/src/windows/com_callback.hpp`。
 
 - WebView2 の呼び戻し (COM の `Invoke`) は、C++ の関数を包んで渡す。包んだものは参照の数で寿命が決まり、数が 0 になったら自分を消す。
 - 呼び戻しの中の例外は COM を越えて投げない。記録に残して `E_FAIL` を返す。
