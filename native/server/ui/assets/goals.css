@@ -1,0 +1,22 @@
+/* 今月の目標 */
+#goals h2 { margin: 20px 0 10px; font-size: 16px; }
+.color-mark { width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; flex: 0 0 auto; }
+.toolbar h3 { margin: 0; font-size: 15px; }
+.line .toolbar { margin-bottom: 8px; }
+.line progress { flex: 0 1 160px; height: 10px; accent-color: var(--accent); }
+.line summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.goal-list, .targets { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; }
+.goal-list li { display: flex; gap: 8px; padding: 3px 0; }
+.goal-list .missed { color: var(--muted); }
+.targets li { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.card p { margin: 0; color: var(--soft-text); font-size: 13px; }
+.table-box { overflow-x: auto; }
+.members { border-collapse: collapse; font-size: 12px; }
+.members td { padding: 4px 12px 4px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.stars { color: var(--busy); }
+.details { margin: 0 0 6px; color: var(--soft-text); font-size: 13px; white-space: pre-wrap; }
+.dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.dot { width: 24px; height: 24px; border-radius: 50%; background: var(--hover); color: var(--muted); font-size: 11px; line-height: 24px; text-align: center; }
+.dot.done { background: var(--good-bg); color: var(--good); }
+.dot.doing { background: var(--busy-bg); color: var(--busy); }
+.targets li:last-child { border-bottom: 0; }

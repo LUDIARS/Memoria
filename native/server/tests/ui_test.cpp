@@ -143,6 +143,7 @@ TEST(ui_format, "画面: 時刻はこの PC の時間帯、数は JS と同じ�
 	CHECK_STR(ui::grouped(-0.2), "0");
 	CHECK_STR(ui::grouped(999), "999");
 	CHECK_STR(ui::fixed(std::numeric_limits<double>::infinity(), 1), "—");
+	CHECK_STR(ui::fixed(3.25, 1), "3.3");		//toFixed と同じ。半分は大きいほうへ
 	CHECK_STR(ui::minutes(59.4), "59分");
 	CHECK_STR(ui::minutes(60), "1時間");
 	CHECK_STR(ui::minutes(95), "1時間35分");

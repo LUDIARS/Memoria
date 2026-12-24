@@ -21,6 +21,10 @@
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
 #include "ui/words/screens.hpp"
+//G3
+#include "ui/diary/screens.hpp"
+#include "ui/goals/screens.hpp"
+#include "ui/trends/screens.hpp"
 
 namespace memoria::server::ui {
 
@@ -65,6 +69,9 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	add_queue_screens(screens);
 
 	//G3
+	add_diary_screens(screens);
+	add_trend_screens(screens);
+	add_goal_screens(screens);
 
 	//G4
 

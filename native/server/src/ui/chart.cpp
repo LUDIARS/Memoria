@@ -14,7 +14,7 @@ namespace {
 constexpr double kWidth = 720;
 constexpr double kHeight = 220;
 constexpr double kLeft = 44;
-constexpr double kRight = 12;
+constexpr double kRight = 20;		//右端の日付の半分
 constexpr double kTop = 12;
 constexpr double kBottom = 26;
 constexpr int kGridLines = 4;
@@ -93,8 +93,9 @@ Html bar_list(std::span<const Bar> bars) {
 	for (const Bar& bar : bars) highest = std::max(highest, bar.value);
 	Html out;
 	for (const Bar& bar : bars) {
+		const Html name = bar.link.empty() ? html("{}", bar.label) : html(R"(<a href="{}">{}</a>)", Link(bar.link), bar.label);
 		out += html(R"(<dt title="{}">{}</dt><dd><progress max="{}" value="{}"></progress></dd><dd class="value">{}</dd>)",
-			bar.label, bar.label, plain(portus::Json(highest > 0 ? highest : 1)), plain(portus::Json(std::max(0.0, bar.value))), bar.text);
+			bar.label, name, plain(portus::Json(highest > 0 ? highest : 1)), plain(portus::Json(std::max(0.0, bar.value))), bar.text);
 	}
 	return html(R"(<dl class="bars">{}</dl>)", out);
 }

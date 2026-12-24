@@ -15,6 +15,7 @@ struct Bar {
 	std::string label;
 	double value = 0;
 	std::string text;		//棒の右に出す値 ("12 件")
+	std::string link = {};	//空でなければ、名前を押すとこの画面 ("/ui/…") を開く
 };
 [[nodiscard]] Html bar_list(std::span<const Bar> bars);
 

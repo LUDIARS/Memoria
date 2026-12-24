@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <optional>
 
+#include <lapilli/js_math.hpp>
 #include <portus/util.hpp>
 
 #include "js/coerce.hpp"
@@ -84,9 +85,7 @@ std::string grouped(double value) {
 
 std::string fixed(double value, int digits) {
 	if (!std::isfinite(value)) return std::string(kNothing);
-	std::array<char, 400> text{};		//いちばん大きな double でも収まる
-	const int size = std::snprintf(text.data(), text.size(), "%.*f", digits, value);
-	return std::string(text.data(), static_cast<std::size_t>(size));
+	return lapilli::js_math::js_to_fixed(value, digits);		//printf は、ちょうど半分のとき偶数へ丸める (3.25 → "3.2")
 }
 
 std::string date_time(const Json& utc) {

@@ -48,6 +48,7 @@
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
 | G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
+| G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … diary`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -140,12 +141,13 @@ Reply save(Visit& visit) {
 | 部品 | 使い道 |
 |---|---|
 | `ui/parts.hpp` | ボタン 1 つのフォーム (`action_button`)、選ぶ欄 (`choices`)、印 (`badge`)、何も無いとき (`empty_note`)、右の枠 (`detail_panel`)、浮かぶ窓 (`popup_box`)、ページ送り (`more_bar`)、日付の送り (`day_bar`) |
-| `ui/chart.hpp` | 横棒 (`bar_list`) と折れ線 (`line_chart`)。JS は要らない |
 | `ui/words/word_list.hpp` | ワードクラウドの語。押すと「ディグる・辞書に登録・今後出さない」の窓が開く。「ディグる」は `/ui/dig?word=<語>&source=<元の題>` を開き、下書きが入る |
 | `ui/record_address.hpp` | 記録の種類と番号 (`bookmark`・`dig`・`cloud`・`dictionary`) から、それを開く画面の番地 |
 | `ui/page_slice.hpp` | API が全部を返す一覧を、画面で少しずつ出す (`slice_of`・`offset_of`)。続きは `more_bar` |
 | `ui/dictionary/entry_search.hpp` | 辞書に、もうその語があるか |
 | `ui/address.hpp` | 空でない値だけのクエリ (`address`)、クエリの 1 つの置き換え (`with_query`) と外し (`without_query`。開いているものを消したあとは、`open` を外して戻る)、番地の区切りに入れる値 (`path_part`) |
+| `ui/chart.hpp` | 横棒 (`bar_list`。`Bar::link` を入れると、名前がリンクになる) と折れ線 (`line_chart`)。JS は要らない |
+| `ui/bar_charts.hpp` | 縦棒 (`column_chart`。2 本まで、高さは 1 本ごと) と、積み上げの横棒 (`stacked_bars`)。`Page::styles` に `bar-charts.css` を足す |
 | `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
 
 ### 部分の差し替えと JS
@@ -536,6 +538,14 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (クレバーサーチ): 「全引用」は 100 件ずつ。引用の題から、ブックマーク・ディグ・辞書を開ける。応答の時間は下のひと言に出す
 - 画面 (キュー): 動いている仕事は全部出す (前の画面は、最初の 1 つだけ)
 - 画面 (Markdown): `mailto:` と `#` で始まるリンクは、文字のまま出す
+- 画面 (日記): 「生成中」は、DB の `pending` ではなく待ち行列にあるかどうかで出す。前の画面は、日記の無い日にメモを保存すると `pending` の行ができて「生成中…」のままになり、「作成」を押せなかった。暦ではその日に ✎ を出す
+- 画面 (日記): 月の 1 日が前の月からの週に当たるとき、その週の週報の印は前の月の一覧から出す (前の画面は、作ってあっても「+」のまま)
+- 画面 (日記): 移動の時間は、時刻の戻る点と読めない時刻の点を飛ばして数える (前の画面は、1 つでもあると停止の時間が 0 分になる)
+- 画面 (日記): ドメインの円グラフは横棒、移動と滞在も横棒にした。さかのぼりの AI ノートは別の画面 (`/ui/diary/ai-notes`) に分け、期間の始めの値は見ていた月にした (前の画面は 2026-04-01〜06-30 に決め打ち)
+- 画面 (傾向): ドメインを押すと、ドメインの画面を開くだけにした (前の画面は、登録が無ければその場で分類の仕事を積んだ)。キーワードは、押すと語の窓が開き、「今後出さない」語は出さない
+- 画面 (傾向): GitHub のコミット数は、あとから読み込む (相手の返事を待つ間も、ほかの札を見られるように)
+- 画面 (目標): Actio にある個別の目標を出す (前の画面は、応答の `items` を読んでおらず、いつも出ていなかった)
+- 画面 (目標): 事業の色は、`#rgb` と `#rrggbb` のときだけ小さな四角で出す (前の画面は、枠の色に文字列のまま入れていた)
 - Discord: 宛先は `MEMORIA_DISCORD_API_BASE` で変えられる (見比べの偽の相手のため)。変えていないときは、`wss://` でない Gateway にはつながない
 - Discord: タスクの通知 (時刻と乱数のきっかけ・朝の棚卸し・`/task-review`・新しいタスクを #task へ流す働き・`/api/discord/notify-triggers*`) は移していない (計画書の 7 章)。
   #monitor のカードに「次の通知まで」は出ない。画面の「通知トリガー」は、保存に失敗したと出る。設定に残っているきっかけは消さない

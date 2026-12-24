@@ -1,7 +1,6 @@
 #include "ui/words/word_list.hpp"
 
 #include <algorithm>
-#include <set>
 #include <string>
 
 #include "js/coerce.hpp"
