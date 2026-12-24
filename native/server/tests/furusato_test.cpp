@@ -116,3 +116,30 @@ TEST(furusato_bookmark_edit, "ふるさと納税: 気になる品を直すとき
 	CHECK(ask("PATCH", kOne, "9", R"({"memo":"x"})").is_null());
 	app.stop();
 }
+
+TEST(furusato_donated_twice, "ふるさと納税: 続けて寄付にしても、返礼品と傾向は 1 つだけ。無くせない項目は消せない") {
+	db::SharedDatabase database(open_memory());
+	llm::Runner runner{ llm::RunnerOptions{} };
+	std::vector<double> donated;
+	furusato::GiftApp app({ .database = database, .llm = runner, .announce = {}, .record_donation = [&](db::Database&, double amount) { donated.push_back(amount); }, .log = {} });
+	const http::Routes routes = app.routes();
+	const auto ask = [&](std::string_view method, const std::string& path, const char* body) {
+		portus::RequestContext ctx;
+		ctx.params = Json::object({ { "id", "1" } });
+		ctx.body = body;
+		const auto route = std::ranges::find_if(routes, [&](const portus::RouteDef& each) { return each.method == method && each.path == "/plugins/furusato-nozei/api/" + path; });
+		return route->handler(ctx);
+	};
+	(void)ask("POST", "bookmarks", R"({"url":"https://a.test/","product_name":"米"})");
+	const auto donate = [&] { return Json::parse(ask("PATCH", "bookmarks/{id}", R"({"status":"donated","amount_yen":5000})").body).at("gift").at("id"); };
+	const Json first = donate();
+	CHECK(first.is_number() && donate() == first);
+	CHECK_EQ(donated, (std::vector<double>{ 5000 }));
+	CHECK_EQ(ask("PATCH", "gifts/{id}", R"({"municipality":null})").status, 400);
+	CHECK_EQ(ask("PATCH", "gifts/{id}", R"({"municipality":"町"})").status, 200);
+
+	(void)ask("DELETE", "gifts/{id}", "");
+	CHECK(donate().is_number());
+	CHECK_EQ(donated.size(), std::size_t{ 2 });
+	app.stop();
+}
