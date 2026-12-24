@@ -1,0 +1,22 @@
+/* ニュース */
+.toolbar h2 { margin: 0; font-size: 18px; }
+.toolbar h3 { margin: 0; }
+.news-list { display: grid; gap: 10px; }
+.news { gap: 4px; }
+.news h3 { font-size: 15px; }
+.news p { margin: 0; }
+.news.read { box-shadow: none; }
+.news.read h3 a { color: var(--muted); }
+.news .summary { font-size: 13px; color: var(--soft-text); }
+.news .ai-summary { padding: 6px 10px; border-radius: 6px; background: var(--accent-bg); font-size: 13px; }
+.news .actions { margin-top: 6px; }
+.related { margin: 0; padding-left: 20px; font-size: 13px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.panel > p { margin: 8px 0; }
+.panel > .toolbar { margin-bottom: 8px; }
+.rows .toolbar { margin: 0; }
+.rows p { margin: 4px 0 0; }
+.feed-name { flex: 0 1 auto; }
+.written { font-size: 14px; line-height: 1.75; }
+input.short { width: 80px; }
+label.field.short { max-width: 160px; }

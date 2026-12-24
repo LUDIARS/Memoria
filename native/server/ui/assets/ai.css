@@ -1,0 +1,41 @@
+/* AI: おすすめ・AI 記事・記事ネタ・AI アドバイス・更新クローラー・トレンド */
+.toolbar h2, .panel h2 { margin: 0; font-size: 18px; }
+.toolbar h3 { margin: 0; }
+.card .url { margin: 0; }
+.card p { margin: 0; }
+.why { margin: 0; font-size: 13px; color: var(--soft-text); }
+.kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.card .actions { margin-top: auto; padding-top: 6px; }
+.not-useful { margin-top: 20px; }
+.rows p { margin: 4px 0; }
+.written { font-size: 14px; line-height: 1.75; }
+
+/* タグ。色は分類ごと */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.tag { padding: 1px 9px; border: 1px solid transparent; border-radius: 999px; background: var(--hover); color: var(--soft-text); font-size: 12px; text-decoration: none; }
+.tag:hover { border-color: currentColor; }
+.tag.language { background: var(--accent-bg); color: var(--accent); }
+.tag.project { background: var(--good-bg); color: var(--good); }
+.tag.form { background: var(--busy-bg); color: var(--busy); }
+.tag.field { background: var(--danger-bg); color: var(--danger); }
+.tag.active { border-color: currentColor; font-weight: 600; }
+.tag .count { opacity: 0.7; font-size: 11px; }
+.article-filter { padding: 12px 16px; }
+.article-filter .toolbar { margin-bottom: 4px; }
+.article-filter .tags { margin-top: 8px; }
+
+/* 更新クローラー */
+.cards.wide { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+.release-entries { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.release-entries li { padding: 8px 0; border-top: 1px solid var(--border); }
+.release-entries ul { margin: 4px 0; padding-left: 20px; }
+input.short { width: 80px; }
+
+/* トレンド */
+.plain-list { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.plain-list li { padding: 5px 0; border-top: 1px solid var(--border); }
+.plain-list li:first-child { border-top: 0; }
+
+@media (max-width: 760px) {
+	.cards.wide { grid-template-columns: minmax(0, 1fr); }
+}

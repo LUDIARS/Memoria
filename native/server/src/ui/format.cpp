@@ -25,6 +25,12 @@ namespace {
 constexpr std::array<const char*, 7> kWeekdays = { "日", "月", "火", "水", "木", "金", "土" };
 constexpr double kMaxTimeMs = 8.64e15;		//Date に収まる範囲
 
+constexpr std::int64_t kMinuteMs = 60'000;
+constexpr std::int64_t kHourMs = 60 * kMinuteMs;
+constexpr std::int64_t kDayMs = 24 * kHourMs;
+constexpr std::int64_t kMonthMs = 30 * kDayMs;
+constexpr std::int64_t kYearMs = 12 * kMonthMs;
+
 std::string two_digits(int value) {
 	return (value < 10 ? "0" : "") + std::to_string(value);
 }
@@ -149,6 +155,21 @@ std::string elapsed(double ms) {
 	if (seconds < kSecondsPerMinute) return fixed(seconds, 1) + "s";
 	const double whole_minutes = std::floor(seconds / kSecondsPerMinute);
 	return fixed(whole_minutes, 0) + "m " + fixed(std::round(seconds - whole_minutes * kSecondsPerMinute), 0) + "s";
+}
+
+std::string ago(const Json& time, std::int64_t now_ms) {
+	const std::string& text = time.as_string();
+	if (text.empty()) return std::string(kNothing);
+	const std::optional<std::int64_t> at = text.contains('T') ? js::parse_date(text) : js::parse_utc(text);
+	if (!at) return text;
+	const std::int64_t passed = now_ms - *at;
+	if (passed < 0) return date_time(time);
+	if (passed < kMinuteMs) return "たった今";
+	if (passed < kHourMs) return std::to_string(passed / kMinuteMs) + "分前";
+	if (passed < kDayMs) return std::to_string(passed / kHourMs) + "時間前";
+	if (passed < kMonthMs) return std::to_string(passed / kDayMs) + "日前";
+	if (passed < kYearMs) return std::to_string(passed / kMonthMs) + "ヶ月前";
+	return std::to_string(passed / kYearMs) + "年前";
 }
 
 }

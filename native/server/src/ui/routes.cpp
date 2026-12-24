@@ -10,6 +10,7 @@
 #include <portus/http_static.hpp>
 
 #include "http/reply.hpp"
+#include "ui/ai/screens.hpp"
 #include "ui/apps/screens.hpp"
 #include "ui/bookmarks/screens.hpp"
 #include "ui/clever_search/screens.hpp"
@@ -24,8 +25,10 @@
 #include "ui/notes/screens.hpp"
 #include "ui/projects/screens.hpp"
 #include "ui/queue/screens.hpp"
+#include "ui/rss/screens.hpp"
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
+#include "ui/shopping/screens.hpp"
 #include "ui/tasks/screens.hpp"
 #include "ui/tracks/screens.hpp"
 #include "ui/transit/screens.hpp"
@@ -97,6 +100,9 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	//G6
 
 	//G7
+	add_ai_screens(screens);
+	add_rss_screens(screens);
+	add_shopping_screens(screens);
 
 	//G8
 
