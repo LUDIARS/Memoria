@@ -1,66 +1,133 @@
-# Clever Search HTTP API
+# clever-search — 記録をまとめて探す API
 
-すべて same-machine 専用のローカル Memoria API。接続元アドレスがこの端末の
-loopback または network interface で、URL host も loopback・端末 hostname・端末の
-interface address・`server/browser-host-config.ts` の明示 allowlist のいずれかであり、
-`Origin` がある場合は request URL と同一 origin でなければ `403` を返す。TLS 終端
-proxy の origin 比較には `X-Forwarded-Proto` の `http` / `https` だけを反映する。
-個人ログを含むため成功・失敗を問わずレスポンスは
-`Cache-Control: no-store` とする。型の正本対応は
-`server/api/types/clever-search.ts`。
+Memoria に溜まった記録と Actio のタスクを言葉で探し、決まった形の報告にまとめる。LLM は使わない。
+仕組みは [feature/clever-search.md](../feature/clever-search.md)、表は [data/clever-search.md](../data/clever-search.md) にある。
 
-## `POST /api/clever-search`
+## 共通
 
-Request:
+全部の口に掛かる決まりは [common.md](common.md) にある。この文書の口には、特に書かなければ次が当てはまる。
 
-```json
-{
-  "query": "Memoria",
-  "refresh": false
-}
+| 項目 | 内容 |
+|---|---|
+| 版 | [common.md](common.md#運び方と版)。報告の中の `version` は 1 |
+| 認証と認可 | [`同じ端末`](common.md#来てよい相手)。会話や日記を含むので、応答は溜めさせない |
+| 使う相手 | `browser` |
+| `waitMs` | 1000 |
+| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+
+報告は、作るたびに一つ増える。直す口と消す口は無い。元の記録を消しても、前の報告の抜き書きは残る。
+
+## search.report.create
+
+言葉で探して報告を作る。前に作ったものがあれば、それを返す。
+
+| 項目 | 内容 |
+|---|---|
+| 目的 | 画面が、記録とタスクをまとめて探す |
+| 口 | `POST /api/clever-search`。チェーン (運び方は未確定) |
+| 副作用 | 作った報告を一つ覚える。覚えたものを返すときは無い |
+| `timeoutMs` | 25000。Actio の 15 秒に、集計と保存の分を足した |
+| `durable` | `true` |
+| 同時に進める数 | 同じ言葉は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 4 つまで。超えたら `CHAIN_BUSY` |
+
+| 要求 | 型 | 必須 | 値域 |
+|---|---|---|---|
+| `query` | 文字列 | 必須 | そろえた後で 1〜120 字。全角と半角、大文字と小文字、続く空白の違いは無くす |
+| `refresh` | 真偽 | 任意 | `true` なら、覚えたものを使わずに作り直す |
+
+空白で分けた言葉を、全部含む記録だけが当たる。どの言葉も 3 字以上なら全文検索、短い言葉があれば部分一致で探す。
+
+### チェーンの形
+
+```text
+clever-search
+├─ hits                          当たった記録を集める
+│  ├─ documents                  手元の索引     ┐ 並列
+│  └─ tasks                      Actio のタスク ┘
+└─ report        after hits      報告を組み立てて覚える
 ```
 
-- `query`: 必須、空白正規化後1〜120文字
-- `refresh`: 任意。`true` なら保存済みレポートを使わず再作成
+| 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
+|---|---|---|---|---|---|---|
+| `hits` | - | 必須 | なし。子をまとめるだけ | `child-failed` | 自分 | 子による |
+| `documents` | - | 必須 | `hits:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
+| `tasks` | - | 必須 | `hits:整数` | `actio-unavailable` (再試行可、`none`) | `actio` の `GET /api/tasks` | 1 秒、上限 15 秒 |
+| `report` | `hits` | 必須 | `reportId:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
 
-Response `200`:
+深さは 3、単位は最大 5。覚えたものを返すときは、単位を足さずに根だけで `succeeded` にする。
 
-```json
-{
-  "reportId": 42,
-  "cached": false,
-  "retrievalElapsedMs": 28,
-  "report": {
-    "version": 1,
-    "query": "Memoria",
-    "normalizedQuery": "memoria",
-    "totalHits": 120,
-    "summary": "…",
-    "firstOccurredAt": "2026-05-01 09:00:00",
-    "lastOccurredAt": "2026-08-06 10:00:00",
-    "categories": [],
-    "timeline": [],
-    "createdAt": "2026-08-06T03:00:00.000Z",
-    "searchElapsedMs": 20
-  }
-}
-```
+### 応答とエラー
 
-`cached=true` の場合も同じ形式で、`reportId` は既存レポートを指す。
+成功の `data` は次の形。`pending` の間は入れない。
 
-Errors:
+| 応答 | 型 | 内容 |
+|---|---|---|
+| `reportId` | 整数 | 覚えた番号 |
+| `cached` | 真偽 | 覚えたものを返したか |
+| `retrievalElapsedMs` | 整数 | この要求に掛かった時間 |
+| `report` | オブジェクト | [報告の形](#報告の形) |
 
-- `400`: query 欠落・長すぎる query・不正な `refresh` / `limit` / report ID
-- `403`: same-machine ではない接続、未信頼 host、または cross-origin request（全 endpoint 共通）
-- `500`: FTS5 初期化や保存済み JSON の破損など、ローカル索引の契約違反
+| `code` | `retryable` | 条件 | 復旧 |
+|---|---|---|---|
+| `MEMORIA_INVALID_ARGUMENT` | 0 | `query` か `refresh` の形が違う | 要求を直す |
+| `CHAIN_BUSY` | 1 | 4 つを超えた | 時間を置いて出し直す |
 
-## `GET /api/clever-search/reports?limit=30`
+根の失敗は `child-failed`。失敗した報告は覚えない。
 
-保存済みレポートのメタデータを新しい順で返す。`limit` は1〜100。
-省略時は20。10進の正整数以外、0、100超は `400` とし、引用本文を含む
-レポート本体は返さない。
+| 入力・状況 | 期待結果 |
+|---|---|
+| 前に探した言葉 | `succeeded` の応答一つ。`cached: true` |
+| Actio が遅い | 1 秒で `pending`。`documents` が先に終わり、`report` の後に push で終端が届く |
+| Actio に届かない | `tasks` は `failed`、`report` は `skipped`、根は `failed` |
+| 当たる記録が無い | `totalHits` は 0。空の報告も覚える |
 
-## `GET /api/clever-search/reports/:id`
+### 切り替え
 
-保存済みレポート本体を返す。形式は `POST` の response と同じで
-`cached=true`。存在しないIDは `404`、不正なIDは `400`。
+| 項目 | 内容 |
+|---|---|
+| 今の口 | 同じ path。終わるまで答えず、`200` で上の `data` を返す |
+| 今のエラー | `400 query must be a string`、`query is required`、`query must be 120 characters or fewer`、`refresh must be a boolean`。Actio に届かないとき、覚えた報告が壊れているときは `500` |
+| 今の相手 | 画面 (`ui/clever_search/screens.cpp`) |
+| 変わること | Actio の失敗が、理由と一緒に届く |
+| 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
+
+## search.report.list
+
+`GET /api/clever-search/reports`。単発、副作用なし。覚えた報告の見出しを、新しい順に返す。引用した本文は返さない。
+
+| 要求 (query) | 型 | 必須 | 値域 |
+|---|---|---|---|
+| `limit` | 数 | 任意 | 1〜100 の 10 進の整数。既定 20。頭の `0` や符号は断る |
+
+応答は `items[]`。一件は `id`、`query`、`totalHits`、`searchElapsedMs`、`createdAt` (UTC の ISO)。
+`limit` の形が違えば `400 limit must be an integer from 1 to 100`。
+
+## search.report.read
+
+`GET /api/clever-search/reports/{id}`。単発、副作用なし。応答は [search.report.create](#searchreportcreate) の `data` と同じ形で、`cached` は `true`。
+
+| エラー | 条件 |
+|---|---|
+| `400 invalid report id` | `id` が 1 以上の整数でない |
+| `404 report not found` | 報告が無い |
+
+### 報告の形
+
+| 項目 | 型 | 内容 |
+|---|---|---|
+| `version` | 整数 | 1。違う版の報告は読めず、`500` になる |
+| `query`、`normalizedQuery` | 文字列 | 書かれたままの言葉と、そろえた言葉 |
+| `totalHits`、`searchElapsedMs` | 整数 | 当たった数、探すのに掛かった時間 |
+| `summary` | 文字列 | 決まった文で書いた全体のまとめ |
+| `firstOccurredAt`、`lastOccurredAt` | 文字列か `null` | 一番古い時刻と新しい時刻。当たりが無ければ `null` |
+| `categories[]` | 配列 | 当たりのあった種類だけ。`key`、`label`、`count`、`summary`、`firstOccurredAt`、`lastOccurredAt`、`sourceBreakdown[]` (`sourceType`、`count`)、`representatives[]`、`citations[]` |
+| `timeline[]` | 配列 | `month` (`YYYY-MM` か `日時不明`) と `count` |
+| `createdAt` | 文字列 | UTC の ISO |
+
+`categories[].key` は `development`、`conversation`、`knowledge`、`reflection`、`action`。`representatives` は 5 件までを無作為に選ぶ。
+`citations` は当たりの全部で、数の上限は無い。一件は `sourceType`、`sourceId`、`sourceSubtype` (あるときだけ)、`title`、`occurredAt`、
+`excerpt` (言葉の前後 110 字ずつ)、`score`。
+
+## C++ の版に無い口
+
+無い。TS の版の口は、全部ある。
