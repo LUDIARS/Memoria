@@ -50,7 +50,7 @@
 | G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
 | G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … diary`) |
 | G4 軌跡・食事・地図 | **済**: ログ > 軌跡 (`ui/tracks/`)、食事 (`ui/meals/`)、場所を直す欄と地図の共通の部品 (`ui/maps/`・`maps.js`・`place-picker.js`)。残りは、本物の鍵で Google の地図を出して確かめること (本社PC。作った環境では、偽の `google.maps` で動きだけを見た) |
-| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、作業場所の地図 (G4 の地図の JS ができてから。いまは Google Maps へのリンク)、`checkin.js` をどの画面でも読み込むこと (いまは作業場所の画面だけ)、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
+| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、作業場所の地図 (G4 の地図の JS ができてから。いまは Google Maps へのリンク)、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -573,7 +573,7 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (タスク): 「Actio にシェア」は詳細の中だけに置く。どのタスクも Actio にあるので、押しても何も変わらない。同じ理由で、フォームの「Actio にシェアする」は無い
 - 画面 (天気): 決めた場所か、いちばん新しい GPS の天気を見る (前の画面は、緯度 0・経度 0 の天気を出していた)。API は Node 版のままで、`lat=auto&lon=auto` と書いて「指定なし」と読ませる
 - 画面 (天気): 雨の確かめと突き合わせは、押したときだけ動き、結果は開き直すと消える (前の画面と同じ)。場所か鍵を変えたら、新しい場所の予報をすぐに取り直す
-- 画面 (作業場所): 5 分ごとの自動のチェックインは `ui/assets/checkin.js`。位置情報をもう許してあるときだけ動く。前の画面は、どのタブを開いていても動いた
+- 画面 (作業場所): 5 分ごとの自動のチェックインは `ui/assets/checkin.js`。位置情報をもう許してあるときだけ、どの画面でも動く (`ui/frame.cpp`)
 - 画面 (アプリ): 「再分類」は AI の返事を待ってから答える (API が前からそうなっている)。返事が使えなければ、そのわけを出す
 - 画面 (リポ): 押すと右の枠に、開いている PR と Issue の新しい 50 件と、直近のコミットを出す (前の画面は、札の中を開いて 5 件、「more」で 50 件)
 - 画面 (交通): 駅の候補は、ブラウザの `<datalist>` で出す。結果の欄にも Google Maps へのリンクを置く

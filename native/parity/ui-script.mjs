@@ -346,7 +346,8 @@ const CHECKS = {
     from.value = '東';
     from.dispatchEvent(new page.window.Event('input', { bubbles: true }));
     await until(() => page.$('#stations-from option'), '候補が出る');
-    assert.deepEqual([page.$('#stations-from option').value, page.$('#stations-from option').label], ['東京', '東京 · 東京都 · 山手線 ほか 1 路線']);
+    assert.equal(page.$('#stations-from option').value, '東京');
+    assert.match(page.$('#stations-from option').label, /^東京 · 東京都 · 山手線 ほか 1 路線 · [\d.]+km$/);
     from.value = '東京 & 駅';
     page.$('[name="to"]').value = '品川';
     page.$('form[data-route]').requestSubmit();

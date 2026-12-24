@@ -35,11 +35,9 @@ Html detail(const Json& places, const std::string& opened) {
 Reply show(Visit& visit) {
 	const Json places = visit.get(kApi).at("items");
 	const bool can_check_in = visit.get("/api/privacy/settings").at("settings").at("workplace_geo_enabled").as_bool();
-	std::vector<std::string_view> scripts = { "workplace.js" };
-	if (can_check_in) scripts.emplace_back("checkin.js");
 	return visit.show({
 		.tab = "database", .sub = "workplace", .body = workplace_screen::list_view(places, can_check_in), .detail = detail(places, visit.query("open")),
-		.styles = { "workplace.css" }, .scripts = scripts,
+		.styles = { "workplace.css" }, .scripts = { "workplace.js" },
 	});
 }
 
