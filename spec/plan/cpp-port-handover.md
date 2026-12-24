@@ -50,7 +50,8 @@
 | G2 画面: ディグ・辞書・ドメイン・クレバーサーチ・キュー | **済**: `/ui/dig` (3 段の途中経過・テーマ・語の関係の図・結果からの保存・ワードクラウドと親子・合体・自分の語で掘る)、`/ui/database/dict`、`/ui/database/domain`、`/ui/clever-search`、`/ui/queue` (`ui/{dig,dictionary,domains,clever_search,queue}/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … dig records`) |
 | G3 日記・傾向・目標 | **済**: 月の暦と週報の一覧・1 日の日記と材料・メモ・生成と直しの依頼・外部節・さかのぼりの AI ノート (`ui/diary/`)、期間ごとの傾向 (`ui/trends/`)、公開の目標・ロードマップ・Actio の目標 (`ui/goals/`)。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … diary`) |
 | G4 軌跡・食事・地図 | **済**: ログ > 軌跡 (`ui/tracks/`)、食事 (`ui/meals/`)、場所を直す欄と地図の共通の部品 (`ui/maps/`・`maps.js`・`place-picker.js`)。残りは、本物の鍵で Google の地図を出して確かめること (本社PC。作った環境では、偽の `google.maps` で動きだけを見た) |
-| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、作業場所の地図 (G4 の地図の JS ができてから。いまは Google Maps へのリンク)、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
+| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
+| G6 ログ・LLM・本 | **済**: ログの残り 14 個 (`ui/worklog/`。支出は `ui/spending/`、開発量は `ui/dev_throughput/`)、使用量と契約の残り (`ui/llm_usage/`)、本 (`ui/books/`)、作業場所の地図の欄。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs … worklog llm-books`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -143,7 +144,9 @@ Reply save(Visit& visit) {
 
 | 部品 | 使い道 |
 |---|---|
-| `ui/parts.hpp` | ボタン 1 つのフォーム (`action_button`)、選ぶ欄 (`choices`)、印 (`badge`)、何も無いとき (`empty_note`)、右の枠 (`detail_panel`)、浮かぶ窓 (`popup_box`)、ページ送り (`more_bar`)、日付の送り (`day_bar`) |
+| `ui/parts.hpp` | ボタン 1 つのフォーム (`action_button`。返事に時間の掛かるものは `.waiting` に待つ間の文字)、選ぶ欄 (`choices`)、印 (`badge`)、何も無いとき (`empty_note`)、右の枠 (`detail_panel`)、浮かぶ窓 (`popup_box`)、ページ送り (`more_bar`)、日付の送り (`day_bar`) |
+| `ui/worklog/log_page.hpp` | ログの画面の共通の形: 日付の送りとその日のまとめ (`show_day`)、見ている日 (`asked_date`)。`?date=` は、中のタブを移っても引き継ぐ (`ui/frame.cpp`) |
+| `ui/assets/page-errors.js` | どの画面でも読み込む。サーバに届かなかった要求と JS の失敗を、ブラウザのタブを閉じるまで覚え、「ログ > エラー」に出す |
 | `ui/words/word_list.hpp` | ワードクラウドの語。押すと「ディグる・辞書に登録・今後出さない」の窓が開く。「ディグる」は `/ui/dig?word=<語>&source=<元の題>` を開き、下書きが入る |
 | `ui/record_address.hpp` | 記録の種類と番号 (`bookmark`・`dig`・`cloud`・`dictionary`) から、それを開く画面の番地 |
 | `ui/page_slice.hpp` | API が全部を返す一覧を、画面で少しずつ出す (`slice_of`・`offset_of`)。続きは `more_bar` |
@@ -151,7 +154,7 @@ Reply save(Visit& visit) {
 | `ui/address.hpp` | 空でない値だけのクエリ (`address`)、クエリの 1 つの置き換え (`with_query`) と外し (`without_query`。開いているものを消したあとは、`open` を外して戻る)、番地の区切りに入れる値 (`path_part`) |
 | `ui/chart.hpp` | 横棒 (`bar_list`。`Bar::link` を入れると、名前がリンクになる) と折れ線 (`line_chart`)。JS は要らない |
 | `ui/bar_charts.hpp` | 縦棒 (`column_chart`。2 本まで、高さは 1 本ごと) と、積み上げの横棒 (`stacked_bars`)。`Page::styles` に `bar-charts.css` を足す |
-| `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
+| `ui/assets/parts.css` | `panel`・`toolbar`・`actions`・`cards`/`card`・`rows`・`with-side`/`side`・`facts`・`halves` (2 つ並べる)・`wide-table` と `numbers` (数の表)・`badge`・`muted`。色は `base.css` の変数だけで書く (暗い画面のため) |
 
 ### 部分の差し替えと JS
 
@@ -178,7 +181,8 @@ Google の地図と現在地は、必ず下の部品を通す (地図を作る�
 
 - **場所を直す欄:** フォームの中に `place_fields({ .lat = plain(…), .lon = plain(…), .lat_name = "latitude", .lon_name = "longitude", .place_name = "name", .has_map = has_maps_key(visit) })` (`ui/maps/place_fields.hpp`)。
   緯度と経度の欄・現在地・クリア・地図で選ぶ・名前で探す・近くの施設名が付く。JS は書かなくてよい。店や施設を選ぶと、`place_name` に書いた欄へ名前が入る
-  (textarea なら先頭に書き足し、ほかは置き換え)。住所なども要るときは、`place-picked` (`detail` は `lat`・`lng`・`name`・`placeId`) をフォームで受ける
+  (textarea なら先頭に書き足し、ほかは置き換え)。住所なども要るときは、`place-picked` (`detail` は `lat`・`lng`・`name`・`placeId`) をフォームで受ける。
+  「現在地」を押したときは `position-found` (`lat`・`lng`) も起きる (作業場所は、これで住所を調べる)
 - **見るだけのリンク:** `maps_link(緯度, 経度, 文字)`。鍵は要らない
 - **自分の JS で地図を描く:** `import { loadMaps, placeMap, currentPosition, knownPosition } from './maps.js'`。`await loadMaps()` は、鍵が無ければ null、読み込めなければわけを投げる。
   `placeMap('名前', 箱, { center: { lat, lng }, zoom })` は、同じ名前の地図を箱へ移して返す (`isNew` のときだけ、押したときの処理を付ける)。
@@ -577,6 +581,16 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (アプリ): 「再分類」は AI の返事を待ってから答える (API が前からそうなっている)。返事が使えなければ、そのわけを出す
 - 画面 (リポ): 押すと右の枠に、開いている PR と Issue の新しい 50 件と、直近のコミットを出す (前の画面は、札の中を開いて 5 件、「more」で 50 件)
 - 画面 (交通): 駅の候補は、ブラウザの `<datalist>` で出す。結果の欄にも Google Maps へのリンクを置く
+- 画面 (作業場所): 現在地のボタンは地図の欄の 1 つだけ。現在地か地図の場所を選ぶと、空いている名前と住所を調べて入れる
+- 画面 (ログ > エラー): サーバが断った要求はサーバの記録だけに出し、このブラウザの記録には、サーバに届かなかった要求と JS の失敗だけを出す (前の画面は、同じ失敗が 2 行出た)。画面を移っても、タブを閉じるまで残る
+- 画面 (ログ): 見ている日は番地 (`?date=`) にあり、開き直しても残る。AI への指示とディグと見たページは、続きを押すと足す (前の画面は 500 件や 200 件で切れ、その断りが無かった)。長い指示は頭だけを出してたたむ
+- 画面 (ログ > Gemini): 調べものの控えは、この PC の時間帯の日付で分ける (前の画面は UTC の日付と比べるので、日本では朝 9 時までに貼ったものが、その日に出なかった)
+- 画面 (ログ > ブラウジング): 「登録」のあとも、その日の一覧に留まる (前の画面はドメインの画面へ移った)。登録してあるドメインは、その画面へのリンクになる
+- 画面 (支出): 消費傾向に「Quaestor から取り込む」がある (前の画面には無く、API だけだった)。通貨の合計・分類と支払い方の名前を日本語でそろえ、月ごとの合計を足した。助言は Markdown として出す
+- 画面 (支出): 同意は、チェックではなくボタン。同意するまで「助言を作る」を出さない
+- 画面 (開発量): 「今すぐ集計」のあと、集計が終わるまで 3 秒ごとに取り直す (前の画面は 3 秒後に 1 回だけ)
+- 画面 (LLM): 期間・残りのグラフの長さとはじめは番地にある。会話は 50 件ずつ。残りのグラフは、同じ所に重なる点を飛ばす。用語を日本語にした (応答・会話・料金不明)
+- 画面 (本): 評価の絞り込みは「お気に入りだけ / 全部の本」で、本棚は 60 冊ずつ。削除の前に確かめる (前の画面は、押すとすぐに消えた)。設定の数の欄を空にすると、いまの値のまま (前の画面は 0 を送った)
 - Discord: 宛先は `MEMORIA_DISCORD_API_BASE` で変えられる (見比べの偽の相手のため)。変えていないときは、`wss://` でない Gateway にはつながない
 - Discord: タスクの通知 (時刻と乱数のきっかけ・朝の棚卸し・`/task-review`・新しいタスクを #task へ流す働き・`/api/discord/notify-triggers*`) は移していない (計画書の 7 章)。
   #monitor のカードに「次の通知まで」は出ない。画面の「通知トリガー」は、保存に失敗したと出る。設定に残っているきっかけは消さない
