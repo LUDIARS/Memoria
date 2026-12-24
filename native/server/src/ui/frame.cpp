@@ -79,7 +79,7 @@ Html styles(const Page& page) {
 }
 
 Html scripts(const Page& page, const Choices& choices) {
-	Html out;
+	Html out = html(R"(<script type="module" src="/ui/assets/first-visit.js"></script>)");
 	if (choices.checks_in_by_position) out += html(R"(<script type="module" src="/ui/assets/checkin.js"></script>)");
 	for (const std::string_view name : page.scripts) out += html(R"(<script type="module" src="/ui/assets/{}"></script>)", name);
 	return out;

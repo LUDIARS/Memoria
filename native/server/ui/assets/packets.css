@@ -1,0 +1,22 @@
+/* ユーザーアプリ > 通信の記録 */
+.packet-rows { list-style: none; margin: 0; padding: 0; }
+.packet-row { display: grid; grid-template-columns: minmax(180px, 2fr) max-content minmax(100px, 1fr) 90px 70px; gap: 10px; align-items: center; padding: 7px 6px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.packet-row.active { background: var(--accent-bg); }
+.packet-row a { color: var(--text); text-decoration: none; }
+.packet-row a:hover b { text-decoration: underline; }
+.packet-row > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.packet-row progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+.wide-table { overflow-x: auto; }
+.flows { width: 100%; border-collapse: collapse; font-size: 12px; }
+.flows th, .flows td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+.flows td.number { text-align: right; }
+.answer { margin-top: 8px; padding: 10px 12px; background: var(--hover); border-radius: 8px; }
+.answer p { margin: 0 0 6px; }
+.packet-text { max-height: 420px; overflow: auto; margin: 0; padding: 8px; background: var(--panel); border-radius: 6px; font-size: 11px; white-space: pre; }
+
+@media (max-width: 760px) {
+	.packet-row { grid-template-columns: 1fr max-content; }
+	.packet-row > .muted { grid-column: 1; }
+	.packet-row progress { display: none; }
+}

@@ -36,13 +36,10 @@ Html devices(const Visit& visit) {
 }
 
 Reply show(Visit& visit) {
-	const std::string key = visit.get("/api/push/vapid-public-key").at("publicKey").as_string();
-	//欄は notices.js が、ブラウザから受け取った登録で埋める
 	const Html body = html(R"(<section class="panel"><h2>📱 通知 (WebPush)</h2>
 <p>日記生成完了などをこの端末に通知します。iOS は<strong>「ホーム画面に追加」して PWA として開いた状態</strong>でないと、通知許可ダイアログが出ません (16.4 以降の仕様)。</p>
-<div class="actions"><form class="inline" id="subscribe" method="post" action="/ui/settings/notices/add" data-key="{}" data-part="devices">
-<input type="hidden" name="endpoint"><input type="hidden" name="p256dh"><input type="hidden" name="auth"><button data-while="登録中…">この端末で通知を有効化</button></form>{}</div></section>{})",
-		key, action_button({ .action = std::string(kPath) + "/test", .label = "テスト送信", .part = "devices" }), devices(visit));
+<div class="actions">{}{}</div></section>{})",
+		subscribe_form(visit), action_button({ .action = std::string(kPath) + "/test", .label = "テスト送信", .part = "devices" }), devices(visit));
 	return visit.show({ .tab = "settings", .sub = "notices", .body = body, .scripts = { "notices.js" } });
 }
 
@@ -51,7 +48,7 @@ Reply add(Visit& visit) {
 	visit.send("POST", "/api/push/subscribe", Json::object({
 		{ "endpoint", form.text_or_null("endpoint") }, { "keys", Json::object({ { "p256dh", form.text_or_null("p256dh") }, { "auth", form.text_or_null("auth") } }) },
 	}));
-	return visit.go(kPath, "✅ この端末の通知を有効にしました");
+	return visit.back(kPath, "✅ この端末の通知を有効にしました");
 }
 
 Reply test(Visit& visit) {
@@ -64,6 +61,13 @@ Reply remove(Visit& visit) {
 	return visit.go(kPath, "解除しました");
 }
 
+}
+
+//欄は notices.js が、ブラウザから受け取った登録で埋める
+Html subscribe_form(const Visit& visit) {
+	return html(R"(<form class="inline" id="subscribe" method="post" action="/ui/settings/notices/add" data-key="{}" data-part="devices?">
+<input type="hidden" name="endpoint"><input type="hidden" name="p256dh"><input type="hidden" name="auth"><button data-while="登録中…">この端末で通知を有効化</button></form>)",
+		visit.get("/api/push/vapid-public-key").at("publicKey").as_string());
 }
 
 void add_notice_settings_screens(Screens& screens) {

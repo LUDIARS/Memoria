@@ -19,17 +19,21 @@
 #include "ui/domains/screens.hpp"
 #include "ui/endpoints/screens.hpp"
 #include "ui/entry_screens.hpp"
+#include "ui/gifts/screens.hpp"
 #include "ui/goals/screens.hpp"
 #include "ui/meals/screens.hpp"
 #include "ui/notes/screens.hpp"
+#include "ui/packets/screens.hpp"
 #include "ui/projects/screens.hpp"
 #include "ui/queue/screens.hpp"
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
+#include "ui/settings/screens.hpp"
 #include "ui/tasks/screens.hpp"
 #include "ui/tracks/screens.hpp"
 #include "ui/transit/screens.hpp"
 #include "ui/trends/screens.hpp"
+#include "ui/tutorial/screens.hpp"
 #include "ui/weather/screens.hpp"
 #include "ui/words/screens.hpp"
 #include "ui/workplace/screens.hpp"
@@ -99,6 +103,10 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	//G7
 
 	//G8
+	add_settings_screens(screens);
+	add_tutorial_screens(screens);
+	add_packet_screens(screens);
+	add_gift_screens(screens);
 
 	add_entry_screens(screens);		//まだ無いタブも受けるので、最後に置く
 	http::append(table, screens.take());

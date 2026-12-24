@@ -6,7 +6,8 @@ namespace memoria::server::furusato {
 
 inline constexpr const char* kBasePath = "/plugins/furusato-nozei";
 
-[[nodiscard]] http::Routes page_routes(const GiftAppDeps& deps);
+//前の画面の番地。新しい画面 (ui/gifts/) へ移す
+[[nodiscard]] http::Routes page_routes();
 //設定・試算・その年のまとめ・AI の提案
 [[nodiscard]] http::Routes planning_routes(const GiftAppDeps& deps);
 [[nodiscard]] http::Routes gift_routes(const GiftAppDeps& deps);

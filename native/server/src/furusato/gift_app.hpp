@@ -1,6 +1,5 @@
 #pragma once
 //ふるさと納税 (Node 版ではユーザーアプリの 1 つ)。画面か API が最初に使われたときに、表を作り、到着の見張りを始める
-#include <filesystem>
 #include <functional>
 #include <mutex>
 
@@ -17,7 +16,6 @@ namespace memoria::server::furusato {
 struct GiftAppDeps {
 	db::SharedDatabase& database;
 	llm::Runner& llm;
-	std::filesystem::path ui_dir;			//画面のファイル (index.html と app.js)
 	Announce announce;						//空なら、届ける先がまだ無い
 	std::function<void(db::Database& db, double amount_yen)> record_donation;		//寄付を 1 つ足したときに、傾向へ残す
 	portus::Logger log;
