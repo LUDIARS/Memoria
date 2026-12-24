@@ -27,7 +27,7 @@ export const groups = [
       { task: 'dig', prompt: '既定で頼む' },
       { task: 'diary_highlights', prompt: '既定のモデルが違う仕事' },
       { task: 'rss_score', prompt: 'haiku', tools: [] },
-      { task: 'dig', prompt: '道具つき', tools: ['WebSearch', 'WebFetch(domain:example.com)'] },
+      { task: 'dig', prompt: '道具つき', tools: ['WebSearch', 'WebFetch'] },
       { task: 'dig', prompt: '', note: '空の依頼文' },
       { task: 'dig', prompt: `長い依頼文 ${'あ"\\\n'.repeat(200_000)}`, note: '長い依頼文' },
       { task: 'dig', prompt: 'モデルを名指し', settings: { 'llm.dig.model': 'claude-pinned-1[1m]', 'runtime.git_bash_path': '/set/bash' } },

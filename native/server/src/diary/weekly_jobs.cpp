@@ -63,7 +63,7 @@ void make_weekly(const DiaryDeps& deps, const std::string& week_start) {
 	totals.github_commits = github.at("total").as_number();
 	std::string narrative;
 	try {
-		narrative = deps.llm.run({ .task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = std::nullopt, .timeout_ms = kReplyTimeoutMs });
+		narrative = deps.llm.run({ .task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = {}, .timeout_ms = kReplyTimeoutMs });
 	} catch (const std::exception& error) {
 		save({ .summary = std::nullopt, .github = github, .status = "error", .error = js::slice_units(error.what(), kErrorUnits) });
 		throw;

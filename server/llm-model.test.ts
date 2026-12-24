@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { getLlmConfig, loadLlmConfigFromSettings, PROVIDER_MODELS, runLlm } from './llm.js';
+import { buildCliArgs, getLlmConfig, loadLlmConfigFromSettings, PROVIDER_MODELS, runLlm } from './llm.js';
 import { resolveLlmModel } from './shared/llm-model.js';
 
 test('Claude and Codex roles resolve from Concordia’s file and preserve context suffixes', (t) => {
@@ -58,4 +58,18 @@ test('OpenAI dispatch accepts a configured model ID and rejects an empty setting
   loadLlmConfigFromSettings({ ...settings, 'llm.openai.model': 'gpt-fixture-api' });
   assert.equal(await runLlm({ task: 'dig', prompt: 'test' }), 'ok');
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test('CLI jobs receive only the tools they name', () => {
+  const args = (provider: 'claude' | 'codex' | 'gemini', tools: string[]): string[] =>
+    buildCliArgs({ provider, model: 'm', tools, supportsModel: true, supportsTools: provider === 'claude' });
+  const isolated = ['--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'];
+
+  assert.deepEqual(args('claude', []), ['-p', '--model', 'm', '--tools', '', ...isolated]);
+  assert.deepEqual(args('claude', ['WebSearch', 'WebFetch']),
+    ['-p', '--model', 'm', '--tools', 'WebSearch,WebFetch', ...isolated, '--allowedTools', 'WebSearch,WebFetch']);
+  for (const tools of [[], ['Read']]) {
+    assert.deepEqual(args('codex', tools).slice(-5), ['--sandbox', 'read-only', '--model', 'm', '-']);
+  }
+  assert.deepEqual(args('gemini', []), ['-p', '--model', 'm']);
 });

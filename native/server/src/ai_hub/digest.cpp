@@ -89,7 +89,7 @@ Json keep_as_seed(const DigestDeps& deps, const Topic& topic, const std::string&
 
 Json make_digest(const DigestDeps& deps, const std::string& date) {
 	const std::string prompt = topics_prompt(day_material(deps.database, deps.env, date));
-	const std::vector<Topic> topics = read_topics(deps.llm.run({ .task = llm::Task::article_topics, .prompt = prompt, .tools = std::nullopt }));
+	const std::vector<Topic> topics = read_topics(deps.llm.run({ .task = llm::Task::article_topics, .prompt = prompt, .tools = {} }));
 	const std::size_t limit = std::min(topics.size(), deps.database.with(max_articles));
 
 	Json articles = Json::array();

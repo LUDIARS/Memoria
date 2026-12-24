@@ -101,7 +101,7 @@ public:
 
 private:
 	[[nodiscard]] std::string ask(llm::Task task, const std::string& prompt) const {
-		return deps_.llm.run({ .task = task, .prompt = with_requests(prompt, standing_memo_, improve_), .tools = std::nullopt, .timeout_ms = kReplyTimeoutMs });
+		return deps_.llm.run({ .task = task, .prompt = with_requests(prompt, standing_memo_, improve_), .tools = {}, .timeout_ms = kReplyTimeoutMs });
 	}
 
 	[[nodiscard]] EntryPatch pending() const {
