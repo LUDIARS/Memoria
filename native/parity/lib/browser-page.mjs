@@ -57,7 +57,6 @@ export class BrowserPage {
     this.#connection.listen(this.#sessionId, (method, params) => this.#notice(method, params));
     for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await this.send(`${domain}.enable`);
     await this.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-    await this.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' });
     await this.send('Emulation.setFocusEmulationEnabled', { enabled: true });		// 見えていないページだと、定期の取り直しが止まる
     if (!isFirstVisit) await this.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { ${SEEN_TUTORIAL}; } catch { /* 始めの空のページ */ }` });
     await this.resize(size);

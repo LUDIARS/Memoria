@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 #include <system_error>
+#include <utility>
 
 #include <memoria/shared/path_text.hpp>
 #include <portus/http_static.hpp>

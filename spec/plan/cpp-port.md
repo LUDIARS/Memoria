@@ -126,11 +126,10 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 - 土台は Portus の `markup.hpp` (ひな形をコンパイル時に検査し、入る場所に合わせてエスケープする)。操作はフォームの送信で行い、
   画面の一部だけの差し替え・地図・グラフ・キャンバスには手書きの JS を使う (Actio の画面と同じ作り)
 - 地図 (位置の軌跡)・ワードクラウドの力学配置・活動の棒は、どうしてもブラウザの JS が要る。TS は使わず、素の JS で書く
-- **API の段が全部済むまで、C++ 版はいまの画面 (`server/public/` を束ねたもの) をそのまま配信する。** これで API だけ先に
-  確かめられ、画面の段は 1 タブずつ入れ替えられる
+- API の段の間は、C++ 版も前の画面 (`server/public/`) を配っていた。全部のタブが揃ったので G9 でやめ、`/` は新しい画面へ移す
 - 使っていないタブは移さない。どれを残すかを先に K.M. に聞く
 
-- 新しい画面は、全部のタブが揃うまで `/ui/<タブ>` に置き、`/` は前の画面のまま。土台と作り方は [cpp-port-handover.md](cpp-port-handover.md) の「画面を 1 タブ作る」
+- 画面は `/ui/<タブ>` に置く。土台と作り方は [cpp-port-handover.md](cpp-port-handover.md) の「画面を 1 タブ作る」
 - 画面の処理は、同じ API の関数を同じプロセスの中で呼ぶ。確かめ方・DB に書く行・積む仕事が、API を直に呼んだときと同じになる
 
 ### 5.0 タブの割り振り (G1〜G8)
@@ -149,7 +148,7 @@ GitHub の公開リポで見つかったもの (2026-12-24)。非公開のリポ
 | **G7** | `ai` の 6 個、`rss`、`shopping` | おすすめ・記事・ネタ・助言・更新の監視・トレンド / フィードと記事・採点・まとめ / 店の設定・今日の一覧・いちばん安い品 | `recommendations*`・`visits/bookmark`・`ai/*`・`release-watch/*`・`tendentia/summary`・`rss/*`・`shopping/*` | 無し | 2,000 |
 | **G8** | `settings` の残り 7 個、はじめての案内、`userapps` (通信の記録・ふるさと納税) | LLM・鍵・プロフィール・プライバシー・Discord・帰宅と出発・LINE・手引き / 6 枚の案内 / E6・E7 の画面 | `llm/config`・`privacy/settings`・`tracks/settings`・`maps/config*`・`diary/settings`・`activity/settings`・`personality-export/*`・`discord/*`・`home-presence*`・`line/*`・`setup-docs*`・`tutorial/*`・`extension/status`・E6 と E7 の経路 | きっかけの行を足す・消す、通信の記録のすぐ見る | 2,300 + E6・E7 |
 
-- 全部が揃ったら、まとめ役が `/` を新しい画面へ切り替え、`sw.js`・`manifest.webmanifest`・アイコンを `native/server/ui/` へ移す (`/ui/` の入り口は、もう `/?share=…` と同じ印を受ける)
+- 全部が揃ったので、G9 で `/` を新しい画面へ切り替え、`sw.js`・`manifest.webmanifest`・アイコンを `native/server/ui/site/` へ移した。前の画面の番地の案内は `ui/old_addresses.cpp`
 - **作らないもの:** Alexa の設定、Legatus の印と設定、タスクの整理 (`task-triage`) と確認 (`task-review`)、AI 実装の依頼 (前の画面でも休止中)、
   前の画面で開けなくなっていた「アクセス履歴」と「共有の記事を混ぜる」、プラグインの追加と更新。「更新があります」の知らせも、画面を開くたびに新しくなるので要らない
 
@@ -213,6 +212,7 @@ Mac と Linux は同じ形で WKWebView / WebKitGTK を使えるが、使って�
 | **F1** | MCP・CLI・フック | `mcp-server/`、`scripts/`、`hooks/` | 1,000 | `tools/list` と `tools/call` の応答が同じ |
 | **G1** | 画面の土台・ブックマーク・ノート・通知の設定 (5.0) | `public/` | 1,900 | 同じ操作で DB の結果が同じ。画像を並べて見せる |
 | **G2〜G8** | 残りのタブ。割り振りは 5.0 | `public/` | 18,000 | 同上。G2〜G8 は同時に進めてよい |
+| **G9** | `/` の切り替えと、本物のブラウザでの確かめ | `public/{index.html,sw.js,manifest.webmanifest}` | — | 全部の画面が、Chrome で CSP の違反・例外・はみ出し無しに開く |
 | **H1** | デスクトップ版 (5.1) | `desktop/` | 700 | Windows で窓・常駐の印・自動起動が動く (確認は本社PC) |
 | **I1** | 切り替え (起動定義・本社PCでの確認・並走) | `excubitor.catalog.yaml` | — | K.M. の返事をもらってから |
 | **J1** | Node 版を消す | 全部 | — | 同上 |
@@ -228,7 +228,8 @@ A → B の順は動かさない。B2 以降の段は、互いにほとんど触
    状態コード・見出し・本文を綴りまで比べる。時刻・乱数・処理時間は、場面ごとに名指しで伏せる
 3. **DB:** 流し終わったあとの全表の行を比べる (型も)
 4. **外への要求:** 偽の相手を立て、届いた要求 (経路・見出し・本文) を比べる。本物の外部サービスは呼ばない
-5. **CI:** `parity` ジョブが Node 版の依存を入れて 1〜4 を流す。Node 版を消す前に、応答を固定の正解として書き出し、
+5. **画面:** `native/parity/browser.mjs` が、全部の画面を本物の Chrome で開く (CI の `browser` の job)
+6. **CI:** `parity` ジョブが Node 版の依存を入れて 1〜4 を流す。Node 版を消す前に、応答を固定の正解として書き出し、
    以後はそれと比べる
 
 Node 版の側を変える PR は、移した部分なら同じ PR で C++ 版も直す (直っていなければ `parity` が落ちる)。

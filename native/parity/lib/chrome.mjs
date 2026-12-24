@@ -110,7 +110,7 @@ export class Connection {
 /** Chrome を起こす。記録 (クッキー・Service Worker など) は、使い捨てのフォルダに置く */
 export async function startChrome(command) {
   const profile = mkdtempSync(join(tmpdir(), 'memoria-chrome-'));
-  const child = spawn(command, optionsFor(profile), { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(command, optionsFor(profile), { env: { ...process.env, TZ: 'Asia/Tokyo' }, stdio: ['ignore', 'ignore', 'pipe'] });		// 本体と同じ時間帯
   const exited = new Promise((done) => { child.once('exit', done); child.once('error', done); });
   const stop = async (connection) => {
     // 聞き分けて終われば、子のプロセスも残らない
