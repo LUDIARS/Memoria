@@ -25,6 +25,14 @@ Codex CLI、Claude Code、Unity、Unreal Engine、Git など、登録した公�
 - `server/shared/public-fetch.ts`: redirect ごとに public URL を検証する SSRF ガード付きテキスト取得。
 - `server/public/src/release-watch-view.ts`: ソース別カード、手動巡回、監視サイト設定 UI。
 
+## 巡回の重なり (C++ 版)
+
+`native/server/src/release_watch/collector.hpp` が、上の `service.ts` と `coordinator.ts` にあたる。
+
+- 同時に動くのは 1 つだけ。動いている間に来た巡回は、待たずに「動いている」と返す (HTTP では 409)。
+- ソースごとの失敗はそのソースの `error` に入れ、前に見つけた版は残す。新しい版だけを要約し、要約に失敗した版も一覧には載せる。
+- 日次の巡回は、有効なソースがあり、`refreshHour` を過ぎ、今日の一覧がまだ無いときに始める。失敗したら 30 分あける。
+
 ## ソース種類
 
 | kind | 取得方法 | 既定ソース |

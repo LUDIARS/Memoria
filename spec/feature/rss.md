@@ -48,6 +48,15 @@ pollAllFeeds(db)              # 定期 tick / 手動更新の入口 (多重起�
   `runLlm({ task:'rss_score' })` (既定 haiku) に渡し、 `{score, matched, reason}` を得る。
   興味テーマが 0 件なら採点せず `skip` (= 通常の時系列 RSS リーダーとして動く)。
 
+### C++ 版の巡回
+
+`native/server/src/rss/collector.hpp` が、上の `poll.ts` にあたる。
+
+- 有効なフィードを 1 つずつ順に取る。1 つが失敗しても、理由をそのフィードに残して次へ進む。1 つにつき 20 秒まで待つ。
+- 重ねて呼ばれた巡回は、待たずに `skipped: true` を返す。
+- 新しい記事があったときだけ、採点 (1 回に 40 件まで) と要約 (5 件まで) をする。要約するのは、知らせる点より 0.15 低い点 (下は 0.5) から上のもの。
+- 知らせるのは点の高い 5 件まで。知らせた記事には印を付け、二度は知らせない。
+
 ## 定期実行
 
 `server/lib/scheduler.ts#startRssPollInterval` が 1 分ごとに tick し、

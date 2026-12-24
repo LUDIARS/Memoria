@@ -43,6 +43,8 @@
 | プライバシー設定 | [privacy-settings.md](privacy-settings.md) | 🏠 | feature flag 集中管理 |
 | ストップワード | [stopwords.md](stopwords.md) | 🏠 | wordcloud 除外語 |
 | ノート (WYSIWYG) | [note.md](note.md) | 🏠 | esa / DocBase 風ブロックベースエディタ。 markdown + 文字色 + テーブル + Mermaid |
+| 通信の記録 | [packet-monitor.md](packet-monitor.md) | 🏠 | 通信先とプロセスが分かる。見た中身はファイルに残さない |
+| デスクトップ版 | [desktop.md](desktop.md) | 🏠 | Windows の窓と常駐。画面は本体のものを使う |
 | Chrome 拡張 dispatch | [extension.md](extension.md) | 🏠 | chat / impl / shopping ドメインで追加ボタンを出し分け |
 | Hub 社会層 (コメント / いいね) | [hub-social.md](hub-social.md) | ✓ | subject 単位でコメント・いいね・フィード・通知。 記事本文への範囲コメント + **AIノート (`ai_articles`) の共有** 込み |
 | AI ハブ (AIノート / ネタ / 助言) | [ai-hub.md](ai-hub.md) | ✓ / 🏠 | AI記事 (= AIノート) は Hub 共有可 (禁止語スキャン必須)。 記事ネタ / AIアドバイスは local-only |
