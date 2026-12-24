@@ -32,17 +32,17 @@ std::string token_kind(const Json& format) {
 	return std::string(kind) + " (" + plain(format.at("length")) + " 文字)";
 }
 
-Html github_check(const Json& checked) {
-	if (checked.is_null()) return html(R"(<div id="github-check"></div>)");
+Html github_check(const Json& answer) {
+	if (answer.is_null()) return html(R"(<div id="github-check"></div>)");
 	Html rows;
-	for (const Json& probe : checked.at("probes").items()) rows += probe_row(probe);
-	const std::string& scopes = checked.at("scopes").as_string();
-	const std::string& error = checked.at("error").as_string();
-	const std::string& hint = checked.at("hint").as_string();
-	const Html result = checked.at("ok").as_bool()
-		? html(R"(<p>{} {} として使えます{}</p>)", badge("使えます", "good"), checked.at("login").as_string(), scopes.empty() ? "" : " (scopes: " + scopes + ")")
-		: html(R"(<p>{} {}</p><p>{}</p>)", badge("使えません", "bad"), error == "no token saved" ? "トークンがまだ保存されていません" : !error.empty() ? error : "status " + plain(checked.at("status")), hint);
-	return html(R"(<div id="github-check">{}<p class="muted">{}</p><ul class="probes">{}</ul></div>)", result, token_kind(checked.at("token_format")), rows);
+	for (const Json& probe : answer.at("probes").items()) rows += probe_row(probe);
+	const std::string& scopes = answer.at("scopes").as_string();
+	const std::string& error = answer.at("error").as_string();
+	const std::string& hint = answer.at("hint").as_string();
+	const Html result = answer.at("ok").as_bool()
+		? html(R"(<p>{} {} として使えます{}</p>)", badge("使えます", "good"), answer.at("login").as_string(), scopes.empty() ? "" : " (scopes: " + scopes + ")")
+		: html(R"(<p>{} {}</p><p>{}</p>)", badge("使えません", "bad"), error == "no token saved" ? "トークンがまだ保存されていません" : !error.empty() ? error : "status " + plain(answer.at("status")), hint);
+	return html(R"(<div id="github-check">{}<p class="muted">{}</p><ul class="probes">{}</ul></div>)", result, token_kind(answer.at("token_format")), rows);
 }
 
 }
@@ -53,13 +53,13 @@ Html openai_panel(const Json& config) {
 	return setting_form({ .id = "openai", .title = "🤖 OpenAI API", .action = at("/openai"), .fields = html(R"(<p class="muted">「AI / モデル」で OpenAI API を選んだときに使います。</p>{})", fields) });
 }
 
-Html github_panel(const Json& settings, const Json& checked) {
+Html github_panel(const Json& settings, const Json& checked_token) {
 	Html fields = text_field({ .name = "github_user", .label = "ユーザ名", .value = settings.at("github_user").as_string(), .placeholder = "example" });
 	fields += secret_field({ .name = "github_token", .label = "Personal access token (公開リポだけなら不要)", .is_set = settings.at("github_token_set").as_bool(), .placeholder = "ghp_..." });
 	return setting_form({ .id = "github", .title = "🐙 GitHub", .action = at("/github"),
 		.fields = html(R"(<p class="muted">日記のコミットと、プロジェクトの一覧で使います。どのリポを見るかは <a href="/ui/database/projects">データベース → プロジェクト</a> で決めます。</p>{}
 <p class="muted">classic (<code>ghp_…</code>) がおすすめです。公開リポだけなら <code>public_repo</code>、非公開も見るなら <code>repo</code> を付けます。fine-grained は、組織の設定で使えないことがあります。</p>)", fields),
-		.after = html(R"(<form class="actions" method="post" action="{}" data-part="github-check"><button class="ghost" data-while="確かめています…">保存してあるトークンを確かめる</button></form>{})", Link(at("/github/check")), github_check(checked)) });
+		.after = html(R"(<form class="actions" method="post" action="{}" data-part="github-check"><button class="ghost" data-while="確かめています…">保存してあるトークンを確かめる</button></form>{})", Link(at("/github/check")), github_check(checked_token)) });
 }
 
 Html track_drawing_panel(const Json& settings) {

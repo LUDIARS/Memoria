@@ -2,6 +2,7 @@
 //通信の記録: 相手の番地とポートの表
 #include <cstddef>
 #include <string>
+#include <string_view>
 
 #include <portus/json.hpp>
 

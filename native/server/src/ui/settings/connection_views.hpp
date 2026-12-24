@@ -12,8 +12,8 @@ inline constexpr const char* kPath = "/ui/settings/api";
 
 //config は /api/llm/config の "config"
 [[nodiscard]] Html openai_panel(const portus::Json& config);
-//settings は /api/diary/settings、checked は /api/diary/test-github の応答 (null なら、まだ確かめていない)
-[[nodiscard]] Html github_panel(const portus::Json& settings, const portus::Json& checked);
+//settings は /api/diary/settings、checked_token は /api/diary/test-github の応答 (null なら、まだ確かめていない)
+[[nodiscard]] Html github_panel(const portus::Json& settings, const portus::Json& checked_token);
 //settings は /api/tracks/settings
 [[nodiscard]] Html track_drawing_panel(const portus::Json& settings);
 //settings は /api/activity/settings
