@@ -1,0 +1,31 @@
+/* ログ (エラー・その日の記録・支出・開発量) */
+.log-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.log-head .day-bar { margin: 0; }
+.panel h2 { margin: 0; font-size: 18px; }
+.panel h3 { margin: 0 0 8px; font-size: 14px; }
+.toolbar :is(h2, h3) { margin: 0; }
+.panel .rows > li { padding: 8px 10px; }
+.rows .time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.log-running { font-size: 13px; }
+.log-text { margin: 4px 0 0; font-size: 13px; white-space: pre-wrap; }
+.log-long { margin-top: 4px; font-size: 13px; }
+.log-long summary { white-space: pre-wrap; }
+.log-long[open] summary { color: var(--muted); font-size: 0; }
+.log-long[open] summary::after { content: 'たたむ'; font-size: 12px; }
+summary { cursor: pointer; }
+.log-repo > .rows { margin-top: 10px; }
+.log-part details { margin-bottom: 10px; }
+.panel > .empty, .panel .empty { padding: 12px; }
+
+.spending-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.spending-head .amount { margin-left: auto; }
+.spending-items { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+.spending-total { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; }
+.spending-total b { font-size: 16px; }
+.spending-advice { margin-top: 8px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 8px; }
+.log-fetch { margin: 10px 0 0; }
+
+.throughput td { min-width: 110px; }
+.throughput td > span { display: inline-block; min-width: 4em; }
+.throughput progress { width: 70px; height: 10px; vertical-align: middle; accent-color: var(--accent); }
+.throughput :is(th, td):last-child { text-align: left; }

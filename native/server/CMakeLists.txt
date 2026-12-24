@@ -656,6 +656,31 @@ add_library(memoria_server_core STATIC
 	src/ui/workplace/screens.cpp
 
 	#G6
+	src/ui/worklog/app_usage_view.cpp
+	src/ui/worklog/browsing_view.cpp
+	src/ui/worklog/day_views.cpp
+	src/ui/worklog/error_list.cpp
+	src/ui/worklog/log_page.cpp
+	src/ui/worklog/prompt_views.cpp
+	src/ui/worklog/screens.cpp
+	src/ui/spending/day_view.cpp
+	src/ui/spending/screens.cpp
+	src/ui/spending/trend_view.cpp
+	src/ui/dev_throughput/screens.cpp
+	src/ui/dev_throughput/throughput_view.cpp
+	src/ui/llm_usage/history_view.cpp
+	src/ui/llm_usage/llm_place.cpp
+	src/ui/llm_usage/remaining_chart.cpp
+	src/ui/llm_usage/remaining_view.cpp
+	src/ui/llm_usage/screens.cpp
+	src/ui/llm_usage/sessions_view.cpp
+	src/ui/llm_usage/totals_view.cpp
+	src/ui/llm_usage/usage_text.cpp
+	src/ui/books/book_card.cpp
+	src/ui/books/finds_view.cpp
+	src/ui/books/screens.cpp
+	src/ui/books/settings_view.cpp
+	src/ui/books/shelf_view.cpp
 
 	#G7
 
@@ -771,6 +796,11 @@ set(memoria_ui_assets
 	workplace.js
 
 	#G6
+	worklog.css
+	llm-usage.css
+	books.css
+	page-errors.js
+	worklog-errors.js
 
 	#G7
 

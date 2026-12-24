@@ -29,6 +29,7 @@ struct Button {
 	std::string_view question = {};				//空でなければ、先に確かめる
 	std::vector<QueryItem> fields = {};			//一緒に送る値
 	std::string_view part = "screen detail";	//押したあとに差し替える場所の id (空白で区切る)
+	std::string_view waiting = {};				//空でなければ、返事を待つ間のボタンの文字
 };
 //押すと 1 つのことをするボタン (1 つのフォームになる。フォームの中には置けない)
 [[nodiscard]] Html action_button(const Button& button);

@@ -12,6 +12,10 @@ namespace memoria::server::spending_log {
 //records は contract.hpp の形の配列。その通貨の分だけを数える
 [[nodiscard]] portus::Json analyze(const portus::Json& records, const std::string& currency, const DateRange& range);
 
+//分類と支払い方の、画面に出す名前。payment は { kind, label }
+[[nodiscard]] std::string category_label(const std::string& category);
+[[nodiscard]] std::string payment_label(const portus::Json& payment);
+
 //記録の多い通貨から順に
 [[nodiscard]] std::vector<std::string> list_currencies(const portus::Json& records);
 

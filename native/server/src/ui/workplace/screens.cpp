@@ -11,6 +11,7 @@
 
 #include "ui/address.hpp"
 #include "ui/format.hpp"
+#include "ui/maps/place_fields.hpp"
 #include "ui/workplace/editor_view.hpp"
 #include "ui/workplace/list_view.hpp"
 
@@ -24,20 +25,23 @@ namespace {
 
 constexpr const char* kApi = "/api/work-locations";
 
-Html detail(const Json& places, const std::string& opened) {
+Html detail(const Visit& visit, const Json& places) {
+	const std::string opened = visit.query("open");
+	if (opened.empty()) return {};
+	const bool has_map = has_maps_key(visit);
 	const bool starts_here = opened == workplace_screen::kPlaceHere;
-	if (starts_here || opened == workplace_screen::kNewPlace) return workplace_screen::editor_view(Json(), starts_here);
+	if (starts_here || opened == workplace_screen::kNewPlace) return workplace_screen::editor_view(Json(), starts_here, has_map);
 	const std::vector<Json>& items = places.items();
 	const auto found = std::ranges::find_if(items, [&](const Json& place) { return plain(place.at("id")) == opened; });
-	return found == items.end() ? Html() : workplace_screen::editor_view(*found, false);
+	return found == items.end() ? Html() : workplace_screen::editor_view(*found, false, has_map);
 }
 
 Reply show(Visit& visit) {
 	const Json places = visit.get(kApi).at("items");
 	const bool can_check_in = visit.get("/api/privacy/settings").at("settings").at("workplace_geo_enabled").as_bool();
 	return visit.show({
-		.tab = "database", .sub = "workplace", .body = workplace_screen::list_view(places, can_check_in), .detail = detail(places, visit.query("open")),
-		.styles = { "workplace.css" }, .scripts = { "workplace.js" },
+		.tab = "database", .sub = "workplace", .body = workplace_screen::list_view(places, can_check_in), .detail = detail(visit, places),
+		.styles = { "workplace.css", "maps.css" }, .scripts = { "place-picker.js", "workplace.js" }, .outside = maps_outside(visit),
 	});
 }
 

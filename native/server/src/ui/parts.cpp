@@ -15,8 +15,9 @@ Html confirm_field(std::string_view question) {
 Html action_button(const Button& button) {
 	Html fields = button.question.empty() ? Html() : confirm_field(button.question);
 	for (const auto& [name, value] : button.fields) fields += hidden_field(name, value);
-	return html(R"(<form class="inline" method="post" action="{}" data-part="{}">{}<button class="{}">{}</button></form>)",
-		Link(button.action), button.part, fields, button.style, button.label);
+	const Html face = button.waiting.empty() ? html(R"(<button class="{}">{}</button>)", button.style, button.label)
+		: html(R"(<button class="{}" data-while="{}">{}</button>)", button.style, button.waiting, button.label);
+	return html(R"(<form class="inline" method="post" action="{}" data-part="{}">{}{}</form>)", Link(button.action), button.part, fields, face);
 }
 
 Html choices(std::span<const Choice> items, std::string_view chosen) {

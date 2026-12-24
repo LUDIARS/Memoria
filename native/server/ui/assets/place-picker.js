@@ -1,5 +1,6 @@
 // 場所を直す欄 (ui/maps/place_fields.hpp)。緯度と経度の欄を、現在地・地図・名前での検索から埋める。
-// 店や施設を選ぶと、data-place に書いた名前の欄へその名前を入れ、欄のまわりで 'place-picked' ({ lat, lng, name, placeId }) を起こす
+// 店や施設を選ぶと、data-place に書いた名前の欄へその名前を入れ、欄のまわりで 'place-picked' ({ lat, lng, name, placeId }) を起こす。
+// 現在地を入れたときは 'position-found' ({ lat, lng })
 import { enhance, notify } from './ui.js';
 import { TOKYO_STATION, currentPosition, loadMaps, placeMap } from './maps.js';
 
@@ -107,7 +108,10 @@ enhance('[data-place]', (box) => {
   }
 
   for (const field of [lat, lon]) field.addEventListener('input', () => changed({ isCentered: true }));
-  box.querySelector('[data-here]').addEventListener('click', () => currentPosition().then((spot) => picker.choose(spot, { isCentered: true }), failed));
+  box.querySelector('[data-here]').addEventListener('click', () => currentPosition().then((spot) => {
+    picker.choose(spot, { isCentered: true });
+    box.dispatchEvent(new CustomEvent('position-found', { bubbles: true, detail: spot }));
+  }).catch(failed));
   box.querySelector('[data-clear]').addEventListener('click', () => {
     lat.value = '';
     lon.value = '';

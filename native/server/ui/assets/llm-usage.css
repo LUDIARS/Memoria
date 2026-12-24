@@ -1,0 +1,13 @@
+/* LLM の使用量 */
+.panel h2 { margin: 0; font-size: 18px; }
+.panel h3 { margin: 0 0 10px; font-size: 14px; }
+.panel h4 { margin: 14px 0 6px; font-size: 13px; }
+.number-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.number-card { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.number-card span, .number-card small { color: var(--muted); font-size: 11px; }
+.number-card b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.remaining p { margin: 6px 0; font-size: 13px; }
+.halves > .panel { max-height: 560px; overflow-y: auto; }
+.halves + .panel { margin-top: 12px; }
+.panel .empty { padding: 12px; }
+.panel .rows > li { padding: 8px 10px; }

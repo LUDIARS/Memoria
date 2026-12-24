@@ -1,0 +1,25 @@
+/* 本 */
+.panel h2 { margin: 0; font-size: 18px; }
+.panel h3 { margin: 0; font-size: 14px; }
+.panel .empty { padding: 12px; }
+.halves { margin-bottom: 12px; }
+.book-add { display: grid; grid-template-columns: 2fr 1fr 120px auto; gap: 8px; margin: 10px 0 8px; }
+.foundation-form .book-add button { white-space: nowrap; }
+#book-add textarea { min-height: 60px; }
+.books { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.book { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.book-cover { flex: 0 0 60px; height: 86px; display: flex; align-items: center; justify-content: center; background: var(--hover); border-radius: 4px; font-size: 26px; overflow: hidden; }
+.book-cover img { width: 100%; height: 100%; object-fit: cover; }
+.book-about { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.book h4 { margin: 0; font-size: 14px; }
+.book .actions { margin-top: auto; padding-top: 6px; }
+.book select { padding: 3px 6px; font-size: 12px; }
+.stars { color: var(--busy); letter-spacing: 1px; }
+.review { margin: 4px 0; color: var(--soft-text); font-size: 12px; white-space: pre-wrap; }
+.book-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 12px; align-items: end; }
+summary { cursor: pointer; }
+
+@media (max-width: 760px) {
+	.book-add { grid-template-columns: 1fr 1fr; }
+	.book-add input[name="title"], .book-add input[name="author"] { grid-column: span 2; }
+}

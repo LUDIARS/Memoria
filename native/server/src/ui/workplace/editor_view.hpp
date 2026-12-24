@@ -7,6 +7,6 @@
 namespace memoria::server::ui::workplace_screen {
 
 //place が null なら、新しい場所。starts_here なら、開いたらすぐに現在地を入れる
-[[nodiscard]] Html editor_view(const portus::Json& place, bool starts_here);
+[[nodiscard]] Html editor_view(const portus::Json& place, bool starts_here, bool has_map);
 
 }

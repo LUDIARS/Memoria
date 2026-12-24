@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "http/reply.hpp"
+#include "ui/address.hpp"
 #include "ui/notice.hpp"
 #include "ui/tab_list.hpp"
 #include "ui/visit.hpp"
@@ -57,12 +58,14 @@ Html tab_bar(const Page& page, const Choices& choices) {
 <script src="/ui/assets/nav.js"></script>)", items);
 }
 
-Html sub_tab_bar(const Page& page, const Tab& tab, const Choices& choices) {
+Html sub_tab_bar(const Visit& visit, const Page& page, const Tab& tab, const Choices& choices) {
 	if (tab.subs.empty()) return {};
+	const std::string day = tab.id == "worklog" ? visit.query("date") : "";		//ログは、中のタブを移っても同じ日を見る
 	Html items;
 	for (const SubTab& sub : tab.subs) {
 		if (tab.id == "worklog" && sub.id == "tracks" && !choices.has_tracks) continue;
-		items += html(R"(<a class="{}" href="/ui/{}/{}">{}</a>)", sub.id == page.sub ? "sub-tab active" : "sub-tab", tab.id, sub.id, sub.label);
+		const std::string home = "/ui/" + std::string(tab.id) + "/" + std::string(sub.id);
+		items += html(R"(<a class="{}" href="{}">{}</a>)", sub.id == page.sub ? "sub-tab active" : "sub-tab", Link(address(home, { { "date", day } })), sub.label);
 	}
 	return html(R"(<nav class="sub-tabs">{}</nav>)", items);
 }
@@ -111,7 +114,8 @@ Html head(const Page& page, const Tab* tab, const Choices& choices) {
 <link rel="stylesheet" href="/ui/assets/base.css">
 <link rel="stylesheet" href="/ui/assets/frame.css">
 <link rel="stylesheet" href="/ui/assets/parts.css">
-{}<script type="module" src="/ui/assets/ui.js"></script>
+{}<script type="module" src="/ui/assets/page-errors.js"></script>
+<script type="module" src="/ui/assets/ui.js"></script>
 <script type="module" src="/ui/assets/pwa.js"></script>
 {}</head>)", title_of(page, tab), styles(page), scripts(page, choices));
 }
@@ -135,7 +139,7 @@ Reply framed(const Visit& visit, const Page& page) {
 	const Html top = html(R"(<header class="topbar"><a class="brand" href="/ui/">Memoria</a>{}
 <div class="topbar-controls">{}<a class="button ghost" href="/ui/settings">⚙ 設定</a></div></header>)", activity_badge(visit), help_drawer(page.help));
 	const Html middle = html(R"(<div class="layout"><main id="screen" class="screen">{}{}</main><aside id="detail" class="detail" {}>{}</aside></div>)",
-		tab ? sub_tab_bar(page, *tab, choices) : Html(), page.body, hidden(page.detail.empty()), page.detail);
+		tab ? sub_tab_bar(visit, page, *tab, choices) : Html(), page.body, hidden(page.detail.empty()), page.detail);
 	const Html whole = html(R"(<!doctype html><html lang="ja">{}<body>
 {}
 {}

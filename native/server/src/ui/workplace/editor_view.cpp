@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "ui/format.hpp"
+#include "ui/maps/place_fields.hpp"
 #include "ui/parts.hpp"
 #include "ui/workplace/list_view.hpp"
 
@@ -19,11 +20,10 @@ Html text_input(std::string_view label, std::string_view name, const Json& place
 	return html(R"(<label class="field">{}<input type="text" name="{}" value="{}" placeholder="{}"></label>)", label, name, place.at(name).as_string(), placeholder);
 }
 
-Html name_and_address(const Json& place, bool starts_here) {
-	return html(R"(<div class="toolbar"><button type="button" class="ghost" data-fill-position {}>📍 現在地を入れる</button><span class="muted" data-status="position" role="status"></span></div>
-<label class="field">名前<input type="text" name="name" value="{}" placeholder="例: WeWork 六本木" required></label>{}
-<div class="place-position"><label class="field">緯度 (任意)<input type="number" step="any" name="latitude" value="{}"></label><label class="field">経度 (任意)<input type="number" step="any" name="longitude" value="{}"></label></div>)",
-		at_once(starts_here), place.at("name").as_string(), text_input("住所", "address", place, "例: 東京都港区六本木…"), plain(place.at("latitude")), plain(place.at("longitude")));
+//現在地を入れるか、地図で場所を選ぶと、空いている名前と住所も入る (workplace.js)
+Html name_and_position(const Json& place, bool has_map) {
+	return html(R"(<label class="field">名前<input type="text" name="name" value="{}" placeholder="例: WeWork 六本木" required></label>{}{}<p class="muted" data-status="position" role="status"></p>)", place.at("name").as_string(), text_input("住所", "address", place, "例: 東京都港区六本木…"),
+		place_fields({ .lat = plain(place.at("latitude")), .lon = plain(place.at("longitude")), .lat_name = "latitude", .lon_name = "longitude", .place_name = "name", .has_map = has_map }));
 }
 
 Html networks(const Json& place) {
@@ -40,13 +40,13 @@ Html home_and_radius(const Json& place) {
 
 }
 
-Html editor_view(const Json& place, bool starts_here) {
+Html editor_view(const Json& place, bool starts_here, bool has_map) {
 	const bool is_new = place.is_null();
 	const std::string base = std::string(kPath) + "/" + plain(place.at("id"));
-	const Html form = html(R"(<form class="foundation-form" method="post" action="{}">{}{}{}{}{}
+	const Html form = html(R"(<form class="foundation-form" method="post" action="{}" data-workplace {}>{}{}{}{}{}
 <label class="field">説明 / メモ<textarea name="description" rows="5" placeholder="営業時間・電源・席数・雰囲気など">
 {}</textarea></label><div class="actions"><button data-while="保存中…">保存</button></div></form>)",
-		Link(is_new ? std::string(kPath) + "/add" : base + "/save"), name_and_address(place, starts_here), text_input("URL (任意)", "url", place, "https://…"), text_input("タグ (カンマ区切り)", "tags", place, "wifi, 電源, 静か"),
+		Link(is_new ? std::string(kPath) + "/add" : base + "/save"), at_once(starts_here), name_and_position(place, has_map), text_input("URL (任意)", "url", place, "https://…"), text_input("タグ (カンマ区切り)", "tags", place, "wifi, 電源, 静か"),
 		networks(place), home_and_radius(place), place.at("description").as_string());
 	const Html erase = is_new ? Html() : html(R"(<div class="actions">{}</div>)", action_button({ .action = base + "/delete", .label = "削除", .style = "danger", .question = "この場所を削除しますか？" }));
 	return detail_panel(is_new ? "作業場所を追加" : "作業場所を変更", kPath, html(R"({}{})", form, erase));
