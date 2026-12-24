@@ -55,8 +55,8 @@
 | G7 AI・ニュース・買い物 | **済**: `/ui/ai/{recommend,articles,seeds,advice,releases,trends}` (`ui/ai/`)、`/ui/rss` と中の 6 つ (`ui/rss/`。中の切り替えは画面が自分で出す)、`/ui/shopping` (`ui/shopping/`) |
 | G8 設定・はじめての案内・ユーザーアプリ | **済**: 設定の残り 7 個 (`ui/settings/`)、はじめての案内 6 枚 (`ui/tutorial/`。初めての端末では `first-visit.js` が誘う)、通信の記録 (`ui/packets/`。新しく作った)、ふるさと納税 (`ui/gifts/`)。残りは、本社PC で通信の記録のプロセスごとの画面 (Windows だけ中身が入る) と本物の tshark を見ること |
 | G9 `/` の切り替えとブラウザでの確かめ | **済**: `/` は `/ui/` の画面へ移し、`server/public/` は配らない (`ui/{entry_screens,old_addresses,site_files}`)。前の画面の番地 (`/?tab=…`・`/share` の戻り先) は、当たる画面を開く。全部の画面を本物の Chrome で開く `native/parity/browser.mjs` と、CI の `browser` の job (作った環境に Chrome が無かったので、本物での確かめは CI だけ)。残りは、できた画像 (artifact の `screens`) を人の目で見ること、ホーム画面に置いた PWA と本物の通知を押したときの動きを、本番の切り替えのときに実機で見ること |
-| H1 デスクトップ版 | **済**: `memoria-desktop` (`native/desktop/`。Windows だけ)。窓・常駐の印・自動起動・本体の起動と停止・`window.memoria`。作り方と確かめ方は [README](../../native/desktop/README.md)。残りは、CI の Windows の job (`memoria_desktop_smoke` が本物の WebView2 で画面を開く) を通すことと、本社PC で窓・印・自動起動・ログオフを見ること。配る形 (インストーラー) はまだ無い |
-| 残り | 互いにほとんど触らないので、並べて進めてよい |
+| H1 デスクトップ版 | **済**: `memoria-desktop` (`native/desktop/`。Windows だけ)。窓・常駐の印・自動起動・本体の起動と停止・`window.memoria`。作り方と確かめ方は [README](../../native/desktop/README.md)。CI の Windows の job で、組み立てと `memoria_desktop_smoke` (本物の WebView2 で画面を開く) が通る。残りは、本社PC で窓・印・自動起動・ログオフを見ること。配る形 (インストーラー) はまだ無い |
+| 残り | 移植の段 (A0〜H1・S1) は全部 main にある。残りは、本社PC での確認 (各段の「残りは」)、本番の切り替え、そのあとの Node 版の削除。どれも K.M. の返事をもらってから |
 
 ## 決まり
 
