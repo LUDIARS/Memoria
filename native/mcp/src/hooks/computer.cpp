@@ -7,6 +7,7 @@
 #include <portus/socket.hpp>
 
 #ifdef _WIN32
+#include <winsock2.h>
 #include <windows.h>
 #include <lmcons.h>
 #else

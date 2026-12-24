@@ -8,6 +8,7 @@
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
 //     until(json): 裏の処理を待つ。真になるまで同じ要求を送り直し、最後の応答を比べる
+//     nextSecond: 秒が変わるまで待ってから送る。秒までの時刻で並ぶ一覧が、片方だけ秒をまたいで割れないように
 //     patience: until を待つ長さ (ミリ秒。省けば 20 秒)
 //     screen: C++ 版へは、この要求の代わりに画面のフォームを送る ({ path, form, … }。lib/screens.mjs)。応答は比べず、終わりの DB が同じことを確かめる。
 //       path の無い要求なら、C++ 版の画面を開くだけ
@@ -102,6 +103,7 @@ function report(title, expected, actual) {
 const DEFAULT_PATIENCE_MS = 20_000;
 
 async function sendUntil(port, item) {
+  if (item.nextSecond) await new Promise((resolve) => setTimeout(resolve, 1000 - (Date.now() % 1000)));
   const deadline = Date.now() + (item.patience ?? DEFAULT_PATIENCE_MS);
   for (;;) {
     const response = await send(port, item);
