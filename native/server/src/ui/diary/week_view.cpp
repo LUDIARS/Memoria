@@ -1,6 +1,7 @@
 #include "ui/diary/week_view.hpp"
 
 #include <string>
+#include <string_view>
 
 #include <portus/json.hpp>
 

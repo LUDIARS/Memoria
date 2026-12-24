@@ -1,6 +1,7 @@
 #include "ui/diary/day_work_view.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <string_view>
 #include <utility>
 #include <vector>
