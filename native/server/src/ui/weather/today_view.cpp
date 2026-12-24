@@ -27,8 +27,9 @@ Html frame(const Html& body) {
 	return html(R"(<section id="weather-today" class="panel">{}</section>)", body);
 }
 
+//0.0 を足して、-0.4 が "-0" になるのを避ける
 std::string degrees(const Json& value) {
-	return value.is_number() ? fixed(std::round(value.as_number()), 0) + "℃" : std::string(kNothing);
+	return value.is_number() ? fixed(std::round(value.as_number()) + 0.0, 0) + "℃" : std::string(kNothing);
 }
 
 std::string rain_text(const Json& summary) {
@@ -77,7 +78,7 @@ Html today_view(const Json& card) {
 	const Json& summary = card.at("summary");
 	const Json& rain = summary.at("precipitation_sum");
 	const bool is_raining = summary.at("is_raining_now").as_bool();
-	return frame(html(R"(<div class="toolbar"><h2>{} {}</h2>{}<span class="grow"></span><span class="muted">{} の予報</span></div>
+	return frame(html(R"(<div class="toolbar"><h2>今日の天気: {} {}</h2>{}<span class="grow"></span><span class="muted">{} の予報</span></div>
 <dl class="facts weather-facts"><dt>最高 / 最低</dt><dd>{} / {}</dd><dt>降水の合計</dt><dd>{}</dd><dt>雨</dt><dd>{}</dd><dt>場所</dt><dd>{}, {} ({})</dd></dl>{})",
 		summary.at("icon").as_string(), summary.at("label").as_string(), is_raining ? badge("雨", "busy") : Html(), date_time_of(card.at("fetched_at").as_number()),
 		degrees(summary.at("temp_max")), degrees(summary.at("temp_min")), rain.is_number() ? fixed(rain.as_number(), 1) + " mm" : std::string(kNothing), rain_text(summary),

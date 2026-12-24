@@ -1,4 +1,5 @@
 /* データベース > 既知エンドポイント */
+.panel > h2 { font-size: 16px; }
 .endpoint { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .endpoint > div { flex: 1 1 240px; }
 .endpoints { width: 100%; border-collapse: collapse; font-size: 13px; }

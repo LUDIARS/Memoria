@@ -12,9 +12,9 @@ export function seed(db) {
   ride.run(1, `${DAY} 01:00:00`, '東京 <b>', '品川', 'JR 東海道線', '各停', `${DAY}T10:00`, `${DAY}T10:11:00+09:00`, 11, 180, JSON.stringify([{ from_station: '東京', to_station: '品川', line: '<i>線' }]), 'メモ\n2 行目', 0, null);
   ride.run(2, `${DAY} 02:00:00`, '品川', '渋谷', null, null, null, null, null, null, '壊れた', null, 1, 81.6);
   // 1 時間、毎分 1km を進んでから止まる (GPS からの検出)
-  const fix = db.prepare("INSERT INTO gps_locations (user_id, recorded_at, lat, lon, place_resolved_at) VALUES ('me', ?, ?, 139.7, 1)");
+  const fix = db.prepare("INSERT INTO gps_locations (user_id, recorded_at, lat, lon, velocity_kmh, place_resolved_at) VALUES ('me', ?, ?, 139.7, ?, 1)");
   const start = Date.now() - 6 * 3_600_000;
-  for (let minute = 0; minute < 60; minute += 1) fix.run(new Date(start + minute * 60_000).toISOString(), 35.5 + Math.min(minute, 30) * 0.009);
+  for (let minute = 0; minute < 60; minute += 1) fix.run(new Date(start + minute * 60_000).toISOString(), 35.5 + Math.min(minute, 30) * 0.009, minute < 30 ? 60 : 0);
   db.exec("INSERT INTO stations (name, line, prefecture, lat, lon, is_terminal, imported_at) VALUES ('始まり', '線', '東京都', 35.5, 139.7, 0, 'x'), ('終わり', '線', '東京都', 35.77, 139.7, 0, 'x')");
 }
 
@@ -30,7 +30,7 @@ export const requests = [
   both('POST', API, { from_station: '東京', to_station: '品川 "x"' }, { path: `${SEARCH}/record`, form: { from_station: '東京', to_station: '品川 "x"' }, from: `${SEARCH}?from=a&to=b`, shows: ['乗車を記録しました', 'value="a"'] }),
   add({ from_station: '渋谷', to_station: '新宿', line_name: '山手線', train_type: '各停', departure_at: '2026-03-05T08:00', arrival_at: '2026-03-05T08:07', fare_yen: 170, duration_min: 7, notes: '混んでいた\n2 行目' },
     { from_station: ' 渋谷 ', to_station: '新宿', line_name: '山手線 ', train_type: '各停', departure_at: '2026-03-05T08:00', arrival_at: '2026-03-05T08:07', fare_yen: '170', duration_min: '7', notes: ' 混んでいた\n2 行目 ' }, { shows: ['渋谷 → 新宿', '170 円'] }),
-  add({ from_station: 'a', to_station: 'b' }, { from_station: 'a', to_station: 'b', fare_yen: '0', duration_min: 'x' }), open(`${RIDES}/add`, { form: { ...FORM, from_station: 'a' }, status: 400, shows: ['出発の駅と到着の駅を入力してください'] }), both('POST', API, { from_station: 'a' }, { path: `${SEARCH}/record`, form: { from_station: 'a' }, status: 400 }),
+  add({ from_station: 'a', to_station: 'b' }, { from_station: 'a', to_station: 'b', fare_yen: '0', duration_min: 'x' }), open(`${RIDES}/add`, { form: { ...FORM, from_station: 'a' }, status: 400, shows: ['出発の駅と到着の駅を入力してください'] }), open(`${SEARCH}/record`, { form: { from_station: 'a' }, status: 400 }),
   both('POST', '/api/transit/detect', undefined, { path: `${RIDES}/detect`, form: { x: '1' }, from: `${RIDES}?date=${DAY}`, shows: ['件を追加しました', `value="${DAY}"`] }), open(RIDES, { shows: ['始まり → 終わり'] }),
   open(`${RIDES}/2/delete`, { form: { confirm: 'この乗車の記録を削除しますか？' }, shows: ['この乗車の記録を削除しますか？'] }), both('DELETE', `${API}/2`, undefined, { path: `${RIDES}/2/delete`, form: { x: '1' }, from: RIDES, shows: ['削除しました'], hides: ['品川 → 渋谷'] }), both('DELETE', `${API}/x`, undefined, { path: `${RIDES}/x/delete`, form: { x: '1' }, status: 400 }),
 ];

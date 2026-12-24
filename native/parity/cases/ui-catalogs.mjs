@@ -48,13 +48,15 @@ const places = [
   geo(false), open(PLACES, { shows: ['判定は切られています'], hides: ['ここで作業中', 'checkin.js'] }), checkin(35.7, 139.7, { status: 403 }), geo(true),
 ];
 
-const app = (name, body, screen) => both('PATCH', `/api/activity/applications/${encodeURIComponent(name)}`, body, { path: `${APPS}/save`, form: { process_name: name, ...body }, from: `${APPS}?q=x&open=${encodeURIComponent(name)}`, shows: ['アプリを保存しました'], ...screen });
+/** 経路の名前は 2 度戻されるので、% の入った名前は 2 回直して送る */
+const twice = (name) => encodeURIComponent(encodeURIComponent(name));
+const app = (name, body, screen) => both('PATCH', `/api/activity/applications/${twice(name)}`, body, { path: `${APPS}/save`, form: { process_name: name, ...body }, from: `${APPS}?q=x&open=${encodeURIComponent(name)}`, shows: ['アプリを保存しました'], ...screen });
 const apps = [
   both('GET', '/api/activity/applications', undefined, { path: APPS, shows: ['4 件', 'VS Code', 'エディタ &lt;b&gt;', '💼 仕事', '分類失敗', '✎ 編集済み', '分類待ち', '(未分類)', 'odd', 'open=a%2Fb+%26+100%25'] }), open(`${APPS}?q=vs+co`, { shows: ['1 件', 'value="vs co"'], hides: ['分類待ち'] }), open(`${APPS}?q=zzz`, { shows: ['当てはまるアプリはありません'] }),
   open(`${APPS}?open=${encodeURIComponent('a/b & 100%')}`, { shows: ['a/b &amp; 100%', '分類失敗 (前の &lt;失敗&gt;)', 'value="" selected'] }), open(`${APPS}?open=Code`, { shows: ['2026/3/1 9:00:00', 'value="work" selected'] }), open(`${APPS}?open=none`, { shows: ['class="detail" hidden'] }),
   app('Code', { name: '直した', kind: 'creative', description: '1\n2' }, { from: `${APPS}?open=Code`, shows: ['アプリを保存しました', '直した', '🎨 クリエイティブ'] }), app('a/b & 100%', { name: '', kind: '', description: '' }),
-  both('POST', `/api/activity/applications/${encodeURIComponent('待ち')}/classify-now`, undefined, { path: `${APPS}/classify`, form: { process_name: '待ち' }, from: `${APPS}?open=${encodeURIComponent('待ち')}`, status: 502, shows: ['id="failure"'] }),
-  both('POST', `/api/activity/applications/${encodeURIComponent(MARKED)}/classify-now`, undefined, { path: `${APPS}/classify`, form: { process_name: MARKED }, from: `${APPS}?open=${encodeURIComponent(MARKED)}`, shows: ['分類し直しました', '分類した名前', '🎮 ゲーム'] }),
+  both('POST', `/api/activity/applications/${twice('待ち')}/classify-now`, undefined, { path: `${APPS}/classify`, form: { process_name: '待ち' }, from: `${APPS}?open=${encodeURIComponent('待ち')}`, status: 502, shows: ['id="failure"'] }),
+  both('POST', `/api/activity/applications/${twice(MARKED)}/classify-now`, undefined, { path: `${APPS}/classify`, form: { process_name: MARKED }, from: `${APPS}?open=${encodeURIComponent(MARKED)}`, shows: ['分類し直しました', '分類した名前', '🎮 ゲーム'] }),
 ];
 
 const register = (key, note) => ({ method: 'POST', path: '/api/packet-monitor/registered', body: { key, note } });
@@ -68,9 +70,9 @@ const endpoints = [
 const repos = [
   both('GET', '/api/repos', undefined, { path: REPOS, shows: ['o/full', '✗ 失敗', 'CI &quot;x&quot;', '🔃 PR 60', '⭕ Issue 3', '件名 &lt;b&gt;', '⚠ 見つからない &lt;x&gt;', '🔃 PR —', '実行中', 'いつか', 'トークンが未設定'], hides: ['href="javascript'] }),
   open(`${REPOS}?open=5`, { shows: ['#55 題名 &lt;i&gt;', '新しい 50 件です', 'data-load="/ui/database/projects/5/commits"', '<span>#54 題名 54</span>'], hides: ['href="javascript'] }), open(`${REPOS}?open=7`, { shows: ['開いている PR と Issue はありません'] }), open(`${REPOS}?open=99`, { shows: ['class="detail" hidden'] }),
-  open(`${REPOS}/5/commits`, { shows: ['<code>sha1</code>', '件名 1', '人1'] }), open(`${REPOS}/6/commits`, { shows: ['id="repo-commits"', 'class="failure"'] }), open(`${REPOS}/99/commits`, { status: 404 }),
+  open(`${REPOS}/5/commits`, { shows: ['<code>sha1</code>', '件名 1', '人1'] }), open(`${REPOS}/6/commits`, { shows: ['id="repo-commits"', 'class="failure"'] }), both('GET', '/api/repos/99/commits', undefined, { path: `${REPOS}/99/commits`, status: 404 }),
   both('POST', '/api/repos', { url: 'o/odd' }, { path: `${REPOS}/add`, form: { url: ' o/odd ' }, shows: ['リポを追加しました', 'o/odd'] }), both('POST', '/api/repos', { url: 'o/full' }, { path: `${REPOS}/add`, form: { url: 'o/full' }, status: 409, shows: ['登録済みです'] }), both('POST', '/api/repos', { url: 'https://gitlab.com/a/b' }, { path: `${REPOS}/add`, form: { url: 'https://gitlab.com/a/b' }, status: 400 }), open(`${REPOS}/add`, { form: { url: ' ' }, status: 400, shows: ['owner/name を入力してください'] }),
-  both('POST', '/api/repos/5/refresh', undefined, { path: `${REPOS}/5/refresh`, form: post, from: `${REPOS}?open=5`, shows: ['更新しました', 'pull 0'] }), both('POST', '/api/repos/99/refresh', undefined, { path: `${REPOS}/99/refresh`, form: post, status: 404 }),
+  both('POST', '/api/repos/5/refresh', undefined, { path: `${REPOS}/5/refresh`, form: post, from: `${REPOS}?open=5`, shows: ['更新しました', '件名 0'] }), both('POST', '/api/repos/99/refresh', undefined, { path: `${REPOS}/99/refresh`, form: post, status: 404 }),
   open(`${REPOS}/7/delete`, { form: { confirm: '「o/empty」を一覧から外しますか？' }, shows: ['「o/empty」を一覧から外しますか？'] }), both('DELETE', '/api/repos/7', undefined, { path: `${REPOS}/7/delete`, form: post, shows: ['一覧から外しました'], hides: ['o/empty'] }), both('POST', '/api/repos/refresh', undefined, { path: `${REPOS}/refresh`, form: post, shows: ['全部のリポを更新しました'] }),
 ];
 

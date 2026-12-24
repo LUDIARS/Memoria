@@ -73,17 +73,22 @@ enhance('[data-fill-wifi]', (button) => {
 
 enhance('form[data-position]', (form) => {
   const { latitude, longitude } = form.elements;
+  let isAsking = false;
   form.addEventListener('submit', async (event) => {
     if (latitude.value !== '') return;		// 下で入れてから送り直したもの。ui.js に任せる
     event.preventDefault();
+    if (isAsking) return;
+    isAsking = true;
+    notify('現在地を調べています…');
     try {
       const at = await currentPosition();
       latitude.value = at.latitude;
       longitude.value = at.longitude;
-      form.requestSubmit(event.submitter);
+      form.requestSubmit(event.submitter ?? undefined);
     } catch (error) {
       notify(error.message, true);
     } finally {
+      isAsking = false;
       latitude.value = '';		// 次に押したときは、また調べる
       longitude.value = '';
     }

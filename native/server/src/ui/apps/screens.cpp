@@ -28,9 +28,14 @@ std::string process_of(Visit& visit) {
 	return visit.form().text("process_name");
 }
 
+//API は、経路の名前をもう一度戻してから使う (Node 版と同じ)。% の入った名前が壊れないよう、2 回直して渡す
+std::string api_of(const std::string& process) {
+	return std::string(kApi) + "/" + path_part(path_part(process));
+}
+
 Reply save(Visit& visit) {
 	const Form& form = visit.form();
-	visit.send("PATCH", std::string(kApi) + "/" + path_part(process_of(visit)), Json::object({
+	visit.send("PATCH", api_of(process_of(visit)), Json::object({
 		{ "name", form.trimmed("name") }, { "kind", form.text("kind") }, { "description", form.trimmed("description") },
 	}));
 	return visit.back(AppPlace{ .search = "", .opened = process_of(visit) }.address(), "アプリを保存しました");
@@ -38,7 +43,7 @@ Reply save(Visit& visit) {
 
 //分類は、AI の返事が来るまで待つ
 Reply classify(Visit& visit) {
-	visit.send("POST", std::string(kApi) + "/" + path_part(process_of(visit)) + "/classify-now");
+	visit.send("POST", api_of(process_of(visit)) + "/classify-now");
 	return visit.back(AppPlace{ .search = "", .opened = process_of(visit) }.address(), "分類し直しました");
 }
 

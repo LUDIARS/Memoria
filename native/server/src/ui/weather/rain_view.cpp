@@ -97,7 +97,7 @@ Html review_part(const Json& decisions) {
 	Html rows;
 	for (const Json& decision : decisions.items()) rows += decision_row(decision);
 	if (rows.empty()) return html(R"(<div id="weather-review"></div>)");
-	return html(R"(<section id="weather-review" class="panel"><h2>判断の確かめ</h2><p class="muted">ルールが先に判断したものです。合っているかを押すと育っていき、やがて AI を使わずに判断します。</p><ul class="rows">{}</ul></section>)", rows);
+	return html(R"(<section id="weather-review" class="panel"><h2>判断の確かめ</h2><p class="muted">AI とルールの、雨などの判断です。合っているかを押すとルールが育ち、やがて AI を使わずに判断します。</p><ul class="rows">{}</ul></section>)", rows);
 }
 
 Html ensemble_part(const Json& ensemble) {

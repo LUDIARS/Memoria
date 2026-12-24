@@ -39,7 +39,7 @@ Reply show_parts(const Visit& visit, const Parts& parts) {
 	return visit.show({
 		.tab = "database", .sub = "weather",
 		.body = html(R"(<div class="toolbar"><form class="inline" method="post" action="{}" data-part="weather-today"><button class="ghost" data-while="取っています…">↻ 今日の天気を取り直す</button></form><a class="button ghost" href="{}" data-part="detail">📍 場所と API キー</a></div>{}{}{}{})",
-			Link(std::string(kPath) + "/refresh"), Link(address(kPath, { { "open", kSettings } })), parts.today, weather_screen::rain_part(parts.briefing), weather_screen::review_part(decisions), weather_screen::ensemble_part(parts.ensemble)),
+			Link(std::string(kPath) + "/refresh"), Link(address(kPath, { { "open", kSettings } })), parts.today, weather_screen::rain_part(parts.briefing), weather_screen::ensemble_part(parts.ensemble), weather_screen::review_part(decisions)),
 		.detail = parts.detail, .styles = { "weather.css" },
 	});
 }

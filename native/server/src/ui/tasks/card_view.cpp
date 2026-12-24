@@ -21,7 +21,6 @@ constexpr Flag draggable{ "data-task" };
 
 Html labels(const Json& task, std::int64_t now_ms) {
 	Html out;
-	if (is_goal(task)) out += badge("🎯 目標", "good");
 	if (task.at("status").as_string() == "doing") out += badge("進行中", "busy");
 	if (!is_done(task) && is_past(task.at("due_at").as_string(), now_ms)) out += badge("期限切れ", "bad");
 	if (task.at("creator_type").as_string() == "ai") out += badge("AI");
