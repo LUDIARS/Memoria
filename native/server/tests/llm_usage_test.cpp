@@ -115,8 +115,12 @@ TEST(usage_import_twice, "使用量: 同じ記録と、その写しを何度読�
 	const std::string text = claude_row("a", 5) + "\n" + claude_row("b", 7);
 	db::Database db = testing_support::memory_db();
 	db::ensure_all_schemas(db);
+	std::filesystem::file_time_type modified = std::filesystem::file_time_type::clock::now();
 	for (const char* const name : { "copy.jsonl", "s.jsonl", "copy.jsonl", "s.jsonl" }) {
-		const llm_usage::LogFile file = llm_usage::look_at(home.write(name, text), llm_usage::kClaudeCode).value();
+		const std::string path = home.write(name, text);
+		modified += std::chrono::seconds(1);		//続けて書くと、時計の刻みが粗い Windows では前と同じ時刻になる
+		std::filesystem::last_write_time(path, modified);
+		const llm_usage::LogFile file = llm_usage::look_at(path, llm_usage::kClaudeCode).value();
 		CHECK(!llm_usage::is_current(db, file));
 		(void)llm_usage::import_log(db, file, llm_usage::read_log(file, kNoCutoff, nullptr), "x");
 		CHECK(llm_usage::is_current(db, file));
