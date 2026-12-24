@@ -37,6 +37,11 @@ export function watchLive({ path, handshakes = [], group = () => '' }) {
   return async (ports) => {
     const problems = [];
     for (const item of handshakes) {
+      if (item.refused) { // C++ 版だけが断る
+        const { status } = await handshake(ports[1], item);
+        if (status !== 403) problems.push(`WebSocket の切り替えを断らない ${JSON.stringify(item)}: ${status}`);
+        continue;
+      }
       const [expected, actual] = await Promise.all(ports.map((port) => handshake(port, item)));
       if (!isDeepStrictEqual(expected, actual)) problems.push(`WebSocket の切り替え ${JSON.stringify(item)}: Node ${JSON.stringify(expected)} / C++ ${JSON.stringify(actual)}`);
     }

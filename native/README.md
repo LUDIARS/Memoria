@@ -8,6 +8,7 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 |---|---|---|---|
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
 | `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中 (本番ではまだ使えない) |
+| `mcp/` | `memoria-mcp` | `mcp-server/index.js` (MCP)・`server/hooks/` (Claude Code・Codex・git のフック) | Linux で検証済み。Windows は未確認。使い方は `memoria-mcp hook …`・`memoria-mcp install-git-hook` |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
@@ -58,6 +59,7 @@ ctest --test-dir native/build --output-on-failure
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
 `npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と
 `node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)。
+`memoria-server` を別の所へ置くときは、隣の `ui/` も一緒に写す (新しい画面 `/ui/` の CSS と JS)。
 LLM の呼び出しと待ち行列は、偽の CLI と偽の API に届くものを比べる:
 `cmake --build native/build --target memoria-parity-probe` のあと
 `node native/parity/llm.mjs --probe native/build/parity/probe/memoria-parity-probe` (Linux / macOS だけ)

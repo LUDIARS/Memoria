@@ -1,0 +1,4 @@
+#!/bin/sh
+# 見比べ用の偽の gh。本物の鍵を、偽の相手へ送らないため。FAKE_GH_TOKEN があれば、それを鍵として答える
+[ "$*" = 'auth token' ] && [ -n "$FAKE_GH_TOKEN" ] || exit 1
+printf '%s\r\n' "$FAKE_GH_TOKEN"

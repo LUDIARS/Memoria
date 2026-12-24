@@ -19,31 +19,43 @@
 #include "bookmarks/html_files.hpp"
 #include "bookmarks/summary_jobs.hpp"
 #include "bookmarks/summary_notices.hpp"
+#include "books/jobs.hpp"
+#include "books/weekly.hpp"
+#include "briefing/schedule.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "dev_throughput/collector.hpp"
+#include "discord/bot.hpp"
 #include "diary/diary_jobs.hpp"
 #include "diary/entries.hpp"
 #include "diary/schedule.hpp"
 #include "domains/domain_jobs.hpp"
 #include "dig/dig_jobs.hpp"
 #include "error_log/store.hpp"
+#include "furusato/gift_app.hpp"
 #include "goals/evaluations.hpp"
+#include "home_presence/watcher.hpp"
 #include "jobs/queues.hpp"
 #include "jobs/requests.hpp"
 #include "line/client.hpp"
 #include "line_relay/actions.hpp"
 #include "llm/runner.hpp"
+#include "llm_usage/sync.hpp"
 #include "locations/inbox.hpp"
 #include "locations/live_feed.hpp"
 #include "mqtt/service.hpp"
+#include "packet_monitor/routes.hpp"
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
 #include "push/sender.hpp"
+#include "rail_status/board.hpp"
 #include "recommendations/maker.hpp"
 #include "recommendations/runs.hpp"
 #include "shopping/collector.hpp"
 #include "shopping/daily_refresh.hpp"
+#include "release_watch/collector.hpp"
+#include "release_watch/daily_round.hpp"
 #include "rss/background.hpp"
 #include "rss/collector.hpp"
 #include "rss/editor.hpp"
@@ -87,6 +99,8 @@ public:
 private:
 	//古い版の日記の大きな列を、ファイルへ出す
 	void move_diary_columns();
+	//Discord の知らせのきっかけのうち、位置のものを、帰宅と出発の決まりへ移す
+	void move_home_triggers();
 	//前に終わったときに途中だった仕事を積み直す
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
@@ -110,6 +124,11 @@ private:
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
 	[[nodiscard]] tabula::NoteRouteDeps note_deps();
 	[[nodiscard]] goals::GoalSource goal_source();
+	[[nodiscard]] briefing::Materials briefing_materials();
+	[[nodiscard]] briefing::DiscordOutlet briefing_to_discord();
+	[[nodiscard]] discord::BotDeps bot_deps();
+	[[nodiscard]] home_presence::NoticeDeps home_notice_deps();
+	[[nodiscard]] furusato::GiftAppDeps gift_app_deps();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける
 	[[nodiscard]] portus::Reply refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply);
 
@@ -147,8 +166,14 @@ private:
 	diary::Schedule diary_schedule_;
 	shopping::Collector shopping_;
 	shopping::DailyRefresh daily_shopping_;
+	release_watch::Collector releases_;
+	release_watch::DailyRound daily_releases_;
+	dev_throughput::Collector dev_throughput_;
+	books::Jobs book_jobs_;
+	books::WeeklySchedule weekly_books_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
 	agents::Runs agent_runs_;
+	llm_usage::UsageSync usage_sync_;
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
 	const tabula::Client tabula_;
@@ -158,6 +183,12 @@ private:
 	blackbox::Engine rule_engine_;
 	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
 	weather::MorningBriefing morning_briefing_;
+	briefing::Schedule briefing_schedule_;
+	rail_status::Board rail_board_;
+	home_presence::Watcher home_watcher_;
+	discord::Bot bot_;
+	packet_monitor::Monitor packet_monitor_;
+	furusato::GiftApp gift_app_;
 };
 
 }

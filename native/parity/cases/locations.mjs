@@ -1,6 +1,7 @@
 // 位置: 端末からの受信・一覧・圧縮・削除と、画面へ流す WebSocket
 import { inUtc, makeRandom } from '../lib/samples.mjs';
 import { watchLive } from '../lib/live.mjs';
+import { refused } from '../lib/compare.mjs';
 
 const KEY = 'secret-鍵 1';
 const DAY = '2026-03-05';
@@ -74,7 +75,7 @@ export const watch = watchLive({
   path: '/ws/locations',
   group: (message) => message.type,
   handshakes: [
-    { path: '/ws/locations' }, { path: '/ws/locations?x=1' }, { path: '/ws/locations', headers: { origin: 'http://localhost:5180' } },
+    { path: '/ws/locations' }, { path: '/ws/locations?x=1' }, { path: '/ws/locations', headers: { host: 'localhost:5180', origin: 'http://localhost:5180' } }, ...[{ origin: 'http://localhost:3000' }, { host: 'evil.example' }].map((headers) => refused({ path: '/ws/locations', headers })),
     { path: '/ws/locations', headers: { 'sec-websocket-extensions': 'permessage-deflate' } },
     { path: '/ws/locations', headers: { 'sec-websocket-key': 'short' } },
   ],

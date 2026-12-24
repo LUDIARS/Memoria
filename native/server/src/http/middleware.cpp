@@ -1,6 +1,7 @@
 #include "http/middleware.hpp"
 
 #include <exception>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -8,6 +9,7 @@
 #include <portus/util.hpp>
 
 #include "http/reply.hpp"
+#include "http/same_machine.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::http {
@@ -60,8 +62,11 @@ void add_security_headers(Reply& reply) {
 	for (const auto& [name, value] : kSecurityHeaders) set_header(reply, name, value);
 }
 
-void add_api_cors(Reply& reply, std::string_view path) {
-	if (is_api_path(path)) set_header(reply, "access-control-allow-origin", "*");
+void add_extension_cors(Reply& reply, const RequestContext& ctx) {
+	const std::optional<std::string> reader = extension_origin(request_origin(ctx));
+	if (!reader || !is_api_path(ctx.path)) return;
+	set_header(reply, "access-control-allow-origin", *reader);
+	reply.headers.emplace_back("vary", "Origin");
 }
 
 Reply security_headers(RequestContext&, const Next& next) {
@@ -70,9 +75,9 @@ Reply security_headers(RequestContext&, const Next& next) {
 	return reply;
 }
 
-Reply api_cors(RequestContext& ctx, const Next& next) {
+Reply extension_cors(RequestContext& ctx, const Next& next) {
 	Reply reply = is_api_path(ctx.path) && ctx.method == "OPTIONS" ? preflight(ctx) : next();
-	add_api_cors(reply, ctx.path);
+	add_extension_cors(reply, ctx);
 	return reply;
 }
 

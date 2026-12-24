@@ -1,6 +1,8 @@
 //自動生成: native/server/tools/generate_tables.mjs。手で直さない
 #include "charset/tables.hpp"
 
+#include <iterator>
+
 namespace memoria::server::charset {
 
 const char16_t kSingleByteTables[][kSingleByteCount + 1] = {

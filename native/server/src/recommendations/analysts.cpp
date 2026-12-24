@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 
 #include "js/coerce.hpp"
 #include "recommendations/materials.hpp"

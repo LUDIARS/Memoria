@@ -1,9 +1,11 @@
 #include "tasks/select.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <limits>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 #include <portus/text.hpp>
 
@@ -26,14 +28,7 @@ std::optional<std::int64_t> due_ms(const Json& task) {
 }
 
 bool has_category(const Json& task, const std::vector<std::string>& wanted) {
-	const auto is_wanted = [&](std::string_view name) { return !name.empty() && std::ranges::find(wanted, name) != wanted.end(); };
-	const std::string& names = task.at("category").as_string();		//コンマ区切り
-	for (std::size_t start = 0;;) {
-		const std::size_t end = names.find(',', start);
-		if (is_wanted(portus::ecma_trim(std::string_view(names).substr(start, end - start)))) return true;
-		if (end == std::string::npos) return false;
-		start = end + 1;
-	}
+	return std::ranges::any_of(category_names(task), [&](const std::string& name) { return std::ranges::find(wanted, name) != wanted.end(); });
 }
 
 }
@@ -50,6 +45,23 @@ Filter filter_from(const Json& value) {
 	if (!names.empty()) filter.categories = std::move(names);
 	if (value.at("deadline").as_string() == "all") filter.deadline = Deadline::any;
 	return filter;
+}
+
+Json to_json(const Filter& filter) {
+	Json categories = Json::array();
+	for (const std::string& name : filter.categories) categories.push_back(name);
+	return Json::object({ { "categories", std::move(categories) }, { "deadline", filter.deadline == Deadline::any ? "all" : "due_today_or_overdue" } });
+}
+
+std::vector<std::string> category_names(const Json& task) {
+	const std::string_view names = task.at("category").as_string();
+	std::vector<std::string> out;
+	for (std::size_t start = 0; start <= names.size();) {
+		const std::size_t end = std::min(names.find(',', start), names.size());
+		if (const std::string_view name = portus::ecma_trim(names.substr(start, end - start)); !name.empty()) out.emplace_back(name);
+		start = end + 1;
+	}
+	return out;
 }
 
 bool matches(const Json& task, const Filter& filter, std::int64_t now_ms) {

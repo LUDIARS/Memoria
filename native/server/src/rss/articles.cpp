@@ -4,6 +4,7 @@
 
 #include "db/json_row.hpp"
 #include "http/request.hpp"
+#include "js/coerce.hpp"
 
 namespace memoria::server::rss {
 
@@ -57,6 +58,13 @@ Json list_recent_top(db::Database& db, double hours, double limit) {
 		WHERE COALESCE(a.published_at, a.fetched_at) >= ?
 		ORDER BY (a.ai_score IS NULL), a.ai_score DESC, a.published_at DESC
 		LIMIT ?)sql").c_str(), { since, limit });
+}
+
+Json list_fetched_within(db::Database& db, double minutes, double limit) {
+	return db::select_all(db, (std::string(kSelect) + R"sql(
+		WHERE a.fetched_at >= datetime('now', ?)
+		ORDER BY a.fetched_at DESC, a.id DESC
+		LIMIT ?)sql").c_str(), { "-" + js::to_string(minutes) + " minutes", limit });
 }
 
 Json list_to_notify(db::Database& db, double min_score, double limit) {

@@ -5,6 +5,9 @@
 #include <portus/json.hpp>
 #include <portus/util.hpp>
 
+#include "http/machine_names.hpp"
+#include "http/same_machine.hpp"
+
 namespace memoria::server::locations {
 
 using portus::Json;
@@ -24,7 +27,10 @@ portus::WebSocketUpgradeOptions LiveFeed::upgrade_options() {
 	portus::WebSocketUpgradeOptions options;
 	options.path = "/ws/locations";
 	options.max_payload = kMaxIncomingBytes;
-	options.authorize = [](const portus::RequestHead&, std::string_view) { return std::optional<Json>(Json()); };	//Node 版と同じく条件を付けない
+	//ほかの経路と同じ所からだけ受ける
+	options.authorize = [](const portus::RequestHead& head, std::string_view remote_address) {
+		return http::is_known_source(http::request_origin(head.headers, remote_address), http::current_machine_names()) ? std::optional<Json>(Json()) : std::nullopt;
+	};
 	options.on_connection = [this](const Client& client, const portus::RequestHead&, const Json&) { add(client); };
 	return options;
 }

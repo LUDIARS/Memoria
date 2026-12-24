@@ -1,0 +1,74 @@
+#include "ui/routes.hpp"
+
+#include <algorithm>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+#include <memoria/shared/path_text.hpp>
+#include <portus/http_static.hpp>
+
+#include "http/reply.hpp"
+#include "ui/bookmarks/screens.hpp"
+#include "ui/entry_screens.hpp"
+#include "ui/notes/screens.hpp"
+#include "ui/screens.hpp"
+#include "ui/settings/notice_screens.hpp"
+#include "ui/words/screens.hpp"
+
+namespace memoria::server::ui {
+
+namespace {
+
+constexpr std::size_t kMaxFileBytes = 4 * 1024 * 1024;
+constexpr const char* kFolder = "ui/assets/";		//番地と、実行ファイルの隣の置き場の両方
+
+http::Routes file_routes(const std::filesystem::path& files_dir, const portus::Logger& log) {
+	portus::StaticFilesOptions options;
+	options.root = files_dir;
+	options.max_file_bytes = kMaxFileBytes;
+	std::error_code error;
+	for (const auto& entry : std::filesystem::directory_iterator(files_dir / kFolder, error)) {
+		const std::string name = kFolder + shared::utf8_from_path(entry.path().filename());
+		//中身は要求のたびに読む。古い画面の部品を掴ませない
+		if (entry.is_regular_file(error) && portus::static_content_type(name)) options.files.push_back({ name, { { "cache-control", "no-cache, must-revalidate" } } });
+	}
+	if (options.files.empty()) {
+		log.warn("the UI files are missing next to the program (ui/assets/). The pages under /ui/ will have no styles");
+		return {};
+	}
+	return portus::static_file_routes(options);
+}
+
+}
+
+http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path& files_dir, const portus::Logger& log) {
+	http::Routes table = file_routes(files_dir, log);
+	Screens screens(std::move(api));
+	//G1
+	add_bookmark_screens(screens);
+	add_word_screens(screens);
+	add_note_screens(screens);
+	add_notice_settings_screens(screens);
+
+	//G2
+
+	//G3
+
+	//G4
+
+	//G5
+
+	//G6
+
+	//G7
+
+	//G8
+
+	add_entry_screens(screens);		//まだ無いタブも受けるので、最後に置く
+	http::append(table, screens.take());
+	return table;
+}
+
+}

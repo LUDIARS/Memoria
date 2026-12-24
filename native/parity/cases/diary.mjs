@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { addInputColumn, DAYS, seedDays, seedProfile } from '../lib/day-samples.mjs';
+import { refused } from '../lib/compare.mjs';
 
 const [FIRST, SPRING, LAST] = DAYS;
 const LISTS = ['', '?limit=3', '?limit=3&offset=2', '?limit=0&offset=-4', '?limit=-1', '?limit=-2&offset=1', '?limit=999', '?limit=x&offset=y', '?offset=100000', '?limit=0x2'];
@@ -35,6 +36,7 @@ const weeks = ['2026-03-02', '2026-03-08', '2026-03-09', '2026-03-01', '2026-02-
 
 const section = (day, source) => `/api/diary/${day}/sections/${source}`;
 const good = { title: '今日のゴール', markdown: '- できた\n- まだ' };
+const gate = (headers) => ['PUT', 'DELETE'].map((method) => ({ method, path: section(LAST, 'gate'), headers, body: method === 'PUT' ? good : undefined, note: JSON.stringify(headers) }));
 const sections = [
   { method: 'PUT', path: section(FIRST, 'concordia'), body: good },
   { method: 'PUT', path: section(FIRST, 'a-1'), body: { title: ' 前後の空白 ', markdown: '本文 ', extra: 1 } },
@@ -45,8 +47,7 @@ const sections = [
     .map((body, i) => ({ method: 'PUT', path: section(LAST, 'big'), body, note: `本文 ${i}` })),
   ...['Upper', 'a_b', 'a'.repeat(64), 'a'.repeat(65), '%20', '%E6%97%A5%E8%A8%98'].map((source) => ({ method: 'PUT', path: section(LAST, source), body: good })),
   { method: 'PUT', path: section('2026-3-1', 'x'), body: good },
-  ...[{ 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'same-origin' }, { 'sec-fetch-site': 'none' }, { 'sec-fetch-site': '' }, { origin: 'https://evil.test' }, { host: 'evil.test' }]
-    .flatMap((headers) => ['PUT', 'DELETE'].map((method) => ({ method, path: section(LAST, 'gate'), headers, body: method === 'PUT' ? good : undefined, note: JSON.stringify(headers) }))),
+  ...[{ 'sec-fetch-site': 'same-origin' }, { 'sec-fetch-site': 'none' }, { 'sec-fetch-site': '' }].flatMap(gate), ...[{ 'sec-fetch-site': 'cross-site' }, { origin: 'https://evil.test' }, { host: 'evil.test' }].flatMap(gate).map(refused),
   { path: `/api/diary/${FIRST}/sections` }, { path: `/api/diary/${LAST}/sections` }, { path: '/api/diary/2026-01-01/sections' }, { path: '/api/diary/x/sections' },
   { path: section(FIRST, 'concordia') }, { path: section(FIRST, 'none') }, { path: section(FIRST, 'NG') }, { path: section('x', 'concordia') },
   { method: 'DELETE', path: section(FIRST, 'a-1') }, { method: 'DELETE', path: section(FIRST, 'a-1') }, { method: 'DELETE', path: section(FIRST, 'NG') },

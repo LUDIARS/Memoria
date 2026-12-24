@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 
 import { ECHO_CLAUDE, NO_CLAUDE, replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
+import { refused } from '../lib/compare.mjs';
 
 const DAY = '2026-01-02';
 /** その仕事だけを、起動できない claude に頼む */
@@ -67,7 +68,7 @@ const put = (key, body, headers = {}) => ({ method: 'PUT', path: `/api/ai/articl
 const EDITS = [
   put(KEY, knowledge), put(KEY, { ...knowledge, title: '2 度目' }), put(KEY.replace('4cde', '5cde'), knowledge), put(KEY.toUpperCase(), knowledge), put(KEY.replace('8f01', 'cf01'), knowledge), put(`${KEY}0`, knowledge),
   ...[{ title: ' ' }, { title: 5 }, { body_md: '' }, { source_url: 'x' }, { source_url: 'ftp://x.test/' }, { source_url: 'javascript:alert(1)' }, { source_url: 5 }, { source_url: 'https://' }].map((more) => put(KEY.replace('0123', 'aaaa'), { ...knowledge, ...more })),
-  put(KEY.replace('0123', 'aaaa'), '{oops'), put(KEY.replace('0123', 'aaaa'), 'null'), put(KEY.replace('0123', 'aaaa'), [knowledge]), put(KEY.replace('0123', 'bbbb'), knowledge, { origin: 'https://evil.test' }), put(KEY.replace('0123', 'cccc'), { ...knowledge, body_md: '長い本文'.repeat(200_000) }),
+  put(KEY.replace('0123', 'aaaa'), '{oops'), put(KEY.replace('0123', 'aaaa'), 'null'), put(KEY.replace('0123', 'aaaa'), [knowledge]), refused(put(KEY.replace('0123', 'bbbb'), knowledge, { origin: 'https://evil.test' })), put(KEY.replace('0123', 'cccc'), { ...knowledge, body_md: '長い本文'.repeat(200_000) }),
   post('/api/ai/articles/repair-bodies'), get('/api/ai/articles?limit=500'), post('/api/ai/articles/repair-bodies'),
   ...['1', '2', '999', 'x'].map((id) => post(`/api/ai/seeds/${id}/dismiss`)), get('/api/ai/seeds?status='),
 ];
@@ -140,7 +141,7 @@ const transcribe = (id, headers = {}) => ({ method: 'POST', path: `/api/ai/artic
 const host = (extra) => ({ host: 'localhost:9000', ...extra });
 const TRANSCRIPTIONS = [
   transcribe(1, host()), transcribe(2, host({ 'x-forwarded-proto': ' HTTPS , http' })), transcribe(2, { host: 'localhost:443', 'x-forwarded-proto': 'https' }), transcribe(2, { host: 'localhost:80', 'x-forwarded-proto': 'ftp' }), transcribe(2, { host: '[::1]:80', 'x-forwarded-proto': 'https' }),
-  ...[3, 4, 5, 6, 999, 'x'].map((id) => transcribe(id, host())), ...['same-origin', 'none', 'cross-site', 'same-site'].map((site) => transcribe(1, host({ 'sec-fetch-site': site }))), transcribe(1, host({ origin: 'https://evil.test' })), get('/api/ai/articles'),
+  ...[3, 4, 5, 6, 999, 'x'].map((id) => transcribe(id, host())), ...['same-origin', 'none'].map((site) => transcribe(1, host({ 'sec-fetch-site': site }))), ...['cross-site', 'same-site'].map((site) => refused(transcribe(1, host({ 'sec-fetch-site': site })))), refused(transcribe(1, host({ origin: 'https://evil.test' }))), get('/api/ai/articles'),
 ];
 const seedTranscribed = (db) => insert(db, 'ai_articles', TRANSCRIBED);
 

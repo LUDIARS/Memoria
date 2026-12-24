@@ -2,6 +2,7 @@
 // 分類は https の先頭のページしか見ないので、偽の相手はページごとに番地 (ポート) を分ける
 import { replyMark, startFakeApi } from '../lib/fake-llm-api.mjs';
 import { OUTSIDE_ADDRESS, startOutside, startOutsideTls } from '../lib/outside.mjs';
+import { refused } from '../lib/compare.mjs';
 
 const html = (body, headers = {}, status = 200) => (req, res) => { res.writeHead(status, { 'content-type': 'text/html', ...headers }); res.end(body); };
 const page = (head, reply) => `<html><head>${head}</head><body>${replyMark(reply)} 本文  の\n続き</body></html>`;
@@ -47,7 +48,7 @@ const requestsFor = (domains) => [
   patch('a.test', { site_name: '新しい名前', notes: null, kind: 5, domain_private: true, unknown: 'x' }), patch('a.test', {}, '何も変えない'), patch('a.test', { domain_private: 0 }), patch('a.test', { domain_private: 2, title: 'x' }),
   patch('B.test:8080', { description: '', domain_private: 1 }), patch('a.test', '{', '読めない本文'), patch('a.test', '[]'), patch('none.test', { notes: 'x' }),
   { method: 'DELETE', path: '/api/domains/c%25d_e.test' }, { method: 'DELETE', path: '/api/domains/none.test' },
-  { method: 'POST', path: '/api/domains/localhost/regenerate' }, { method: 'POST', path: '/api/domains/127.0.0.1/regenerate' }, { method: 'POST', path: '/api/domains/a.test/regenerate', headers: { host: 'memoria.example' } },
+  { method: 'POST', path: '/api/domains/localhost/regenerate' }, { method: 'POST', path: '/api/domains/127.0.0.1/regenerate' }, refused({ method: 'POST', path: '/api/domains/a.test/regenerate', headers: { host: 'memoria.example' } }),
   ...['', '   ', 'x', 'localhost', '.com', 'a.b', 'a.b1c', 'http://localhost:1/', 'HTTPS://127.0.0.1/', 'http://', 'https://a b/', 'ftp://a.test/', 5, null, ['x.invalid']].map(fromUrl),
   ...['Bare.invalid/path', 'sub.bare.invalid:81?x=1', 'HTTP://User@Upper.INVALID:80/x', 'https://日本語.invalid/', 'a.test', '1.2.co日本'].map(fromUrl),
   { method: 'POST', path: '/api/domains/from-url', body: 'null' }, { method: 'POST', path: '/api/domains/from-url', body: '{' },

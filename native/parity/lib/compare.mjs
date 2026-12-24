@@ -19,6 +19,9 @@ export function maskNow(text) {
 // 接続の都合で付くもの。x-request-id は Portus が足す
 const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'transfer-encoding', 'x-request-id', 'content-length', 'last-modified']);
 
+/** C++ 版だけが、接続元の条件で断る要求 (http.mjs の refused) */
+export const refused = (item) => ({ ...item, refused: true });
+
 /** fetch はパスを直してしまうので、書いたとおりに送る。 */
 export function send(port, { method = 'GET', path, headers = {}, body }) {
   const payload = body === undefined ? undefined : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
@@ -45,12 +48,6 @@ export function send(port, { method = 'GET', path, headers = {}, body }) {
   });
 }
 
-// まだ C++ 版に移していない常駐処理が、起動と停止のときに書く行。その段が済んだら消す
-const NOT_PORTED = {
-  dev_throughput_daily: () => true, // D5: 起動時に GitHub へ聞く開発量。つながる端末でだけ行ができる
-  app_settings: (row) => row.key === 'features.home_presence.migrated_gps_triggers', // C8: 在宅の判定
-};
-
 /** 本体が起動のときに自分で書く行の、プロセスの番号だけを伏せる。 */
 const maskOwnPid = (table, row) => (table === 'server_events' && row.type === 'start' ? { ...row, details_json: row.details_json.replace(/"pid":\d+/, '"pid":0') } : row);
 
@@ -67,14 +64,15 @@ export function dumpNamedFiles(dir) {
   return existsSync(dir) ? readdirSync(dir).sort().map((name) => [name, maskNow(readFileSync(join(dir, name), 'utf8'))]) : [];
 }
 
-/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。 */
+/** DB の全部の行 (表ごと)。名前と値の対の表は、書いた順に意味が無いので名前の順にする。fix(表, 行) は、比べる前に行を直す。null を返した行は比べない。 */
 export function dumpRows(db, fix = (_table, value) => value) {
   const out = {};
   const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name").all();
   for (const { name } of tables) {
-    const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => !NOT_PORTED[name]?.(row));
+    const rows = db.prepare(`SELECT * FROM "${name}"`).all();
     if (name === 'app_settings') rows.sort((a, b) => (a.key < b.key ? -1 : 1));
-    if (rows.length > 0) out[name] = rows.map((value) => maskNow(JSON.stringify(fix(name, maskResolvedAt(name, maskOwnPid(name, value))))));
+    const kept = rows.map((value) => fix(name, maskResolvedAt(name, maskOwnPid(name, value)))).filter((value) => value !== null);
+    if (kept.length > 0) out[name] = kept.map((value) => maskNow(JSON.stringify(value)));
   }
   return out;
 }

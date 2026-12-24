@@ -54,6 +54,43 @@ add_library(memoria_server_core STATIC
 	src/bookmarks/summary_jobs.cpp
 	src/bookmarks/summary_notices.cpp
 	src/bookmarks/transfer_routes.cpp
+	src/books/book_check.cpp
+	src/books/candidate.cpp
+	src/books/book_settings.cpp
+	src/books/chat.cpp
+	src/books/enrich.cpp
+	src/books/import.cpp
+	src/books/jobs.cpp
+	src/books/llm_bibliography.cpp
+	src/books/lookup.cpp
+	src/books/names.cpp
+	src/books/new_releases.cpp
+	src/books/reading_records.cpp
+	src/books/releases.cpp
+	src/books/routes.cpp
+	src/books/shelf.cpp
+	src/books/single_flight.cpp
+	src/books/sources/access.cpp
+	src/books/sources/google_books.cpp
+	src/books/sources/ndl.cpp
+	src/books/sources/openbd.cpp
+	src/books/sources/rakuten.cpp
+	src/books/suggest.cpp
+	src/books/suggest_prompt.cpp
+	src/books/suggestions.cpp
+	src/books/watch.cpp
+	src/books/weekly.cpp
+	src/briefing/compose.cpp
+	src/briefing/delivery.cpp
+	src/briefing/disaster_section.cpp
+	src/briefing/environment_section.cpp
+	src/briefing/format.cpp
+	src/briefing/own_sections.cpp
+	src/briefing/routes.cpp
+	src/briefing/schedule.cpp
+	src/briefing/settings.cpp
+	src/briefing/train_section.cpp
+	src/briefing/weather_sections.cpp
 	src/browsing/day.cpp
 	src/browsing/known_facts.cpp
 	src/browsing/page_address.cpp
@@ -68,6 +105,13 @@ add_library(memoria_server_core STATIC
 	src/clever_search/report.cpp
 	src/clever_search/routes.cpp
 	src/clever_search/store.cpp
+	src/code_volume/collect.cpp
+	src/code_volume/command.cpp
+	src/code_volume/commit_cache.cpp
+	src/code_volume/github_commits.cpp
+	src/code_volume/period.cpp
+	src/code_volume/render_html.cpp
+	src/code_volume/report.cpp
 	src/config.cpp
 	src/db/day_window.cpp
 	src/db/json_row.cpp
@@ -103,6 +147,12 @@ add_library(memoria_server_core STATIC
 	src/db/schema/tasks.cpp
 	src/db/schema/transit.cpp
 	src/db/schema/weather.cpp
+	src/dev_throughput/collector.cpp
+	src/dev_throughput/github_counts.cpp
+	src/dev_throughput/jst_day.cpp
+	src/dev_throughput/merged_pull_requests.cpp
+	src/dev_throughput/routes.cpp
+	src/dev_throughput/store.cpp
 	src/diary/activity_summary.cpp
 	src/diary/activity_text.cpp
 	src/diary/calendar.cpp
@@ -141,6 +191,31 @@ add_library(memoria_server_core STATIC
 	src/dig/store.cpp
 	src/dig/theme.cpp
 	src/dig/web_search.cpp
+	src/discord/activity_capture.cpp
+	src/discord/answer.cpp
+	src/discord/book_commands.cpp
+	src/discord/bot.cpp
+	src/discord/briefing_post.cpp
+	src/discord/channel_book.cpp
+	src/discord/commands.cpp
+	src/discord/event_desk.cpp
+	src/discord/gateway.cpp
+	src/discord/gateway_protocol.cpp
+	src/discord/interactions.cpp
+	src/discord/layout.cpp
+	src/discord/live_bot.cpp
+	src/discord/message_router.cpp
+	src/discord/messenger.cpp
+	src/discord/monitor.cpp
+	src/discord/morning_posts.cpp
+	src/discord/own_api.cpp
+	src/discord/posts.cpp
+	src/discord/recommendations.cpp
+	src/discord/rest.cpp
+	src/discord/routes.cpp
+	src/discord/settings.cpp
+	src/discord/task_card.cpp
+	src/discord/task_links.cpp
 	src/domains/classify.cpp
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
@@ -150,8 +225,21 @@ add_library(memoria_server_core STATIC
 	src/extension_rules/rules.cpp
 	src/external_chat/routes.cpp
 	src/external_sources/routes.cpp
+	src/furusato/arrival_notice.cpp
+	src/furusato/bookmark_routes.cpp
+	src/furusato/gift_app.cpp
+	src/furusato/gift_routes.cpp
+	src/furusato/limit_estimate.cpp
+	src/furusato/page_routes.cpp
+	src/furusato/planning_routes.cpp
+	src/furusato/records.cpp
+	src/furusato/request_body.cpp
+	src/furusato/schema.cpp
+	src/furusato/suggestion_prompt.cpp
 	src/geo/distance.cpp
 	src/github/api_client.cpp
+	src/github/cli_token.cpp
+	src/github/code_files.cpp
 	src/github/day_commits.cpp
 	src/github/token_check.cpp
 	src/github/user_commits.cpp
@@ -160,6 +248,14 @@ add_library(memoria_server_core STATIC
 	src/health/resident_memory.cpp
 	src/health/routes.cpp
 	src/health/service_version.cpp
+	src/home_presence/destinations.cpp
+	src/home_presence/legacy_triggers.cpp
+	src/home_presence/notice.cpp
+	src/home_presence/place.cpp
+	src/home_presence/routes.cpp
+	src/home_presence/settings.cpp
+	src/home_presence/watcher.cpp
+	src/home_presence/zone.cpp
 	src/html/attributes.cpp
 	src/html/document.cpp
 	src/html/entities.cpp
@@ -178,12 +274,14 @@ add_library(memoria_server_core STATIC
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp
 	src/implementation_notes/routes.cpp
+	src/input_check/checker.cpp
 	src/jobs/fifo_queue.cpp
 	src/jobs/queues.cpp
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
 	src/js/date_parse.cpp
 	src/js/date_tokens.cpp
+	src/js/grouped_number.cpp
 	src/js/local_time.cpp
 	src/js/lower_case.cpp
 	src/js/lower_case_table.cpp
@@ -192,6 +290,13 @@ add_library(memoria_server_core STATIC
 	src/js/parse_float.cpp
 	src/js/pattern_case.cpp
 	src/js/pattern_case_table.cpp
+	src/js/plain_order.cpp
+	src/js/pretty_json.cpp
+	src/js/regexp.cpp
+	src/js/regexp_parse.cpp
+	src/js/regexp_program.cpp
+	src/js/shape_check.cpp
+	src/js/sort_key.cpp
 	src/js/text.cpp
 	src/js/utf8.cpp
 	src/line/client.cpp
@@ -211,6 +316,7 @@ add_library(memoria_server_core STATIC
 	src/llm/chat_api.cpp
 	src/llm/codex_events.cpp
 	src/llm/concordia_forward.cpp
+	src/llm/fenced_reply.cpp
 	src/llm/llm_config.cpp
 	src/llm/personal_settings.cpp
 	src/llm/reply_json.cpp
@@ -218,6 +324,23 @@ add_library(memoria_server_core STATIC
 	src/llm/run_cli.cpp
 	src/llm/runner.cpp
 	src/llm/text_summary.cpp
+	src/llm_usage/claude_log.cpp
+	src/llm_usage/codex_log.cpp
+	src/llm_usage/dashboard.cpp
+	src/llm_usage/git_repository.cpp
+	src/llm_usage/inventory.cpp
+	src/llm_usage/inventory_store.cpp
+	src/llm_usage/jst_calendar.cpp
+	src/llm_usage/log_files.cpp
+	src/llm_usage/log_lines.cpp
+	src/llm_usage/price.cpp
+	src/llm_usage/project_attribution.cpp
+	src/llm_usage/remaining.cpp
+	src/llm_usage/response_merge.cpp
+	src/llm_usage/routes.cpp
+	src/llm_usage/store.cpp
+	src/llm_usage/sync.cpp
+	src/llm_usage/weekly_trend.cpp
 	src/locations/compress.cpp
 	src/locations/decimate.cpp
 	src/locations/inbox.cpp
@@ -266,6 +389,18 @@ add_library(memoria_server_core STATIC
 	src/outbound_check/secret_strings.cpp
 	src/outbound_check/sensitive_content.cpp
 	src/notifications/routes.cpp
+	src/packet_monitor/capture_log.cpp
+	src/packet_monitor/endpoint_groups.cpp
+	src/packet_monitor/identification.cpp
+	src/packet_monitor/inspection.cpp
+	src/packet_monitor/known_endpoints.cpp
+	src/packet_monitor/process_traffic.cpp
+	src/packet_monitor/registered_endpoints.cpp
+	src/packet_monitor/reverse_names.cpp
+	src/packet_monitor/routes.cpp
+	src/packet_monitor/summary.cpp
+	src/packet_monitor/sysmon_event.cpp
+	src/packet_monitor/system_connections.cpp
 	src/page_metadata/describe_page.cpp
 	src/page_metadata/page_jobs.cpp
 	src/page_metadata/sent_page.cpp
@@ -288,13 +423,29 @@ add_library(memoria_server_core STATIC
 	src/push/sender.cpp
 	src/push/subscriptions.cpp
 	src/push/vapid_keys.cpp
+	src/rail_status/board.cpp
+	src/rail_status/kanto_page.cpp
+	src/rail_status/routes.cpp
 	src/recommendations/analysts.cpp
+	src/recommendations/availability.cpp
 	src/recommendations/maker.cpp
 	src/recommendations/materials.cpp
+	src/recommendations/on_demand.cpp
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
 	src/recommendations/synthesis.cpp
+	src/release_watch/collector.cpp
+	src/release_watch/config_check.cpp
+	src/release_watch/daily_round.cpp
+	src/release_watch/feed_releases.cpp
+	src/release_watch/github_releases.cpp
+	src/release_watch/github_repo.cpp
+	src/release_watch/page_releases.cpp
+	src/release_watch/routes.cpp
+	src/release_watch/settings.cpp
+	src/release_watch/summary.cpp
+	src/release_watch/text.cpp
 	src/repo_watch/github_summary.cpp
 	src/repo_watch/repo_input.cpp
 	src/repo_watch/routes.cpp
@@ -338,6 +489,20 @@ add_library(memoria_server_core STATIC
 	src/shopping/settings.cpp
 	src/shopping/source.cpp
 	src/staleness/routes.cpp
+	src/spending_log/advice.cpp
+	src/spending_log/advice_prompt.cpp
+	src/spending_log/advice_routes.cpp
+	src/spending_log/analytics.cpp
+	src/spending_log/contract.cpp
+	src/spending_log/insight_routes.cpp
+	src/spending_log/local_llm.cpp
+	src/spending_log/loopback_url.cpp
+	src/spending_log/quaestor_client.cpp
+	src/spending_log/range_query.cpp
+	src/spending_log/relay_consent.cpp
+	src/spending_log/stay_match.cpp
+	src/spending_log/store.cpp
+	src/spending_log/sync_routes.cpp
 	src/static_ui/routes.cpp
 	src/steam/collector.cpp
 	src/steam/local_library.cpp
@@ -384,8 +549,51 @@ add_library(memoria_server_core STATIC
 	src/trends/routes.cpp
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
+	#画面 (/ui/*)。タブは、自分の段の見出しの下へ足す
+	src/ui/address.cpp
+	src/ui/api.cpp
+	src/ui/chart.cpp
+	src/ui/entry_screens.cpp
+	src/ui/form.cpp
+	src/ui/format.cpp
+	src/ui/frame.cpp
+	src/ui/links.cpp
+	src/ui/markdown.cpp
+	src/ui/markdown_line.cpp
+	src/ui/notice.cpp
+	src/ui/parts.cpp
+	src/ui/routes.cpp
+	src/ui/screens.cpp
+	src/ui/tab_list.cpp
+	src/ui/visit.cpp
+	#G1
+	src/ui/bookmarks/detail_view.cpp
+	src/ui/bookmarks/help.cpp
+	src/ui/bookmarks/list_place.cpp
+	src/ui/bookmarks/list_view.cpp
+	src/ui/bookmarks/screens.cpp
+	src/ui/notes/screens.cpp
+	src/ui/settings/notice_screens.cpp
+	src/ui/words/screens.cpp
+	src/ui/words/word_list.cpp
+	#G2
+
+	#G3
+
+	#G4
+
+	#G5
+
+	#G6
+
+	#G7
+
+	#G8
+
 	src/uptime/routes.cpp
 	src/uptime/tracker.cpp
+	src/user_apps/routes.cpp
+	src/user_apps/trends.cpp
 	src/weather/asked_location.cpp
 	src/weather/briefing.cpp
 	src/weather/codes.cpp
@@ -433,13 +641,48 @@ add_library(memoria_server_core STATIC
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(memoria_server_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
 if(WIN32)
-	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32)
+	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32 wevtapi)
 endif()
 memoria_native_target_defaults(memoria_server_core)
 
 add_executable(memoria-server src/main.cpp)
 target_link_libraries(memoria-server PRIVATE memoria_server_core)
 memoria_native_target_defaults(memoria-server)
+
+#画面の CSS と JS。実行ファイルの隣の ui/assets/ に置き、/ui/assets/ で配る
+set(memoria_ui_assets
+	base.css
+	frame.css
+	nav.js
+	parts.css
+	pwa.js
+	ui.js
+	#G1
+	bookmarks.css
+	notes.css
+	notices.js
+	#G2
+
+	#G3
+
+	#G4
+
+	#G5
+
+	#G6
+
+	#G7
+
+	#G8
+
+)
+list(TRANSFORM memoria_ui_assets PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/)
+#直しただけの CSS も写るように、いつも写す (変わっていなければ何もしない)
+add_custom_target(memoria_server_ui ALL
+	COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:memoria-server>/ui/assets
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different ${memoria_ui_assets} $<TARGET_FILE_DIR:memoria-server>/ui/assets
+	VERBATIM)
+add_dependencies(memoria-server memoria_server_ui)
 
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
@@ -448,18 +691,26 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/ai_hub_test.cpp
 		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
+		tests/briefing_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp
+		tests/code_volume_test.cpp
 		tests/config_test.cpp
+		tests/dev_throughput_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp
+		tests/discord_gateway_test.cpp
+		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/furusato_test.cpp
 		tests/github_commits_test.cpp
+		tests/home_presence_test.cpp
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/live_feed_test.cpp
@@ -467,25 +718,32 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/live_process_test.cpp
 		tests/llm_config_test.cpp
 		tests/llm_runner_test.cpp
+		tests/llm_usage_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
 		tests/meals_test.cpp
 		tests/mqtt_test.cpp
 		tests/outbound_check_test.cpp
+		tests/packet_monitor_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
 		tests/place_names_test.cpp
 		tests/public_address_test.cpp
 		tests/public_fetch_test.cpp
 		tests/push_test.cpp
+		tests/rail_status_test.cpp
 		tests/recommendation_runs_test.cpp
+		tests/regexp_test.cpp
+		tests/release_watch_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
+		tests/shape_check_test.cpp
 		tests/shopping_test.cpp
+		tests/spending_log_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
 		tests/tasks_test.cpp
@@ -493,6 +751,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/text_decoding_test.cpp
 		tests/transit_test.cpp
 		tests/trends_test.cpp
+		tests/ui_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp

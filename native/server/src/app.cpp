@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -19,21 +20,29 @@
 #include "bookmarks/store.hpp"
 #include "bookmarks/summarize.hpp"
 #include "bookmarks/transfer_routes.hpp"
+#include "books/chat.hpp"
+#include "books/routes.hpp"
+#include "briefing/routes.hpp"
 #include "browsing/routes.hpp"
 #include "clever_search/routes.hpp"
 #include "db/open.hpp"
+#include "dev_throughput/routes.hpp"
 #include "diary/quick_note.hpp"
 #include "diary/routes.hpp"
 #include "diary/weekly_jobs.hpp"
 #include "dictionary/routes.hpp"
 #include "dig/routes.hpp"
 #include "dig/store.hpp"
+#include "discord/routes.hpp"
 #include "domains/routes.hpp"
 #include "error_log/routes.hpp"
 #include "extension_rules/rules.hpp"
 #include "external_chat/routes.hpp"
 #include "external_sources/routes.hpp"
+#include "furusato/schema.hpp"
 #include "health/routes.hpp"
+#include "home_presence/legacy_triggers.hpp"
+#include "home_presence/routes.hpp"
 #include "http/middleware.hpp"
 #include "http/reply.hpp"
 #include "http/route_table.hpp"
@@ -42,10 +51,13 @@
 #include "jobs/routes.hpp"
 #include "js/coerce.hpp"
 #include "js/date_parse.hpp"
+#include "js/local_time.hpp"
 #include "line/routes.hpp"
+#include "line/settings.hpp"
 #include "line_relay/routes.hpp"
 #include "llm/llm_config.hpp"
 #include "llm/routes.hpp"
+#include "llm_usage/routes.hpp"
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
 #include "notifications/routes.hpp"
@@ -54,15 +66,21 @@
 #include "personality/routes.hpp"
 #include "push/routes.hpp"
 #include "push/vapid_keys.hpp"
+#include "rail_status/routes.hpp"
+#include "recommendations/availability.hpp"
 #include "recommendations/materials.hpp"
+#include "recommendations/on_demand.hpp"
 #include "recommendations/routes.hpp"
 #include "recommendations/store.hpp"
+#include "release_watch/routes.hpp"
 #include "repo_watch/routes.hpp"
 #include "roadmap/routes.hpp"
+#include "rss/articles.hpp"
 #include "rss/routes.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "shopping/routes.hpp"
+#include "spending_log/routes.hpp"
 #include "staleness/routes.hpp"
 #include "static_ui/routes.hpp"
 #include "steam/routes.hpp"
@@ -73,7 +91,11 @@
 #include "tendentia/routes.hpp"
 #include "transit/routes.hpp"
 #include "trends/routes.hpp"
+#include "ui/api.hpp"
+#include "ui/routes.hpp"
 #include "uptime/routes.hpp"
+#include "user_apps/routes.hpp"
+#include "user_apps/trends.hpp"
 #include "weather/place_judgement.hpp"
 #include "weather/rain_judgement.hpp"
 #include "weather/routes.hpp"
@@ -141,8 +163,16 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .log = log_,
 	  }),
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
+	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
+	  dev_throughput_({ .database = database_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
+	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ } }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
+	  usage_sync_({
+		  .database = database_, .env = shared::read_env,
+		  .llm_config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
+		  .stop = is_stopping_, .log = log_,
+	  }),
 	  task_reminder_({
 		  .database = database_, .tasks = tasks_,
 		  .notify = notifier(),
@@ -159,7 +189,13 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  }),
 	  rule_engine_(database_),
 	  rain_alert_(weather_deps(), notifier(), log_),
-	  morning_briefing_(weather_deps(), notifier(), log_) {
+	  morning_briefing_(weather_deps(), notifier(), log_),
+	  briefing_schedule_(briefing_materials(), briefing_to_discord(), log_),
+	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
+	  home_watcher_(home_notice_deps()),
+	  bot_(bot_deps()),
+	  packet_monitor_({ .data_dir = config_.data_dir, .env = shared::read_env, .llm = llm_, .analysis_queue = queues_.ai_analysis, .stop = is_stopping_, .log = log_ }),
+	  gift_app_(gift_app_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
 	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
@@ -180,6 +216,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	requests_.meal_calorie = [deps = meal_deps()](double id, int addition_index, const std::string& food_name) {
 		meals::enqueue_calorie_estimate(deps, id, addition_index, food_name);
 	};
+	move_home_triggers();
 	resume_jobs();
 }
 
@@ -192,12 +229,21 @@ void App::stop() {
 	mqtt_.stop();
 	diary_schedule_.stop();
 	daily_shopping_.stop();
+	daily_releases_.stop();
+	dev_throughput_.stop();
+	weekly_books_.stop();
 	article_schedule_.stop();
 	goal_evaluation_.stop();
 	task_reminder_.stop();
 	agent_runs_.stop();
+	usage_sync_.stop();
 	rain_alert_.stop();
 	morning_briefing_.stop();
+	briefing_schedule_.stop();
+	rail_board_.stop();
+	home_watcher_.stop();
+	gift_app_.stop();
+	bot_.stop();
 	samplers_.stop();
 	steam_.stop();
 	wifi_locator_.stop();
@@ -217,11 +263,18 @@ void App::start_periodic_tasks() {
 	mqtt_.start();
 	diary_schedule_.start();
 	daily_shopping_.start();
+	daily_releases_.start();
+	dev_throughput_.start();
+	weekly_books_.start();
 	article_schedule_.start();
 	task_reminder_.start();
 	goal_evaluation_.start();
 	rain_alert_.start();
 	morning_briefing_.start();
+	briefing_schedule_.start();
+	rail_board_.start();
+	home_watcher_.start();
+	bot_.start();
 	feed_rounds_.start();
 }
 
@@ -293,6 +346,74 @@ void App::move_diary_columns() {
 	if (moved > 0) log_.info("[diary] migrated " + std::to_string(moved) + " row(s) to sidecar JSON");
 }
 
+void App::move_home_triggers() {
+	if (const std::size_t moved = database_.with(home_presence::move_gps_triggers); moved > 0) {
+		log_.info("[home-presence] migrated " + std::to_string(moved) + " gps trigger(s) from Discord notify");
+	}
+}
+
+briefing::Materials App::briefing_materials() {
+	return {
+		.database = database_, .articles_within = rss::list_fetched_within,
+		.unfinished_tasks = [this](double limit) { return tasks_.unfinished(limit); },
+		.outside = { shared::read_env, is_stopping_ },
+	};
+}
+
+briefing::DiscordOutlet App::briefing_to_discord() {
+	return { .is_ready = [this] { return bot_.is_ready(); }, .post = [this](const std::vector<std::string>& parts) { return bot_.post_briefing(parts); } };
+}
+
+discord::BotDeps App::bot_deps() {
+	const discord::BookActions books = {
+		.add = [this](const discord::WrittenBook& book) {
+			const books::AddedFavorite added = books::add_favorite(book_jobs_, { book.title, book.author, book.rating, book.memo }, portus::now_ms());
+			return discord::AddedBook{ added.id, added.message, added.needs_rating };
+		},
+		.rate = [this](double id, int rating) { return books::rate(database_, id, rating, portus::now_ms()); },
+		.shelf = [this](const std::string& words) { return books::shelf_text(database_, words); },
+		.check_releases = [this] { return books::check_releases_text(book_jobs_); },
+		.refresh_suggestions = [this] { return books::refresh_suggestions_text(book_jobs_); },
+		.suggestions = [this] { return books::suggestions_text(database_); },
+	};
+	return {
+		.database = database_, .llm = llm_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .own_port = config_.port,
+		.record = [](db::Database& db, const discord::Activity& event) {
+			activity::record(db, { event.kind, js::iso_string(static_cast<double>(portus::now_ms())), "discord", event.ref_id, event.content, event.metadata });
+		},
+		.list_tasks = [this](double limit) { return tasks_.list({ .limit = limit }); },
+		.count_due_tasks = [this](std::int64_t now_ms) { return tasks::select_active(tasks_, {}, now_ms).size(); },
+		.recommendations = {
+			.why_unavailable = [this] { return recommendations::why_unavailable(database_, shared::read_env); },
+			.make = [this] { return recommendations::make_now(recommendation_runs_, database_, is_stopping_); },
+		},
+		.books = books,
+		.announce_books = [this](const std::function<bool(const std::string&)>& announce) { books::announce_news(database_, announce, portus::now_ms()); },
+		.find_digest = [this] {
+			const portus::Json latest = database_.with(rss::latest_digest);
+			return latest.at("date").as_string() == js::local_date(portus::now_ms()) ? latest : feed_editor_.make_digest();
+		},
+		.find_diary = [this](const std::string& date) { return database_.with([&](db::Database& db) { return diary_entries_.find(db, date); }); },
+	};
+}
+
+home_presence::NoticeDeps App::home_notice_deps() {
+	return {
+		.database = database_,
+		.select_tasks = [this](const tasks::Filter& filter, std::int64_t now_ms) { return tasks::select_active(tasks_, filter, now_ms); },
+		.senders = {
+			.line = [this](const std::string& text) {
+				const line::PushResult result = line::push_text(line_api_, database_.with(line::load_settings), text);
+				if (!result.is_ok) log_.warn("[line] push failed: " + result.reason);
+				return result.is_ok;
+			},
+			.discord = [this](const std::string& channel, const std::string& text) { return bot_.post(channel, text); },
+			.is_discord_ready = [this] { return bot_.is_ready(); },
+		},
+		.log = log_,
+	};
+}
+
 place_names::ResolverDeps App::place_name_deps() {
 	const auto publish = [this](std::int64_t id, const place_names::Resolution& resolution) {
 		live_feed_.publish_place(id, { resolution.name, resolution.address, resolution.source });
@@ -312,6 +433,16 @@ wifi::LocatorDeps App::locator_deps() {
 		inbox_.accept(fix);
 	};
 	return { shared::read_env, wifi::os_commands(*is_stopping_), is_stopping_, report, log_ };
+}
+
+furusato::GiftAppDeps App::gift_app_deps() {
+	return {
+		.database = database_, .llm = llm_,
+		.ui_dir = config_.server_dir / "plugins" / "memoria-plugin" / "plugins" / "furusato-nozei" / "ui",		//画面の段で作り直すまでは、今のファイルをそのまま配る
+		.announce = [this](const std::string& text) { return bot_.announce(text); },
+		.record_donation = [](db::Database& db, double amount_yen) { user_apps::record_trend(db, furusato::kAppId, "furusato_donation_yen", amount_yen); },
+		.log = log_,
+	};
 }
 
 goals::GoalSource App::goal_source() {
@@ -368,13 +499,16 @@ bookmarks::BulkSaveDeps App::bulk_save_deps() {
 
 std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
-	http::Routes local;		//LLM 使用量の受け口より後ろ。同じ端末からだけ通す
+	http::Routes local;		//LLM 使用量の受け口と、それより後ろ。同じ端末からだけ通す
+	http::append(local, llm_usage::routes({ database_, usage_sync_, shared::read_env, is_stopping_ }));
 	http::append(local, health::routes(version_));
 	http::append(local, agents::routes({
 		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,
 	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
+	http::append(local, discord::routes(database_, bot_, shared::read_env));
+	http::append(local, home_presence::routes(home_notice_deps(), shared::read_env));
 	http::append(local, line::routes(database_, shared::read_env, line_api_));
 	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env));
 	http::append(local, activity::app_routes(database_, samplers_));
@@ -386,9 +520,15 @@ std::vector<portus::RouteDef> App::route_table() {
 		.diaries = diary::list_entries,
 		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
 	}));
+	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_ };
+	http::append(local, spending_log::insight_routes(spending));
+	http::append(local, spending_log::advice_routes(spending));
+	http::append(local, spending_log::sync_routes(spending));
 	http::append(local, implementation_notes::routes(database_));
 	http::append(local, push::routes(database_, push_));
 	http::append(local, notifications::routes([this](const portus::Json& payload) { return push_.send_to_all(payload); }));
+	http::append(local, gift_app_.routes());
+	http::append(local, user_apps::routes(database_, { { furusato::kAppId, "ふるさと納税", "🎁", "控除上限シミュレーション・返礼品管理・AIサジェスト・発送通知", [this] { return gift_app_.is_open(); } } }));
 	http::append(local, extension_rules::routes(database_));
 	http::append(local, tabula::browser_routes(shared::read_env, is_stopping_));
 	http::append(local, tabula::reader_routes(shared::read_env, is_stopping_));
@@ -406,6 +546,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
 	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
+	http::append(local, packet_monitor_.routes());
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, weather::forecast_routes(weather_deps()));
@@ -413,11 +554,21 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, blackbox::routes(database_, rule_engine_, { weather::kWillRainDomain, weather::kLikelyPlaceDomain }));
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));
-	const rss::RouteDeps feeds{ database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_ };
+	const rss::RouteDeps feeds{
+		database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_, [this] {
+			const discord::PostedNews posted = bot_.post_news();
+			return rss::DiscordPost{ posted.is_ok, posted.reason };
+		},
+	};
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
+	http::append(local, release_watch::routes(database_, releases_));
+	http::append(local, books::routes(book_jobs_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
+	http::append(local, dev_throughput::routes(database_, dev_throughput_));
+	http::append(local, briefing::routes(briefing_materials(), briefing_to_discord()));
+	http::append(local, rail_status::routes(rail_board_));
 	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));
@@ -477,6 +628,14 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, external_chat::routes(database_));
 	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
 	http::append(table, http::same_machine_only(std::move(local)));
+
+	//画面は、ここまでの API を同じプロセスの中で呼ぶ。何でも受ける上の最後の行 (404) より先に並べる
+	const auto api = std::make_shared<const ui::Api>(table, [this](const std::string& method, std::string_view path, int status, const portus::Logger& log) {
+		error_log::record_failure(error_log_, method, path, status, log);
+	});
+	http::Routes pages = http::same_machine_only(ui::routes(api, config_.program_dir, log_));
+	http::append(pages, std::move(table));
+	table = std::move(pages);
 	//本文はハンドラが自分で読む (クエリと混ぜない)
 	for (portus::RouteDef& route : table) route.without_body_merge();
 	return table;
@@ -485,7 +644,6 @@ std::vector<portus::RouteDef> App::route_table() {
 portus::Reply App::refuse_before_body(const std::string& method, std::string_view path, portus::Reply reply) {
 	error_log::record_failure(error_log_, method, path, reply.status, log_);
 	http::add_security_headers(reply);
-	http::add_api_cors(reply, path);
 	return reply;
 }
 
@@ -493,7 +651,7 @@ portus::HttpServerOptions App::http_options() {
 	portus::HttpServerOptions options;
 	options.routes = route_table();
 	options.middlewares = {
-		error_log::capture_failures(error_log_), http::security_headers, http::api_cors, http::exceptions_to_500,
+		error_log::capture_failures(error_log_), http::security_headers, http::extension_cors, http::exceptions_to_500,
 	};
 	options.log = log_;
 	options.websocket_upgrade = live_feed_.upgrade_options();
@@ -503,9 +661,13 @@ portus::HttpServerOptions App::http_options() {
 	options.body_too_large = [this](const portus::RequestHead& head) {
 		return refuse_before_body(head.method, path_of(head.target), http::payload_too_large_reply());
 	};
-	//大きな本文を、断ると決まっている相手のために溜めない
+	//どの経路も、知っている所からの要求だけを受ける (http/same_machine.hpp)。
+	//大きな本文を受ける経路は、同じ端末からと確かめてから読む。断ると決まっている相手のために溜めない
 	options.admit = [this](portus::RequestContext& ctx) -> std::optional<portus::Reply> {
-		if (ctx.route->max_body_bytes.value_or(0) <= kMaxOpenBodyBytes || http::is_same_machine(ctx)) return std::nullopt;
+		const http::RequestOrigin request = http::request_origin(ctx);
+		const http::MachineNames machine = http::current_machine_names();
+		const bool has_large_body = ctx.route->max_body_bytes.value_or(0) > kMaxOpenBodyBytes;
+		if (http::is_known_source(request, machine) && (!has_large_body || http::is_same_machine(request, machine))) return std::nullopt;
 		return refuse_before_body(ctx.method, ctx.path, http::same_machine_refusal());
 	};
 	options.routing.strict_paths = true;

@@ -47,7 +47,7 @@ struct Tag {
 
 class LooseParser {
 public:
-	explicit LooseParser(std::string text) : text_(std::move(text)), open_(1) {}
+	LooseParser(std::string text, Cdata cdata) : text_(std::move(text)), cdata_(cdata), open_(1) {}
 
 	Node parse() {
 		while (at_ < text_.size()) {
@@ -131,7 +131,9 @@ private:
 		}
 		std::size_t stop = end - kEnd.size();
 		if (start > stop) std::swap(start, stop);
-		open_.back().node.add_cdata(text_.substr(start, stop - start));
+		std::string inside = text_.substr(start, stop - start);
+		if (cdata_ == Cdata::as_text) open_.back().node.append_text(inside);
+		else open_.back().node.add_cdata(std::move(inside));
 		at_ = end;
 	}
 
@@ -195,6 +197,7 @@ private:
 	}
 
 	const std::string text_;
+	const Cdata cdata_;
 	std::size_t at_ = 0;
 	std::string pending_text_;
 	std::vector<OpenElement> open_;		//先頭は、いちばん外側の要素を入れる名前の無い要素
@@ -203,8 +206,8 @@ private:
 
 }
 
-Node parse_loose(std::string_view text) {
-	return LooseParser(with_unix_newlines(text)).parse();
+Node parse_loose(std::string_view text, Cdata cdata) {
+	return LooseParser(with_unix_newlines(text), cdata).parse();
 }
 
 }

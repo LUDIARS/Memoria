@@ -1,6 +1,7 @@
 //memoria-server: Memoria の本体 (server/index.ts) の C++ 版。server/ を作業ディレクトリにして起動する
 //  memoria-server                       本体を動かす
 //  memoria-server migrate --data <dir>  DB だけを今の形にして終わる
+//  memoria-server code-volume --months 2025-09,2026-09 --author <名前> …  GitHub のコミットから月ごとの変更行数を集計して終わる
 //  memoria-server check-ai-notes [--db <memoria.db>] [--json]  自動で書いた記事を外へ写してよいかを調べて終わる
 #include <cstdio>
 #include <exception>
@@ -10,12 +11,14 @@
 
 #include <memoria/shared/env.hpp>
 #include <memoria/shared/path_text.hpp>
+#include <memoria/shared/program_path.hpp>
 #include <portus/env.hpp>
 #include <portus/event_loop.hpp>
 #include <portus/log.hpp>
 #include <portus/stop_signal.hpp>
 
 #include "app.hpp"
+#include "code_volume/command.hpp"
 #include "config.hpp"
 #include "db/open.hpp"
 #include "health/service_version.hpp"
@@ -29,7 +32,7 @@ constexpr int kDrainTimeoutMs = 5000;
 constexpr int kLivePingMs = 30'000;
 
 int usage() {
-	std::fputs("usage: memoria-server [migrate --data <dir> | check-ai-notes [--db <memoria.db>] [--json]]\n", stderr);
+	std::fputs("usage: memoria-server [migrate --data <dir> | check-ai-notes [--db <memoria.db>] [--json] | code-volume --months <月,…> --author <名前> …]\n", stderr);
 	return 2;
 }
 
@@ -66,7 +69,8 @@ const char* node_signal_name(portus::StopReason reason) {
 
 int serve(const portus::Logger& log) {
 	const std::filesystem::path working_dir = std::filesystem::current_path();
-	const server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
+	server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
+	config.program_dir = shared::program_path().parent_path();
 	server::App app(config, server::health::resolve_service_version(shared::read_env, working_dir), log);
 
 	portus::EventLoop loop;
@@ -103,6 +107,14 @@ int main(int argc, char** argv) {
 			return server::outbound_check::run_command({ argv + 2, argv + argc });
 		} catch (const std::exception& error) {
 			std::fprintf(stderr, "[memoria-server] %s\n", error.what());
+			return 1;
+		}
+	}
+	if (argc >= 2 && std::string_view(argv[1]) == "code-volume") {
+		try {
+			return server::code_volume::run_command({ argv + 2, argv + argc }, shared::read_env);
+		} catch (const std::exception& error) {
+			std::fprintf(stderr, "%s\n", error.what());
 			return 1;
 		}
 	}

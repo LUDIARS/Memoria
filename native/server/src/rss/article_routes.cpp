@@ -117,6 +117,12 @@ Reply delete_interest(const RouteDeps& deps, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "ok", true }, { "id", id } }));
 }
 
+Reply post_to_discord(const RouteDeps& deps) {
+	const DiscordPost posted = deps.post_to_discord();
+	if (!posted.is_ok) return http::error_reply(posted.reason.empty() ? "Discord に投稿できませんでした (Bot 未接続?)" : posted.reason, 502);
+	return http::json_reply(Json::object({ { "ok", true }, { "digestPosted", true }, { "trendingPosted", false } }));
+}
+
 }
 
 http::Routes article_routes(const RouteDeps& deps) {
@@ -131,8 +137,7 @@ http::Routes article_routes(const RouteDeps& deps) {
 		RouteDef("POST", "/api/rss/articles/{id}/summarize", with_article(deps, summarize)),
 		RouteDef("GET", "/api/rss/digest", [deps](RequestContext&) { return http::json_reply(Json::object({ { "digest", deps.database.with(latest_digest) } })); }),
 		RouteDef("POST", "/api/rss/digest", [deps](RequestContext&) { return make_digest(deps); }),
-		//Discord の接続 (E4) がまだ無いので、いつも「つながっていない」と答える (Node 版でつながっていないときと同じ)
-		RouteDef("POST", "/api/rss/discord-post", [](RequestContext&) { return http::error_reply("not_ready", 502); }),
+		RouteDef("POST", "/api/rss/discord-post", [deps](RequestContext&) { return post_to_discord(deps); }),
 		RouteDef("GET", "/api/rss/interests", [deps](RequestContext&) { return http::json_reply(Json::object({ { "items", deps.database.with(list_interests) } })); }),
 		RouteDef("POST", "/api/rss/interests", [deps](RequestContext& ctx) { return create_interest(deps, ctx); }),
 		RouteDef("PATCH", "/api/rss/interests/{id}", [deps](RequestContext& ctx) { return edit_interest(deps, ctx); }),

@@ -3,6 +3,7 @@ add_library(memoria_shared STATIC
 	src/env.cpp
 	src/file_text.cpp
 	src/path_text.cpp
+	src/program_path.cpp
 )
 target_include_directories(memoria_shared PUBLIC include)
 target_link_libraries(memoria_shared PUBLIC portus::portus)
