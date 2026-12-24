@@ -4,6 +4,8 @@
 #include <string>
 
 #include <windows.h>
+//WebView2.h は interface を使う。WIN32_LEAN_AND_MEAN の windows.h は連れて来ない
+#include <objbase.h>
 //windows.h の後に置く
 #include <WebView2.h>
 
