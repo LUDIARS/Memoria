@@ -273,6 +273,7 @@ add_library(memoria_server_core STATIC
 	src/http/route_table.cpp
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp
+	src/http/waiting_limit.cpp
 	src/implementation_notes/routes.cpp
 	src/input_check/checker.cpp
 	src/jobs/fifo_queue.cpp
@@ -551,6 +552,7 @@ add_library(memoria_server_core STATIC
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
 	src/unknown_addresses.cpp
+	src/waiting_routes.cpp
 	#画面 (/ui/*)。タブは、自分の段の見出しの下へ足す
 	src/ui/address.cpp
 	src/ui/api.cpp
@@ -952,6 +954,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/request_path_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp
+		tests/waiting_limit_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
 		tests/shape_check_test.cpp

@@ -377,6 +377,8 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 - HTTP: ファイルは GET と HEAD だけに答える (Node 版は POST などにも返す)。無い `.js` と `.css` への 404 の `cache-control` は、ほかの 404 と同じ `no-store`。
   満たせない Range は 416 (Node 版は 500)
 - HTTP: アクセスログは Portus の 1 行 (`access method=… path=… status=…`)。Node 版の `[http] {json}` の形はやめた
+- HTTP: 外の相手・子プロセス・LLM の答えを待つ経路 (`waiting_routes.cpp`) は、合わせて同時に 8 件まで。超えた要求には、待たせずに 503 と `retry-after` を返す
+  (Node 版は待つ間も 1 本の糸で全部を受ける)。待つ要求で糸が埋まり、死活の確認まで答えられなくなるのを防ぐ。待つ経路を足したら、この一覧にも書く
 - HTTP: `/api/metrics/memory` は `rss` だけを返す (JS のヒープが無い)。読む側の Excubitor は、無い項目を空として扱う
 - 入れないもの (計画書の 7 章): Alexa、Legatus の古い経路。手引きの一覧と、プライバシーの設定の `legatus_enabled` からも外した
 - 本文が JSON のオブジェクトでないとき (`null` や配列) は、空のオブジェクトとして読む (Node 版は `null` で 500 になる所がある)

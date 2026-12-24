@@ -97,6 +97,7 @@
 #include "uptime/routes.hpp"
 #include "user_apps/routes.hpp"
 #include "user_apps/trends.hpp"
+#include "waiting_routes.hpp"
 #include "weather/place_judgement.hpp"
 #include "weather/rain_judgement.hpp"
 #include "weather/routes.hpp"
@@ -110,7 +111,8 @@ namespace memoria::server {
 
 namespace {
 
-constexpr std::size_t kWorkerThreads = 8;
+constexpr std::size_t kWorkerThreads = 16;
+constexpr std::size_t kMaxWaitingRequests = 8;		//外や LLM を待つ要求が使える糸。残りは、死活の確認やすぐ答えられる経路のために空けておく
 constexpr std::int64_t kMsPerSecond = 1000;
 constexpr double kMaxSharedTasks = 5000;		//性格の傾向の計算に使うタスク
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
@@ -628,6 +630,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, external_chat::routes(database_));
 	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
 	http::append(table, http::same_machine_only(std::move(local)));
+	table = http::limit_waiting(std::move(table), waiting_routes(), kMaxWaitingRequests);
 
 	//画面は、ここまでの API を同じプロセスの中で呼ぶ。何でも受ける上の最後の行 (404) より先に並べる
 	const auto api = std::make_shared<const ui::Api>(table, [this](const std::string& method, std::string_view path, int status, const portus::Logger& log) {
