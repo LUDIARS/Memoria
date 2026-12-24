@@ -71,16 +71,18 @@ Html manual_form(bool has_map) {
 Html edit_form(const Json& meal, bool has_map) {
 	const std::string id = plain(meal.at("id"));
 	const bool has_photo = !meal.at("photo_path").as_string().empty();
+	//写真か登録のときに入ったカロリーは、API が推定で書き換えない。推定が効くのは、それが無くて後から入った数だけ
+	const bool has_first_calories = !meal.at("calories").is_null();
+	const bool has_later_calories = !meal.at("user_corrected_calories").is_null();
 	const Fields fields{
 		.description = description_of(meal), .description_hint = has_photo ? "空欄にすると、AI が読み取った内容に戻ります" : "", .needs_description = !has_photo,
 		.eaten_at = input_time(meal.at("eaten_at")), .lat = plain(meal.at("lat")), .lon = plain(meal.at("lon")),
-		.calories = plain(calories_of(meal)), .calories_hint = "空欄にすると、手で入れた数を取り消します", .has_map = has_map,
+		.calories = plain(calories_of(meal)), 
+		.calories_hint = has_later_calories ? "空欄にすると、この数を取り消します" : has_first_calories ? "内容を直しても変わりません。違っていたら入れてください" : "空欄なら、内容を直したときに AI が推定します", .has_map = has_map,
 	};
-	//自分で入れた数は、黙って推定に戻さない
-	const bool is_estimated = meal.at("user_corrected_calories").is_null();
-	return html(R"(<form class="foundation-form meal-form" method="post" action="/ui/meals/{}/save" data-part="meal-{}?">{}
-<label class="check"><input type="checkbox" name="estimate" value="1" {}> 内容を直したら、カロリーも推定し直す</label>{}
-<div class="actions"><button data-while="保存中…">保存</button></div></form>)", id, id, fields_part(fields), checked(is_estimated), note_part(meal.at("user_note").as_string()));
+	const Html estimate = has_later_calories && !has_first_calories ? html(R"(<label class="check"><input type="checkbox" name="estimate" value="1" checked> 内容を直したら、カロリーも推定し直す</label>)") : Html();
+	return html(R"(<form class="foundation-form meal-form" method="post" action="/ui/meals/{}/save" data-part="meal-{}?">{}{}{}
+<div class="actions"><button data-while="保存中…">保存</button></div></form>)", id, id, fields_part(fields), estimate, note_part(meal.at("user_note").as_string()));
 }
 
 Html addition_form(const std::string& action, const std::string& card, const Json& addition) {
@@ -129,7 +131,7 @@ Json changed_fields(const Form& form, const Json& meal) {
 	}
 	const std::string calories = form.trimmed("calories");
 	if (!calories.empty() && calories != plain(calories_of(meal))) body.set("user_corrected_calories", form.number_or_null("calories"));
-	else if (calories.empty() || (is_new_description && form.has("estimate"))) body.set("user_corrected_calories", nullptr);
+	else if (calories.empty() || (is_new_description && (meal.at("user_corrected_calories").is_null() || form.has("estimate")))) body.set("user_corrected_calories", nullptr);
 	if (const std::string note = form.trimmed("user_note"); note != meal.at("user_note").as_string()) body.set("user_note", note);
 	return body;
 }

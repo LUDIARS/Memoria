@@ -30,7 +30,7 @@ const both = (method, path, screen, note) => ({ method, path, screen, note });
 const SETTINGS = '/api/locations/settings';
 
 const requests = [
-  open(`${TRACKS}?date=${DAY}`, { shows: [`data-date="${DAY}"`, 'data-decimate="0" data-line="true"', 'date=2026-03-04', '会社 &amp; 倉庫', '自宅 &lt;b&gt;', '9:00', '1時間30分', '仕事中', 'git_commit: 1', '会社 &lt;i&gt;', '東京都 &quot;千代田区&quot;', '(場所を調べ中…)', '&lt;端末&gt;', '±12m', '2026/3/5 (木)', '地図の鍵', '未設定', '受け口の鍵がまだ'], hides: ['会社 <i>', 'id="track-map"', 'unsafe-eval'] }),
+  open(`${TRACKS}?date=${DAY}`, { shows: [`data-date="${DAY}"`, 'data-decimate="0" data-line="true"', 'date=2026-03-04', '会社 &amp; 倉庫', '自宅 &lt;b&gt;', '09:00〜13:00 (4時間)', '仕事中', 'git_commit: 1', '会社 &lt;i&gt;', '東京都 &quot;千代田区&quot;', '(場所を調べ中…)', '&lt;端末&gt;', '±12m', '2026/3/5 (木)', '地図の鍵', '未設定', '受け口の鍵がまだ'], hides: ['会社 <i>', 'id="track-map"', 'unsafe-eval'] }),
   open(`${TRACKS}?date=2026-02-01`, { shows: ['data-date="2026-02-01"', '1 時間以上いた記録はありません'] }), open(`${TRACKS}?date=x`, { shows: ['data-stats'], hides: ['data-date="x"'] }), open(TRACKS, { shows: ['data-part="track-day track-stays track-days"'] }),
   open(`${TRACKS}/recent`, { shows: ['id="track-recent"', 'https://www.google.com/maps?q=35.68,139.76', '35.68000,139.76000'] }), open(`${TRACKS}/connection`, { shows: ['id="track-connection"', '<dd>cafe</dd>', '<dd>自宅 &lt;b&gt;</dd>', '📶 WiFi の名前'] }), open(`${TRACKS}/guide`, { shows: ['MEMORIA_MQTT_BROKER=off', 'role="dialog"'] }),
   { screen: { path: `${TRACKS}/key/make`, form: { confirm: '新しい鍵を作りますか？' }, shows: ['はい'] }, note: '確かめるまで作らない' },

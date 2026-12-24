@@ -62,18 +62,22 @@ TEST(ui_day_bar_part, "画面: 日付の送りは、書けば決めた場所だ�
 	CHECK(partial.contains("data-auto data-part=\"a b\"") && partial.contains("href=\"/ui/x?date=2026-02-28\" data-part=\"a b\""));
 }
 
-TEST(ui_meal_changes, "食事の画面: 触っていない欄は送らない。内容を直したら、印のあるときだけカロリーを推定に戻す") {
+TEST(ui_meal_changes, "食事の画面: 触っていない欄は送らない。内容を直したら、手で入れたカロリーは、印のあるときだけ推定に戻す") {
 	const Json meal = sample_meal();
 	const std::string at = ui::input_time(meal.at("eaten_at"));
 	const std::string place_and_note = "&lat=35.5&lon=139.25&user_note=%E3%83%A1%E3%83%A2&eaten_at=" + at;
 	const auto changed = [&](const std::string& body) { return ui::meal_screen::changed_fields(form_of(body), meal).dump(); };
 	const std::string same = "description=%E3%82%AB%E3%83%AC%E3%83%BC";
-	CHECK_STR(changed(same + "&calories=700&estimate=1" + place_and_note), "{}");
-	CHECK_STR(changed("description=a&calories=700" + place_and_note), R"({"user_corrected_description":"a"})");
-	CHECK_STR(changed("description=a&calories=700&estimate=1" + place_and_note), R"({"user_corrected_description":"a","user_corrected_calories":null})");
-	CHECK_STR(changed("description=a&calories=12&estimate=1" + place_and_note), R"({"user_corrected_description":"a","user_corrected_calories":12})");
+	CHECK_STR(changed(same + "&calories=700" + place_and_note), "{}");
+	CHECK_STR(changed("description=a&calories=700" + place_and_note), R"({"user_corrected_description":"a","user_corrected_calories":null})");
+	CHECK_STR(changed("description=a&calories=12" + place_and_note), R"({"user_corrected_description":"a","user_corrected_calories":12})");
 	CHECK_STR(changed(same + "&calories=" + place_and_note), R"({"user_corrected_calories":null})");
 	CHECK_STR(changed(same + "&calories=700&eaten_at=&lat=&lon=&user_note="), R"({"lat":null,"lon":null,"user_note":""})");
+	Json by_hand = meal;
+	by_hand.set("user_corrected_calories", 5);
+	const auto changed_by_hand = [&](const std::string& body) { return ui::meal_screen::changed_fields(form_of(body), by_hand).dump(); };
+	CHECK_STR(changed_by_hand("description=a&calories=5" + place_and_note), R"({"user_corrected_description":"a"})");
+	CHECK_STR(changed_by_hand("description=a&calories=5&estimate=1" + place_and_note), R"({"user_corrected_description":"a","user_corrected_calories":null})");
 	CHECK_THROWS(changed(same + "&calories=700&lat=1&lon="));
 	CHECK_THROWS(changed(same + "&calories=700&lat=1&lon=x"));
 }
