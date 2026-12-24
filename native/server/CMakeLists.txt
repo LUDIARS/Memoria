@@ -621,6 +621,14 @@ add_library(memoria_server_core STATIC
 	src/ui/trends/trend_card.cpp
 
 	#G4
+	src/ui/maps/place_fields.cpp
+	src/ui/meals/meal_cards.cpp
+	src/ui/meals/meal_forms.cpp
+	src/ui/meals/screens.cpp
+	src/ui/tracks/day_records.cpp
+	src/ui/tracks/screens.cpp
+	src/ui/tracks/track_guides.cpp
+	src/ui/tracks/track_sources.cpp
 
 	#G5
 
@@ -716,6 +724,15 @@ set(memoria_ui_assets
 	trends.css
 
 	#G4
+	maps.css
+	maps.js
+	meals.css
+	meals.js
+	movement.js
+	place-picker.js
+	track-drawing.js
+	tracks.css
+	tracks.js
 
 	#G5
 
@@ -803,6 +820,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/trends_test.cpp
 		tests/ui_dig_graph_test.cpp
 		tests/ui_diary_test.cpp
+		tests/ui_maps_meals_test.cpp
 		tests/ui_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp

@@ -100,6 +100,14 @@ std::string clock(const Json& utc) {
 	return written_time(utc, [](const js::LocalTime& at) { return two_digits(at.hour) + ":" + two_digits(at.minute); });
 }
 
+std::string input_time(const Json& utc) {
+	const std::optional<js::LocalTime> at = local_time_of(utc.as_string());
+	if (!at) return "";
+	std::array<char, 48> text{};
+	std::snprintf(text.data(), text.size(), "%04d-%02d-%02dT%02d:%02d", at->year, at->month, at->day, at->hour, at->minute);
+	return text.data();
+}
+
 std::string date_time_of(double epoch_ms) {
 	if (!(std::abs(epoch_ms) <= kMaxTimeMs)) return std::string(kNothing);
 	return date_time_part(js::local_time(static_cast<std::int64_t>(epoch_ms)));

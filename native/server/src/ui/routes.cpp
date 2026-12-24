@@ -16,10 +16,12 @@
 #include "ui/dig/screens.hpp"
 #include "ui/domains/screens.hpp"
 #include "ui/entry_screens.hpp"
+#include "ui/meals/screens.hpp"
 #include "ui/notes/screens.hpp"
 #include "ui/queue/screens.hpp"
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
+#include "ui/tracks/screens.hpp"
 #include "ui/words/screens.hpp"
 //G3
 #include "ui/diary/screens.hpp"
@@ -74,6 +76,8 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	add_goal_screens(screens);
 
 	//G4
+	add_meal_screens(screens);
+	add_track_screens(screens);
 
 	//G5
 

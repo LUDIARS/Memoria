@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 
 import { openWith } from './lib/db-shape.mjs';
 import { NO_CLAUDE, saveSettings, startFakeApi } from './lib/fake-llm-api.mjs';
+import { MAP_CHECKS, seedMaps } from './lib/map-checks.mjs';
 import { startNativeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,19 +50,44 @@ function runModule(window, name) {
   window.eval(`(() => {${code}\nwindow.modules['${name}'] = { ${exported.join(', ')} };})()`);
 }
 
+/** その画面のタブの JS を、読み込むものから順に動かす */
+function runTabScripts(window) {
+  const run = (name) => {
+    if (window.modules[name]) return;
+    const source = readFileSync(join(here, '..', 'server', 'ui', 'assets', name), 'utf8');
+    for (const [, used] of source.matchAll(/^import .* from '\.\/([\w.-]+)';$/gm)) run(used);
+    runModule(window, name);
+  };
+  for (const script of window.document.querySelectorAll('script[type="module"][src]')) {
+    const name = script.getAttribute('src').split('/').at(-1);
+    if (name !== 'pwa.js') run(name);
+  }
+}
+
+/** ブラウザの FormData を、本物の fetch で送れるものにする */
+async function sendable(window, body) {
+  if (!(body instanceof window.FormData)) return body?.toString();
+  const form = new FormData();
+  for (const [name, value] of body) {
+    if (typeof value === 'string') form.append(name, value);
+    else form.append(name, new File([await value.arrayBuffer()], value.name, { type: value.type }));
+  }
+  return form;
+}
+
 /** 画面を 1 枚開いて、ui.js を動かす。fetch は本物のサーバへ送る (クッキーと Referer も、ブラウザと同じに付ける) */
-async function openWindow(base, path) {
+async function openWindow(base, path, prepare) {
   const cookies = new Map();
   const requests = [];
   const go = async (address, options = {}) => {
     const url = new URL(address, base);
     requests.push(`${options.method ?? 'GET'} ${url.pathname}${url.search}`);
-    const body = options.body?.toString();
+    const body = options.body;
     const response = await fetch(url, {
       method: options.method ?? 'GET', body, redirect: 'manual', signal: undefined,
       headers: {
         ...options.headers, 'sec-fetch-site': 'same-origin', referer: options.referer, cookie: [...cookies.values()].join('; '),
-        ...body !== undefined && { 'content-type': 'application/x-www-form-urlencoded', origin: base },
+        ...body !== undefined && { ...typeof body === 'string' && { 'content-type': 'application/x-www-form-urlencoded' }, origin: base },
       },
     });
     for (const cookie of response.headers.getSetCookie()) cookies.set(cookie.split('=')[0], cookie.split(';')[0]);
@@ -72,16 +98,18 @@ async function openWindow(base, path) {
   const dom = new JSDOM(await first.response.text(), { url: first.url, runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
   window.fetch = async (address, options = {}) => {
-    const { response, url, redirected = false } = await go(new URL(address, window.location.href).href, { ...options, referer: window.location.href });
-    return { ok: response.ok, status: response.status, url, redirected, text: () => response.text() };
+    const { response, url, redirected = false } = await go(new URL(address, window.location.href).href, { ...options, body: await sendable(window, options.body), referer: window.location.href });
+    return { ok: response.ok, status: response.status, url, redirected, text: () => response.text(), json: () => response.json() };
   };
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
   window.asked = [];
   window.confirm = (question) => { window.asked.push(question); return window.answer ?? true; };
   window.CSS ??= {};
   window.CSS.escape ??= (value) => value;
+  prepare?.(window, JSDOM);
   runModule(window, 'ui.js');
   for (const script of window.document.querySelectorAll('script[src$="/dig.js"]')) runModule(window, script.src.split('/').at(-1));
+  if (prepare) runTabScripts(window);
   const { document } = window;
   return {
     window, document, requests, $: (selector) => document.querySelector(selector), all: (selector) => [...document.querySelectorAll(selector)],
@@ -260,6 +288,7 @@ const CHECKS = {
     assert.match(page.$('#note-2026-03-02 .result').textContent, /^✅ 2026-03-02: AI記事/);
     llm.close();
   },
+  ...MAP_CHECKS({ until, wait }),
 };
 
 function seed(db) {
@@ -270,6 +299,7 @@ function seed(db) {
   const add = db.prepare("INSERT INTO bookmarks (id, url, title, html_path, status, created_at, updated_at) VALUES (?, ?, ?, '', 'done', ?, '2025-01-01 00:00:00')");
   for (let id = 1; id <= 60; id += 1) add.run(id, `https://a.test/${id}`, `題名 ${id}`, `2025-01-01 00:${String(id - 1).padStart(2, '0')}:00`);
   db.prepare("INSERT INTO word_clouds (origin, origin_bookmark_id, label, status, result_json) VALUES ('bookmark', 1, 'x', 'done', ?)").run(JSON.stringify({ words: [{ word: '語', weight: 5, kept: true }] }));
+  seedMaps(db);
 }
 
 let failures = 0;
@@ -281,7 +311,7 @@ for (const [title, check] of Object.entries(CHECKS)) {
   const server = await startNativeServer(resolve(args.native), { serverDir, dataDir, env: { MEMORIA_DUCKDUCKGO_BASE: NO_SEARCH, MEMORIA_BING_BASE: NO_SEARCH } });
   const pages = [];
   try {
-    await check(async (path) => { pages.push(await openWindow(`http://localhost:${server.port}`, path)); return pages.at(-1); }, db);
+    await check(async (path, prepare) => { pages.push(await openWindow(`http://localhost:${server.port}`, path, prepare)); return pages.at(-1); }, db);
     console.log(`ok   ${title}`);
   } catch (error) {
     failures += 1;

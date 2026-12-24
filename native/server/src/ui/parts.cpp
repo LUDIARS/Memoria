@@ -49,10 +49,17 @@ Html more_bar(const More& more) {
 	return html(R"(<div id="{}-more" class="more-bar">{}{}</div>)", more.list, count, link);
 }
 
-Html day_bar(const std::string& path, std::string_view date) {
+Html day_bar(const std::string& path, std::string_view date, std::string_view part) {
+	const std::string before = address(path, { { "date", shifted_day(date, -1) } });
+	const std::string after = address(path, { { "date", shifted_day(date, 1) } });
+	if (!part.empty()) {
+		return html(R"(<form class="day-bar" method="get" action="{}" data-auto data-part="{}">
+<a class="button ghost" href="{}" data-part="{}" title="前日">◀</a><input type="date" name="date" value="{}" aria-label="日付"><a class="button ghost" href="{}" data-part="{}" title="翌日">▶</a><a class="button ghost" href="{}" data-part="{}">今日</a></form>)",
+			Link(path), part, Link(before), part, date, Link(after), part, Link(path), part);
+	}
 	return html(R"(<form class="day-bar" method="get" action="{}" data-auto>
 <a class="button ghost" href="{}" title="前日">◀</a><input type="date" name="date" value="{}"><a class="button ghost" href="{}" title="翌日">▶</a><a class="button ghost" href="{}">今日</a></form>)",
-		Link(path), Link(address(path, { { "date", shifted_day(date, -1) } })), date, Link(address(path, { { "date", shifted_day(date, 1) } })), Link(path));
+		Link(path), Link(before), date, Link(after), Link(path));
 }
 
 }
