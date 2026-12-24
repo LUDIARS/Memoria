@@ -90,7 +90,11 @@ std::string punycode(const std::vector<char32_t>& label) {
 
 std::optional<std::string> ascii_label(const std::vector<char32_t>& label) {
 	if (label.size() > kMaxLabelChars) return std::nullopt;
-	if (std::ranges::all_of(label, [](char32_t c) { return c < 0x80; })) return std::string(label.begin(), label.end());
+	if (std::ranges::all_of(label, [](char32_t c) { return c < 0x80; })) {
+		std::string ascii;
+		for (const char32_t c : label) ascii.push_back(static_cast<char>(c));
+		return ascii;
+	}
 	const std::string encoded = std::string(kAcePrefix) + punycode(label);
 	return encoded.size() <= kMaxLabelChars ? std::optional(encoded) : std::nullopt;
 }

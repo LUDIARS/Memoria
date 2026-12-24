@@ -9,6 +9,7 @@ Memoria の常駐プロセスを、Node から小さな C++ の実行ファイ�
 | `owntracks/` | `memoria-owntracks` | `server/owntracks-server.ts` (`npm run owntracks`) | Linux で検証済み。Windows は未確認 |
 | `server/` | `memoria-server` | `server/index.ts` (本体) | 移植の途中 (本番ではまだ使えない) |
 | `mcp/` | `memoria-mcp` | `mcp-server/index.js` (MCP)・`server/hooks/` (Claude Code・Codex・git のフック) | Linux で検証済み。Windows は未確認。使い方は `memoria-mcp hook …`・`memoria-mcp install-git-hook` |
+| `desktop/` | `memoria-desktop` | `desktop/` (Electron) | Windows だけ。実機は未確認。説明は [desktop/README.md](desktop/README.md) |
 
 TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す (どちらを使ってもよい)。
 
@@ -27,6 +28,7 @@ TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す
   (構成のときに npm の registry から取る。手元の展開先を使うなら `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<dir>`)
 - nlohmann/json 3.11.3 — Lapilli `native` の中で使うもの。Lapilli が版とハッシュを固定して取得する (手元の展開先は `-DFETCHCONTENT_SOURCE_DIR_JSON=<dir>`)。
   Memoria のコードからは使わない
+- WebView2 SDK 1.0.4258.31 — Windows の `memoria-desktop` だけが使う。NuGet の公式の配布物を、ハッシュを確かめて取得する (手元の展開先は `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_WEBVIEW2=<dir>`)
 
 ほかに取得・同梱するサードパーティのコードは無い。テストの枠も自前 (`testing/`)。
 依存の取り込みは `cmake/MemoriaDependencies.cmake` にまとめてある。
@@ -59,7 +61,8 @@ ctest --test-dir native/build --output-on-failure
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
 `npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と
 `node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)。
-`memoria-server` を別の所へ置くときは、隣の `ui/` も一緒に写す (新しい画面 `/ui/` の CSS と JS)。
+`memoria-server` を別の所へ置くときは、隣の `ui/` も一緒に写す (画面の CSS・JS と、Service Worker・アイコン)。
+画面は `node native/parity/browser.mjs --native native/build/server/memoria-server --out <画像の置き場>` が、入っている Chrome で全部を開いて確かめる (CI は `browser` の job)。
 LLM の呼び出しと待ち行列は、偽の CLI と偽の API に届くものを比べる:
 `cmake --build native/build --target memoria-parity-probe` のあと
 `node native/parity/llm.mjs --probe native/build/parity/probe/memoria-parity-probe` (Linux / macOS だけ)

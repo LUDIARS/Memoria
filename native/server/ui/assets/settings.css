@@ -1,6 +1,7 @@
 /* 設定と、設定の形の欄 (setting_fields.hpp) を使う画面 */
 .panel > form > .muted:first-child { margin-top: 0; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; align-items: end; }
+.fields > * { min-width: 0; }
 .foundation-form > .field, .fields, .switches, .model-rows { max-width: 900px; }
 .fields.narrow { grid-template-columns: repeat(2, 100px); }
 .switches { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; }

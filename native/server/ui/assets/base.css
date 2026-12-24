@@ -115,6 +115,7 @@ input:focus, textarea:focus, select:focus {
 }
 form.inline { display: inline; }
 label.field { display: grid; gap: 4px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+fieldset { min-width: 0; }		/* 書かないと、中の長い欄の幅まで広がって画面からはみ出す */
 label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; }
 
 @media (max-width: 760px) {

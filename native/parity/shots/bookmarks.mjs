@@ -1,4 +1,4 @@
-// 見比べる画像の材料: データベース > ブックマーク・設定 > 通知。中身は全部、作り物
+// ブラウザで開く画面の材料: データベース > ブックマーク・設定 > 通知。中身は全部、作り物
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -28,9 +28,10 @@ export function seed(db, dir) {
   db.exec("INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_agent) VALUES ('https://push.test/1', 'k', 'a', '見本の端末')");
 }
 
-// name: 画像の名前、path: 新しい画面の番地、clicks: 前の画面 (/) で順に押すところ
+// name: 画像の名前、path: 始めに開く番地。同じ所の、ほかの画面はリンクからたどる
 export const pages = [
-  { name: 'bookmarks', path: '/ui/database/bookmarks', clicks: ['.tab[data-tab="database"]'] },
-  { name: 'bookmark-detail', path: '/ui/database/bookmarks?open=1', clicks: ['.tab[data-tab="database"]', '.card[data-id="1"]'] },
-  { name: 'notices', path: '/ui/settings/notices', clicks: ['#aiSettingsBtn', '.settings-tab[data-stab="privacy"]'] },
+  { name: 'bookmarks', path: '/ui/database/bookmarks' },
+  { name: 'bookmark-detail', path: '/ui/database/bookmarks?open=1' },
+  { name: 'notices', path: '/ui/settings/notices' },
+  { name: 'word', path: '/ui/words?word=Vulkan&source=%E8%A6%8B%E6%9C%AC' },
 ];

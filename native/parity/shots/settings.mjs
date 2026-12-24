@@ -1,4 +1,4 @@
-// 見比べる画像の材料: 設定、はじめての案内、ユーザーアプリ (通信の記録・ふるさと納税)。中身は全部、作り物
+// ブラウザで開く画面の材料: 設定、はじめての案内、ユーザーアプリ (通信の記録・ふるさと納税)。中身は全部、作り物
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -64,13 +64,13 @@ export const GIFT_TABLES = [
   'CREATE TABLE IF NOT EXISTS plugin_furusato_nozei_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, year INTEGER NOT NULL, body_md TEXT NOT NULL, created_at TEXT NOT NULL)',
 ];
 
-const settings = (tab) => ['#aiSettingsBtn', `.settings-tab[data-stab="${tab}"]`];
 const PACKETS = '/ui/userapps/packets';
 const GIFTS = '/ui/userapps/furusato';
 export const pages = [
-  { name: 'ai', path: '/ui/settings/ai', clicks: settings('ai') }, { name: 'api', path: '/ui/settings/api', clicks: settings('api') }, { name: 'profile', path: '/ui/settings/profile', clicks: settings('profile') }, { name: 'privacy', path: '/ui/settings/privacy', clicks: settings('privacy') },
-  { name: 'discord', path: '/ui/settings/discord', clicks: settings('discord') }, { name: 'home', path: '/ui/settings/home', clicks: settings('home-presence') }, { name: 'setup', path: '/ui/settings/setup', clicks: settings('setup') },
-  ...[1, 2, 3, 4, 5, 6].map((step) => ({ name: `tutorial-${step}`, path: `/ui/tutorial?step=${step}`, clicks: [...settings('setup'), '#tutorialReopenBtn', `.tutorial-step[data-step="${step}"]`] })),
+  { name: 'ai', path: '/ui/settings/ai' }, { name: 'api', path: '/ui/settings/api' }, { name: 'profile', path: '/ui/settings/profile' }, { name: 'privacy', path: '/ui/settings/privacy' },
+  { name: 'discord', path: '/ui/settings/discord' }, { name: 'home', path: '/ui/settings/home' }, { name: 'setup', path: '/ui/settings/setup' },
+  ...[1, 2, 3, 4, 5, 6].map((step) => ({ name: `tutorial-${step}`, path: `/ui/tutorial?step=${step}` })),
+  { name: 'tutorial-invite', path: '/ui/tutorial/invite' },
   { name: 'packets', path: PACKETS }, { name: 'packet', path: `${PACKETS}?open=api.anthropic.com` }, { name: 'processes', path: `${PACKETS}?view=apps` },
-  ...['gifts', 'wishes', 'advice', 'income'].map((view) => ({ name: `furusato-${view}`, path: `${GIFTS}?view=${view}`, clicks: ['.tab[data-tab="userapps"]', '.userapps-item'] })),
+  ...['gifts', 'wishes', 'advice', 'income'].map((view) => ({ name: `furusato-${view}`, path: `${GIFTS}?view=${view}` })),
 ];

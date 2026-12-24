@@ -1,4 +1,4 @@
-// 見比べる画像の材料: ログ (軌跡のほか)。中身は全部、作り物
+// ブラウザで開く画面の材料: ログ (軌跡のほか)。中身は全部、作り物
 const HOUR_MS = 3_600_000;
 const at = (hoursAgo) => new Date(Date.now() - hoursAgo * HOUR_MS).toISOString();
 const day = (daysAgo) => new Date(Date.now() - daysAgo * 24 * HOUR_MS + 9 * HOUR_MS).toISOString().slice(0, 10);
@@ -74,4 +74,4 @@ export const setup = async () => ({ env: { MEMORIA_GITHUB_API_BASE: 'http://127.
 
 
 const SUBS = ['errors', 'schedule', 'github', 'claude', 'gemini', 'browsing', 'dig', 'activity', 'games', 'receipt', 'card', 'spending', 'throughput'];
-export const pages = SUBS.map((name) => ({ name, path: `/ui/worklog/${name}`, clicks: ['.tab[data-tab="worklog"]', `.wl-subtab[data-sub="${name}"]`] }));
+export const pages = SUBS.map((name) => ({ name, path: `/ui/worklog/${name}` }));

@@ -32,7 +32,7 @@ constexpr const char* kPolicy =
 constexpr const char* kGoogleMapsPolicy =
 	"default-src 'self'; script-src 'self' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com blob:; "
 	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https: http:; "
-	"connect-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; frame-src 'self' https://*.google.com; worker-src blob:; "
+	"connect-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; frame-src 'self' https://*.google.com; worker-src 'self' blob:; "
 	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 
 //どの画面にも効く設定

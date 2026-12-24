@@ -114,7 +114,8 @@ export const setup = async () => {
     requests: [
       { path: '/api/transit/config' }, ...SUGGESTED.map(suggest), { ...suggest('壊れた'), rewrite: (json) => json.replace(/"error":"[^"]*(\\"[^"]*)*"/, '"error":"<理由>"') },
       ...searches, ...listed,
-      detect(), detect(day(3)), detect(day(9999)), detect(day(3)), detect('2026-01-12'), detect(''), detect(''), detect('いつか'),
+      // 日付が空の一覧は、記録した秒の順の新しい 50 件。見つける途中で秒をまたぐと、選ばれる 50 件が変わる
+      { ...detect(), nextSecond: true }, detect(day(3)), detect(day(9999)), detect(day(3)), detect('2026-01-12'), detect(''), detect(''), detect('いつか'),
       allRides, { ...rides('?limit=1e9'), rewrite: (json) => String(JSON.parse(json).items.length) },
       ...['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-02-01', 'x', ''].map((date) => rides(`?date=${date}`)),
       remove(5), remove(5), remove(7), remove('x'), remove('1.5'), remove('%31'), detect(''),

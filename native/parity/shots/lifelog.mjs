@@ -1,4 +1,4 @@
-// 見比べる画像の材料: データベース > 作業場所・アプリ・既知エンドポイント・天気・プロジェクト、交通、タスク。中身は全部、作り物
+// ブラウザで開く画面の材料: データベース > 作業場所・アプリ・既知エンドポイント・天気・プロジェクト、交通、タスク。中身は全部、作り物
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -12,7 +12,7 @@ const TASKS = [
   ...Array.from({ length: 5 }, (_, i) => old(10 + i, { title: `見本のタスク ${i + 1}`, deadline: day(3 + i), category: i % 2 ? '開発' : null })), old(20, { title: '済んだもの', status: 'done' }),
 ];
 
-/** タスクは Actio の代わりから読む。前の画面の本体と、新しい画面の本体が同じものを見る */
+/** タスクは Actio の代わりから読む */
 export async function setup() {
   const actio = await startActio({ tasks: TASKS });
   // 本物の GitHub へは聞きに行かない (直近のコミットは、つながらないときの見た目になる)
@@ -52,11 +52,10 @@ export function seed(db, dir) {
   weatherRow(db);
 }
 
-const database = (sub) => ['.tab[data-tab="database"]', `[data-db-sub="${sub}"]`];
 export const pages = [
-  { name: 'workplace', path: '/ui/database/workplace', clicks: database('workplace') }, { name: 'workplace-edit', path: '/ui/database/workplace?open=2', clicks: [...database('workplace'), '[data-workplace-open="2"]'] },
-  { name: 'apps', path: '/ui/database/apps', clicks: database('apps') }, { name: 'apps-edit', path: '/ui/database/apps?open=Code', clicks: [...database('apps'), '[data-app="Code"]'] }, { name: 'endpoints', path: '/ui/database/endpoints', clicks: database('endpoints') },
-  { name: 'weather', path: '/ui/database/weather', clicks: database('weather') }, { name: 'projects', path: '/ui/database/projects', clicks: database('projects') }, { name: 'project', path: '/ui/database/projects?open=1', clicks: [...database('projects'), '.repo-toggle-btn'] },
-  { name: 'search', path: '/ui/transit/search', clicks: ['.tab[data-tab="transit"]'] }, { name: 'rides', path: '/ui/transit/rides', clicks: ['.tab[data-tab="transit"]', '[data-transit-sub="rides"]'] },
-  { name: 'tasks', path: '/ui/tasks', clicks: ['.tab[data-tab="tasks"]'] }, { name: 'task-edit', path: '/ui/tasks/board?open=2', clicks: ['.tab[data-tab="tasks"]', '[data-task-open="2"]'] },
+  { name: 'workplace', path: '/ui/database/workplace' }, { name: 'workplace-edit', path: '/ui/database/workplace?open=2' },
+  { name: 'apps', path: '/ui/database/apps' }, { name: 'apps-edit', path: '/ui/database/apps?open=Code' }, { name: 'endpoints', path: '/ui/database/endpoints' },
+  { name: 'weather', path: '/ui/database/weather' }, { name: 'projects', path: '/ui/database/projects' }, { name: 'project', path: '/ui/database/projects?open=1' },
+  { name: 'search', path: '/ui/transit/search' }, { name: 'rides', path: '/ui/transit/rides' },
+  { name: 'tasks', path: '/ui/tasks' }, { name: 'task-edit', path: '/ui/tasks/board?open=2' },
 ];

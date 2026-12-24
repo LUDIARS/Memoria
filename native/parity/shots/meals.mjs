@@ -1,4 +1,4 @@
-// 見比べる画像の材料: 食事。写真は、色だけの作り物
+// ブラウザで開く画面の材料: 食事。写真は、色だけの作り物
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
@@ -8,7 +8,7 @@ import { NO_CLAUDE, saveSettings } from '../lib/fake-llm-api.mjs';
 const SIDE = 64;
 
 /** 下に向かって明るくなる、1 色の PNG */
-function plate([red, green, blue]) {
+export function plate([red, green, blue]) {
   const lines = Buffer.concat(Array.from({ length: SIDE }, (_, y) => Buffer.from([0, ...Array.from({ length: SIDE }, () => [red, green, blue].map((color) => Math.min(255, color + y))).flat()])));
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data]);
@@ -45,7 +45,7 @@ export function seed(db, dir) {
 }
 
 export const pages = [
-  { name: 'meals', path: '/ui/meals', clicks: ['.tab[data-tab="meals"]'] },
-  { name: 'edit', path: '/ui/meals/20/edit', clicks: ['.tab[data-tab="meals"]', '.meal-edit-full-btn[data-id="20"]'] },
-  { name: 'manual', path: '/ui/meals/new/manual', clicks: ['.tab[data-tab="meals"]', '#mealsManualBtn'] },
+  { name: 'meals', path: '/ui/meals' },
+  { name: 'edit', path: '/ui/meals/20/edit' },
+  { name: 'manual', path: '/ui/meals/new/manual' },
 ];

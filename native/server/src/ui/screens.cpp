@@ -38,9 +38,9 @@ Reply failure_page(const Visit& visit, int status, const std::string& reason) {
 
 Reply confirmation_page(const Visit& visit, const Form& form) {
 	const Tab* const tab = tab_of(visit.request());
-	Html kept;
+	Html kept = hidden_field(kOpenedFromField, visit.opened_from(tab ? home_of(*tab) : "/ui/"));
 	for (const auto& [name, value] : form.fields()) {
-		if (name != kConfirmField) kept += hidden_field(name, value);
+		if (name != kConfirmField && name != kOpenedFromField) kept += hidden_field(name, value);
 	}
 	return visit.show({
 		.tab = tab ? tab->id : "", .title = "確かめ",

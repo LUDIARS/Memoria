@@ -503,7 +503,6 @@ add_library(memoria_server_core STATIC
 	src/spending_log/stay_match.cpp
 	src/spending_log/store.cpp
 	src/spending_log/sync_routes.cpp
-	src/static_ui/routes.cpp
 	src/steam/collector.cpp
 	src/steam/local_library.cpp
 	src/steam/routes.cpp
@@ -549,6 +548,7 @@ add_library(memoria_server_core STATIC
 	src/trends/routes.cpp
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
+	src/unknown_addresses.cpp
 	#画面 (/ui/*)。タブは、自分の段の見出しの下へ足す
 	src/ui/address.cpp
 	src/ui/api.cpp
@@ -561,9 +561,11 @@ add_library(memoria_server_core STATIC
 	src/ui/markdown.cpp
 	src/ui/markdown_line.cpp
 	src/ui/notice.cpp
+	src/ui/old_addresses.cpp
 	src/ui/parts.cpp
 	src/ui/routes.cpp
 	src/ui/screens.cpp
+	src/ui/site_files.cpp
 	src/ui/tab_list.cpp
 	src/ui/visit.cpp
 	#G1
@@ -873,10 +875,23 @@ set(memoria_ui_assets
 
 )
 list(TRANSFORM memoria_ui_assets PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/)
+#番地が / の直下に決まっているもの。隣の ui/site/ に置く
+set(memoria_ui_site
+	apple-touch-icon.png
+	favicon.ico
+	favicon.svg
+	icon-192.svg
+	icon-512.svg
+	icon-maskable.svg
+	manifest.webmanifest
+	sw.js
+)
+list(TRANSFORM memoria_ui_site PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/ui/site/)
 #直しただけの CSS も写るように、いつも写す (変わっていなければ何もしない)
 add_custom_target(memoria_server_ui ALL
-	COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:memoria-server>/ui/assets
+	COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:memoria-server>/ui/assets $<TARGET_FILE_DIR:memoria-server>/ui/site
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different ${memoria_ui_assets} $<TARGET_FILE_DIR:memoria-server>/ui/assets
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different ${memoria_ui_site} $<TARGET_FILE_DIR:memoria-server>/ui/site
 	VERBATIM)
 add_dependencies(memoria-server memoria_server_ui)
 
@@ -949,6 +964,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/trends_test.cpp
 		tests/ui_dig_graph_test.cpp
 		tests/ui_diary_test.cpp
+		tests/ui_entry_test.cpp
 		tests/ui_llm_text_test.cpp
 		tests/ui_maps_meals_test.cpp
 		tests/ui_test.cpp
