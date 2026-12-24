@@ -1,6 +1,7 @@
 // Domain: daily-briefing
 #include "roadmap/routes.hpp"
 
+#include <concepts>
 #include <exception>
 #include <filesystem>
 #include <utility>
@@ -30,7 +31,7 @@ std::filesystem::path public_services_file(const EnvLookup& env) {
 	return ludiars_root(env) / "LUDIARS" / "docs" / "data" / "services.json";
 }
 
-template <class F>
+template <std::invocable F>
 portus::Reply or_unavailable(F&& build) {
 	try {
 		return http::json_reply(build());

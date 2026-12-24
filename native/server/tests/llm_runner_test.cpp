@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <concepts>
 #include <filesystem>
 #include <thread>
 
@@ -48,7 +49,7 @@ llm::Config config_with(std::map<std::string, std::string, std::less<>> values) 
 	return llm::load_config(settings::Values(std::move(values)), [](const char*) { return std::nullopt; });
 }
 
-template <class F>
+template <std::invocable F>
 std::string message_of(F&& fn) {
 	try {
 		return "(返事) " + std::string(fn());
@@ -57,7 +58,7 @@ std::string message_of(F&& fn) {
 	}
 }
 
-template <class F>
+template <std::invocable F>
 bool is_stopped_by(F&& fn) {
 	try {
 		(void)fn();
