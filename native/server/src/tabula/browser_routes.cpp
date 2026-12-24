@@ -27,7 +27,7 @@ constexpr std::string_view kPrefix = "/tabula/";
 constexpr std::string_view kSessionPath = "api/session";
 constexpr std::size_t kMaxRequestBytes = 12 * 1024 * 1024;
 constexpr std::size_t kMaxAnswerBytes = 64 * 1024 * 1024;
-constexpr int kTimeoutMs = 20'000;
+constexpr int kTimeoutMs = 9'000;		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 constexpr const char* kEditorPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; "
 	"object-src 'none'; base-uri 'self'; form-action 'self'";
 //取り込んだページの写しは信用できない HTML なので、台本も通信もさせない

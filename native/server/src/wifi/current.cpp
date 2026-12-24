@@ -14,7 +14,7 @@ namespace memoria::server::wifi {
 
 namespace {
 
-constexpr std::chrono::seconds kTimeout{ 10 };
+constexpr std::chrono::seconds kTimeout{ 8 };		//時間のかかる命令は、1 回の問い合わせに 1 つ。画面は 10 秒で諦める
 constexpr std::size_t kMaxOutput = 1024 * 1024;
 
 }

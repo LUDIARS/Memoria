@@ -20,6 +20,7 @@ using portus::Json;
 namespace {
 
 constexpr std::chrono::seconds kReplyTimeout{ 30 };
+constexpr std::chrono::seconds kCommitsTimeout{ 9 };		//画面は 10 秒で諦めるので、それより先に答える
 constexpr std::size_t kMaxShownBody = 200;
 
 struct Answer {
@@ -27,9 +28,9 @@ struct Answer {
 	std::optional<std::string> error;
 };
 
-Answer ask(const github::ApiClient& client, const std::string& path) {
+Answer ask(const github::ApiClient& client, const std::string& path, std::chrono::seconds timeout = kReplyTimeout) {
 	try {
-		const portus::FetchResponse response = github::get(client, path, std::chrono::steady_clock::now() + kReplyTimeout);
+		const portus::FetchResponse response = github::get(client, path, std::chrono::steady_clock::now() + timeout);
 		const std::string body = portus::utf8_decode_lossy(response.body);
 		if (!response.ok()) return { {}, "GitHub API " + std::to_string(response.status) + ": " + js::slice_units(body, kMaxShownBody) };
 		return { Json::parse(body), std::nullopt };
@@ -179,7 +180,7 @@ Summary fetch_summary(const github::ApiClient& client, const std::string& slug) 
 
 Json fetch_recent_commits(const github::ApiClient& client, const std::string& slug, const std::string& branch, double limit) {
 	const std::string branch_query = branch.empty() ? "" : "sha=" + portus::percent_encode_component(branch) + "&";
-	Answer answer = ask(client, "/repos/" + slug + "/commits?" + branch_query + "per_page=" + js::to_string(limit));
+	Answer answer = ask(client, "/repos/" + slug + "/commits?" + branch_query + "per_page=" + js::to_string(limit), kCommitsTimeout);
 	if (!answer.error && !answer.data.is_array()) answer.error = "GitHub: the list of commits is not an array";
 	Json items = Json::array();
 	for (const Json& commit : answer.data.items()) {

@@ -68,7 +68,7 @@ GitHub の鍵は、日記の設定の `github_token`、無ければ `MEMORIA_GH_
 | 目的 | 新しいコミットを GitHub に聞く |
 | 口 | `GET /api/repos/{id}/commits` |
 | 副作用 | なし |
-| `waitMs` | 10000。GitHub に 1 回聞く。今の待ちは 30 秒なので、9 秒へ縮める |
+| `waitMs` | 10000。GitHub に 1 回、9 秒まで聞く |
 
 | 項目 | 型 | 必須 | 値域 |
 |---|---|---|---|

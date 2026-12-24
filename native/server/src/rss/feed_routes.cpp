@@ -31,7 +31,7 @@ namespace {
 
 constexpr std::size_t kMaxCategoryUnits = 40;
 constexpr std::size_t kMaxTitleUnits = 200;
-constexpr std::chrono::milliseconds kDiscoverTimeout{ 15'000 };
+constexpr std::chrono::milliseconds kDiscoverTimeout{ 9'000 };		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 
 std::optional<net::WebUrl> read_web_url(const Json& value) {
 	if (!value.is_string()) return std::nullopt;
