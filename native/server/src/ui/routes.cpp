@@ -10,12 +10,19 @@
 #include <portus/http_static.hpp>
 
 #include "http/reply.hpp"
+#include "ui/apps/screens.hpp"
 #include "ui/bookmarks/screens.hpp"
+#include "ui/endpoints/screens.hpp"
 #include "ui/entry_screens.hpp"
 #include "ui/notes/screens.hpp"
+#include "ui/projects/screens.hpp"
 #include "ui/screens.hpp"
 #include "ui/settings/notice_screens.hpp"
+#include "ui/tasks/screens.hpp"
+#include "ui/transit/screens.hpp"
+#include "ui/weather/screens.hpp"
 #include "ui/words/screens.hpp"
+#include "ui/workplace/screens.hpp"
 
 namespace memoria::server::ui {
 
@@ -59,6 +66,13 @@ http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path&
 	//G4
 
 	//G5
+	add_workplace_screens(screens);
+	add_app_screens(screens);
+	add_endpoint_screens(screens);
+	add_weather_screens(screens);
+	add_project_screens(screens);
+	add_transit_screens(screens);
+	add_task_screens(screens);
 
 	//G6
 

@@ -1,0 +1,9 @@
+/* 交通 */
+.route-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rows .toolbar { margin-bottom: 4px; }
+.ride-segments { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+.ride-note { margin: 6px 0 0; font-size: 13px; white-space: pre-wrap; }
+
+@media (max-width: 760px) {
+	.route-ends { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

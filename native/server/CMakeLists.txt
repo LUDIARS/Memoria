@@ -583,6 +583,29 @@ add_library(memoria_server_core STATIC
 	#G4
 
 	#G5
+	src/ui/apps/app_views.cpp
+	src/ui/apps/screens.cpp
+	src/ui/endpoints/screens.cpp
+	src/ui/projects/repo_text.cpp
+	src/ui/projects/repo_views.cpp
+	src/ui/projects/screens.cpp
+	src/ui/tasks/board.cpp
+	src/ui/tasks/board_place.cpp
+	src/ui/tasks/board_view.cpp
+	src/ui/tasks/card_view.cpp
+	src/ui/tasks/editor_view.cpp
+	src/ui/tasks/screens.cpp
+	src/ui/tasks/task_due.cpp
+	src/ui/transit/ride_views.cpp
+	src/ui/transit/screens.cpp
+	src/ui/weather/rain_view.cpp
+	src/ui/weather/screens.cpp
+	src/ui/weather/settings_view.cpp
+	src/ui/weather/today_view.cpp
+	src/ui/weather/weather_text.cpp
+	src/ui/workplace/editor_view.cpp
+	src/ui/workplace/list_view.cpp
+	src/ui/workplace/screens.cpp
 
 	#G6
 
@@ -668,6 +691,17 @@ set(memoria_ui_assets
 	#G4
 
 	#G5
+	apps.css
+	checkin.js
+	endpoints.css
+	projects.css
+	tasks.css
+	tasks.js
+	transit.css
+	transit.js
+	weather.css
+	workplace.css
+	workplace.js
 
 	#G6
 
@@ -752,6 +786,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/transit_test.cpp
 		tests/trends_test.cpp
 		tests/ui_test.cpp
+		tests/ui_text_test.cpp
 		tests/uptime_tracker_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp

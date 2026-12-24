@@ -47,6 +47,7 @@
 | E7 ふるさと納税 | **済**: `/plugins/furusato-nozei/*` の全経路と画面のファイル (`furusato/`)、「ユーザーアプリ」の一覧と傾向 `/api/plugins*` (`user_apps/`)。表の名前と形は Node 版のアプリと同じで、最初に使われたときに作る。残りは、画面を作り直すこと → G (それまでは `server/plugins/memoria-plugin` の `index.html` と `app.js` をそのまま配る) |
 | F1 MCP・フック・台本 | **済**: MCP サーバ・Claude Code と Codex のフック・git の post-commit のフックを、1 つの実行ファイル `memoria-mcp` に (`native/mcp/`)。残りは、呼び方の切り替え (下の「F1 の呼び方の変更」。本番の切り替えと一緒に行う) と、Windows の実機での確認 |
 | G1 画面の土台とブックマーク | **済**: 骨組み・部品・CSS・JS (`native/server/src/ui/`・`native/server/ui/assets/`)、ブックマーク・語の窓・ノート (Tabula)・設定の通知。`/ui/` に置き、`/` は前の画面のまま。残りは、本物のブラウザで前の画面と並べて見ること (`ui-shots.mjs`。作った環境にブラウザが無かった) |
+| G5 場所・アプリ・宛先・天気・リポ・交通・タスク | **済**: `database/{workplace,apps,endpoints,weather,projects}`・`transit/{search,rides}`・`tasks` (`native/server/src/ui/{workplace,apps,endpoints,weather,projects,transit,tasks}/`)。タスクは Actio への取り次ぎ (`/api/tasks*`) だけを使う。残りは、作業場所の地図 (G4 の地図の JS ができてから。いまは Google Maps へのリンク)、`checkin.js` をどの画面でも読み込むこと (いまは作業場所の画面だけ)、本物のブラウザで見ること (`ui-shots.mjs … lifelog`) |
 | 残り | 互いにほとんど触らないので、並べて進めてよい |
 
 ## 決まり
@@ -160,7 +161,7 @@ Reply save(Visit& visit) {
 | `data-plain` (フォーム) | 差し替えずに送る (ファイルの書き出し) |
 
 地図・力学配置・`/ws/locations` のように、どうしても要る所だけ `<タブ>.js` を書く: `import { enhance, notify } from './ui.js'` と `enhance('.track-map', (element) => { … })`。
-差し替えで入れ替わった要素にも、もう一度呼ばれる。値は `data-…` の属性に JSON (`dump()`) で入れるか、大きければ `/api/…` を直に `fetch` する (読むだけ。書き換えはフォームで)。
+差し替えで入れ替わった要素にも、もう一度呼ばれる。現在地を使うものの手本は `workplace.js` (`<form data-position>` は、送る前に緯度と経度の欄を入れる)。値は `data-…` の属性に JSON (`dump()`) で入れるか、大きければ `/api/…` を直に `fetch` する (読むだけ。書き換えはフォームで)。
 
 ### 確かめ方
 
@@ -171,10 +172,11 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 ```
 
 - `ui-<タブ>.mjs` の 1 つの要求は、Node 版に送る API (`method`・`path`・`body`) と、C++ 版に送るフォーム (`screen: { path, form, shows }`) の組。本文は**前の画面の TS が送っていたもの**を書く。
-  終わりの DB の全部の行が同じなら通る。`fixRow` は `lib/screens.mjs` のものを使う。`path` を書かなければ、画面を開いて `shows`・`hides` を見るだけ
+  終わりの DB の全部の行が同じなら通る。`fixRow` と、要求を短く書く `open`・`both` は `lib/screens.mjs` のものを使う。`path` を書かなければ、画面を開いて `shows`・`hides` を見るだけ
 - 種には `<script>`・`&`・引用符・`javascript:` の URL・空の値・長い一覧を混ぜる
 - 全部のフォームについて、うまくいく場合と断られる場合を 1 つずつ
 - `ui-script.mjs` は `ui.js` そのものを確かめる。タブの JS を書いたら、ここに足す
+- 相手 (Actio など) が要る画像は、`shots/<タブ>.mjs` の `setup()` で偽物を立てる (手本は `shots/lifelog.mjs`)
 - 画像は PC とスマホの幅で、前の画面と並ぶ。データは作り物だけ。横にはみ出したとき、CSP に止められたとき、JS が失敗したときも FAIL になる
 
 ## 共通の部品
@@ -524,6 +526,16 @@ MEMORIA_PLAYWRIGHT=<playwright を入れた所> node native/parity/ui-shots.mjs 
 - 画面 (語): 「今後出さない」と決めた語は、次に開いたときも出さない (前の画面は、開き直すとまた出る)
 - 画面 (ノート): ほかのタブへ移ると Tabula の編集画面を閉じる (前の画面は、開いたまま隠していた)。よその Tabula を使う設定では、記事の一覧を出す (前の画面は、一覧を出す所が動いていなかった)
 - 画面 (Markdown): `mailto:` と `#` で始まるリンクは、文字のまま出す
+- 画面 (タスク): 中身は `/ui/tasks/board` にあり、`/ui/tasks` は枠だけを先に出す (Actio の返事を待つ間も画面を出すため)。済みでないものを先に 200 件まで読む (前の画面は 100 件)。完了済みは、済みのものだけを読み直す
+- 画面 (タスク): 触っていない期日は送らない。前の画面は、開いて保存するだけで、日だけの期日が消え、UTC の期日が時差の分ずれていた。日だけの期日は、時刻を付けずに出す
+- 画面 (タスク): 目標の札を押すと、その目標の編集が開く (前の画面は、空の追加フォームが開いた)。分類の件数には目標も入る。削除の前に確かめる。カードに「人間」の印は出さず、「進行中」と「期限切れ」を出す
+- 画面 (タスク): 「Actio にシェア」は詳細の中だけに置く。どのタスクも Actio にあるので、押しても何も変わらない。同じ理由で、フォームの「Actio にシェアする」は無い
+- 画面 (天気): 決めた場所か、いちばん新しい GPS の天気を見る (前の画面は、緯度 0・経度 0 の天気を出していた)。API は Node 版のままで、`lat=auto&lon=auto` と書いて「指定なし」と読ませる
+- 画面 (天気): 雨の確かめと突き合わせは、押したときだけ動き、結果は開き直すと消える (前の画面と同じ)。場所か鍵を変えたら、新しい場所の予報をすぐに取り直す
+- 画面 (作業場所): 5 分ごとの自動のチェックインは `ui/assets/checkin.js`。位置情報をもう許してあるときだけ動く。前の画面は、どのタブを開いていても動いた
+- 画面 (アプリ): 「再分類」は AI の返事を待ってから答える (API が前からそうなっている)。返事が使えなければ、そのわけを出す
+- 画面 (リポ): 押すと右の枠に、開いている PR と Issue の新しい 50 件と、直近のコミットを出す (前の画面は、札の中を開いて 5 件、「more」で 50 件)
+- 画面 (交通): 駅の候補は、ブラウザの `<datalist>` で出す。結果の欄にも Google Maps へのリンクを置く
 - Discord: 宛先は `MEMORIA_DISCORD_API_BASE` で変えられる (見比べの偽の相手のため)。変えていないときは、`wss://` でない Gateway にはつながない
 - Discord: タスクの通知 (時刻と乱数のきっかけ・朝の棚卸し・`/task-review`・新しいタスクを #task へ流す働き・`/api/discord/notify-triggers*`) は移していない (計画書の 7 章)。
   #monitor のカードに「次の通知まで」は出ない。画面の「通知トリガー」は、保存に失敗したと出る。設定に残っているきっかけは消さない

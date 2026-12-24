@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { openWith } from './lib/db-shape.mjs';
+import { actioTask, startActio } from './lib/fake-actio.mjs';
 import { startNativeServer } from './lib/servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -48,7 +49,7 @@ function runModule(window, name) {
 }
 
 /** 画面を 1 枚開いて、ui.js を動かす。fetch は本物のサーバへ送る (クッキーと Referer も、ブラウザと同じに付ける) */
-async function openWindow(base, path) {
+async function openWindow(base, path, scripts = []) {
   const cookies = new Map();
   const requests = [];
   const go = async (address, options = {}) => {
@@ -71,14 +72,19 @@ async function openWindow(base, path) {
   const { window } = dom;
   window.fetch = async (address, options = {}) => {
     const { response, url, redirected = false } = await go(new URL(address, window.location.href).href, { ...options, referer: window.location.href });
-    return { ok: response.ok, status: response.status, url, redirected, text: () => response.text() };
+    return { ok: response.ok, status: response.status, url, redirected, text: () => response.text(), json: () => response.json() };
   };
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
   window.asked = [];
   window.confirm = (question) => { window.asked.push(question); return window.answer ?? true; };
   window.CSS ??= {};
   window.CSS.escape ??= (value) => value;
+  // jsdom には無いもの
+  window.navigator.geolocation = { getCurrentPosition: (found, failed) => (window.position ? found({ coords: window.position }) : failed({ code: 1 })) };
+  window.opened = [];
+  window.open = (address) => window.opened.push(address);
   runModule(window, 'ui.js');
+  for (const name of scripts) runModule(window, name);
   const { document } = window;
   return {
     window, document, requests, $: (selector) => document.querySelector(selector), all: (selector) => [...document.querySelectorAll(selector)],
@@ -203,6 +209,69 @@ const CHECKS = {
     await until(() => page.$('#notes .failure'), 'わけが出る');
     assert.ok(page.$('#notes button'));
   },
+
+  //G5
+  'タスク: 札をつまんで落とすと済みになる。あとから読み込んだ札でも同じ': async (open) => {
+    const page = await open('/ui/tasks', ['tasks.js']);
+    await until(() => page.$('#task-1'), 'タスクが出る');
+    const drag = (type, target) => {
+      const event = new page.window.Event(type, { bubbles: true, cancelable: true });
+      event.dataTransfer = { setData() {} };
+      target.dispatchEvent(event);
+      return event;
+    };
+    assert.equal(drag('dragover', page.$('#task-drop')).defaultPrevented, false, '何もつまんでいない');
+    drag('dragstart', page.$('#task-1 .cover'));
+    await until(() => page.document.body.classList.contains('dragging-task'), '落とす所が出る');
+    assert.equal(drag('dragover', page.$('#task-drop')).defaultPrevented, true);
+    drag('drop', page.$('#task-drop'));
+    await until(() => !page.$('#task-1'), '札が消える');
+    assert.equal(page.$('.notice').textContent, '済みにしました');
+    assert.ok(page.$('#task-2'));
+    assert.equal(page.document.body.classList.contains('dragging-task'), false);
+  },
+  'タスク: 期日のボタンが欄に入れる': async (open) => {
+    const page = await open('/ui/tasks/board?open=new', ['tasks.js']);
+    page.click('[data-due]');
+    assert.match(page.$('[name="due_at"]').value, /^\d{4}-\d\d-\d\dT23:59$/);
+  },
+  '作業場所: 現在地を調べてからチェックインし、断られたら何も送らない': async (open, db) => {
+    db.exec("INSERT INTO work_locations (name, latitude, longitude) VALUES ('喫茶店', 35.5, 139.5)");
+    const page = await open('/ui/database/workplace', ['workplace.js']);
+    page.$('form[data-position]').requestSubmit();
+    await until(() => page.$('.notice.warning'), '警告が出る');
+    assert.match(page.$('.notice').textContent, /位置情報を許可/);
+    assert.deepEqual(page.requests.filter((one) => one.startsWith('POST')), []);
+    page.window.position = { latitude: 35.5, longitude: 139.5 };
+    page.$('form[data-position]').requestSubmit();
+    await until(() => page.$('.notice')?.textContent === '📍 喫茶店 (0m)', '場所が分かる');
+    assert.equal(page.$('form[data-position] [name="latitude"]').value, '');
+  },
+  '作業場所: 現在地を入れても、書いてある名前は変えない': async (open) => {
+    const page = await open('/ui/database/workplace?open=new', ['workplace.js']);
+    page.window.position = { latitude: 35.12345678, longitude: 139 };
+    page.$('#detail [name="name"]').value = '書いた名前';
+    page.click('[data-fill-position]');
+    await until(() => page.$('[data-status="position"]').textContent === '位置だけを入れました', '調べ終わる');
+    assert.deepEqual(['latitude', 'longitude', 'name'].map((name) => page.$(`#detail [name="${name}"]`).value), ['35.123457', '139.000000', '書いた名前']);
+  },
+  '交通: 打つと駅の候補が出て、押すと Google Maps が開く': async (open, db) => {
+    db.exec("INSERT INTO stations (name, line, prefecture, lat, lon, is_terminal, imported_at) VALUES ('東京', '山手線', '東京都', 35.68, 139.76, 1, 'x'), ('東京', '中央線', '東京都', 35.68, 139.76, 1, 'x')");
+    const page = await open('/ui/transit/search', ['transit.js']);
+    const from = page.$('[name="from"]');
+    Object.defineProperty(from, 'list', { get: () => page.$('#stations-from') });		// jsdom には無い
+    from.value = '東';
+    from.dispatchEvent(new page.window.Event('input', { bubbles: true }));
+    await until(() => page.$('#stations-from option'), '候補が出る');
+    assert.deepEqual([page.$('#stations-from option').value, page.$('#stations-from option').label], ['東京', '東京 · 東京都 · 山手線 ほか 1 路線']);
+    from.value = '東京 & 駅';
+    page.$('[name="to"]').value = '品川';
+    page.$('form[data-route]').requestSubmit();
+    await until(() => page.$('#route h2'), '区間が出る');
+    const maps = new URL(page.window.opened[0]);
+    assert.deepEqual([maps.host, maps.searchParams.get('origin'), maps.searchParams.get('destination')], ['www.google.com', '東京 & 駅', '品川']);
+    assert.equal(from.value, '東京 & 駅');
+  },
 };
 
 function seed(db) {
@@ -217,10 +286,11 @@ for (const [title, check] of Object.entries(CHECKS)) {
   execFileSync(resolve(args.native), ['migrate', '--data', dataDir], { stdio: 'ignore' });
   const db = openWith(serverDir)(join(dataDir, 'memoria.db'));
   seed(db);
-  const server = await startNativeServer(resolve(args.native), { serverDir, dataDir });
+  const actio = await startActio({ tasks: [actioTask('a', { title: 'タスク 1' }), actioTask('b', { title: 'タスク 2' })] });
+  const server = await startNativeServer(resolve(args.native), { serverDir, dataDir, env: { ACTIO_URL: actio.base } });
   const pages = [];
   try {
-    await check(async (path) => { pages.push(await openWindow(`http://localhost:${server.port}`, path)); return pages.at(-1); }, db);
+    await check(async (path, scripts) => { pages.push(await openWindow(`http://localhost:${server.port}`, path, scripts)); return pages.at(-1); }, db);
     console.log(`ok   ${title}`);
   } catch (error) {
     failures += 1;
@@ -229,6 +299,7 @@ for (const [title, check] of Object.entries(CHECKS)) {
     for (const page of pages) page.close();
     db.close();
     await server.stop();
+    await actio.stop();
     rmSync(dataDir, { recursive: true, force: true });
   }
 }

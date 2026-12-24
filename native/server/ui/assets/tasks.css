@@ -1,0 +1,24 @@
+/* タスク */
+.task-menu { margin: 0; }
+.task-goals { margin-bottom: 16px; padding: 12px; background: var(--accent-bg); border-radius: 10px; }
+.task-goals > h3, .task-columns h3 { margin: 0 0 8px; font-size: 14px; }
+.task-goals .task-list { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.task-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.task-list { display: grid; gap: 8px; }
+.task[data-task] { cursor: grab; }
+.task .labels { display: flex; flex-wrap: wrap; gap: 4px; }
+.task .foot { align-items: center; font-size: 12px; }
+.task-details { margin: 0; max-height: 4.8em; overflow: hidden; color: var(--soft-text); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+.task-category { display: flex; gap: 4px; align-items: center; }
+.task-category > a { flex: 1; min-width: 0; }
+.task-new-category { display: flex; gap: 4px; margin-top: 12px; }
+.task-new-category input { flex: 1; min-width: 0; }
+
+/* 札をつまんでいる間だけ、画面の下に出る */
+.task-drop { position: fixed; left: 50%; bottom: 24px; z-index: 40; display: none; width: min(480px, 90vw); padding: 28px; transform: translateX(-50%); background: var(--good-bg); border: 2px dashed var(--good); border-radius: 12px; color: var(--good); font-weight: 600; text-align: center; }
+.dragging-task .task-drop { display: block; }
+.task-drop.over { border-style: solid; box-shadow: var(--shadow-raised); }
+
+@media (max-width: 760px) {
+	.task-columns { grid-template-columns: minmax(0, 1fr); }
+}

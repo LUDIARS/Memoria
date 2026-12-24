@@ -1,0 +1,3 @@
+/* データベース > アプリ */
+.card .labels { display: flex; flex-wrap: wrap; gap: 4px; }
+.app-note { margin: 0; max-height: 6.4em; overflow: hidden; color: var(--soft-text); font-size: 12px; line-height: 1.6; }
