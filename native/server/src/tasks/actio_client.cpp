@@ -1,7 +1,10 @@
 // Domain: task-management
 #include "tasks/actio_client.hpp"
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <stdexcept>
 
 #include <portus/net.hpp>
 #include <portus/text.hpp>
@@ -18,6 +21,13 @@ constexpr int kTimeoutMs = 15'000;
 constexpr std::size_t kMaxAnswerBytes = std::size_t{ 64 } << 20;
 constexpr int kFirstRedirect = 300;
 constexpr int kLastRedirect = 399;
+
+int remaining_ms(const std::optional<WaitUntil>& deadline) {
+	if (!deadline) return kTimeoutMs;
+	const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(*deadline - std::chrono::steady_clock::now()).count();
+	if (left <= 0) throw std::runtime_error("no time left to ask Actio");
+	return static_cast<int>(std::min<std::int64_t>(left, kTimeoutMs));
+}
 
 std::string service_origin(const EnvLookup& env) {
 	const std::string configured = env("ACTIO_URL").value_or("");
@@ -42,7 +52,7 @@ Json ActioClient::request(const std::string& path, const std::string& method, co
 		request.body = body->dump();
 	}
 	if (const std::string token = env_("ACTIO_API_TOKEN").value_or(""); !token.empty()) request.headers.emplace_back("Authorization", "Bearer " + token);
-	request.timeout_ms = kTimeoutMs;
+	request.timeout_ms = remaining_ms(deadline_);
 	request.max_response_bytes = kMaxAnswerBytes;
 	request.return_redirects = true;		//行き先の書かれた失敗の文を出さず、番号だけを残す
 	request.cancel = stop_;

@@ -25,17 +25,20 @@ inline constexpr double kNoLimit = std::numeric_limits<double>::infinity();
 
 class ActioTasks {
 public:
-	ActioTasks(db::SharedDatabase& database, const EnvLookup& env, const runtime::StopFlag& stop) : database_(database), env_(env), actio_(env, stop) {}
+	//deadline は、待てる時間の決まった呼び手 (LINE の中継) が渡す
+	ActioTasks(db::SharedDatabase& database, const EnvLookup& env, const runtime::StopFlag& stop, std::optional<WaitUntil> deadline = std::nullopt)
+		: database_(database), env_(env), actio_(env, stop, deadline) {}
 
-	//画面の順 (状態 → 期日 → 新しい順)
+	//画面の順 (状態 → 期日 → 新しい順)。Actio の一覧を最後のページまで読む。途中で失敗したら、読めた分だけを返さずに例外にする
 	[[nodiscard]] std::vector<portus::Json> list(const ListOptions& options) const;
 	//まだ終わっていない普通のタスク。「これから」のあとに「進行中」、それぞれ limit 件まで
 	[[nodiscard]] std::vector<portus::Json> unfinished(double limit) const;
 	//無ければ null
 	[[nodiscard]] portus::Json find(double id) const;
 
-	//input は Actio へそのまま送る項目 (title・details・status…)。戻り値は見せる番号
-	double insert(const portus::Json& input) const;
+	//input は Actio へそのまま送る項目 (title・details・status…)。戻り値は、できたタスク。
+	//同じ source_ref で送り直せば、Actio は前に作ったものを返す
+	[[nodiscard]] portus::Json insert(const portus::Json& input) const;
 	//Actio が持つ項目だけを送る。送るものが無ければ何もしない
 	void update(double id, const portus::Json& patch) const;
 	void remove(double id) const;
@@ -52,6 +55,7 @@ private:
 	//知らない番号なら、全部を読み直してから探す
 	[[nodiscard]] std::optional<std::string> resolve(double id) const;
 	[[nodiscard]] std::string known_path(double id) const;
+	[[nodiscard]] std::vector<portus::Json> read_pages(const std::string& path) const;
 
 	db::SharedDatabase& database_;
 	EnvLookup env_;
