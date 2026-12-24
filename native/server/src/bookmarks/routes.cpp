@@ -17,7 +17,6 @@
 #include "http/request.hpp"
 #include "http/scoped_access.hpp"
 #include "js/coerce.hpp"
-#include "settings/privacy.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -33,14 +32,10 @@ constexpr double kMaxLimit = 200;
 
 using Deps = std::shared_ptr<const RouteDeps>;
 
-Reply queued_reply(const Deps& deps, Json body, int status = 200) {
-	body.set("queued", true);
+Reply queued_reply(const Deps& deps, Json body, bool is_queued, int status = 200) {
+	body.set("queued", is_queued);
 	body.set("queueDepth", deps->summaries.depth());
 	return http::json_reply(body, status);
-}
-
-bool auto_summarize(const Deps& deps) {
-	return deps->database.with([](db::Database& db) { return settings::feature_enabled(settings::load(db), "bookmarks_auto_summarize"); });
 }
 
 Reply duplicate_reply(const Deps& deps, std::int64_t id) {
@@ -59,14 +54,13 @@ Reply save_sent_page(const Deps& deps, const RequestContext& ctx) {
 
 	const SavedPage saved = save_page(deps->database, deps->files, url, title, html);
 	if (saved.duplicate) return duplicate_reply(deps, saved.id);
-	//切ってあっても保存はする。あとから「再要約」で作れる
-	if (auto_summarize(deps)) deps->summaries.enqueue(saved.id);
+	const bool is_queued = summarize_if_automatic(deps->database, deps->summaries, saved.id);
 	try {
 		deps->remember_page(url, saved.title, html);
 	} catch (const std::exception& error) {
 		ctx.log.warn(std::string("could not read the link card of the saved page: ") + error.what());
 	}
-	return queued_reply(deps, Json::object({ { "id", saved.id } }));
+	return queued_reply(deps, Json::object({ { "id", saved.id } }), is_queued);
 }
 
 //画面の「+ ブックマーク追加」。URL の先を取りに行く
@@ -81,8 +75,8 @@ Reply save_from_url(const Deps& deps, const RequestContext& ctx) {
 		const std::string title = page.title.empty() ? url : page.title;
 		const SavedPage saved = save_page(deps->database, deps->files, url, title, page.html);
 		if (saved.duplicate) return duplicate(saved.id);
-		deps->summaries.enqueue(saved.id);
-		return queued_reply(deps, Json::object({ { "id", saved.id }, { "title", saved.title } }), 201);
+		const bool is_queued = summarize_if_automatic(deps->database, deps->summaries, saved.id);
+		return queued_reply(deps, Json::object({ { "id", saved.id }, { "title", saved.title } }), is_queued, 201);
 	} catch (const std::exception& error) {
 		return http::error_reply(std::string("fetch / save failed: ") + error.what(), 502);
 	}
@@ -148,7 +142,7 @@ Reply resummarize(const Deps& deps, const RequestContext& ctx) {
 	if (!deps->files.exists(bookmark.at("html_path").as_string())) return http::error_reply("html file missing", 404);
 	deps->database.with([&](db::Database& db) { mark_summary_pending(db, id); });
 	deps->summaries.enqueue(static_cast<std::int64_t>(id));
-	return queued_reply(deps, Json::object({ { "ok", true } }));
+	return queued_reply(deps, Json::object({ { "ok", true } }), true);
 }
 
 //保存したページは他人の書いた HTML なので、直接開いてもスクリプト・通信・送信が動かないようにする (server/lib/stored-html.ts)

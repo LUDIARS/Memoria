@@ -27,7 +27,7 @@ std::string joined(const Json& names) {
 std::string status_text(const Json& bookmark) {
 	const std::string& status = bookmark.at("status").as_string();
 	const std::string& error = bookmark.at("error").as_string();
-	const std::string label = status == "pending" ? "要約中" : status == "error" ? "要約失敗" : "済み";
+	const std::string label = status == "pending" ? "要約中" : status == "error" ? "要約失敗" : bookmark.at("summary").as_string().empty() ? "要約なし" : "済み";
 	return error.empty() ? label : label + " (" + error + ")";
 }
 

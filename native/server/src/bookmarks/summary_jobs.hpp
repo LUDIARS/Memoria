@@ -22,7 +22,7 @@ struct SummaryDeps {
 
 void enqueue_summary(const SummaryDeps& deps, double bookmark_id);
 
-//前に終わったときに残った分を積み直して、その数を返す
+//前に終わったときに残った分を積み直して、その数を返す。保存したら要約する設定を切ってあれば、頼まなかったことにする
 std::size_t enqueue_pending_summaries(const SummaryDeps& deps);
 
 }

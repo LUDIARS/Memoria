@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "bookmarks/saver.hpp"
 #include "bookmarks/summarize.hpp"
 #include "js/coerce.hpp"
 #include "js/text.hpp"
@@ -45,6 +46,10 @@ void enqueue_summary(const SummaryDeps& deps, double id) {
 }
 
 std::size_t enqueue_pending_summaries(const SummaryDeps& deps) {
+	if (!is_summary_automatic(deps.database)) {
+		deps.database.with(skip_pending_summaries);
+		return 0;
+	}
 	const std::vector<double> ids = deps.database.with(list_pending);
 	for (const double id : ids) enqueue_summary(deps, id);
 	return ids.size();

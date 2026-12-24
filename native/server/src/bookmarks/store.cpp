@@ -59,16 +59,6 @@ void add_categories(db::Database& db, std::int64_t id, const std::vector<std::st
 	}
 }
 
-//要約の結果で上書きする。値の無いものは消える
-void replace_summary(db::Database& db, double id, const std::optional<std::string>& text, const char* status, const std::optional<std::string>& error,
-	const std::vector<std::string>& categories) {
-	Transaction transaction(db);
-	db.prepare("UPDATE bookmarks SET summary = ?, status = ?, error = ?, updated_at = datetime('now') WHERE id = ?").bind_all(text, status, error, id).run();
-	db.prepare("DELETE FROM bookmark_categories WHERE bookmark_id = ?").bind_all(id).run();
-	add_categories(db, static_cast<std::int64_t>(id), categories);
-	transaction.commit();
-}
-
 }
 
 Json list(db::Database& db, const Filter& filter, std::string_view sort, const std::optional<Page>& page) {
@@ -139,11 +129,23 @@ void mark_summary_pending(db::Database& db, double id) {
 }
 
 void save_summary(db::Database& db, double id, const Summary& summary) {
-	replace_summary(db, id, summary.text, "done", std::nullopt, summary.categories);
+	Transaction transaction(db);
+	db.prepare("UPDATE bookmarks SET summary = ?, status = 'done', error = NULL, updated_at = datetime('now') WHERE id = ?").bind_all(summary.text, id).run();
+	db.prepare("DELETE FROM bookmark_categories WHERE bookmark_id = ?").bind_all(id).run();
+	add_categories(db, static_cast<std::int64_t>(id), summary.categories);
+	transaction.commit();
 }
 
 void fail_summary(db::Database& db, double id, std::string_view error) {
-	replace_summary(db, id, std::nullopt, "error", std::string(error), {});
+	db.prepare("UPDATE bookmarks SET status = 'error', error = ?, updated_at = datetime('now') WHERE id = ?").bind_all(error, id).run();
+}
+
+void skip_summary(db::Database& db, double id) {
+	db.prepare("UPDATE bookmarks SET status = 'done' WHERE id = ? AND status = 'pending'").bind_all(id).run();
+}
+
+void skip_pending_summaries(db::Database& db) {
+	db.prepare("UPDATE bookmarks SET status = 'done' WHERE status = 'pending'").run();
 }
 
 std::vector<double> list_pending(db::Database& db) {

@@ -3,6 +3,7 @@
 
 #include "bookmarks/store.hpp"
 #include "js/text.hpp"
+#include "settings/privacy.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -31,6 +32,19 @@ SavedPage save_page(db::SharedDatabase& database, const HtmlFiles& files, const 
 		files.remove(file);
 		throw;
 	}
+}
+
+bool is_summary_automatic(db::SharedDatabase& database) {
+	return database.with([](db::Database& db) { return settings::feature_enabled(settings::load(db), "bookmarks_auto_summarize"); });
+}
+
+bool summarize_if_automatic(db::SharedDatabase& database, const SummaryQueue& summaries, std::int64_t bookmark_id) {
+	if (is_summary_automatic(database)) {
+		summaries.enqueue(bookmark_id);
+		return true;
+	}
+	database.with([&](db::Database& db) { skip_summary(db, static_cast<double>(bookmark_id)); });
+	return false;
 }
 
 }

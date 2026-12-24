@@ -39,7 +39,7 @@ Json save_new(const BulkSaveDeps& deps, const std::string& url) {
 	const FetchedPage page = deps.fetch_page(url);
 	const std::string title = !visited.empty() ? visited : !page.title.empty() ? page.title : url;
 	const SavedPage saved = save_page(deps.database, deps.files, url, title, page.html);
-	if (!saved.duplicate) deps.summaries.enqueue(saved.id);
+	if (!saved.duplicate) summarize_if_automatic(deps.database, deps.summaries, saved.id);
 	forget_visit(deps.database, url);
 	return saved.duplicate ? duplicate_result(url, saved.id) : Json::object({ { "url", url }, { "status", "queued" }, { "id", saved.id } });
 }

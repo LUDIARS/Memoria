@@ -26,6 +26,9 @@ struct SummaryQueue {
 	std::function<void(std::int64_t bookmark_id)> enqueue;
 	std::function<std::size_t()> depth;
 };
+//保存したら要約する設定のときだけ、保存したばかりのページの要約を頼む。頼んだら true
+bool summarize_if_automatic(db::SharedDatabase& database, const SummaryQueue& summaries, std::int64_t bookmark_id);
+[[nodiscard]] bool is_summary_automatic(db::SharedDatabase& database);
 
 struct FetchedPage {
 	std::string html;
