@@ -86,6 +86,24 @@ TEST(tasks_secret, "タスク: Actio に断られても、失敗の文に鍵と�
 	CHECK(fixture.actio.requests().front().contains(std::string("Bearer ") + kSecret));
 }
 
+TEST(tasks_address, "タスク: Actio の番地が無い・読めないときは、どちらなのかを短い理由に書く") {
+	db::SharedDatabase database{ new_db() };
+	const auto reason_with = [&](const char* address) {
+		const tasks::ActioTasks unreachable(database, [address](const char* name) -> std::optional<std::string> {
+			if (address && std::string_view(name) == "ACTIO_URL") return address;
+			return std::nullopt;
+		}, nullptr);
+		try {
+			(void)unreachable.list({});
+		} catch (const tasks::ActioFailure& failure) {
+			return failure.reason();
+		}
+		return std::string("(no failure)");
+	};
+	CHECK_STR(reason_with(nullptr), "Actio の番地 (ACTIO_URL) が設定されていません");
+	CHECK_STR(reason_with("actio"), "Actio の番地 (ACTIO_URL) が正しくありません");
+}
+
 namespace {
 
 //[from, to) の番号のタスクを 1 ページにする
