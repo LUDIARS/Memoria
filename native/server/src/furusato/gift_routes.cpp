@@ -9,6 +9,7 @@
 
 #include "furusato/records.hpp"
 #include "furusato/request_body.hpp"
+#include "furusato/route.hpp"
 #include "furusato/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
@@ -89,15 +90,12 @@ Reply erase(const GiftAppDeps& deps, const RequestContext& ctx) {
 }
 
 http::Routes gift_routes(const GiftAppDeps& deps) {
-	const auto route = [&](const char* method, const char* path, Reply (*handler)(const GiftAppDeps&, const RequestContext&)) {
-		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
-	};
 	return {
-		route("GET", "/api/gifts", list),
-		route("POST", "/api/gifts", add),
-		route("GET", "/api/gifts/{id}", show),
-		route("PATCH", "/api/gifts/{id}", edit),
-		route("DELETE", "/api/gifts/{id}", erase),
+		route(deps, "GET", "/api/gifts", list),
+		route(deps, "POST", "/api/gifts", add),
+		route(deps, "GET", "/api/gifts/{id}", show),
+		route(deps, "PATCH", "/api/gifts/{id}", edit),
+		route(deps, "DELETE", "/api/gifts/{id}", erase),
 	};
 }
 

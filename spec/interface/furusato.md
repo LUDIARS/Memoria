@@ -1,7 +1,7 @@
 # furusato — ふるさと納税
 
 控除の上限の見積もり、返礼品の記録、気になる品、LLM の提案。path は全部 `/plugins/furusato-nozei` で始まる。正本は `native/server/src/furusato/`。
-失敗の形は `{ ok: false, error }` で、ほかの口と違う。本文が JSON の `null` のときは、どの口も 500 になる (読めない本文は空のオブジェクトとして扱う)。400 で断るように直す。
+失敗の形は `{ ok: false, error }` で、ほかの口と違う。本文が JSON の `null` のときは、どの口も 400 で断る (Node 版は 500)。読めない本文は空のオブジェクトとして扱う。
 
 ## 共通
 

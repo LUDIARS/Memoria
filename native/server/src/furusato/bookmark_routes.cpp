@@ -11,6 +11,7 @@
 
 #include "furusato/records.hpp"
 #include "furusato/request_body.hpp"
+#include "furusato/route.hpp"
 #include "furusato/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
@@ -104,14 +105,11 @@ Reply erase(const GiftAppDeps& deps, const RequestContext& ctx) {
 }
 
 http::Routes bookmark_routes(const GiftAppDeps& deps) {
-	const auto route = [&](const char* method, const char* path, Reply (*handler)(const GiftAppDeps&, const RequestContext&)) {
-		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
-	};
 	return {
-		route("GET", "/api/bookmarks", list),
-		route("POST", "/api/bookmarks", add),
-		route("PATCH", "/api/bookmarks/{id}", edit),
-		route("DELETE", "/api/bookmarks/{id}", erase),
+		route(deps, "GET", "/api/bookmarks", list),
+		route(deps, "POST", "/api/bookmarks", add),
+		route(deps, "PATCH", "/api/bookmarks/{id}", edit),
+		route(deps, "DELETE", "/api/bookmarks/{id}", erase),
 	};
 }
 

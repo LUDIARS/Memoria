@@ -14,6 +14,7 @@
 #include "furusato/limit_estimate.hpp"
 #include "furusato/records.hpp"
 #include "furusato/request_body.hpp"
+#include "furusato/route.hpp"
 #include "furusato/routes.hpp"
 #include "furusato/schema.hpp"
 #include "furusato/suggestion_prompt.hpp"
@@ -128,24 +129,21 @@ Reply show_latest_suggestion(const GiftAppDeps& deps, const RequestContext& ctx)
 }
 
 http::Routes planning_routes(const GiftAppDeps& deps) {
-	const auto route = [&](const char* method, const char* path, Reply (*handler)(const GiftAppDeps&, const RequestContext&)) {
-		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
-	};
 	return {
-		route("GET", "/api/settings", [](const GiftAppDeps& own, const RequestContext&) { return settings_reply(own.database.with(load_settings)); }),
-		route("POST", "/api/settings", [](const GiftAppDeps& own, const RequestContext& ctx) {
+		route(deps, "GET", "/api/settings", [](const GiftAppDeps& own, const RequestContext&) { return settings_reply(own.database.with(load_settings)); }),
+		route(deps, "POST", "/api/settings", [](const GiftAppDeps& own, const RequestContext& ctx) {
 			const Json patch = settings_patch(read_body(ctx));
 			return settings_reply(own.database.with([&](db::Database& db) { return save_settings(db, patch); }));
 		}),
-		route("POST", "/api/simulate", simulate),
-		route("GET", "/api/summary", summarize_year),
-		chains::with_chain(route("POST", "/api/suggest", suggest), kSuggest, [deps](const RequestContext&, const Json& params) {
+		route(deps, "POST", "/api/simulate", simulate),
+		route(deps, "GET", "/api/summary", summarize_year),
+		chains::with_chain(route(deps, "POST", "/api/suggest", suggest), kSuggest, [deps](const RequestContext&, const Json& params) {
 			const double year = asked_year(params);
 			return chains::Order{ js::to_string(year), [deps, year](const chains::WorkPtr& work) {
 				deps.chains.run_in_background(work, [deps, year](chains::Step& step) { return suggestion_only(make_suggestion(deps, year, std::nullopt, step)); });
 			} };
 		}, deps.chains),
-		route("GET", "/api/suggestions/latest", show_latest_suggestion),
+		route(deps, "GET", "/api/suggestions/latest", show_latest_suggestion),
 	};
 }
 

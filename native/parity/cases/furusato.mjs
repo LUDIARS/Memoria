@@ -6,7 +6,9 @@ const BASE = '/plugins/furusato-nozei';
 // Node 版は、アプリの応答だけ「溜めない」の見出しが付かない。C++ 版はほかの経路と同じに付ける
 const unstored = { intendedHeaders: (headers) => ({ 'cache-control': 'no-store', ...headers }) };
 const get = (path, note) => ({ path: encodeURI(BASE + path), note, ...unstored });
-const send = (method, path, body, more) => ({ method, path: BASE + path, body, ...unstored, ...more });
+// 本文が JSON の null のとき、Node 版は理由の無い 500、C++ 版は 400 と理由
+const refusesNull = { intendedReply: (node, cpp) => (node.status === 500 && JSON.parse(cpp.body).ok === false ? { status: 400, headers: { ...node.headers, 'content-type': 'application/json' }, body: cpp.body } : {}) };
+const send = (method, path, body, more) => ({ method, path: BASE + path, body, ...unstored, ...(body === 'null' && refusesNull), ...more });
 const post = (path, body) => send('POST', path, body);
 const patch = (path, body) => send('PATCH', path, body);
 const remove = (path) => send('DELETE', path);
@@ -79,7 +81,7 @@ export async function setup({ serverDir }) {
     seed: (db) => { seed(db); saveSettings(db, { 'llm.plugin_llm.provider': 'gamma', 'llm.gamma.base_url': `${api.base}/scripted/v1` }); },
     watch: (_ports, servers) => ({ finish: () => (shapes(servers[0], serverDir) === shapes(servers[1], serverDir) ? [] : [`表の形:\n${shapes(servers[0], serverDir)}\n${shapes(servers[1], serverDir)}`]) }),
     // C++ 版は、気になる品を寄付にしたときも傾向へ残す
-    fixRow: (table, row) => (table === 'plugin_trends' && row.series === 'furusato_donation_yen' && [14_001, 100].includes(row.value) ? null : row),
+    fixRow: (table, row) => (table === 'app_http_errors' && row.status === 500 && row.path.startsWith(BASE) ? { ...row, status: 400 } : table === 'plugin_trends' && row.series === 'furusato_donation_yen' && [14_001, 100].includes(row.value) ? null : row),
     check: () => api.unpaired(), stop: () => api.close(),
   };
 }

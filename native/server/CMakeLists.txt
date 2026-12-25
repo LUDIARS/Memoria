@@ -248,6 +248,7 @@ add_library(memoria_server_core STATIC
 	src/furusato/planning_routes.cpp
 	src/furusato/records.cpp
 	src/furusato/request_body.cpp
+	src/furusato/route.cpp
 	src/furusato/schema.cpp
 	src/furusato/suggestion_prompt.cpp
 	src/geo/distance.cpp
