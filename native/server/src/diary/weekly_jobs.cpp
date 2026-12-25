@@ -2,7 +2,10 @@
 #include "diary/weekly_jobs.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <exception>
+#include <future>
+#include <optional>
 #include <utility>
 
 #include "db/json_row.hpp"
@@ -38,43 +41,107 @@ WeekTotals count_week(db::Database& db, const DateRange& range, const Json& days
 	return totals;
 }
 
+const chains::Part kMaterials{ .name = "materials" };
+const chains::Part kWeekTotals{ .name = "week-totals", .failure = "storage-failed" };
+const chains::Part kGithubCommits{ .name = "github-commits", .failure = "github-unavailable" };
+const chains::Part kNarrative{ .name = "narrative", .failure = "llm-failed", .after = "materials", .effect = portus::UnitEffect::committed };
+
 //GitHub の設定が無ければ 0 件
-Json commits_of_week(const DiaryDeps& deps, const DateRange& range) {
+std::vector<github::Commit> commits_of_week(const DiaryDeps& deps, const DateRange& range, const runtime::StopFlag& stop) {
 	GithubAccess access = deps.database.with([&](db::Database& db) { return github_access(db, deps.env); });
-	if (access.user.empty() || access.repos.empty()) return github_by_repo(std::vector<github::Commit>{});
+	if (access.user.empty() || access.repos.empty()) return {};
 	try {
-		return github_by_repo(github::user_commits({
+		return github::user_commits({
 			.api_base = github::api_base(deps.env), .token = std::move(access.token), .user = std::move(access.user), .repos = std::move(access.repos),
-			.since = range.start + "T00:00:00Z", .until = range.end + "T23:59:59Z", .stop = deps.stop,
-		}));
+			.since = range.start + "T00:00:00Z", .until = range.end + "T23:59:59Z", .stop = stop,
+		});
 	} catch (const portus::FetchCancelled&) {
 		throw runtime::Stopped{};
 	}
 }
 
-void make_weekly(const DiaryDeps& deps, const std::string& week_start) {
+struct WeekMaterials {
+	Json days;
+	WeekTotals totals;
+	Json github = github_by_repo(std::vector<github::Commit>{});
+	std::string missing;		//GitHub に届かなかったときの断り書き
+};
+
+WeekMaterials collect(const DiaryDeps& deps, const DateRange& range, chains::Step& step) {
+	WeekMaterials out;
+	std::future<void> commits = std::async(std::launch::async, [&] {
+		const auto problem = step.attempt(kGithubCommits, [&](chains::Step& unit) {
+			out.github = github_by_repo(commits_of_week(deps, range, unit.stop()));
+			unit.result(Json::object({ { "commits", out.github.at("total") } }));
+		});
+		if (problem) out.missing = "\n\n(GitHub に届かなかったので、コミットは数えていません)";
+	});
+	step.run(kWeekTotals, [&](chains::Step& unit) {
+		deps.database.with([&](db::Database& db) {
+			out.days = list_entries(db, range.start, range.end);
+			out.totals = count_week(db, range, out.days);
+		});
+		unit.result(Json::object({
+			{ "days", out.days.items().size() }, { "workMinutes", std::llround(out.totals.work_minutes) }, { "bookmarks", out.totals.bookmarks }, { "visits", out.totals.visits },
+		}));
+	});
+	commits.get();
+	out.totals.github_commits = out.github.at("total").as_number();
+	return out;
+}
+
+Json make_weekly(const DiaryDeps& deps, const std::string& week_start, chains::Step& step) {
 	const Week week = week_of(week_start);
 	const auto save = [&](const WeeklyPatch& patch) { deps.database.with([&](db::Database& db) { save_weekly(db, week, patch); }); };
+	const Json before = deps.database.with([&](db::Database& db) { return find_weekly(db, week.range.start); });
 	save({ .summary = std::nullopt, .github = {}, .status = "pending", .error = std::nullopt });
 
-	const Json days = deps.database.with([&](db::Database& db) { return list_entries(db, week.range.start, week.range.end); });
-	const Json github = commits_of_week(deps, week.range);
-	WeekTotals totals = deps.database.with([&](db::Database& db) { return count_week(db, week.range, days); });
-	totals.github_commits = github.at("total").as_number();
-	std::string narrative;
+	WeekMaterials materials;
 	try {
-		narrative = deps.llm.run({ .task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = {}, .timeout_ms = kReplyTimeoutMs });
+		step.plan(kNarrative);
+		step.run(kMaterials, [&](chains::Step& unit) { materials = collect(deps, week.range, unit); });
+		const std::string summary = step.run(kNarrative, [&](chains::Step& unit) {
+			const std::string narrative = deps.llm.run({
+				.task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, materials.days, materials.github, materials.totals), .tools = {}, .timeout_ms = kReplyTimeoutMs, .stop = unit.stop(),
+			});
+			std::string report = weekly_report(week.range, materials.totals, narrative) + materials.missing;
+			save({ .summary = report, .github = materials.github, .status = "done", .error = std::nullopt });
+			unit.result(Json::object({ { "summary", report } }));
+			return report;
+		});
+		return Json::object({ { "weekStart", week.range.start }, { "weekEnd", week.range.end }, { "summary", summary } });
 	} catch (const std::exception& error) {
-		save({ .summary = std::nullopt, .github = github, .status = "error", .error = js::slice_units(error.what(), kErrorUnits) });
+		save({ .summary = std::nullopt, .github = materials.days.is_null() ? Json() : materials.github, .status = "error", .error = js::slice_units(error.what(), kErrorUnits) });
+		throw;
+	} catch (const runtime::Stopped&) {
+		//次の起動で積み直さないように、「作成中」のままにしない。前に書き上がっていた週報は、そのまま読めるように戻す
+		if (step.is_cancelled()) {
+			const bool was_done = before.at("status").as_string() == "done";
+			save({ .summary = std::nullopt, .github = {}, .status = was_done ? "done" : "error", .error = was_done ? std::nullopt : std::optional<std::string>("作成を取り消しました") });
+		}
 		throw;
 	}
-	save({ .summary = weekly_report(week.range, totals, narrative), .github = github, .status = "done", .error = std::nullopt });
 }
 
 }
 
 void enqueue_weekly(const DiaryDeps& deps, const std::string& week_start) {
-	deps.queue.enqueue(Json::object({ { "kind", "weekly" }, { "weekStart", week_start }, { "title", week_start } }), [deps, week_start] { make_weekly(deps, week_start); });
+	enqueue_weekly(deps, week_start, deps.chains.open(kWeeklyLane, week_of(week_start).range.start));
+}
+
+void enqueue_weekly(const DiaryDeps& deps, const std::string& week_start, const chains::WorkPtr& work) {
+	deps.queue.enqueue(Json::object({ { "kind", "weekly" }, { "weekStart", week_start }, { "title", week_start } }), [deps, week_start, work] {
+		work->run([&](chains::Step& step) { return make_weekly(deps, week_start, step); });
+	});
+}
+
+std::vector<std::string> enqueue_pending_weeklies(const DiaryDeps& deps) {
+	std::vector<std::string> weeks;
+	deps.database.with([&](db::Database& db) {
+		db.prepare("SELECT week_start FROM weekly_reports WHERE status = 'pending' ORDER BY week_start DESC").for_each([&](const auto& row) { weeks.push_back(row.column_text(0)); });
+	});
+	for (const std::string& week : weeks) enqueue_weekly(deps, week);
+	return weeks;
 }
 
 }

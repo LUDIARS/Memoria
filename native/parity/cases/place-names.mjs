@@ -24,7 +24,7 @@ const SCENES = {
   16: { places: {}, fine: ZERO, wide: { results: [] } },
 };
 
-const send = (lat, lon, more = {}) => ({ method: 'POST', path: '/api/locations/ingest', body: { lat, lon, device_id: `d${lat}`, recorded_at: '2026-03-05T00:00:00Z', ...more } });
+const send = (lat, lon, more = {}) => ({ method: 'POST', path: '/api/locations/ingest', body: { lat, lon, device_id: `d${lat}`, recorded_at: '2026-03-05T00:00:00.000Z', ...more } });
 const known = { path: '/api/locations/recent?limit=1', note: '調べ終わるまで待つ', until: (body) => body.points[0].place_source !== null };
 const sendAndWait = (...args) => [send(...args), known];
 const resolve = (body) => ({ method: 'POST', path: '/api/locations/resolve-all', body });
@@ -54,7 +54,7 @@ export const setup = withMaps({
     ...sendAndWait(3.123456789, -139.5 + 3 / 7, { device_id: 'same' }), ...sendAndWait(6.123456789, -139.5 + 6 / 7, { device_id: 'failed before' }),
     ...sendAndWait(89.99999, 1e-7, { device_id: 'pole' }), ...sendAndWait(0, 0, { device_id: 'zero' }),
     // 止まっている端末の行は、名前が分かったあとも動く
-    ...sendAndWait(2.5, 2, { device_id: 'still' }), ...sendAndWait(2.50001, 2, { device_id: 'still', recorded_at: '2026-03-05T00:01:00Z' }), ...sendAndWait(2.50002, 2, { device_id: 'still', recorded_at: '2026-03-05T00:02:00Z', note: 1 }),
+    ...sendAndWait(2.5, 2, { device_id: 'still' }), ...sendAndWait(2.50001, 2, { device_id: 'still', recorded_at: '2026-03-05T00:01:00.000Z' }), ...sendAndWait(2.50002, 2, { device_id: 'still', recorded_at: '2026-03-05T00:02:00.000Z', note: 1 }),
     debug, recent, resolve({ step_ms: 0 }), resolve({ step_ms: 0, reset: true, limit: 3 }), debug, resolve({ step_ms: 1, reset: 1, limit: 100 }), resolve({ step_ms: '5', reset: 'true' }), recent, debug,
   ],
 });

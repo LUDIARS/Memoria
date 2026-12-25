@@ -1,0 +1,110 @@
+// Domain: service-runtime
+#include "waiting_routes.hpp"
+
+namespace memoria::server {
+
+namespace {
+
+constexpr http::RouteName kWaitingRoutes[] = {
+	//LLM
+	{ "POST", "/api/activity/applications/{processName}/classify-now" },
+	{ "POST", "/api/ai/advice/run-now" },
+	{ "POST", "/api/ai/articles/retag" },
+	{ "POST", "/api/ai/digest/run-now" },
+	{ "POST", "/api/ai/seeds/{id}/request" },
+	{ "POST", "/api/books/{id}/enrich" },
+	{ "POST", "/api/books/enrich-missing" },
+	{ "POST", "/api/books/lookup" },
+	{ "POST", "/api/books/new-releases/check" },
+	{ "POST", "/api/books/run-weekly" },
+	{ "POST", "/api/books/suggestions/refresh" },
+	{ "POST", "/api/discord/recommend/post-now" },
+	{ "GET", "/api/packet-monitor/summary" },
+	{ "POST", "/api/packet-monitor/identify-process" },
+	{ "POST", "/api/packet-monitor/identify-with-ai" },
+	{ "POST", "/api/release-watch/refresh" },
+	{ "POST", "/api/rss/articles/{id}/score" },
+	{ "POST", "/api/rss/articles/{id}/summarize" },
+	{ "POST", "/api/rss/digest" },
+	{ "POST", "/api/rss/discord-post" },
+	{ "POST", "/api/rss/feeds" },
+	{ "POST", "/api/rss/feeds/{id}/refresh" },
+	{ "POST", "/api/rss/refresh" },
+	{ "POST", "/api/spending-logs/advice" },
+	{ "GET", "/api/weather/briefing" },
+	{ "GET", "/api/weather/targets" },
+	{ "POST", "/api/wordcloud/validate-word" },
+	{ "POST", "/plugins/furusato-nozei/api/suggest" },
+	//ほかのサービスと、外のページ
+	{ "POST", "/api/activity/steam/resolve-now" },
+	{ "POST", "/api/activity/steam/sample-now" },
+	{ "POST", "/api/ai/articles/{id}/transcribe" },
+	{ "POST", "/api/bookmarks/from-url" },
+	{ "GET", "/api/briefing/preview" },
+	{ "POST", "/api/briefing/test" },
+	{ "POST", "/api/clever-search" },
+	{ "POST", "/api/diary/test-github" },
+	{ "POST", "/api/dig/{id}/save" },
+	{ "POST", "/api/discord/announce" },
+	{ "GET", "/api/external/personality-features" },
+	{ "GET", "/api/goal-evals" },
+	{ "POST", "/api/home-presence/rules/{id}/test" },
+	{ "POST", "/api/integrations/line/webhook" },
+	{ "POST", "/api/line/test" },
+	{ "GET", "/api/llm-usage/remaining" },
+	{ "POST", "/api/locations/resolve-all" },
+	{ "POST", "/api/notifications" },
+	{ "POST", "/api/push/test" },
+	{ "POST", "/api/repos" },
+	{ "GET", "/api/repos/{id}/commits" },
+	{ "POST", "/api/repos/{id}/refresh" },
+	{ "POST", "/api/repos/refresh" },
+	{ "POST", "/api/rss/discover" },
+	{ "POST", "/api/shopping/deals/refresh" },
+	{ "POST", "/api/shopping/search" },
+	{ "POST", "/api/spending-logs/sync" },
+	{ "GET", "/api/tabula/pages" },
+	{ "GET", "/api/tabula/pages/{id}" },
+	{ "GET", "/api/tendentia/summary" },
+	{ "GET", "/api/transit/stations" },
+	{ "GET", "/api/trends/github" },
+	{ "POST", "/api/visits/bookmark" },
+	{ "GET", "/api/weather/ensemble" },
+	{ "GET", "/api/weather/forecast" },
+	{ "GET", "/api/weather/today" },
+	{ "POST", "/api/work-locations/resolve-place" },
+	{ "GET", "/tabula/{path:*}" },
+	{ "POST", "/tabula/{path:*}" },
+	{ "PUT", "/tabula/{path:*}" },
+	{ "PATCH", "/tabula/{path:*}" },
+	{ "DELETE", "/tabula/{path:*}" },
+	{ "POST", "/api/notes/from-chat" },
+	{ "POST", "/api/notes/from-notion" },
+	{ "POST", "/api/notes/from-text" },
+	{ "POST", "/api/bookmarks/{id}/reparse" },
+	//Actio (タスクの置き場所)
+	{ "GET", "/api/tasks" },
+	{ "POST", "/api/tasks" },
+	{ "PATCH", "/api/tasks/{id}" },
+	{ "DELETE", "/api/tasks/{id}" },
+	{ "POST", "/api/tasks/{id}/agent-run" },
+	{ "POST", "/api/tasks/{id}/share/actio" },
+	{ "GET", "/api/tasks/categories" },
+	{ "POST", "/api/tasks/categories" },
+	{ "DELETE", "/api/tasks/categories/{name}" },
+	//この端末の命令
+	{ "POST", "/api/maps/config/auto-fetch" },
+	{ "POST", "/api/packet-monitor/inspect" },
+	{ "POST", "/api/packet-monitor/lookup-ptr" },
+	{ "GET", "/api/packet-monitor/processes" },
+	{ "GET", "/api/wifi/current" },
+	{ "POST", "/api/work-locations/wifi-checkin" },
+};
+
+}
+
+std::span<const http::RouteName> waiting_routes() {
+	return kWaitingRoutes;
+}
+
+}

@@ -110,11 +110,11 @@ void post_news_at(const Desk& desk, const FindDigest& find_digest, std::int64_t 
 	desk.log.info(std::string("[discord news] posted: digest=") + (is_posted ? "true" : "false"));
 }
 
-void post_recommendations_at(const Desk& desk, const RecommendationMaker& maker, std::int64_t now_ms) {
+void post_recommendations_at(const Desk& desk, const RecommendationMaker& maker, chains::Ledger& ledger, std::int64_t now_ms) {
 	const settings::Values values = desk.database.with(settings::load);
 	const Clock clock = read_clock(values.text("features.discord.recommend_time")).value_or(kDefaultClock);
 	if (!settings_from(values).handles_recommendations || !claim(desk.database, "features.discord.recommend_last_sent", clock, now_ms)) return;
-	const PostedRecommendations posted = post_recommendations(desk, maker);
+	const PostedRecommendations posted = post_recommendations(desk, maker, ledger);
 	desk.log.info("[discord recommend] morning post: count=" + std::to_string(posted.count));
 }
 

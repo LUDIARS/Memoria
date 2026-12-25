@@ -63,6 +63,40 @@ export const CHECKS = {
     assert(!exists(db, 2), '消えた');
     assert.deepEqual(page.posts.map(({ origin }) => origin), [base, base, base]);
   },
+  '鍵: 断られたら尋ね、違えばもう一度尋ね、合えば同じ保存を送り直して、次からは尋ねない': async ({ open, db }) => {
+    const page = await open(opened(1));
+    // 公開用の名前で開いたときの断り方を、この場でまねる (この端末からは、鍵が無くても通る)
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.sentKeys = [];
+      window.fetch = (address, options = {}) => {
+        if (!options.method) return send(address, options);
+        const key = options.headers?.['x-memoria-bookmark-token'] ?? '';
+        window.sentKeys.push(key);
+        const refusal = '<main id="screen"><p data-needs-key id="failure">鍵が要ります</p></main>';
+        return key === 'right-key' ? send(address, options) : Promise.resolve(new Response(refusal, { status: 403, headers: { 'content-type': 'text/html' } }));
+      };
+    });
+    const answer = async (key) => {
+      await page.has('dialog[open] input[type="password"]');
+      await page.fill('dialog[open] input[type="password"]', key);
+      await page.click('dialog[open] button[value="send"]');
+    };
+    const save = async (memo) => {
+      await page.fill('#detail textarea[name="memo"]', memo);
+      await page.click(`${form(1, 'save')} button`);
+    };
+    await save('鍵を付けて保存');
+    await answer('wrong-key');
+    await page.has('dialog[open] .failure:not([hidden])');
+    await answer('right-key');
+    await page.has(NOTICE);
+    assert.equal(memoOf(db, 1), '鍵を付けて保存');
+    await page.evaluate(() => document.getElementById('notices').replaceChildren());
+    await save('覚えた鍵で保存');
+    await page.has(NOTICE);
+    assert.deepEqual(await page.evaluate(() => window.sentKeys), ['', 'wrong-key', 'right-key', 'right-key']);
+  },
   'ファイル: 選んで送ると取り込まれる': async ({ open, base, db, work }) => {
     const file = join(work, 'import.json');
     writeFileSync(file, JSON.stringify({ bookmarks: [{ url: 'https://import.test/1', title: 'ブラウザから取り込み', memo: '', categories: [], html: '<p>あ</p>' }] }));

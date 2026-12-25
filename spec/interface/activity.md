@@ -13,7 +13,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手)。出来事の 2 つの口だけ [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 - 1 日の範囲は、この端末の時間帯で決める。
 - `date` を省くか、形が `YYYY-MM-DD` でなければ UTC の今日になる。日本では、朝 9 時までは前の日になる。
@@ -28,7 +28,7 @@
 | 要求 | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `kind` | 文字列 | 必須 | `git_commit`、`claude_code_prompt`、`gemini_prompt`、`codex_prompt` |
-| `occurred_at` | 文字列 | 任意 | ISO 8601 の時刻。形は確かめない。省くか空なら今の時刻 |
+| `occurred_at` | 文字列 | 任意 | 時刻。時差の付いたものは UTC の ISO に直して残す。省くか空なら今の時刻。読めなければ `400 occurred_at must be a time` |
 | `source` | 文字列 | 任意 | リポの名前や作業の場所。500 字で切る |
 | `ref_id` | 文字列 | 任意 | コミットの番号など。200 字で切る |
 | `content` | 文字列 | 任意 | 4000 字で切る |
@@ -60,7 +60,7 @@
 |---|---|---|---|
 | `date` | 文字列 | 任意 | `YYYY-MM-DD`。形が違えば `400 invalid date` |
 | `kind` | 文字列 | 任意 | 送れる 4 つと、`task_created`、`task_done`、`task_updated`、`discord_message`、`discord_presence`、`discord_voice`、`discord_reaction`。知らない値は無視し、全部を返す |
-| `limit` | 整数 | 任意 | `date` があれば既定 100、1 から 1000。無ければ既定 200、最大 1000 で、負の数は件数を抑えない。小数は 500 になる |
+| `limit` | 整数 | 任意 | `date` があれば既定 100、1 から 1000。無ければ既定 200、最大 1000 |
 | `offset` | 整数 | 任意 | `date` があるときだけ使う。既定 0 |
 
 - `date` があれば、応答は `date`、`kind` (絞り込んでいなければ `null`)、`items[]`、`total`、`limit`、`offset`。
@@ -69,8 +69,7 @@
 一件は `id`、`kind`、`occurred_at`、`source`、`ref_id`、`content`、`metadata_json` (文字列) と、それを読んだ `metadata`。
 無い値は `null`、読めない `metadata_json` の `metadata` も `null` になる。
 
-`occurred_at` は送り手が書いた字面のままで、並べる順も字面の新しい順になる。`Z` と `+09:00` の時刻が混ざると、実際の順とは違う。
-順が要る受け手は、時刻に直して並べ直す。
+`occurred_at` は UTC の ISO で、新しい順に並べる。前の版が書いた行には `+09:00` の付いたものが残っていて、そこだけ実際の順と違うことがある。
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -89,7 +88,7 @@
 `GET /api/activity/apps/recent`。単発、副作用なし。アプリの控えを新しい順に返す。
 リポの中と、手元にあるほかのサービスの写しには、呼ぶ所が無い。
 
-`limit` は既定 50、1 から 200。数でないか小数なら 500 になる。応答は `items[]`。一件は `id`、`sampled_at`、`process_name`、`window_title` (無ければ `null`)。
+`limit` は既定 50、1 から 200。応答は `items[]`。一件は `id`、`sampled_at`、`process_name`、`window_title` (無ければ `null`)。
 
 ## activity.app.sample
 
@@ -184,11 +183,11 @@ Steam の時間は、その日の最初と最後の控えの差で出す。そ�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、分類に失敗したアプリや、分類し直したいアプリを調べさせる |
-| 口 | `POST /api/activity/applications/{processName}/classify-now`。チェーン (運び方は未確定)。`{processName}` の書き方は [application.update](#applicationupdate) と同じ |
+| 口 | `POST /api/activity/applications/{processName}/classify-now`。[チェーン](chain.md)。`{processName}` の書き方は [application.update](#applicationupdate) と同じ |
 | 副作用 | 辞書の行を書く。行が無ければ作る。LLM を呼ぶ |
 | `timeoutMs` | 70000。LLM 60 秒に、保存の分を足した |
 | `durable` | `true` |
-| 同時に進める数 | 同じ名前は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 2 つまで。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 同じ名前は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 2 つまで。超えたら `CHAIN_BUSY`。初めて見たアプリの自動の分類は、別の列で動くので数えない |
 
 本文は読まない。
 
@@ -220,9 +219,9 @@ application-classify
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。LLM が終わるまで答えない。成功は 200、LLM の失敗は 502 で、どちらも `application` が入り、失敗には `error` が加わる |
+| 今の口 | `ctx` が無ければ、LLM が終わるまで答えない。成功は 200、LLM の失敗は 502 で、どちらも `application` が入り、失敗には `error` が加わる |
 | 今の相手 | 画面 (`ui/apps/screens.cpp`)。初めて見たアプリの自動の分類は、口を通らず列に積む |
-| 変わること | 待つ間、要求の糸を使わない。二重に頼んでも一つになる |
+| 変わったこと | チェーンでは、待つ間も画面が止まらず、二重に頼んでも一つになる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ### 辞書の形
@@ -257,7 +256,7 @@ Steam の遊んだ時間の控えを、今すぐ取る。
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、次の自動の控えを待たずに取らせる |
-| 口 | `POST /api/activity/steam/sample-now`。チェーン (運び方は未確定)。Steam の Web API を待つ |
+| 口 | `POST /api/activity/steam/sample-now`。チェーン。Steam の Web API を待つ |
 | 副作用 | 控えの行が、ゲームの数だけ増える。続けて、名前の分からないゲームを裏で調べる |
 | `timeoutMs` | 20000。Web API 10 秒に、ファイルの読み取りと保存の分を足した |
 | `durable` | `true` |
@@ -293,9 +292,9 @@ steam-snapshot
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。終わるまで答えない。`{ source, count, error? }` を、失敗も含めて 200 で返す。どちらも読めなければ `source` は `none`。Web API が失敗してファイルで済んだときは、`error` が無い |
+| `ctx` が無いとき | 終わるまで答えない。`{ source, count, error? }` を、失敗も含めて 200 で返す。どちらも読めなければ `source` は `none`。Web API が失敗してファイルで済んだときは、`error` が無い |
 | 今の相手 | 画面 (`ui/worklog/app_usage_view.cpp`)。決まった間隔の控えは、口を通らない |
-| 変わること | DB に書けなかったことが分かる。今は、`count` だけが返り、失敗はログにだけ残る |
+| 変わること | DB に書けなかったことが、`save` の失敗で分かる。`ctx` が無ければ、`count` が 0 になり、`error` に理由が入る |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## steam.name.resolve
@@ -305,7 +304,7 @@ steam-snapshot
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、`appid:…` と出ているゲームの名前を引かせる |
-| 口 | `POST /api/activity/steam/resolve-now`。チェーン (運び方は未確定)。1 回に 30 件まで |
+| 口 | `POST /api/activity/steam/resolve-now`。チェーン。1 回に 30 件まで |
 | 副作用 | 名前の控えと、控えの行の名前を書く。分かったゲームは、アプリの辞書にも載せる |
 | `timeoutMs` | 340000。1 件 10 秒と間の 0.6 秒を 30 件分に、保存の分を足した |
 | `durable` | `true` |
@@ -334,7 +333,7 @@ steam-names
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。全部終わるまで答えない。`{ resolved, notFound, errors }` を 200 で返す |
+| `ctx` が無いとき | 全部終わるまで答えない。`{ resolved, notFound, errors }` を 200 で返す |
 | 今の相手 | 画面 (`ui/worklog/app_usage_view.cpp`)。控えを取った後の分は、口を通らず裏で動く |
-| 変わること | 待つ間、要求の糸を使わない。裏のものと重ねて聞かなくなる |
+| 変わること | 待つ間、要求の糸を使わない。裏のものが動いていれば、そこへ相乗りする |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |

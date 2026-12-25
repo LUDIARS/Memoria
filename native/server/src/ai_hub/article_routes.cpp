@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <exception>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -12,12 +13,18 @@
 #include "ai_hub/articles.hpp"
 #include "ai_hub/markdown_export.hpp"
 #include "ai_hub/reply_text.hpp"
+#include "ai_hub/retag.hpp"
 #include "ai_hub/routes.hpp"
 #include "ai_hub/tags.hpp"
+#include "ai_hub/transcribe.hpp"
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "http/same_machine.hpp"
+#include "js/coerce.hpp"
 #include "net/web_url.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::ai_hub {
 
@@ -29,6 +36,10 @@ namespace {
 
 constexpr std::size_t kMaxImportBytes = 16 * 1024 * 1024;
 constexpr double kRepairedAtOnce = 500;
+
+const chains::Operation kRetag{ .number = 0x1020, .root = "article-retag", .timeout_ms = 1'850'000, .lane = kRetagLane, .is_same_machine_only = true, .is_durable = true };
+//同じ記事は 1 つ。違う記事は、Tabula が答えられる分だけ並ぶ
+const chains::Operation kTranscribe{ .number = 0x1021, .root = "article-transcribe", .timeout_ms = 26'000, .lane = kTranscribeLane, .max_running = 4, .is_same_machine_only = true, .is_durable = true };
 
 //?tag=言語:TypeScript&tag=プロジェクト:Memoria
 Json tags_in_query(const RequestContext& ctx) {
@@ -52,13 +63,23 @@ Reply list(db::SharedDatabase& database, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "articles", database.with([&](db::Database& db) { return list_articles(db, filter); }) } }));
 }
 
+//パスの番号の記事。無ければ chains::Refusal
+Json article_in_path(db::SharedDatabase& database, const RequestContext& ctx) {
+	const double id = http::number_param(ctx, "id");
+	if (!std::isfinite(id)) throw chains::invalid_argument("invalid id");
+	Json article = database.with([id](db::Database& db) { return find_article(db, id); });
+	if (article.is_null()) throw chains::not_found("not found");
+	return article;
+}
+
 //パスの番号の記事を work に渡す
 template <class Work>
 Reply with_article(db::SharedDatabase& database, const RequestContext& ctx, Work work) {
-	const double id = http::number_param(ctx, "id");
-	if (!std::isfinite(id)) return http::error_reply("invalid id", 400);
-	const Json article = database.with([id](db::Database& db) { return find_article(db, id); });
-	return article.is_null() ? http::error_reply("not found", 404) : work(article);
+	try {
+		return work(article_in_path(database, ctx));
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
+	}
 }
 
 Reply download(const Json& article) {
@@ -81,28 +102,6 @@ Reply repair_bodies(db::SharedDatabase& database) {
 		}
 		return http::json_reply(Json::object({ { "repaired", repaired }, { "considered", articles.items().size() } }));
 	});
-}
-
-//id を指定した 1 件か、LLM の付けたタグの無い全部に、タグを付け直す
-Reply retag(db::SharedDatabase& database, const Writer& writer, const RequestContext& ctx) {
-	const Json body = http::read_json_object(ctx);
-	const Json targets = database.with([&](db::Database& db) {
-		if (!body.at("id").is_number()) return list_without_suggested_tags(db);
-		Json one = find_article(db, body.at("id").as_number());
-		return one.is_null() ? Json::array() : Json::array({ std::move(one) });
-	});
-	int updated = 0;
-	for (const Json& article : targets.items()) {
-		const Json suggested = writer.suggest_tags(article.at("title").as_string(), article.at("body_md").as_string());
-		if (suggested.items().empty()) continue;
-		Json projects = Json::array();
-		for (const Json& tag : article.at("tags").items()) {
-			if (tag.at("category").as_string() == kProjectCategory) projects.push_back(tag);
-		}
-		database.with([&](db::Database& db) { set_tags(db, article.at("id").as_number(), merged_tags(projects, suggested)); });
-		++updated;
-	}
-	return http::json_reply(Json::object({ { "updated", updated }, { "considered", targets.items().size() } }));
 }
 
 //小文字の UUID (版 4)
@@ -144,17 +143,28 @@ Reply import_knowledge(db::SharedDatabase& database, const RequestContext& ctx) 
 	});
 }
 
-Reply transcribe(db::SharedDatabase& database, const std::function<Json(const Json&)>& send, const Json& article) {
-	const Json result = send(article);
-	database.with([&](db::Database& db) { set_note(db, article.at("id").as_number(), result.at("note").at("id").as_string()); });
-	return http::json_reply(result, 201);
+Reply transcribe_and_wait(const TranscribeDeps& deps, const Json& article) {
+	try {
+		return http::json_reply(transcribe(deps, article), 201);
+	} catch (const runtime::Stopped&) {
+		return http::error_reply("stopping", 503);
+	} catch (const std::exception& error) {
+		return http::error_reply(error.what(), 502);
+	}
+}
+
+chains::Order transcription(const TranscribeDeps& deps, const RequestContext& ctx) {
+	Json article = article_in_path(deps.database, ctx);
+	std::string target = js::to_string(article.at("id"));
+	return { std::move(target), [deps, article = std::move(article)](const chains::WorkPtr& work) { start_transcribe(deps, article, work); } };
 }
 
 }
 
 http::Routes article_routes(const RouteDeps& deps) {
 	db::SharedDatabase& database = deps.digest.database;
-	const Writer& writer = deps.digest.writer;
+	const DigestDeps digest = deps.digest;
+	const TranscribeDeps tabula{ database, digest.chains, deps.send_to_tabula };
 	http::Routes routes = {
 		{ "PUT", "/api/ai/articles/imports/{key}", [&database](RequestContext& ctx) { return import_knowledge(database, ctx); } },
 		{ "GET", "/api/ai/articles", [&database](RequestContext& ctx) { return list(database, ctx); } },
@@ -162,7 +172,10 @@ http::Routes article_routes(const RouteDeps& deps) {
 			return database.with([](db::Database& db) { return http::json_reply(Json::object({ { "tags", count_tags(db) }, { "total", count_articles(db) } })); });
 		} },
 		{ "POST", "/api/ai/articles/repair-bodies", [&database](RequestContext&) { return repair_bodies(database); } },
-		{ "POST", "/api/ai/articles/retag", [&database, &writer](RequestContext& ctx) { return retag(database, writer, ctx); } },
+		chains::with_chain({ "POST", "/api/ai/articles/retag", [digest](RequestContext& ctx) { return http::json_reply(retag(digest, http::read_json_object(ctx).at("id"))); } }, kRetag,
+			[digest](const RequestContext&, const Json& params) {
+				return chains::Order{ "", [digest, id = params.at("id")](const chains::WorkPtr& work) { start_retag(digest, id, work); } };
+			}, digest.chains),
 		{ "GET", "/api/ai/articles/{id}", [&database](RequestContext& ctx) {
 			return with_article(database, ctx, [](const Json& article) { return http::json_reply(Json::object({ { "article", article } })); });
 		} },
@@ -170,9 +183,9 @@ http::Routes article_routes(const RouteDeps& deps) {
 	};
 	routes.front().with_body_limit(kMaxImportBytes);
 	http::append(routes, deps.guard_tabula({
-		{ "POST", "/api/ai/articles/{id}/transcribe", [&database, send = deps.send_to_tabula](RequestContext& ctx) {
-			return with_article(database, ctx, [&](const Json& article) { return transcribe(database, send, article); });
-		} },
+		chains::with_chain({ "POST", "/api/ai/articles/{id}/transcribe", [tabula](RequestContext& ctx) {
+			return with_article(tabula.database, ctx, [&](const Json& article) { return transcribe_and_wait(tabula, article); });
+		} }, kTranscribe, [tabula](const RequestContext& ctx, const Json&) { return transcription(tabula, ctx); }, digest.chains),
 	}));
 	return routes;
 }

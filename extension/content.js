@@ -501,7 +501,7 @@
           host: location.host,
         },
       });
-      if (res?.ok) showToast(`実装自慢ドラフト作成 (id=${res.id})`, 'ok');
+      if (res?.ok) showToast(`実装自慢ドラフト作成 (id=${res.note?.id ?? res.id})`, 'ok');
       else showToast(`エラー: ${res?.error ?? '不明'}`, 'err');
     }
 
@@ -513,7 +513,7 @@
           title: document.title,
         },
       });
-      if (res?.ok) showToast(`「買い物」 タスクに追加 (id=${res.id})`, 'ok');
+      if (res?.ok) showToast(`「買い物」 タスクに追加 (id=${res.task?.id ?? res.id})`, 'ok');
       else showToast(`エラー: ${res?.error ?? '不明'}`, 'err');
     }
 

@@ -11,6 +11,8 @@
 
 #include <portus/text.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
@@ -34,82 +36,102 @@ constexpr int kMaxListedBookmarks = 80;
 constexpr double kMaxRadius = 3;
 constexpr std::size_t kMaxLabelUnits = 200;
 constexpr std::size_t kMaxJoinedLabelUnits = 160;
+constexpr const char* kWordLane = "word-check";
+
+chains::Operation cloud_operation(std::uint16_t number, const char* root) {
+	return { .number = number, .root = root, .timeout_ms = 1'250'000, .lane = kCloudLane, .max_running = 4, .is_durable = true };
+}
+
+chains::Operation word_operation() {
+	return { .number = 0x1013, .root = "word-check", .timeout_ms = 65'000, .lane = kWordLane, .max_running = 2, .is_read_only = true };
+}
 
 using Deps = std::shared_ptr<const RouteDeps>;
 
-Reply queued_reply(std::int64_t id) {
-	return http::json_reply(Json::object({ { "id", id }, { "queued", true } }));
-}
-
-//材料と、その名前。作れないなら断る応答
-struct Material {
-	std::string label;
+//作る雲と、その材料。まだ行は無い
+struct Plan {
+	NewCloud cloud;
 	std::string docs;
-	std::optional<double> dig_id;
-	std::optional<Reply> refusal;
+	std::size_t documents = 0;
 };
 
-Material refused(std::string_view message, int status) {
-	return { .label = {}, .docs = {}, .dig_id = {}, .refusal = http::error_reply(message, status) };
-}
-
-Material bookmark_material(db::Database& db, const SourceReader& sources, const std::string& category) {
+//材料が無ければ chains::Refusal
+Plan plan_from_bookmarks(db::Database& db, const SourceReader& sources, const std::string& category) {
 	const std::optional<std::string> chosen = category.empty() ? std::nullopt : std::optional(category);
 	const Json bookmarks = sources.bookmarks(db, chosen, kMaxListedBookmarks);
-	if (bookmarks.items().empty()) return refused("no bookmarks", 400);
-	return { .label = chosen ? "bookmarks:" + category : "all bookmarks", .docs = bookmark_list(bookmarks), .dig_id = {}, .refusal = {} };
+	if (bookmarks.items().empty()) throw chains::conflict("no bookmarks");
+	return { .cloud = { .origin = "bookmarks", .label = chosen ? "bookmarks:" + category : "all bookmarks" }, .docs = bookmark_list(bookmarks), .documents = bookmarks.items().size() };
 }
 
-Material dig_material(db::Database& db, const SourceReader& sources, double dig_id) {
+Plan plan_from_dig(db::Database& db, const SourceReader& sources, double dig_id) {
 	const Json session = sources.dig_session(db, dig_id);
-	if (session.is_null()) return refused("dig session not found", 404);
+	if (session.is_null()) throw chains::not_found("dig session not found");
 	const std::string& status = session.at("status").as_string();
-	if (status != "done") return refused("dig status: " + status, 400);
-	std::string docs = dig_sources(session.at("result"));
-	if (docs.empty()) return refused("dig has no sources", 400);
-	return { .label = session.at("query").as_string(), .docs = std::move(docs), .dig_id = dig_id, .refusal = {} };
+	if (status != "done") throw chains::conflict("dig status: " + status);
+	const Json& result = session.at("result");
+	std::string docs = dig_sources(result);
+	if (docs.empty()) throw chains::conflict("dig has no sources");
+	return { .cloud = { .origin = "dig", .label = session.at("query").as_string(), .dig_id = dig_id }, .docs = std::move(docs), .documents = result.at("sources").items().size() };
+}
+
+Plan plan_cloud(const Deps& deps, const Json& wanted) {
+	const Json& origin = wanted.at("origin");
+	if (origin != Json("bookmarks") && origin != Json("dig")) throw chains::invalid_argument("origin must be bookmarks or dig");
+	Plan plan = deps->clouds.database.with([&](db::Database& db) {
+		if (origin == Json("dig")) return plan_from_dig(db, deps->sources, js::to_number(wanted.at("digId")));
+		return plan_from_bookmarks(db, deps->sources, wanted.at("category").as_string());
+	});
+	const Json& parent = wanted.at("parentCloudId");
+	if (parent.is_number()) plan.cloud.parent_id = parent.as_number();
+	plan.cloud.parent_word = js::string_only(wanted.at("parentWord"));
+	return plan;
+}
+
+Plan plan_from_one_bookmark(const Deps& deps, double bookmark_id) {
+	const Json bookmark = deps->clouds.database.with([&](db::Database& db) { return deps->sources.bookmark(db, bookmark_id); });
+	if (bookmark.is_null()) throw chains::not_found("not found");
+	const std::string& title = bookmark.at("title").as_string();
+	return {
+		.cloud = { .origin = "bookmark", .label = title.empty() ? bookmark.at("url").as_string() : title, .bookmark_id = bookmark_id },
+		.docs = single_bookmark(bookmark, deps->page_text(bookmark)), .documents = 1,
+	};
+}
+
+//行を作って、列に積む
+std::int64_t carry_out(const Deps& deps, const Plan& plan, const chains::WorkPtr& work) {
+	const std::int64_t id = deps->clouds.database.with([&](db::Database& db) { return insert(db, plan.cloud); });
+	start_cloud(deps->clouds, { .id = static_cast<double>(id), .label = plan.cloud.label, .docs = plan.docs, .documents = plan.documents }, work);
+	return id;
+}
+
+chains::Order order_of(const Deps& deps, Plan plan) {
+	return { .target = "", .launch = [deps, plan = std::move(plan)](const chains::WorkPtr& work) { (void)carry_out(deps, plan, work); } };
+}
+
+//今の口の答え。断る状態は、無いものだけが 404 で、ほかは 400
+template <class F>
+Reply queued_reply(const Deps& deps, F&& make_plan) {
+	try {
+		const std::int64_t id = carry_out(deps, make_plan(), deps->clouds.chains.open(kCloudLane, ""));
+		return http::json_reply(Json::object({ { "id", id }, { "queued", true } }));
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status() == 404 ? 404 : 400);
+	}
 }
 
 Reply start(const Deps& deps, const RequestContext& ctx) {
 	const Json body = http::read_json(ctx).value_or(Json());
 	if (!js::truthy(body)) return http::error_reply("body required", 400);
-	const Json& origin = body.at("origin");
-	if (origin != Json("bookmarks") && origin != Json("dig")) return http::error_reply("origin must be bookmarks or dig", 400);
-
-	Material material = deps->database.with([&](db::Database& db) {
-		if (origin == Json("dig")) return dig_material(db, deps->sources, js::to_number(body.at("digId")));
-		return bookmark_material(db, deps->sources, body.at("category").as_string());
-	});
-	if (material.refusal) return std::move(*material.refusal);
-
-	const Json& parent = body.at("parentCloudId");
-	const std::int64_t id = deps->database.with([&](db::Database& db) {
-		return insert(db, {
-			.origin = origin.as_string(), .label = material.label, .dig_id = material.dig_id, .bookmark_id = {},
-			.parent_id = parent.is_number() ? std::optional(parent.as_number()) : std::nullopt, .parent_word = js::string_only(body.at("parentWord")),
-		});
-	});
-	deps->enqueue(static_cast<double>(id), material.docs, material.label);
-	return queued_reply(id);
+	return queued_reply(deps, [&] { return plan_cloud(deps, body); });
 }
 
 Reply start_from_bookmark(const Deps& deps, const RequestContext& ctx) {
-	const double bookmark_id = http::number_param(ctx, "id");
-	const Json bookmark = deps->database.with([&](db::Database& db) { return deps->sources.bookmark(db, bookmark_id); });
-	if (bookmark.is_null()) return http::error_reply("not found", 404);
-	const std::string docs = single_bookmark(bookmark, deps->page_text(bookmark));
-	const std::string& title = bookmark.at("title").as_string();
-	const std::string& label = title.empty() ? bookmark.at("url").as_string() : title;
-	const std::int64_t id = deps->database.with([&](db::Database& db) {
-		return insert(db, { .origin = "bookmark", .label = label, .dig_id = {}, .bookmark_id = bookmark_id, .parent_id = {}, .parent_word = {} });
-	});
-	deps->enqueue(static_cast<double>(id), docs, label);
-	return queued_reply(id);
+	return queued_reply(deps, [&] { return plan_from_one_bookmark(deps, http::number_param(ctx, "id")); });
 }
 
 Reply show(const Deps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
-	return deps->database.with([&](db::Database& db) {
+	return deps->clouds.database.with([&](db::Database& db) {
 		Json cloud = find(db, id);
 		if (cloud.is_null()) return http::error_reply("not found", 404);
 		cloud.set("related_pages", related_pages(db, deps->sources, cloud));
@@ -120,14 +142,14 @@ Reply show(const Deps& deps, const RequestContext& ctx) {
 Reply show_graph(const Deps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
 	const double radius = std::clamp(http::number_query_or(ctx, "radius", kMaxRadius), 1.0, kMaxRadius);
-	return deps->database.with([&](db::Database& db) {
+	return deps->clouds.database.with([&](db::Database& db) {
 		return find(db, id).is_null() ? http::error_reply("not found", 404) : http::json_reply(graph_around(db, id, radius));
 	});
 }
 
 Reply show_siblings(const Deps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
-	return deps->database.with([&](db::Database& db) {
+	return deps->clouds.database.with([&](db::Database& db) {
 		const Json cloud = find(db, id);
 		if (cloud.is_null()) return http::error_reply("not found", 404);
 		const Json& parent = cloud.at("parent_cloud_id");
@@ -147,7 +169,7 @@ Reply merge(const Deps& deps, const RequestContext& ctx) {
 	}
 	if (ids.size() < 2) return http::error_reply("cloudIds[] (>=2) required", 400);
 
-	return deps->database.with([&](db::Database& db) {
+	return deps->clouds.database.with([&](db::Database& db) {
 		std::vector<Json> done;
 		std::string labels;
 		for (const double id : ids) {
@@ -169,15 +191,37 @@ Reply merge(const Deps& deps, const RequestContext& ctx) {
 	});
 }
 
+struct WordQuestion {
+	std::string word;
+	std::string context;
+};
+
+WordQuestion word_question(const Json& wanted) {
+	const Json& word = wanted.at("word");
+	const Json& context = wanted.at("context");
+	if (!word.is_string() || !context.is_string()) throw chains::invalid_argument("word and context required");
+	return { word.as_string(), context.as_string() };
+}
+
+Json judge(const Deps& deps, const WordQuestion& question, chains::Step& step) {
+	return step.run({ .name = "judge", .failure = "llm-failed" }, [&](chains::Step& unit) {
+		const std::optional<Json> verdict = check_relevance(deps->clouds.llm, question.word, question.context, unit.stop());
+		if (!verdict) throw chains::Failure("reply-unreadable", true, "parse error");
+		unit.result(*verdict);
+		return *verdict;
+	});
+}
+
 Reply validate_word(const Deps& deps, const RequestContext& ctx) {
-	const Json body = http::read_json_object(ctx);
-	const Json& word = body.at("word");
-	const Json& context = body.at("context");
-	if (!word.is_string() || !context.is_string()) return http::error_reply("word and context required", 400);
 	try {
-		return http::json_reply(check_relevance(deps->llm, word.as_string(), context.as_string()));
+		const WordQuestion question = word_question(http::read_json_object(ctx));
+		return http::json_reply(deps->clouds.chains.run_here(kWordLane, "", [&](chains::Step& step) { return judge(deps, question, step); }));
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), 400);
 	} catch (const runtime::Stopped&) {
 		return http::error_reply("stopping", 503);
+	} catch (const chains::Failure& unreadable) {
+		return http::json_reply(Json::object({ { "related", false }, { "reason", unreadable.what() } }));
 	} catch (const std::exception& error) {
 		return http::error_reply(error.what(), 500);
 	}
@@ -185,7 +229,7 @@ Reply validate_word(const Deps& deps, const RequestContext& ctx) {
 
 Reply show_of_bookmark(const Deps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
-	return deps->database.with([&](db::Database& db) {
+	return deps->clouds.database.with([&](db::Database& db) {
 		if (deps->sources.bookmark(db, id).is_null()) return http::error_reply("not found", 404);
 		return http::json_reply(Json::object({ { "cloud", latest_of_bookmark(db, id) } }));
 	});
@@ -198,15 +242,22 @@ http::Routes routes(RouteDeps route_deps) {
 	const auto route = [&](const char* method, const char* path, Reply (*handler)(const Deps&, const RequestContext&)) {
 		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
 	};
+	chains::Ledger& ledger = deps->clouds.chains;
 	return {
-		route("POST", "/api/wordcloud", start),
-		route("GET", "/api/wordcloud", [](const Deps& own, const RequestContext&) { return http::json_reply(Json::object({ { "items", own->database.with(list) } })); }),
+		chains::with_chain(route("POST", "/api/wordcloud", start), cloud_operation(0x1011, "word-cloud"),
+			[deps](const RequestContext&, const Json& params) { return order_of(deps, plan_cloud(deps, params)); }, ledger),
+		route("GET", "/api/wordcloud", [](const Deps& own, const RequestContext&) { return http::json_reply(Json::object({ { "items", own->clouds.database.with(list) } })); }),
 		route("GET", "/api/wordcloud/{id}", show),
 		route("GET", "/api/wordcloud/{id}/graph", show_graph),
 		route("GET", "/api/wordcloud/{id}/siblings", show_siblings),
 		route("POST", "/api/wordcloud/merge", merge),
-		route("POST", "/api/wordcloud/validate-word", validate_word),
-		route("POST", "/api/bookmarks/{id}/wordcloud", start_from_bookmark),
+		chains::with_chain(route("POST", "/api/wordcloud/validate-word", validate_word), word_operation(), [deps](const RequestContext&, const Json& params) {
+			return chains::Order{ "", [deps, question = word_question(params)](const chains::WorkPtr& work) {
+				deps->clouds.chains.run_in_background(work, [deps, question](chains::Step& step) { return judge(deps, question, step); });
+			} };
+		}, ledger),
+		chains::with_chain(route("POST", "/api/bookmarks/{id}/wordcloud", start_from_bookmark), cloud_operation(0x1012, "bookmark-word-cloud"),
+			[deps](const RequestContext& ctx, const Json&) { return order_of(deps, plan_from_one_bookmark(deps, http::number_param(ctx, "id"))); }, ledger),
 		route("GET", "/api/bookmarks/{id}/wordcloud", show_of_bookmark),
 	};
 }

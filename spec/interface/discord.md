@@ -12,7 +12,7 @@ Bot の設定を読み書きし、投稿を頼む。仕組みは [feature/discor
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 ## discord.config.read
 
@@ -66,7 +66,7 @@ Bot の設定を読み書きし、投稿を頼む。仕組みは [feature/discor
 | 項目 | 内容 |
 |---|---|
 | 目的 | 知らせの投稿を、人や道具が頼む |
-| 口 | `POST /api/discord/announce`。チェーン (運び方は未確定) |
+| 口 | `POST /api/discord/announce`。チェーン |
 | 使う相手 | リポの中に、呼ぶ側は無い。本体の中の知らせは、口を通らない |
 | 副作用 | Discord に 1 件投稿する。設定があれば、自分をメンションする |
 | `timeoutMs` | 125000。Discord の 120 秒に、受付の分を足した |
@@ -101,7 +101,7 @@ discord-announce
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。終わるまで答えない。`text` があれば、投稿できなくても `200 {"ok":true}`。`text` が無ければ `400 text required` |
+| 今の口 | 同じ path。終わるまで答えない。投稿できれば `200 {"ok":true}`。できなければ `409` で `ok: false`、`error`、`reason` (同じ文)。`text` が無ければ `400 text required` |
 | 今の時間 | 送りすぎの制限に当たると、1 回の待ちが最長 15 分になる。全体の上限は無い |
 | 変わること | 投稿できなかったことと、その理由が届く |
 | 並べて動かす間 | 呼ぶ側が無いので、残さない |
@@ -113,7 +113,7 @@ discord-announce
 | 項目 | 内容 |
 |---|---|
 | 目的 | 毎朝の投稿を待たずに、いま作って確かめる |
-| 口 | `POST /api/discord/recommend/post-now`。チェーン (運び方は未確定) |
+| 口 | `POST /api/discord/recommend/post-now`。チェーン |
 | 使う相手 | リポの中に、呼ぶ側は無い |
 | 副作用 | おすすめの回を一つ作り、Discord に 6 件まで投稿する。LLM を 9 回まで呼ぶ |
 | `timeoutMs` | 6200000。分析 3000 秒、まとめ 3000 秒、投稿 120 秒に、保存の分を足した |
@@ -126,7 +126,7 @@ discord-announce
 
 ```text
 discord-recommend
-├─ recommend                            おすすめを作る
+├─ recommend                            おすすめを作る。中の段は、画面からのおすすめ作りを移すときに分ける
 │  ├─ analyses
 │  │  └─ analyst × 材料の種類 (8)       材料ごとの分析 (LLM)。並列
 │  └─ synthesis    after analyses       まとめて選ぶ (LLM)
@@ -135,11 +135,11 @@ discord-recommend
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `recommend` | - | 必須 | `items:整数` | `child-failed` | 自分 | 子による |
+| `recommend` | - | 必須 | `items:整数` | `llm-failed` (再試行可、`none`)。中の段を分けた後は `child-failed` | 自分 | 子による |
 | `analyses` | - | 必須 | なし。子をまとめるだけ | なし。子が全部失敗しても `succeeded` | 自分 | 子による |
 | `analyst` (`key` は材料の種類) | - | 任意 | `characters:整数` | `llm-failed` (再試行可、`none`) | LLM (`recommendation_agent`) | 上限 3000 秒 |
 | `synthesis` | `analyses` | 必須 | `items:整数` | `llm-failed` (再試行可、`none`) | LLM (`recommendation_synthesize`) | 上限 3000 秒 |
-| `posts` | `recommend` | 必須 | `posted:整数, failed:整数` | `not-ready` (再試行可、`none`)、`discord-unavailable` (再試行可、`partial`) | Discord の API | 数秒、上限 120 秒 |
+| `posts` | `recommend` | 必須 | `posted:整数, failed:整数` | `discord-unavailable` (再試行可、`unknown`)。1 つも投稿できないとき | Discord の API | 数秒、上限 120 秒 |
 
 深さは 4、単位は最大 13。`synthesis` の結果はその時点で保存され、投稿に失敗しても残る。
 
@@ -158,7 +158,7 @@ discord-recommend
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。終わるまで答えない。`200` で `ok: true` と `count` (作った数で、投稿できた数ではない)。だめなら `409` で `ok: false` と `reason`。`error` は付かない |
+| 今の口 | 同じ path。終わるまで答えない。`200` で `ok: true` と `count` (投稿できた数)。だめなら `409` で `ok: false`、`error`、`reason` (同じ文) |
 | 今の時間 | 要求の糸を 1 本、最長 6000 秒と投稿の間ふさぐ |
 | 変わること | 段ごとの具合と、投稿できた数が届く。今は、作っている途中の回を取り消して始める |
 | 並べて動かす間 | 呼ぶ側が無いので、残さない |

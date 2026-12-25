@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <string_view>
 #include <utility>
 
@@ -12,6 +13,7 @@
 #include "js/utf8.hpp"
 #include "net/fetch_error.hpp"
 #include "net/public_fetch.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -100,10 +102,17 @@ FetchedPage fetch_page(const std::string& url, const net::CancelFlag& cancel, co
 	net::PublicFetchOptions options;
 	options.timeout = timeout;
 	options.cancel = cancel;
-	net::PublicText page = net::fetch_public_text(url, options, network);
+	net::PublicText page = [&] {
+		try {
+			return net::fetch_public_text(url, options, network);
+		} catch (const std::exception&) {
+			if (runtime::is_stopped(cancel)) throw runtime::Stopped{};
+			throw;
+		}
+	}();
 	const std::string type = portus::to_lower(page.content_type);
 	if (type.find("text/html") == std::string::npos && type.find("application/xhtml") == std::string::npos) {
-		throw net::FetchError("unsupported content-type: " + page.content_type);
+		throw net::UnsupportedContent("unsupported content-type: " + page.content_type);
 	}
 	std::string title = page_title(page.text);
 	return { std::move(page.text), std::move(title) };

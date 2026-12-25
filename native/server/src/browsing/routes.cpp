@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -148,15 +149,8 @@ Reply forget(const Deps& deps, const RequestContext& ctx) {
 	for (const Json& url : urls->items()) {
 		if (url.is_string()) known.push_back(url.as_string());
 	}
-	deps->database.with([&](db::Database& db) { remove(db, known); });
-	return http::json_reply(Json::object({ { "ok", true }, { "removed", urls->items().size() } }));
-}
-
-Reply bookmark_visits(const Deps& deps, const RequestContext& ctx) {
-	const Json body = http::read_json_object(ctx);
-	const Json* urls = url_list(body);
-	if (!urls) return http::error_reply("urls[] required", 400);
-	return http::json_reply(Json::object({ { "results", deps->save_urls(*urls) } }));
+	const std::int64_t removed = deps->database.with([&](db::Database& db) { return remove(db, known); });
+	return http::json_reply(Json::object({ { "ok", true }, { "removed", removed } }));
 }
 
 //Math.max(1, Math.min(max, Number(c.req.query(name)) || fallback))
@@ -227,7 +221,6 @@ http::Routes routes(RouteDeps route_deps) {
 		route("GET", "/api/visits/suggested", list_suggested),
 		route("GET", "/api/visits/unsaved/count", count_unsaved),
 		route("DELETE", "/api/visits", forget),
-		route("POST", "/api/visits/bookmark", bookmark_visits),
 		route("GET", "/api/worklog/browsing", browsing_on_day),
 	};
 }

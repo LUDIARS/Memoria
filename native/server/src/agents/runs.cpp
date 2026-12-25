@@ -187,7 +187,7 @@ Json Runs::start_local(std::shared_ptr<Job> job, const lapilli::process::EnvList
 			return;
 		}
 		job->log.write("\n----- error -----\n" + launch_failure + "\n");
-		finish(*job, launch_code, started);
+		finish(*job, { .exit_code = launch_code }, started);
 	});
 	return row;
 }
@@ -202,18 +202,20 @@ void Runs::follow(Job& job, runtime::LiveProcess& process, const std::atomic<boo
 		return is_cancelled || runtime::is_stopped(deps_.stop) || std::chrono::steady_clock::now() - started >= deps_.patience;
 	});
 	if (!exit_code && !is_cancelled && runtime::is_stopped(deps_.stop)) interrupt(job);
-	else finish(job, exit_code, started);
+	else finish(job, { .exit_code = exit_code, .is_cancelled = !exit_code && is_cancelled }, started);
 }
 
-void Runs::finish(Job& job, std::optional<int> exit_code, std::chrono::steady_clock::time_point started) {
+void Runs::finish(Job& job, const Ending& ending, std::chrono::steady_clock::time_point started) {
 	const std::string finished_at = now_text();
 	const std::string summary = job.log.last_lines();
-	const Json code = exit_code ? Json(*exit_code) : Json();
+	const Json code = ending.exit_code ? Json(*ending.exit_code) : Json();
 	job.log.write("\n----- finished -----\nexit: " + code.dump() + "\nat: " + finished_at + "\n");
-	const bool is_done = exit_code == 0;
+	const bool is_done = ending.exit_code == 0;
+	const char* status = is_done ? "done" : ending.is_cancelled ? "cancelled" : "failed";
+	const char* heading = is_done ? "[AI実装完了] " : ending.is_cancelled ? "[AI実装中止] " : "[AI実装失敗] ";
 	const std::string& title = job.task.at("title").as_string();
-	update(job, Json::object({ { "status", is_done ? "done" : "failed" }, { "exit_code", code }, { "finished_at", finished_at }, { "summary", summary } }));
-	note(is_done ? "task_done" : "task_updated", std::string(is_done ? "[AI実装完了] " : "[AI実装失敗] ") + title, Json::object({ { "agent_run_id", job.id }, { "exit_code", code } }));
+	update(job, Json::object({ { "status", status }, { "exit_code", code }, { "finished_at", finished_at }, { "summary", summary } }));
+	note(is_done ? "task_done" : "task_updated", heading + title, Json::object({ { "agent_run_id", job.id }, { "exit_code", code } }));
 
 	const std::string text = is_done ? (summary.empty() ? "exit=0" : summary) : "exit=" + code.dump() + " " + summary;
 	const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
@@ -278,7 +280,6 @@ std::optional<std::string> Runs::cancel(std::int64_t run_id) {
 	if (found == workers_.end() || !found->second->is_local || found->second->is_finished) {
 		return "not_running (concordia mode は wt タブで /exit してください)";
 	}
-	//Node 版と同じく、このあと止まったことを受けて、行は failed (exit_code は null) になる
 	deps_.database.with([&](db::Database& db) { update_run(db, run_id, Json::object({ { "status", "cancelled" }, { "finished_at", now_text() } })); });
 	found->second->is_cancelled = true;
 	return std::nullopt;

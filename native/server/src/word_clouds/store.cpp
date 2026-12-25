@@ -42,6 +42,10 @@ void fail(db::Database& db, double id, std::string_view error) {
 	db::execute(db, "UPDATE word_clouds SET status = 'error', result_json = NULL, error = ? WHERE id = ?", { js::slice_units(error, kMaxErrorUnits), id });
 }
 
+std::size_t fail_interrupted(db::Database& db) {
+	return static_cast<std::size_t>(db::execute(db, "UPDATE word_clouds SET status = 'error', error = ? WHERE status = 'pending'", { "Memoria の再起動で、途中で止まりました。もう一度作ってください" }).changes);
+}
+
 Json find(db::Database& db, double id) {
 	return with_result(db::select_one(db, "SELECT * FROM word_clouds WHERE id = ?", { id }));
 }

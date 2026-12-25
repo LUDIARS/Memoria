@@ -55,6 +55,8 @@ struct Filter {
 Book insert(db::Database& db, const portus::Json& written, std::int64_t now_ms);
 //patch にある項目だけを書く。無い本なら nullopt
 std::optional<Book> update(db::Database& db, double id, const portus::Json& patch, std::int64_t now_ms);
+//written (本の isbn13 の値) と同じ ISBN の、own_id でない本がもうあるか
+[[nodiscard]] bool is_isbn_taken(db::Database& db, const portus::Json& written, std::optional<double> own_id);
 //更新の時刻だけを進める。補えなかった本を、次に選ぶときの後ろへ回すため
 void touch(db::Database& db, double id, std::int64_t now_ms);
 bool remove(db::Database& db, double id);

@@ -11,15 +11,17 @@
 #include <portus/util.hpp>
 
 #include "books/book_check.hpp"
-#include "books/enrich.hpp"
 #include "books/import.hpp"
 #include "books/releases.hpp"
 #include "books/shelf.hpp"
 #include "books/suggestions.hpp"
 #include "books/watch.hpp"
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "input_check/checker.hpp"
+#include "js/coerce.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::books {
@@ -32,6 +34,13 @@ namespace {
 
 constexpr std::size_t kMaxImportChars = 20 * 1024 * 1024;
 constexpr std::size_t kMaxImportBytes = 64 * 1024 * 1024;
+
+const chains::Operation kLookup{ .number = 0x1040, .root = "book-lookup", .timeout_ms = 245'000, .lane = kLookupLane, .max_running = 2, .is_same_machine_only = true, .is_read_only = true };
+const chains::Operation kFill{ .number = 0x1041, .root = "book-fill", .timeout_ms = 250'000, .lane = kFillLane, .max_running = 2, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kBackfill{ .number = 0x1042, .root = "book-backfill", .timeout_ms = 1'260'000, .lane = kBackfillLane, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kReleases{ .number = 0x1043, .root = "book-releases", .timeout_ms = 3'610'000, .lane = kReleasesLane, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kSuggestions{ .number = 0x1044, .root = "book-suggestions", .timeout_ms = 900'000, .lane = kSuggestionsLane, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kWeekly{ .number = 0x1045, .root = "book-weekly", .timeout_ms = 4'510'000, .lane = kReleasesLane, .is_same_machine_only = true, .is_durable = true };
 
 Reply refusal(const char* message, const Json& issues) {
 	return http::json_reply(Json::object({ { "error", message }, { "issues", issues } }), 400);
@@ -72,11 +81,15 @@ Reply show_books(db::SharedDatabase& database, const RequestContext& ctx) {
 	}));
 }
 
+constexpr const char* kSameIsbn = "同じ ISBN の本がもうあります";
+
 Reply add_book(db::SharedDatabase& database, const RequestContext& ctx) {
 	const CheckedBook checked = check_new_book(body_of(ctx));
 	if (!checked.issues.items().empty()) return refusal("invalid book", checked.issues);
-	const Book book = database.with([&](db::Database& db) { return insert(db, checked.book, portus::now_ms()); });
-	return http::json_reply(Json::object({ { "book", to_json(book) } }), 201);
+	return database.with([&](db::Database& db) {
+		if (is_isbn_taken(db, checked.book.at("isbn13"), std::nullopt)) return http::error_reply(kSameIsbn, 409);
+		return http::json_reply(Json::object({ { "book", to_json(insert(db, checked.book, portus::now_ms())) } }), 201);
+	});
 }
 
 Reply change_book(db::SharedDatabase& database, const RequestContext& ctx) {
@@ -84,35 +97,46 @@ Reply change_book(db::SharedDatabase& database, const RequestContext& ctx) {
 	if (!id) return http::error_reply("invalid book id", 400);
 	const CheckedBook checked = check_book_patch(body_of(ctx));
 	if (!checked.issues.items().empty()) return refusal("invalid patch", checked.issues);
-	const std::optional<Book> book = database.with([&](db::Database& db) { return update(db, *id, checked.book, portus::now_ms()); });
-	return book ? http::json_reply(Json::object({ { "book", to_json(*book) } })) : http::error_reply("book not found", 404);
+	return database.with([&](db::Database& db) {
+		if (is_isbn_taken(db, checked.book.at("isbn13"), id)) return http::error_reply(kSameIsbn, 409);
+		const std::optional<Book> book = update(db, *id, checked.book, portus::now_ms());
+		return book ? http::json_reply(Json::object({ { "book", to_json(*book) } })) : http::error_reply("book not found", 404);
+	});
 }
 
-Reply find_bibliography(Jobs& jobs, const RequestContext& ctx) {
-	const Json body = body_of(ctx);
+struct Asked {
+	std::string title;
+	std::string author;
+};
+
+//書誌を探す本。断るときは chains::Refusal
+Asked asked_bibliography(const Json& body) {
 	input_check::Checker check;
 	if (check.object(&body, {})) {
 		(void)check.text(body.find("query"), {}, { .min = 1, .max = 200 });
 		if (const Json* author = body.find("author")) (void)check.text(author, {}, { .min = 1, .max = 120 });
 	}
-	if (!check.take_issues().items().empty()) return http::error_reply("検索語を1〜200文字で入力してください", 400);
-	const std::string title(portus::ecma_trim(body.at("query").as_string()));
-	const std::string author(portus::ecma_trim(body.at("author").as_string()));
-	const Lookup found = look_up(jobs.lookup(), jobs.database().with(load_config), title, author);
-	Json candidates = Json::array();
-	for (const Candidate& book : found.candidates) candidates.push_back(to_json(book));
-	const std::optional<Candidate> match = best_match(found.candidates, title);
-	return http::json_reply(Json::object({ { "candidates", std::move(candidates) }, { "warning", json_or_null(found.warning) }, { "match", match ? to_json(*match) : Json() } }));
+	if (!check.take_issues().items().empty()) throw chains::invalid_argument("検索語を1〜200文字で入力してください");
+	return { std::string(portus::ecma_trim(body.at("query").as_string())), std::string(portus::ecma_trim(body.at("author").as_string())) };
+}
+
+Reply find_bibliography(Jobs& jobs, const RequestContext& ctx) {
+	const Asked asked = asked_bibliography(body_of(ctx));
+	return http::json_reply(lookup_view(jobs.look_up(asked.title, asked.author), asked.title));
 }
 
 Reply enrich_one(Jobs& jobs, const RequestContext& ctx) {
 	const std::optional<double> id = id_of(ctx);
 	if (!id) return http::error_reply("invalid book id", 400);
-	db::SharedDatabase& database = jobs.database();
-	const std::optional<Json> result = enrich_book(database, jobs.lookup(), database.with(load_config), *id);
-	if (!result) return http::error_reply("book not found", 404);
-	const std::optional<Book> book = database.with([&](db::Database& db) { return find(db, *id); });
-	return http::json_reply(Json::object({ { "result", *result }, { "book", book ? to_json(*book) : Json() } }));
+	const std::optional<Json> filled = jobs.enrich(*id);
+	return filled ? http::json_reply(*filled) : http::error_reply("book not found", 404);
+}
+
+chains::Order filling(Jobs& jobs, const RequestContext& ctx) {
+	const std::optional<double> id = id_of(ctx);
+	if (!id) throw chains::invalid_argument("invalid book id");
+	if (!jobs.database().with([&](db::Database& db) { return find(db, *id); })) throw chains::not_found("book not found");
+	return { js::to_string(Json(*id)), [&jobs, id = *id](const chains::WorkPtr& work) { jobs.start_enrich(id, work); } };
 }
 
 Reply show_releases(db::SharedDatabase& database) {
@@ -155,11 +179,20 @@ Reply replace_config(db::SharedDatabase& database, const RequestContext& ctx) {
 	return http::json_reply(database.with([&](db::Database& db) { return shown_config(save_config(db, keep_rakuten_id(load_config(db), checked.config))); }));
 }
 
+//本文を読まずに始める、重ねて動かさない仕事
+chains::Prepare only_one(Jobs& jobs, const char* target, void (Jobs::*start)(const chains::WorkPtr&)) {
+	return [&jobs, target, start](const RequestContext&, const Json&) {
+		return chains::Order{ target, [&jobs, start](const chains::WorkPtr& work) { (jobs.*start)(work); } };
+	};
+}
+
 //外の相手や LLM を待つもの。本体が終わるときに打ち切られたら 503
 portus::RouteDef waiting_route(const char* path, std::function<Reply(const RequestContext&)> work) {
 	return { "POST", path, [work = std::move(work)](RequestContext& ctx) {
 		try {
 			return work(ctx);
+		} catch (const chains::Refusal& refusal) {
+			return http::error_reply(refusal.what(), refusal.status());
 		} catch (const runtime::Stopped&) {
 			return http::error_reply("stopping", 503);
 		}
@@ -168,7 +201,7 @@ portus::RouteDef waiting_route(const char* path, std::function<Reply(const Reque
 
 }
 
-http::Routes routes(Jobs& jobs) {
+http::Routes routes(Jobs& jobs, chains::Ledger& ledger) {
 	db::SharedDatabase& database = jobs.database();
 	const auto dismiss = [&database](const char* path, const char* bad_id, bool (*hide)(db::Database&, double, std::int64_t)) {
 		return portus::RouteDef("POST", path, [&database, bad_id, hide](RequestContext& ctx) {
@@ -180,16 +213,24 @@ http::Routes routes(Jobs& jobs) {
 		portus::RouteDef("POST", "/api/books", [&database](RequestContext& ctx) { return add_book(database, ctx); }),
 		portus::RouteDef("PATCH", "/api/books/{id}", [&database](RequestContext& ctx) { return change_book(database, ctx); }),
 		portus::RouteDef("DELETE", "/api/books/{id}", [&database](RequestContext& ctx) { return drop(database, ctx, "invalid book id", "book not found", remove); }),
-		waiting_route("/api/books/lookup", [&jobs](const RequestContext& ctx) { return find_bibliography(jobs, ctx); }),
-		waiting_route("/api/books/{id}/enrich", [&jobs](const RequestContext& ctx) { return enrich_one(jobs, ctx); }),
-		waiting_route("/api/books/enrich-missing", [&jobs](const RequestContext&) { return result_or_busy(jobs.enrich_missing(), "書誌の補完が実行中です"); }),
+		chains::with_chain(waiting_route("/api/books/lookup", [&jobs](const RequestContext& ctx) { return find_bibliography(jobs, ctx); }), kLookup,
+			[&jobs](const RequestContext&, const Json& params) {
+				return chains::Order{ "", [&jobs, asked = asked_bibliography(params)](const chains::WorkPtr& work) { jobs.start_lookup(asked.title, asked.author, work); } };
+			}, ledger),
+		chains::with_chain(waiting_route("/api/books/{id}/enrich", [&jobs](const RequestContext& ctx) { return enrich_one(jobs, ctx); }), kFill,
+			[&jobs](const RequestContext& ctx, const Json&) { return filling(jobs, ctx); }, ledger),
+		chains::with_chain(waiting_route("/api/books/enrich-missing", [&jobs](const RequestContext&) { return result_or_busy(jobs.enrich_missing(), "書誌の補完が実行中です"); }), kBackfill,
+			only_one(jobs, kOnlyTarget, &Jobs::start_enrich_missing), ledger),
 		portus::RouteDef("GET", "/api/books/new-releases", [&database](RequestContext&) { return show_releases(database); }),
-		waiting_route("/api/books/new-releases/check", [&jobs](const RequestContext&) { return result_or_busy(jobs.check_releases(), "新刊チェックが実行中です"); }),
+		chains::with_chain(waiting_route("/api/books/new-releases/check", [&jobs](const RequestContext&) { return result_or_busy(jobs.check_releases(), "新刊チェックが実行中です"); }), kReleases,
+			only_one(jobs, kOnlyTarget, &Jobs::start_releases), ledger),
 		dismiss("/api/books/new-releases/{id}/dismiss", "invalid release id", dismiss_release),
 		portus::RouteDef("GET", "/api/books/suggestions", [&database](RequestContext&) { return http::json_reply(Json::object({ { "suggestions", database.with(list_suggestions) } })); }),
-		waiting_route("/api/books/suggestions/refresh", [&jobs](const RequestContext&) { return result_or_busy(jobs.refresh_suggestions(), "サジェスト生成が実行中です"); }),
+		chains::with_chain(waiting_route("/api/books/suggestions/refresh", [&jobs](const RequestContext&) { return result_or_busy(jobs.refresh_suggestions(), "サジェスト生成が実行中です"); }), kSuggestions,
+			only_one(jobs, kOnlyTarget, &Jobs::start_suggestions), ledger),
 		dismiss("/api/books/suggestions/{id}/dismiss", "invalid suggestion id", dismiss_suggestion),
-		waiting_route("/api/books/run-weekly", [&jobs](const RequestContext&) { return result_or_busy(jobs.run_weekly(portus::now_ms()), "巡回が実行中です"); }),
+		chains::with_chain(waiting_route("/api/books/run-weekly", [&jobs](const RequestContext&) { return result_or_busy(jobs.run_weekly(portus::now_ms()), "巡回が実行中です"); }), kWeekly,
+			only_one(jobs, kWeeklyTarget, &Jobs::start_weekly), ledger),
 		portus::RouteDef("GET", "/api/books/import/state", [&database](RequestContext&) { return http::json_reply(Json::object({ { "state", database.with(import_state) } })); }),
 		portus::RouteDef("POST", "/api/books/import", [&database](RequestContext& ctx) { return import_file(database, ctx); }).with_body_limit(kMaxImportBytes),
 		portus::RouteDef("GET", "/api/books/config", [&database](RequestContext&) { return http::json_reply(shown_config(database.with(load_config))); }),

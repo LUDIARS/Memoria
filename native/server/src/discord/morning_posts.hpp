@@ -26,7 +26,7 @@ PostedNews post_news(const Desk& desk, const FindDigest& find_digest);
 
 //時刻が来ていて、今日の分がまだなら送る。どれも 1 分ごとに呼ぶ
 void post_news_at(const Desk& desk, const FindDigest& find_digest, std::int64_t now_ms);
-void post_recommendations_at(const Desk& desk, const RecommendationMaker& maker, std::int64_t now_ms);
+void post_recommendations_at(const Desk& desk, const RecommendationMaker& maker, chains::Ledger& ledger, std::int64_t now_ms);
 //既定は 7:30。日記がまだできていなければ、昼まで待つ
 void post_diary_at(const Desk& desk, const FindDiary& find_diary, std::int64_t now_ms);
 

@@ -5,12 +5,21 @@
 
 #include "domains/store.hpp"
 #include "llm/runner.hpp"
-#include "net/patience.hpp"
 #include "net/public_hop.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::domains {
 
-//結果も失敗も Patch で返す (失敗なら status が "error")。本体が終わるための打ち切りだけが runtime::Stopped
-[[nodiscard]] Patch classify(const std::string& domain, llm::Runner& llm, const net::CancelFlag& cancel, const net::PublicNetwork& network = {});
+//先頭のページから、分類の手掛かりにするもの
+struct HomePage {
+	int status = 0;
+	std::string title;
+	std::string description;
+	std::string body_sample;
+};
+//取れないか、HTML でなければ chains::Failure (what() は行の error に残す文)。stop での打ち切りは runtime::Stopped
+[[nodiscard]] HomePage visit(const std::string& domain, const runtime::StopFlag& stop, const net::PublicNetwork& network = {});
+//何のサイトかを LLM に聞く。失敗は std::exception
+[[nodiscard]] Patch describe(const std::string& domain, const HomePage& home, llm::Runner& llm, const runtime::StopFlag& stop);
 
 }

@@ -21,6 +21,9 @@ constexpr std::size_t kTasksShown = 10;
 constexpr std::size_t kTaskTitleShown = 60;
 constexpr std::size_t kMaxTaskTitle = 200;
 constexpr std::size_t kMaxDiaryLine = 1000;
+constexpr const char* kActioFailure = "actio-unavailable";
+constexpr const char* kStorageFailure = "storage-failed";
+const std::string kSomethingFailed = "うまくできませんでした。少し待ってからもう一度送ってください。";
 
 const std::string kUsage =
 	"Memoria でできること:\n"
@@ -38,9 +41,15 @@ Answer say(const std::string& text) {
 	return out;
 }
 
+Answer say_failure(const std::string& text, const char* failure) {
+	Answer out = say(text);
+	out.failure = failure;
+	return out;
+}
+
 class Conversation {
 public:
-	Conversation(const ConversationDeps& deps, const std::string& talk, std::int64_t now_ms) : deps_(deps), talk_(talk), now_ms_(now_ms) {}
+	Conversation(const ConversationDeps& deps, const std::string& talk, const Moment& at) : deps_(deps), talk_(talk), at_(at) {}
 
 	Answer hear(const std::string& text) const {
 		const Command command = parse_command(text);
@@ -59,10 +68,11 @@ public:
 		if (!is_linked()) return say(kLinkGuide);
 		const std::optional<ConfirmAnswer> pressed = parse_answer(data);
 		if (!pressed) return say("このボタンは使えません。");
-		const std::optional<Pending> pending = deps_.database.with([&](db::Database& db) { return take_pending(db, talk_, pressed->pending_id, now_ms_); });
-		if (!pending) return say("このボタンはもう使えません。もう一度送ってください。");
-		if (!pressed->is_yes) return say("やめました。");
-		return carry_out(*pending);
+		const std::optional<Pending> pending = deps_.database.with([&](db::Database& db) { return find_pending(db, talk_, pressed->pending_id, at_.now_ms); });
+		//タスクの確認待ちは、足し終わるまで残す。相手 (Actio) の答えが分からないまま終わっても、同じ番号で送り直せば二つにならない
+		if (pending && pressed->is_yes && pending->action == PendingAction::task) return add_task(*pending);
+		if (!deps_.database.with([&](db::Database& db) { return take_pending(db, talk_, pressed->pending_id, at_.now_ms); })) return say("このボタンはもう使えません。もう一度送ってください。");
+		return pressed->is_yes ? add_diary(*pending) : say("やめました。");
 	}
 
 	Answer greet() const { return say("Memoria です。\n" + (is_linked() ? kUsage : kLinkGuide)); }
@@ -79,7 +89,7 @@ private:
 	}
 
 	Answer link(const std::string& code) const {
-		switch (deps_.database.with([&](db::Database& db) { return redeem_link_code(db, talk_, code, now_ms_); })) {
+		switch (deps_.database.with([&](db::Database& db) { return redeem_link_code(db, talk_, code, at_.now_ms); })) {
 			case Redeemed::linked: {
 				Answer out = say("Memoria とつながりました。\n" + kUsage);
 				out.is_linked = true;
@@ -93,7 +103,13 @@ private:
 	}
 
 	Answer today_tasks() const {
-		const std::vector<std::string> titles = deps_.actions.list_today_tasks(now_ms_);
+		std::vector<std::string> titles;
+		try {
+			titles = deps_.actions.list_today_tasks(at_);
+		} catch (const std::exception&) {
+			deps_.log.warn("[line-relay] today's tasks failed");
+			return say_failure(kSomethingFailed, kActioFailure);
+		}
 		if (titles.empty()) return say("今日締切・期限切れの未完了タスクはありません。");
 		std::string text = "今日の未完了タスク (" + std::to_string(titles.size()) + " 件)";
 		for (std::size_t i = 0; i < std::min(titles.size(), kTasksShown); ++i) text += "\n・" + first_characters(one_line(titles[i]), kTaskTitleShown);
@@ -114,33 +130,48 @@ private:
 	}
 
 	Answer ask(PendingAction action, const std::string& text, const std::string& question) const {
-		const std::string id = deps_.database.with([&](db::Database& db) { return add_pending(db, talk_, action, text, now_ms_); });
+		const std::string id = deps_.database.with([&](db::Database& db) { return add_pending(db, talk_, action, text, at_.now_ms); });
 		Answer out;
 		out.messages.push_back(confirm_message(question, id));
 		return out;
 	}
 
-	Answer carry_out(const Pending& pending) const {
-		const bool is_task = pending.action == PendingAction::task;
+	Answer add_task(const Pending& pending) const {
+		std::string title;
 		try {
-			if (is_task) return say("「" + deps_.actions.create_task(pending.text, pending.id, now_ms_) + "」をタスクに足しました。");
-			deps_.actions.append_diary(pending.text, now_ms_);
+			title = deps_.actions.create_task(pending.text, pending.id, at_);
+		} catch (const std::exception&) {
+			deps_.log.warn("[line-relay] task failed");		//理由の文には題名が入りうるので出さない
+			Answer out;
+			out.messages.push_back(confirm_message("足せたか確かめられませんでした。少し待ってから、もう一度「はい」を押してください (同じタスクは二つになりません)。", pending.id));
+			out.failure = kActioFailure;
+			return out;
+		}
+		deps_.database.with([&](db::Database& db) { remove_pending(db, pending.id); });
+		return say("「" + title + "」をタスクに足しました。");
+	}
+
+	Answer add_diary(const Pending& pending) const {
+		try {
+			deps_.actions.append_diary(pending.text, at_.now_ms);
 			return say("今日の日記に足しました。");
 		} catch (const std::exception&) {
-			deps_.log.warn(std::string("[line-relay] ") + (is_task ? "task" : "diary") + " failed");		//理由の文には題名が入りうるので出さない
-			return say("うまく足せませんでした。少し待ってからもう一度送ってください。");
+			deps_.log.warn("[line-relay] diary failed");
+			return say_failure("うまく足せませんでした。少し待ってからもう一度送ってください。", kStorageFailure);
 		}
 	}
 
 	const ConversationDeps& deps_;
 	const std::string& talk_;
-	const std::int64_t now_ms_;
+	const Moment at_;
 };
 
 }
 
-Answer answer(const ConversationDeps& deps, const Event& event, std::int64_t now_ms) {
-	const Conversation conversation(deps, event.talk, now_ms);
+namespace {
+
+Answer answer_one(const ConversationDeps& deps, const Event& event, const Moment& at) {
+	const Conversation conversation(deps, event.talk, at);
 	switch (event.type) {
 		case EventType::text: return conversation.hear(event.content);
 		case EventType::postback: return conversation.press(event.content);
@@ -149,6 +180,19 @@ Answer answer(const ConversationDeps& deps, const Event& event, std::int64_t now
 		case EventType::members: break;
 	}
 	return {};
+}
+
+}
+
+Answer answer(const ConversationDeps& deps, const Event& event, const Moment& at) {
+	try {
+		return answer_one(deps, event, at);
+	} catch (const std::exception&) {
+		deps.log.warn("[line-relay] event failed");		//理由の文には本文が入りうるので出さない
+		Answer out = say_failure(kSomethingFailed, kStorageFailure);
+		if (!event.reply_token) out.messages = portus::Json::array();
+		return out;
+	}
 }
 
 }

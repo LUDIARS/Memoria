@@ -52,6 +52,12 @@ bool insert_pending(db::Database& db, std::string_view domain) {
 	return db.prepare("INSERT OR IGNORE INTO domain_catalog (domain, status) VALUES (?, 'pending')").bind_all(domain).run().changes > 0;
 }
 
+std::vector<std::string> list_pending(db::Database& db, int limit) {
+	std::vector<std::string> names;
+	db.prepare("SELECT domain FROM domain_catalog WHERE status = 'pending' ORDER BY rowid DESC LIMIT ?").bind_all(limit).for_each([&](const auto& row) { names.push_back(row.column_text(0)); });
+	return names;
+}
+
 void update(db::Database& db, std::string_view domain, const Patch& patch) {
 	db.prepare(R"sql(
 		UPDATE domain_catalog
@@ -64,6 +70,10 @@ void update(db::Database& db, std::string_view domain, const Patch& patch) {
 		 WHERE domain = ?)sql")
 		.bind_all(patch.title, patch.site_name, patch.description, patch.can_do, patch.kind, patch.status, patch.error, domain)
 		.run();
+}
+
+void cancel_pending(db::Database& db, std::string_view domain) {
+	db.prepare("UPDATE domain_catalog SET status = 'error', error = '分類を取り消しました' WHERE domain = ? AND status = 'pending'").bind_all(domain).run();
 }
 
 void update_by_user(db::Database& db, std::string_view domain, const Json& changes) {

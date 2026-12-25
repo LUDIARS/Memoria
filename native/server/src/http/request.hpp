@@ -2,6 +2,7 @@
 #pragma once
 //要求の中身を読む近道
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -15,13 +16,25 @@ namespace memoria::server::http {
 //await c.req.json().catch(() => ({}))。オブジェクトでなければ空のオブジェクト
 [[nodiscard]] portus::Json read_json_object(const portus::RequestContext& ctx);
 
+//本文に ctx があり、同じ口をチェーンで始める要求か (chains/routes.hpp)
+[[nodiscard]] bool asks_for_chain(const portus::RequestContext& ctx);
+//チェーンで始められる経路の印 (RouteDef::meta)。チェーンは規定時間で答えるので、待つ経路の数 (waiting_limit.hpp) に入れない
+inline constexpr const char* kChainMeta = "chain";
+
 //Number(c.req.param(name))。数でなければ NaN (どの行にも当たらない)
 [[nodiscard]] double number_param(const portus::RequestContext& ctx, std::string_view name);
 [[nodiscard]] std::string text_param(const portus::RequestContext& ctx, std::string_view name);
 
-//Number(c.req.query(name) || fallback)。数でなければ NaN
+//クエリの値が数として使えない。http::exceptions_to_500 が 400 にする
+class BadQuery : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
+};
+
+//クエリの数。無いか空なら fallback、数でなければ BadQuery。
+//limit と offset は 0 以上の整数だけを通し、limit は 10000 で止める (SQLite は負の LIMIT を「全部」と読む)
 [[nodiscard]] double number_query(const portus::RequestContext& ctx, std::string_view name, double fallback);
-//Number(c.req.query(name)) || fallback。0 と、数でないものも fallback になる
+//number_query と同じ。0 も fallback になる
 [[nodiscard]] double number_query_or(const portus::RequestContext& ctx, std::string_view name, double fallback);
 //「直近何日か」(days)。1970 年より前へ出ないように、前後 20000 日で止める
 [[nodiscard]] double days_query(const portus::RequestContext& ctx, double fallback);

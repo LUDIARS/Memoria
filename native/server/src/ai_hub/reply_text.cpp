@@ -109,13 +109,17 @@ std::optional<std::string> trailing_body(std::string_view text) {
 
 }
 
-Json first_json_array(std::string_view reply) {
+std::optional<Json> find_json_array(std::string_view reply) {
 	const std::string_view text = inside_fence(ecma_trim(reply));
-	if (std::optional<Json> all = parsed_array(text)) return std::move(*all);
+	if (std::optional<Json> all = parsed_array(text)) return all;
 	const std::size_t first = text.find('[');
 	const std::size_t last = text.rfind(']');
-	if (first == kNone || last == kNone || last <= first) return Json::array();
-	return parsed_array(text.substr(first, last - first + 1)).value_or(Json::array());
+	if (first == kNone || last == kNone || last <= first) return std::nullopt;
+	return parsed_array(text.substr(first, last - first + 1));
+}
+
+Json first_json_array(std::string_view reply) {
+	return find_json_array(reply).value_or(Json::array());
 }
 
 ArticleText split_article(std::string_view markdown, const std::string& fallback_title) {

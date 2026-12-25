@@ -21,6 +21,8 @@ namespace memoria::server::domains {
 
 //行が無ければ、分類待ちの行を作る。作ったら真
 bool insert_pending(db::Database& db, std::string_view domain);
+//分類待ちのまま残っているもの。新しい順に limit 件まで
+[[nodiscard]] std::vector<std::string> list_pending(db::Database& db, int limit);
 
 //nullopt の項目は、いまの値を残す (error だけは消す)
 struct Patch {
@@ -34,6 +36,8 @@ struct Patch {
 };
 //利用者が手で直した行の site_name・description・can_do・kind は変えない
 void update(db::Database& db, std::string_view domain, const Patch& patch);
+//分類待ちのままなら、取り消したことを残す。前の分類がある行は変えない
+void cancel_pending(db::Database& db, std::string_view domain);
 //利用者の手直し。来た項目だけを書き、以後は分類で上書きされないようにする
 void update_by_user(db::Database& db, std::string_view domain, const portus::Json& changes);
 void remove(db::Database& db, std::string_view domain);

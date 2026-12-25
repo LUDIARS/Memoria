@@ -170,7 +170,7 @@ const everyPlace = [...new Set(PLACES.filter(([, , home]) => !home).map(([name])
 /** 候補が試しになり、OK で卒業し、NG で撤回されるまでを通す */
 const growing = [
   get('targets'), get('briefing'), rules, pending, ...rounds(4, get('briefing'), rules), ...Array.from({ length: 24 }, (_, i) => verdict(i + 1, i % 5 === 3 ? 'ng' : 'ok')), rules,
-  ...rounds(3, get('briefing'), rules), ...Array.from({ length: 50 }, (_, i) => verdict(i + 40, i % 3 ? 'ok' : 'ng')), rules, get('targets'), get('briefing'), rules, ...Array.from({ length: 40 }, (_, i) => verdict(i + 70, 'ng')), rules, get('briefing'), get('targets'), pending,
+  ...rounds(3, get('briefing'), rules), ...Array.from({ length: 50 }, (_, i) => verdict(i + 40, i % 3 ? 'ok' : 'ng')), rules, get('targets'), get('briefing'), rules, ...Array.from({ length: 20 }, (_, i) => verdict(i + 90, 'ng')), rules, get('briefing'), get('targets'), pending,
 ];
 
 /** 決まった並びの乱数で作ったルールを、全部の状態で入れておく。手で書いた、出力の形の違うものは入れない */

@@ -8,6 +8,7 @@
 
 #include <portus/util.hpp>
 
+#include "chains/routes.hpp"
 #include "dev_throughput/jst_day.hpp"
 #include "dev_throughput/store.hpp"
 #include "http/reply.hpp"
@@ -22,6 +23,8 @@ using portus::RequestContext;
 namespace {
 
 constexpr std::size_t kMaxShownDays = 90;
+
+const chains::Operation kCollect{ .number = 0x1065, .root = "dev-throughput", .timeout_ms = 3'500'000, .lane = kCollectLane, .is_same_machine_only = true, .is_durable = true };
 
 //Number.parseInt(text, 10)。1 より小さいか、数で始まらなければ既定の日数
 std::size_t shown_days(std::string_view text) {
@@ -40,7 +43,7 @@ Json show(const Day& day) {
 
 }
 
-http::Routes routes(db::SharedDatabase& database, Collector& collector) {
+http::Routes routes(db::SharedDatabase& database, Collector& collector, chains::Ledger& ledger) {
 	return {
 		portus::RouteDef("GET", "/api/dev-throughput", [&database, &collector](RequestContext& ctx) {
 			const std::vector<std::string> days = recent_jst_days(portus::now_ms(), shown_days(http::text_query(ctx, "days").value_or("")));
@@ -48,10 +51,12 @@ http::Routes routes(db::SharedDatabase& database, Collector& collector) {
 			for (const Day& day : database.with([&](db::Database& db) { return list_days(db, days); })) shown.push_back(show(day));
 			return http::json_reply(Json::object({ { "days", std::move(shown) }, { "sync", collector.status() } }));
 		}),
-		portus::RouteDef("POST", "/api/dev-throughput/sync", [&collector](RequestContext&) {
+		chains::with_chain({ "POST", "/api/dev-throughput/sync", [&collector](RequestContext&) {
 			collector.request();
 			return http::json_reply(collector.status(), 202);
-		}),
+		} }, kCollect, [&collector](const RequestContext&, const Json&) {
+			return chains::Order{ kOnlyTarget, [&collector](const chains::WorkPtr& work) { collector.request(work); } };
+		}, ledger),
 	};
 }
 

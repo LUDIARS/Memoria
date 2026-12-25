@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "db/json_row.hpp"
+#include "db/local_time.hpp"
 #include "js/coerce.hpp"
 
 namespace memoria::server::transit {
@@ -63,10 +64,8 @@ std::int64_t add_ride(db::Database& db, const Json& body) {
 }
 
 Json rides_of_date(db::Database& db, const std::string& date) {
-	return describe_all(db::select_all(db, R"sql(
-		SELECT * FROM transit_rides
-		WHERE date(coalesce(departure_at, recorded_at)) = ?
-		ORDER BY coalesce(departure_at, recorded_at) ASC)sql", { date }));
+	const std::string time = db::local_time_of_ride();
+	return describe_all(db::select_all(db, ("SELECT * FROM transit_rides WHERE date(" + time + ") = ? ORDER BY " + time + " ASC").c_str(), { date }));
 }
 
 Json recent_rides(db::Database& db, double limit) {

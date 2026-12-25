@@ -66,7 +66,7 @@ Section train_section(const std::vector<std::string>& names, const OpenData& out
 		if (lines.empty()) lines.push_back("✅ 対象路線（" + joined(names) + "）に遅延情報はありません");
 		return { kKey, kHeading, std::move(lines) };
 	} catch (const std::exception& error) {
-		return { kKey, kHeading, { std::string("⚠️ 取得失敗（") + error.what() + "）" } };
+		return { kKey, kHeading, { std::string("⚠️ 取得失敗（") + error.what() + "）" }, true };
 	}
 }
 

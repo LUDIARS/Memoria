@@ -6,6 +6,7 @@
 
 #include "bookmarks/store.hpp"
 #include "llm/runner.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -15,9 +16,9 @@ namespace memoria::server::bookmarks {
 struct SummarySource {
 	std::string url;
 	std::string title;
-	std::string html;
+	std::string text;		//本文 (page_text)
 };
-//失敗は std::exception (文面は画面に出る)、本体が終わるための打ち切りは runtime::Stopped
-[[nodiscard]] Summary summarize(llm::Runner& llm, const SummarySource& page);
+//失敗は std::exception (文面は画面に出る。枠を超えたら llm::BudgetExhausted)、stop での打ち切りは runtime::Stopped
+[[nodiscard]] Summary summarize(llm::Runner& llm, const SummarySource& page, const runtime::StopFlag& stop);
 
 }

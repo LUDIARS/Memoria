@@ -45,6 +45,7 @@ Section news_section(double minutes, const std::function<Json()>& articles) {
 		if (section.lines.empty()) section.lines.emplace_back("（この時間帯の新着はありません）");
 	} catch (const std::exception& error) {
 		section.lines = { failure_line(error) };
+		section.is_failed = true;
 	}
 	return section;
 }
@@ -55,6 +56,7 @@ Section task_section(const std::function<std::vector<Json>()>& tasks) {
 		section.lines = task_lines(tasks());
 	} catch (const std::exception& error) {
 		section.lines = { failure_line(error) };
+		section.is_failed = true;
 	}
 	return section;
 }

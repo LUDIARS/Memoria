@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <utility>
 
 #include <memoria/shared/file_text.hpp>
 #include <memoria/shared/path_text.hpp>
@@ -50,15 +51,16 @@ std::optional<std::string> read_session_log(const EnvLookup& env, const std::str
 
 }
 
-std::string day_material(db::SharedDatabase& database, const EnvLookup& env, const std::string& date) {
+DayMaterial day_material(db::SharedDatabase& database, const EnvLookup& env, const std::string& date) {
 	const Json events = database.with([&](db::Database& db) {
 		return db::select_all(db, "SELECT kind, occurred_at, source, content FROM activity_events WHERE date(occurred_at, 'localtime') = ? ORDER BY occurred_at ASC", { date });
 	});
 	std::string out = "# " + date + " の作業ログ\n\n## 活動イベント (activity_events, " + std::to_string(events.items().size()) + " 件)";
 	for (const Json& event : events.items()) out += "\n" + event_line(event);
 	if (events.items().empty()) out += "\n(イベントなし)";
-	if (const std::optional<std::string> log = read_session_log(env, date)) out += "\n\n## セッションログ (補助)\n" + js::slice_units(*log, kMaxSessionLogUnits);
-	return out;
+	const std::optional<std::string> log = read_session_log(env, date);
+	if (log) out += "\n\n## セッションログ (補助)\n" + js::slice_units(*log, kMaxSessionLogUnits);
+	return { .text = std::move(out), .events = events.items().size(), .has_session_log = log.has_value() };
 }
 
 }

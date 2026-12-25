@@ -1,11 +1,17 @@
 // ブックマーク: 保存・一覧・編集・HTML・書き出しと取り込み (外のページの取得は fetch-page.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { refused } from '../lib/compare.mjs';
+import { notSummarized, refused, settledBookmark } from '../lib/compare.mjs';
 
 const TOKEN = 'parity-bookmark-token';
 export const env = { MEMORIA_BOOKMARK_TOKEN: TOKEN };
 export const files = ['html'];
+
+// 検索用の番号は行が変わるたびに付け直されるので、失敗を書かない C++ 版では進み方が違う
+export const fixRow = (table, row) => (table === 'clever_search_sources' ? { ...row, id: 0 } : table === 'bookmarks' ? waiting(row) : row);
+const waiting = (row) => ({ ...settledBookmark(row), ...row.status === 'pending' && { status: 'done' } });
+// 拡張が PUT も送るので、C++ 版は使えるやり方に足す
+const withPut = (headers) => ({ ...headers, 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' });
 
 const LONG = '長い題名😀'.repeat(120);
 
@@ -34,7 +40,7 @@ const LOOPBACK = { host: 'localhost' };
 const EXTENSION = {
   'content-type': 'application/json', origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop', 'sec-fetch-site': 'none', 'sec-fetch-mode': 'cors',
 };
-const save = (body, headers = LOOPBACK) => ({ method: 'POST', path: '/api/bookmark', body, headers });
+const save = (body, headers = LOOPBACK) => ({ method: 'POST', path: '/api/bookmark', body, headers, intended: notSummarized });
 const patch = (id, body) => ({ method: 'PATCH', path: `/api/bookmarks/${id}`, body });
 
 const page = (head, body = '') => `<html lang="ja"><head>${head}</head><body>${body}</body></html>`;
@@ -53,7 +59,7 @@ export const requests = [
   { path: '/api/bookmarks?category=web' },
   { path: '/api/bookmarks?category=web&q=ABC&limit=1' },
   { path: `/api/bookmarks?q=${encodeURIComponent(' 題名 ')}` },
-  { path: '/api/bookmarks?q=%25&category=', note: 'LIKE の記号はそのまま効く' },
+  { path: '/api/bookmarks?q=%25&category=', note: '% は、C++ 版ではただの文字', intended: (json) => { const items = json.items.filter(({ summary }) => summary?.includes('%')); return { ...json, items, total: items.length }; } },
   { path: '/api/bookmarks?limit=2&offset=1' },
   { path: '/api/bookmarks?limit=2.7&offset=1.2' },
   { path: '/api/bookmarks?limit=0&offset=-5' },
@@ -95,11 +101,11 @@ export const requests = [
   refused(save({ html: page('<title>中継</title>'), url: 'https://ext.test/proxy', title: '中継' }, { ...EXTENSION, host: 'memoria.example', 'x-memoria-bookmark-token': TOKEN })),
   refused(save({ html: 'x', url: 'https://ext.test/site' }, { ...LOOPBACK, 'content-type': 'application/json', origin: 'https://evil.example', 'x-memoria-bookmark-token': TOKEN })),
   refused(save({ html: 'x', url: 'https://ext.test/null-origin' }, { ...LOOPBACK, 'content-type': 'application/json', origin: 'null', 'x-memoria-bookmark-token': TOKEN })),
-  { method: 'OPTIONS', path: '/api/bookmark', headers: { ...LOOPBACK, ...EXTENSION, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-memoria-bookmark-token' }, note: '拡張の preflight' },
+  { method: 'OPTIONS', path: '/api/bookmark', headers: { ...LOOPBACK, ...EXTENSION, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-memoria-bookmark-token' }, note: '拡張の preflight', intendedHeaders: withPut },
   save({ html: 'あ'.repeat(1_300_000), url: 'https://ext.test/big', title: '4 MiB に近いページ' }),
   save('{"html":"', { ...LOOPBACK, 'content-type': 'application/json', 'content-length': String(4 * 1024 * 1024 + 1) }),
-  { path: '/api/bookmarks?q=ext.test&limit=200&sort=title_asc' },
-  { path: '/api/bookmarks/5' },
+  { path: '/api/bookmarks?q=ext.test&limit=200&sort=title_asc', intended: (json) => ({ ...json, items: json.items.map(waiting) }) },
+  { path: '/api/bookmarks/5', intended: waiting },
   { path: '/api/bookmarks/5/html' },
 
   patch(1, { memo: '  直した ', categories: ['  新 ', 'web', '', 3, null, 'web', ['a', 'b']] }),

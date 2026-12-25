@@ -18,4 +18,7 @@ namespace memoria::server::js {
 //new Date(epoch_ms).toISOString()。Date に収まらない数は std::out_of_range (JS の RangeError)
 [[nodiscard]] std::string iso_string(double epoch_ms);
 
+//時刻として読める文字列を "2026-01-02T03:04:05.678Z" の形に直す。DB の時刻は文字のまま比べるので、書く前と比べる前に揃える
+[[nodiscard]] std::optional<std::string> as_iso_time(std::string_view text);
+
 }

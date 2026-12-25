@@ -157,6 +157,13 @@ std::optional<Book> update(db::Database& db, double id, const Json& patch, std::
 	return find(db, id);
 }
 
+bool is_isbn_taken(db::Database& db, const Json& written, std::optional<double> own_id) {
+	const Json isbn = isbn_column(written);
+	if (isbn.is_null()) return false;
+	const Json row = db::select_one(db, "SELECT id FROM books WHERE isbn13 = ?", { isbn });
+	return !row.is_null() && row.at("id").as_number() != own_id;
+}
+
 void touch(db::Database& db, double id, std::int64_t now_ms) {
 	db::execute(db, "UPDATE books SET updated_at = ? WHERE id = ?", { portus::iso_time(now_ms), id });
 }

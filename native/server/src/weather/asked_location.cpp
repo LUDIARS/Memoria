@@ -2,7 +2,9 @@
 #include "weather/asked_location.hpp"
 
 #include <cmath>
-#include <limits>
+#include <string>
+
+#include <portus/text.hpp>
 
 #include "http/reply.hpp"
 #include "http/request.hpp"
@@ -12,16 +14,26 @@
 
 namespace memoria::server::weather {
 
+namespace {
+
+//http::number_query と違い、数でない値も断らずに、書いていないのと同じに読む
+std::optional<double> finite_number(const std::optional<std::string>& text) {
+	const std::optional<double> value = text ? portus::js_number(*text) : std::nullopt;
+	return value && std::isfinite(*value) ? value : std::nullopt;
+}
+
+}
+
 std::optional<portus::Reply> refuse_when_disabled(db::SharedDatabase& database) {
 	if (settings::feature_enabled(database.with(settings::load), "weather_enabled")) return std::nullopt;
 	return http::error_reply("weather feature disabled", 404);
 }
 
 std::optional<geo::Point> location_query(const portus::RequestContext& ctx) {
-	constexpr double kMissing = std::numeric_limits<double>::quiet_NaN();
-	const geo::Point at{ http::number_query(ctx, "lat", kMissing), http::number_query(ctx, "lon", kMissing) };
-	if (!std::isfinite(at.latitude) || !std::isfinite(at.longitude)) return std::nullopt;
-	return at;
+	const std::optional<double> latitude = finite_number(http::text_query(ctx, "lat"));
+	const std::optional<double> longitude = finite_number(http::text_query(ctx, "lon"));
+	if (!latitude || !longitude) return std::nullopt;
+	return geo::Point{ *latitude, *longitude };
 }
 
 std::optional<AskedLocation> asked_location(db::SharedDatabase& database, const portus::RequestContext& ctx) {

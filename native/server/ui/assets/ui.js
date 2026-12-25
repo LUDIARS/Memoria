@@ -44,17 +44,58 @@ enhance('.notice', (line) => {
   if (!line.classList.contains('warning')) setTimeout(() => line.remove(), KEEP_NOTICE_MS);
 });
 
+// ── ブックマークの鍵 ─────────────────────────────────────────────
+// 公開用の名前で開いた画面からの保存と再要約には、サーバーの MEMORIA_BOOKMARK_TOKEN と同じ鍵が要る。
+// 断られたときだけ尋ね、このタブを閉じるまで覚えて、自分のサーバーへの送信にだけ付ける
+
+const KEY_NAME = 'memoria.bookmark-key';
+const KEY_HEADER = 'x-memoria-bookmark-token';
+
+function withKey(address, options) {
+  const key = sessionStorage.getItem(KEY_NAME);
+  if (!key || !options.method || new URL(address, location.href).origin !== location.origin) return options;
+  return { ...options, headers: { ...options.headers, [KEY_HEADER]: key } };
+}
+
+/** 鍵を尋ねる。やめたら false */
+function askKey() {
+  const wasRefused = sessionStorage.getItem(KEY_NAME) !== null;
+  sessionStorage.removeItem(KEY_NAME);
+  const box = document.createElement('dialog');
+  box.className = 'popup-box';
+  box.innerHTML = `<form method="dialog"><h2>ブックマークの鍵</h2><p>この画面からの保存には、鍵が要ります。このタブを閉じるまで覚えます。</p>
+    <p class="failure" hidden>鍵が違います</p>
+    <label class="field">鍵<input type="password" autocomplete="off" required></label>
+    <div class="actions"><button type="button">やめる</button><button value="send">送る</button></div></form>`;
+  box.querySelector('.failure').hidden = !wasRefused;
+  box.querySelector('button[type="button"]').addEventListener('click', () => box.close());
+  document.body.append(box);
+  return new Promise((resolve) => {
+    box.addEventListener('close', () => {
+      const key = box.returnValue === 'send' ? box.querySelector('input').value.trim() : '';
+      box.remove();
+      if (key) sessionStorage.setItem(KEY_NAME, key);
+      resolve(key !== '');
+    });
+    box.showModal();
+  });
+}
+
 /** API を呼ばずに、画面を取ってくる。失敗なら、そのわけを投げる */
 export async function fetchPage(address, options = {}) {
   let response;
   try {
-    response = await fetch(address, options);
+    response = await fetch(address, withKey(address, options));
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('Memoria につながりません');
   }
   const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-  if (!response.ok) throw new Error(page.getElementById('failure')?.textContent || `失敗しました (${response.status})`);
+  if (!response.ok) {
+    const reason = page.getElementById('failure');
+    if (reason && 'needsKey' in reason.dataset && await askKey()) return fetchPage(address, options);
+    throw new Error(reason?.textContent || `失敗しました (${response.status})`);
+  }
   return { page, address: response.url, redirected: response.redirected };
 }
 
@@ -179,7 +220,7 @@ const hasFile = (fields) => [...fields.values()].some((value) => value instanceo
 document.addEventListener('submit', (event) => {
   const form = event.target;
   const submitter = event.submitter;
-  if (event.defaultPrevented || written(form, submitter, 'target') === '_blank') return;
+  if (event.defaultPrevented || written(form, submitter, 'method') === 'dialog' || written(form, submitter, 'target') === '_blank') return;
   const address = new URL(written(form, submitter, 'action'), location.href).href;
   if (written(form, submitter, 'method').toLowerCase() !== 'post') {
     if (!('part' in form.dataset)) return;

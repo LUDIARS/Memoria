@@ -27,6 +27,8 @@ struct Patch {
 
 //行が無ければ、取得待ちの行を作る。作ったら真
 bool insert_pending(db::Database& db, std::string_view url);
+//取得待ちのまま残っているもの。新しい順に limit 件まで
+[[nodiscard]] std::vector<std::string> list_pending(db::Database& db, int limit);
 void update(db::Database& db, std::string_view url, const Patch& patch);
 void remove(db::Database& db, std::string_view url);
 

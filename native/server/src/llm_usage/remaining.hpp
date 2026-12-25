@@ -8,6 +8,7 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "config.hpp"
 #include "runtime/stop.hpp"
 
@@ -19,9 +20,9 @@ public:
 	using std::runtime_error::runtime_error;
 };
 //そのまま画面に出してよい理由。ほかの失敗の文には番地が入ることがある
-class RemainingRefusal : public std::runtime_error {
+class RemainingRefusal : public chains::Failure {
 public:
-	using std::runtime_error::runtime_error;
+	using chains::Failure::Failure;
 };
 
 struct Span {
@@ -34,7 +35,13 @@ struct Span {
 //書いていない項目は、直近 1 週間。違えば InvalidSpan
 [[nodiscard]] Span parse_span(const std::optional<std::string>& range, const std::optional<std::string>& from, std::int64_t now_ms);
 
+//聞きに行く先が使えない理由。使えるなら nullopt
+[[nodiscard]] std::optional<std::string> why_no_remaining(const EnvLookup& env);
+
 //画面が使う項目だけを写して返す。失敗は std::exception、停止は runtime::Stopped
 [[nodiscard]] portus::Json fetch_remaining(const Span& span, const EnvLookup& env, const runtime::StopFlag& stop);
+
+//チェーンの封筒に入る形にした写し。点を契約ごとに間引き (終わりの点は残す)、割合を文字列に、時刻を整数にする
+[[nodiscard]] portus::Json remaining_for_chain(portus::Json view);
 
 }

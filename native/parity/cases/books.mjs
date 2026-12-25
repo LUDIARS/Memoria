@@ -1,6 +1,7 @@
 // 本: 本棚・書誌探し・空いた書誌を埋める・新刊・薦める本・読んだ本の取り込み・設定。書誌の相手は偽の Web サーバ、LLM は偽の API。
 // 題名や記録のファイルの読み方は llm.mjs の books で比べる
 import { NO_CLAUDE, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
+import { refusedAs } from '../lib/compare.mjs';
 import { startOutside } from '../lib/outside.mjs';
 
 const post = (path, body, more) => ({ method: 'POST', path: `/api/books${path}`, body, ...more });
@@ -31,9 +32,9 @@ const goodBooks = [
 ];
 const queries = ['', '?minRating=4', '?minRating=', '?minRating=x', '?minRating=6&limit=0&offset=-1', '?minRating=4.5', '?minRating=0x4', '?minRating=Infinity', '?q=%E6%9C%AC', '?q=+', `?q=${encodeURIComponent(longText(201))}&tag=${'x'.repeat(41)}`, '?q=SF', '?q=%25', '?q=_', '?tag=SF', '?tag=100%25', '?tag=S', '?q=%22', '?q=%E5%BC%95%E7%94%A8', '?limit=2', '?limit=1&offset=1', '?limit=1&limit=3', '?offset=100', '?limit=1001', '?limit=1e2', '?offset=1e20', '?q=a&q=%E6%9C%AC&x=1', '?minRating=1&tag=SF&q=%E7%94%B0'];
 const shelfRequests = [
-  ...badBooks.map((body) => post('', body)), ...goodBooks.map((body) => post('', body)), post('', { title: '同じ ISBN', isbn13: '9784061234567' }), post('', { title: '同じ ISBN', isbn13: '9784061234567' }), ...queries.map((query) => get(query)),
-  ...badBooks.map((body) => patch(1, body)), patch(1, { rating: 3 }), patch(1, { title: ' 直した 題 ', authors: ['a'], tags: ['t'], isbn13: '4061234579', source: 'ndl', coverUrl: null, review: 'x', readOn: '2026', publishedOn: '2027', publisher: 'p', series: 's', asin: 'z' }), patch(1, { isbn13: null, rating: null, series: null }), patch(2, { isbn13: '9784061234567' }), ...['0', '-1', 'x', '1.5', '999', '1e20', '%20', '0x1', '1e0', 'config'].flatMap((id) => [patch(id, { rating: 2 }), patch(id, 5)]),
-  ...['x', '0', '999', '3', '3'].map((id) => ({ method: 'DELETE', path: `/api/books/${id}` })), get(), { ...get(), headers: { host: 'evil.example' } }, post('', { title: 'x' }, { headers: { host: 'localhost:1', origin: 'https://evil.example' } }), { method: 'PUT', path: '/api/books', body: {} }, get('/1'),
+  ...badBooks.map((body) => post('', body)), ...goodBooks.map((body) => post('', body)), refusedAs(409, post('', { title: '同じ ISBN', isbn13: '9784061234567' })), ...queries.map((query) => get(query)),
+  ...badBooks.map((body) => patch(1, body)), patch(1, { rating: 3 }), patch(1, { title: ' 直した 題 ', authors: ['a'], tags: ['t'], isbn13: '4061234579', source: 'ndl', coverUrl: null, review: 'x', readOn: '2026', publishedOn: '2027', publisher: 'p', series: 's', asin: 'z' }), patch(1, { isbn13: null, rating: null, series: null }), refusedAs(409, patch(2, { isbn13: '9784061234567' })), ...['0', '-1', 'x', '1.5', '999', '1e20', '%20', '0x1', '1e0', 'config'].flatMap((id) => [patch(id, { rating: 2 }), patch(id, 5)]),
+  ...['x', '0', '999', '4', '4'].map((id) => ({ method: 'DELETE', path: `/api/books/${id}` })), get(), { ...get(), headers: { host: 'evil.example' } }, post('', { title: 'x' }, { headers: { host: 'localhost:1', origin: 'https://evil.example' } }), { method: 'PUT', path: '/api/books', body: {} }, get('/1'),
 ];
 
 const csv = (...rows) => rows.join('\n');
@@ -50,6 +51,7 @@ const volume = (volumeInfo) => ({ volumeInfo });
 const strange = [{}, volume(null), volume({}), volume({ title: '' }), { volumeInfo: { subtitle: '題が無い' } }];
 const googleScenes = (title) => ({
   same: { items: [volume({ title: `${title} の解説` }), volume({ title: `${title}!`, authors: ['山田 太郎／著', '田中; 鈴木', ''], publisher: 'G 社', publishedDate: '2026-03', industryIdentifiers: [{ type: 'OTHER', identifier: 'x' }, { type: 'ISBN_10', identifier: '4061234560' }], imageLinks: { smallThumbnail: 'http://s/', thumbnail: 'http://t/http:' }, averageRating: 4.25, ratingsCount: 12, infoLink: 'http://info/' })] },
+  unnumbered: { items: [volume({ title: `${title} の解説` }), volume({ title: `${title}!`, authors: ['山田 太郎／著', '田中; 鈴木', ''], publisher: 'G 社', publishedDate: '2026-03', industryIdentifiers: [{ type: 'OTHER', identifier: 'x' }], imageLinks: { smallThumbnail: 'http://s/', thumbnail: 'http://t/http:' }, averageRating: 4.25, ratingsCount: 12, infoLink: 'http://info/' })] },
   longer: { items: [volume({ title: `劇場版${title}` }), volume({ title, subtitle: '副題', publisher: '', imageLinks: { smallThumbnail: 'https://s/' }, publishedDate: 'x' })] }, volumes: { items: [volume({ title: `${title}0` }), volume({ title: `${title} 1` })] }, other: { items: [volume({ title: '別の本' }), volume({ title: '別の本！' }), volume({ title: '!!!' }), ...strange] }, strange: { items: strange }, empty: {}, zero: { items: [] },
   known: { items: [volume({ title, industryIdentifiers: [{ identifier: '9784000000011' }] })] }, bare: { items: [volume({ title, industryIdentifiers: [{ identifier: '9784000000028' }], publisher: 'G 社', imageLinks: { thumbnail: 'https://g/' } })] }, broken: { items: [volume({ title, industryIdentifiers: [{ identifier: '9784000000500' }] })] }, taken: { items: [volume({ title, industryIdentifiers: [{ identifier: '9784061234567' }] })] }, many: { items: Array.from({ length: 60 }, (_, i) => volume({ title: `${title} ${i}`, industryIdentifiers: [{ identifier: `97841${String(i % 55).padStart(8, '0')}` }] })) },
 });
@@ -171,12 +173,13 @@ export async function makingSetup(requests, seed) {
   };
 }
 
-const enrichScenes = ['g:same', 'g:bare', 'g:taken', 'g:broken', 'g:other', 'g:limit n:fails a:isbn', 'g:limit n:fails a:none', 'g:empty n:same', 'g:known', 'g:limit n:fails a:ok'];
+// 同じ ISBN の本がもうあるとき、Node 版は失敗し、C++ 版は ISBN だけを入れない。ここでは、相手の返す ISBN が重ならないものだけを比べる
+const enrichScenes = ['g:unnumbered', 'g:bare', 'g:broken', 'g:other', 'g:limit n:fails a:isbn', 'g:limit n:fails a:none', 'g:empty n:volume', 'g:known', 'g:limit n:fails a:ok'];
 export function seedEnriching(db) {
   const add = booksIn(db);
   enrichScenes.forEach((scene, i) => add({ title: `埋める ${scene}`, key: `x${i}`, at: `2026-01-${String(20 - i).padStart(2, '0')}T00:00:00.000Z` }));
-  add({ title: '一部だけ g:same', authors: '["もとの著者"]', publisher: 'もとの社', cover_url: '' });
-  add({ title: 'ISBN のある本 g:same', isbn13: '9784061234567' });
+  add({ title: '一部だけ g:unnumbered', authors: '["もとの著者"]', publisher: 'もとの社', cover_url: '' });
+  add({ title: 'ISBN のある本 g:unnumbered', isbn13: '9784061234567' });
   for (let i = 0; i < 12; i += 1) add({ title: `後ろの本 ${i} g:other`, at: '2026-02-01T00:00:00.000Z' });
 }
 // 2 回目の順は、1 回目に見た時刻が同じミリ秒に入るかで変わる

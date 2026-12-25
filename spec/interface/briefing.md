@@ -25,7 +25,7 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 設定した路線や地域が合っているかを確かめる |
-| 口 | `GET /api/briefing/preview`。チェーン (運び方は未確定) |
+| 口 | `GET /api/briefing/preview`。`ctx` を付けるときは、本文を送れるように同じ path の `POST`。チェーン |
 | 副作用 | なし |
 | `timeoutMs` | 35000。いちばん長いタスクの 30 秒に、まとめる分を足した |
 | `durable` | `false` |
@@ -45,7 +45,7 @@ briefing-preview
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `trains` | - | 任意 | `heading:文字列, lines:文字列[]` | `source-unavailable` (再試行可、`none`) | 鉄道の遅延の API | 1 秒、上限 10 秒 |
+| `trains` | - | 任意 | `sections[]:key・heading・lines[]` | `source-unavailable` (再試行可、`none`) | 鉄道の遅延の API | 1 秒、上限 10 秒 |
 | `weather` | - | 任意 | 同上。節は 2 つ | 同上 | Open-Meteo | 1 秒、上限 15 秒 |
 | `environment` | - | 任意 | 同上 | 同上 | Open-Meteo の空気質 | 1 秒、上限 12 秒 |
 | `news` | - | 任意 | 同上 | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
@@ -73,7 +73,7 @@ briefing-preview
 | 気象庁が遅い | 1 秒で `pending`。ほかの節の結果が先に届き、push で終端が届く |
 | 天気が取れない | `weather` は `failed`、根は `succeeded`。`blocks` に、失敗した理由の一行が入る |
 
-切り替え: 今は、全部の節が揃うまで答えず、`200` で上の `data` を返す。
+切り替え: `GET` は、全部の節が揃うまで答えず、`200` で上の `data` を返す。`ctx` の無い `POST` は、口が無いときと同じ `404`。
 
 ## briefing.report.send
 
@@ -82,7 +82,7 @@ briefing-preview
 | 項目 | 内容 |
 |---|---|
 | 目的 | 送り先につながるかを確かめる |
-| 口 | `POST /api/briefing/test`。チェーン (運び方は未確定) |
+| 口 | `POST /api/briefing/test`。チェーン |
 | 副作用 | Discord の `#briefing` の前の投稿を書き替えるか、消して送り直す。Hora にも文を送る |
 | `timeoutMs` | 160000。節の 30 秒と、送る 120 秒に、まとめる分を足した |
 | `durable` | `true` |
@@ -116,7 +116,7 @@ briefing-send
 | 切り替え | 内容 |
 |---|---|
 | 今の口 | 同じ path。終わるまで答えず、`200` で上の `data` と `ok: true` を返す。どこにも届かなくても `ok` は `true` なので、`discordPosted` と `horaPosted` を見る |
-| 今の時間 | Discord の送りすぎの制限に当たると、1 回の待ちが最長 15 分になる。全体の上限は無い |
+| `ctx` が無いときの時間 | Discord の送りすぎの制限に当たると、1 回の待ちが最長 15 分になる。全体の上限は無い |
 | 変わること | 送り先ごとの失敗が届く。決まった間隔の投稿と重ならない |
 | 並べて動かす間 | 呼ぶ側が無いので、残さない |
 

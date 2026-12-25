@@ -73,8 +73,8 @@ Json parse_reply(const std::string& reply) {
 
 }
 
-Classification classify(const Process& process, llm::Runner& llm) {
-	const Json reply = parse_reply(llm.run({ .task = llm::Task::app_classify, .prompt = prompt_for(process), .tools = {}, .timeout_ms = kReplyTimeoutMs }));
+Classification classify(const Process& process, llm::Runner& llm, const runtime::StopFlag& stop) {
+	const Json reply = parse_reply(llm.run({ .task = llm::Task::app_classify, .prompt = prompt_for(process), .tools = {}, .timeout_ms = kReplyTimeoutMs, .stop = stop }));
 	const auto field = [&](std::string_view key) { return std::string(portus::ecma_trim(reply.at(key).as_string())); };
 	Classification found{ field("name"), portus::to_lower(field("kind")), field("description") };
 	if (found.name.empty()) throw std::runtime_error("classify response missing name");

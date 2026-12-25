@@ -8,7 +8,7 @@ import { text } from 'node:stream/consumers';
 
 import { withoutPaging } from '../lib/fake-actio.mjs';
 import { ECHO_CLAUDE, NO_CLAUDE, replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
-import { refused } from '../lib/compare.mjs';
+import { refused, refusedAs } from '../lib/compare.mjs';
 
 const DAY = '2026-01-02';
 /** その仕事だけを、起動できない claude に頼む */
@@ -88,11 +88,15 @@ const digestRows = (reply) => (db) => insert(db, 'activity_events', [
   event('2026-01-02T05:00:00Z', 'git_commit', 'Memoria', replyMark(reply).slice(0, 5)),
 ]);
 /** 話題の返事は、作業の記録のファイルに書く (活動の記録の行は 300 文字で切れる) */
-const digest = ({ name, reply = TOPICS, settings = {}, requests = [post('/api/ai/digest/run-now', { date: ` ${DAY} ` }), made('/api/ai/articles'), made('/api/ai/seeds?status=')], log }) => scenario({
-  name, settings, requests, log: log ?? `\ufeff作業の記録 ${replyMark(reply)}\n${'続き'.repeat(300)}`, seed: digestRows(reply),
+const digest = ({ name, reply = TOPICS, settings = {}, isPaired, requests = [post('/api/ai/digest/run-now', { date: ` ${DAY} ` }), made('/api/ai/articles'), made('/api/ai/seeds?status=')], log }) => scenario({
+  name, settings, requests, isPaired, log: log ?? `\ufeff作業の記録 ${replyMark(reply)}\n${'続き'.repeat(300)}`, seed: digestRows(reply),
 });
 
+/** 返事から題材を読めないとき。Node 版は、題材の無い日と同じ空の 200 を返す */
+const UNREADABLE_DIGEST = [refusedAs(500, post('/api/ai/digest/run-now', { date: DAY })), made('/api/ai/articles'), made('/api/ai/seeds?status=')];
+
 // ---- 写す先の Tabula と、タスクの Actio ----
+/** 写せない題名と、その返事。写せない依頼は C++ 版だけに送る */
 const TITLES = { '失敗する': 500, '転送する': 302, '形が違う': 200, '読めない': 200 };
 async function startServices() {
   const calls = [];
@@ -117,17 +121,18 @@ async function startServices() {
   return { base: `http://127.0.0.1:${server.address().port}`, calls, unpaired, stop: () => server.close() };
 }
 
-function scenario({ name, seed = () => {}, settings = {}, requests, log, env = () => ({}) }) {
+/** 印の無い依頼にも返事をする (空の返事は、C++ 版だけが失敗にする)。isPaired: 両方が同じ依頼を LLM に出すか。C++ 版だけに送る要求の組では false */
+function scenario({ name, seed = () => {}, settings = {}, requests, log, env = () => ({}), isPaired = true, fixRow }) {
   return {
-    name,
+    name, fixRow,
     setup: async () => {
-      const [api, services] = [await startFakeApi(), await startServices()];
+      const [api, services] = [await startFakeApi({ unmarked: '印の無い依頼への返事' }), await startServices()];
       const logs = mkdtempSync(join(tmpdir(), 'memoria-session-logs-'));
       if (log) writeFileSync(join(logs, `${DAY}.md`), log);
       return {
         requests, env: { MEMORIA_SESSION_LOG_DIR: logs, ...env(services.base) },
         seed: (db) => { saveSettings(db, { ...GAMMA, 'llm.gamma.base_url': `${api.base}/scripted/v1`, ...settings }); seed(db); },
-        check: () => [...api.unpaired(), ...services.unpaired()],
+        check: () => (isPaired ? [...api.unpaired(), ...services.unpaired().filter((call) => !Object.keys(TITLES).some((title) => call.includes(title)))] : []),
         stop: async () => { api.close(); services.stop(); rmSync(logs, { recursive: true, force: true }); },
       };
     },
@@ -142,7 +147,7 @@ const transcribe = (id, headers = {}) => ({ method: 'POST', path: `/api/ai/artic
 const host = (extra) => ({ host: 'localhost:9000', ...extra });
 const TRANSCRIPTIONS = [
   transcribe(1, host()), transcribe(2, host({ 'x-forwarded-proto': ' HTTPS , http' })), transcribe(2, { host: 'localhost:443', 'x-forwarded-proto': 'https' }), transcribe(2, { host: 'localhost:80', 'x-forwarded-proto': 'ftp' }), transcribe(2, { host: '[::1]:80', 'x-forwarded-proto': 'https' }),
-  ...[3, 4, 5, 6, 999, 'x'].map((id) => transcribe(id, host())), ...['same-origin', 'none'].map((site) => transcribe(1, host({ 'sec-fetch-site': site }))), ...['cross-site', 'same-site'].map((site) => refused(transcribe(1, host({ 'sec-fetch-site': site })))), refused(transcribe(1, host({ origin: 'https://evil.test' }))), get('/api/ai/articles'),
+  ...[3, 4, 5, 6].map((id) => refusedAs(502, transcribe(id, host()))), ...[999, 'x'].map((id) => transcribe(id, host())), ...['same-origin', 'none'].map((site) => transcribe(1, host({ 'sec-fetch-site': site }))), ...['cross-site', 'same-site'].map((site) => refused(transcribe(1, host({ 'sec-fetch-site': site })))), refused(transcribe(1, host({ origin: 'https://evil.test' }))), get('/api/ai/articles'),
 ];
 const seedTranscribed = (db) => insert(db, 'ai_articles', TRANSCRIBED);
 
@@ -166,14 +171,16 @@ export const variants = [
   scenario({ name: 'retag-fails', seed: seedRows, settings: failing('article_tags'), requests: [post('/api/ai/articles/retag', {})] }),
   scenario({ name: 'seeds', seed: seedRows, requests: [post('/api/ai/seeds/4/request'), post('/api/ai/seeds/4/request'), post('/api/ai/seeds/5/request'), post('/api/ai/seeds/6/request'), post('/api/ai/seeds/x/request'), post('/api/ai/seeds/99/request'), get('/api/ai/seeds?status='), get('/api/ai/articles')] }),
   digest({ name: 'digest' }), ...['0.5', '1', '99', 'x', '-1', ''].map((max) => digest({ name: `digest-max-${max}`, settings: { 'ai_digest.max_articles': max } })),
-  ...Object.entries({ text: 'ありません', object: { title: 'x' }, 'broken-fence': '```\n[oops]\n```\n[{"title":"外"}]', prefixed: 'はい [{"title":"前置き"}] です [注]', empty: '' }).map(([name, reply]) => digest({ name: `digest-${name}`, reply })),
-  digest({ name: 'digest-write-fails', settings: failing('article_write') }), digest({ name: 'digest-fails', settings: failing('article_topics') }), digest({ name: 'digest-echo', settings: { ...failing('article_topics'), ...ECHO_CLAUDE } }),
-  digest({ name: 'digest-dates', log: ' \n', requests: [post('/api/ai/digest/run-now', { date: 'きのう' }), post('/api/ai/digest/run-now', { date: '2020-01-01' }), post('/api/ai/digest/run-now', { date: 5 }), post('/api/ai/digest/run-now', '{oops'), post('/api/ai/digest/run-now')] }),
+  ...Object.entries({ text: 'ありません', object: { title: 'x' }, 'broken-fence': '```\n[oops]\n```\n[{"title":"外"}]', prefixed: 'はい [{"title":"前置き"}] です [注]', empty: '' }).map(([name, reply]) => digest({ name: `digest-${name}`, reply, isPaired: false, requests: UNREADABLE_DIGEST })),
+  digest({ name: 'digest-write-fails', settings: failing('article_write') }), digest({ name: 'digest-fails', settings: failing('article_topics') }), digest({ name: 'digest-echo', isPaired: false, requests: UNREADABLE_DIGEST, settings: { ...failing('article_topics'), ...ECHO_CLAUDE } }),
+  digest({ name: 'digest-dates', log: ' \n', isPaired: false, requests: [{ date: 'きのう' }, { date: '2020-01-01' }, { date: 5 }, '{oops', undefined].map((body) => refusedAs(500, post('/api/ai/digest/run-now', body))) }),
   scenario({ name: 'transcribe', seed: seedTranscribed, requests: TRANSCRIPTIONS, env: (base) => ({ MEMORIA_TABULA_URL: base }) }),
   scenario({ name: 'transcribe-shared', seed: seedTranscribed, requests: TRANSCRIPTIONS, env: (base) => ({ MEMORIA_TABULA_MODE: 'shared', TABULA_URL: `${base}/base`, TABULA_PUBLIC_URL: 'https://tabula.test/x', TABULA_IMPORT_TOKEN: ' key ' }) }),
   ...Object.entries({ none: {}, mode: { MEMORIA_TABULA_MODE: 'x' }, outside: { MEMORIA_TABULA_URL: 'http://a.test/' }, password: { MEMORIA_TABULA_URL: 'http://a:b@localhost/' }, 'no-token': { MEMORIA_TABULA_MODE: 'shared', TABULA_URL: 'http://localhost:1/', TABULA_PUBLIC_URL: 'https://a.test' } })
-    .map(([name, env]) => scenario({ name: `transcribe-${name}`, seed: seedTranscribed, requests: [transcribe(1, host())], env: () => env })),
+    .map(([name, env]) => scenario({ name: `transcribe-${name}`, seed: seedTranscribed, requests: [refusedAs(502, transcribe(1, host()))], env: () => env })),
   scenario({ name: 'advice', seed: adviceRows(' 助言の本文 '), requests: [advise(DAY), get('/api/ai/advice/latest'), advise('きょう'), advise('2026-03-01'), post('/api/ai/advice/run-now')], env: actio }),
   scenario({ name: 'advice-empty', seed: adviceRows('', true), requests: [advise(DAY)], env: actio }), scenario({ name: 'advice-echo', seed: adviceRows('x'), settings: { ...failing('ai_advice'), ...ECHO_CLAUDE }, requests: [advise(DAY)], env: actio }),
-  scenario({ name: 'advice-fails', seed: adviceRows('x'), settings: failing('ai_advice'), requests: [advise(DAY), get('/api/ai/advice/latest')], env: actio }), scenario({ name: 'advice-no-actio', seed: adviceRows('x'), requests: [advise(DAY)] }),
+  scenario({ name: 'advice-fails', seed: adviceRows('x'), settings: failing('ai_advice'), requests: [advise(DAY), get('/api/ai/advice/latest')], env: actio }),
+  // タスクの置き場に届かないとき。Node 版は 500、C++ 版は読めなかったと断って書く
+  scenario({ name: 'advice-no-actio', seed: adviceRows('x'), isPaired: false, requests: [{ ...advise(DAY), onlyNative: ({ status }) => status === 200 }], fixRow: (table, row) => (table === 'ai_advice' ? null : row) }),
 ];

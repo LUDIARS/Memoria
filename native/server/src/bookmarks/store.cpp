@@ -7,6 +7,7 @@
 #include <portus/text.hpp>
 
 #include "db/json_row.hpp"
+#include "db/like_pattern.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -37,8 +38,8 @@ std::string from_clause(const Filter& filter, std::vector<Json>& values) {
 	}
 	if (filter.search) {
 		conditions += conditions.empty() ? " WHERE " : " AND ";
-		conditions += "(b.title LIKE ? OR b.url LIKE ? OR COALESCE(b.summary, '') LIKE ?)";
-		values.insert(values.end(), 3, Json("%" + *filter.search + "%"));
+		conditions += "(b.title LIKE ? ESCAPE '\\' OR b.url LIKE ? ESCAPE '\\' OR COALESCE(b.summary, '') LIKE ? ESCAPE '\\' OR b.memo LIKE ? ESCAPE '\\')";
+		values.insert(values.end(), 4, Json(db::containing(*filter.search)));
 	}
 	return " FROM bookmarks b" + joins + conditions;
 }
@@ -57,16 +58,6 @@ void add_categories(db::Database& db, std::int64_t id, const std::vector<std::st
 		const std::string_view trimmed = portus::ecma_trim(name);
 		if (!trimmed.empty()) insert.bind_all(id, trimmed).run();
 	}
-}
-
-//要約の結果で上書きする。値の無いものは消える
-void replace_summary(db::Database& db, double id, const std::optional<std::string>& text, const char* status, const std::optional<std::string>& error,
-	const std::vector<std::string>& categories) {
-	Transaction transaction(db);
-	db.prepare("UPDATE bookmarks SET summary = ?, status = ?, error = ?, updated_at = datetime('now') WHERE id = ?").bind_all(text, status, error, id).run();
-	db.prepare("DELETE FROM bookmark_categories WHERE bookmark_id = ?").bind_all(id).run();
-	add_categories(db, static_cast<std::int64_t>(id), categories);
-	transaction.commit();
 }
 
 }
@@ -139,11 +130,28 @@ void mark_summary_pending(db::Database& db, double id) {
 }
 
 void save_summary(db::Database& db, double id, const Summary& summary) {
-	replace_summary(db, id, summary.text, "done", std::nullopt, summary.categories);
+	Transaction transaction(db);
+	db.prepare("UPDATE bookmarks SET summary = ?, status = 'done', error = NULL, updated_at = datetime('now') WHERE id = ?").bind_all(summary.text, id).run();
+	db.prepare("DELETE FROM bookmark_categories WHERE bookmark_id = ?").bind_all(id).run();
+	add_categories(db, static_cast<std::int64_t>(id), summary.categories);
+	transaction.commit();
 }
 
 void fail_summary(db::Database& db, double id, std::string_view error) {
-	replace_summary(db, id, std::nullopt, "error", std::string(error), {});
+	db.prepare("UPDATE bookmarks SET status = 'error', error = ?, updated_at = datetime('now') WHERE id = ?").bind_all(error, id).run();
+}
+
+void cancel_summary(db::Database& db, double id) {
+	db.prepare("UPDATE bookmarks SET status = CASE WHEN COALESCE(summary, '') = '' THEN 'error' ELSE 'done' END, "
+		"error = CASE WHEN COALESCE(summary, '') = '' THEN '要約を取り消しました' END, updated_at = datetime('now') WHERE id = ?").bind_all(id).run();
+}
+
+void skip_summary(db::Database& db, double id) {
+	db.prepare("UPDATE bookmarks SET status = 'done' WHERE id = ? AND status = 'pending'").bind_all(id).run();
+}
+
+void skip_pending_summaries(db::Database& db) {
+	db.prepare("UPDATE bookmarks SET status = 'done' WHERE status = 'pending'").run();
 }
 
 std::vector<double> list_pending(db::Database& db) {

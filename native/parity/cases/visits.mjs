@@ -1,4 +1,5 @@
 // 閲覧の記録: 拡張からの知らせ・未保存の訪問・ブックマークし忘れの候補・作業ログのブラウジング
+import { notSummarized } from '../lib/compare.mjs';
 import { daysAgo, inUtc, makeRandom, sqlTime } from '../lib/samples.mjs';
 
 // ドメインの分類とページ情報の取得は C2 で比べる
@@ -7,6 +8,9 @@ export const env = { MEMORIA_BOOKMARK_TOKEN: 'parity-bookmark-token' };
 const HOSTS = ['a.test', 'B.test', 'docs.example.com', 'localhost', '127.0.0.1:8080', '[::1]:81', '日本語.jp', 'c.test:8443'];
 const PATHS = ['', '/', '/docs', '/docs/a?q=1#x', '/Docs/b', '//double', '/%E3%81%82/x', '/x y'];
 const ODD_URLS = ['chrome://settings/privacy', 'app://Host.Name:9/docs/x', 'about:blank', 'mailto:a@b.test', 'not a url', 'http://', 'file:///C:/docs/x', 'https://user:pw@a.test/docs/z'];
+
+// 自動で要約しない設定なら、C++ 版は行を済みにする (Node 版は、待っているまま残る)
+export const fixRow = (table, row) => (table === 'bookmarks' && row.status === 'pending' ? { ...row, status: 'done' } : row);
 
 export function seed(db) {
   const random = makeRandom(20261224);
@@ -52,7 +56,7 @@ const requestsIn = (tz) => [
   access({ url: 'chrome-extension://x' }),
   access({ url: 5 }), access({}), access('null'), access('[]'), access('壊れた本文'), access(''),
   access({ url: 'https://saved.test/', title: '保存済み' }),
-  json('POST', '/api/bookmark', { url: 'https://saved.test/', title: '保存済み', html: '<p>x</p>' }, { headers: { host: 'localhost' } }),
+  json('POST', '/api/bookmark', { url: 'https://saved.test/', title: '保存済み', html: '<p>x</p>' }, { headers: { host: 'localhost' }, intended: notSummarized }),
   access({ url: 'https://saved.test/', title: '保存済み' }, { note: 'ブックマークの回数も増える' }),
   { path: '/api/extension/status', mask: ['age_ms'] },
   { path: '/api/visits/unsaved' },
@@ -66,7 +70,7 @@ const requestsIn = (tz) => [
   { path: `/api/worklog/browsing?date=${localDate(tz, 0)}&visit_limit=-3&revisit_limit=0&domain_limit=1e9` },
   { path: `/api/worklog/browsing?date=${localDate(tz, 0)}&visit_limit=2.5`, note: '小数の件数は SQLite が断る' },
   ...['', '?date=', '?date=2026-1-1', '?date=2026-01-011', '?date=2026-13-45', '?date=%EF%BC%92026-01-01'].map((query) => ({ path: `/api/worklog/browsing${query}` })),
-  json('DELETE', '/api/visits', { urls: ['https://new.test/page?x=1', 5, null, 'https://none.test/', 'about:blank'] }),
+  json('DELETE', '/api/visits', { urls: ['https://new.test/page?x=1', 5, null, 'https://none.test/', 'about:blank'] }, { intended: (json) => ({ ...json, removed: 2 }) }),
   json('DELETE', '/api/visits', { urls: [] }),
   json('DELETE', '/api/visits', { urls: 'x' }),
   json('DELETE', '/api/visits', '壊れた本文'),

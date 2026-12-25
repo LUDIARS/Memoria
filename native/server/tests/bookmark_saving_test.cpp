@@ -55,13 +55,15 @@ TEST(bulk_save_results, "まとめて保存: 1 件ずつの結果と、履歴か
 	const bookmarks::BulkSaveDeps deps{
 		.database = database, .files = files,
 		.summaries = { [&](std::int64_t id) { queued.push_back(id); }, [] { return std::size_t{ 0 }; } },
-		.fetch_page = [](const std::string& url) -> bookmarks::FetchedPage {
+		.fetch_page = [](const std::string& url, const runtime::StopFlag&) -> bookmarks::FetchedPage {
 			if (url == "https://broken.test/") throw std::runtime_error("HTTP 500 ");
 			return { "<p>" + url + "</p>", url == "https://new.test/" ? "" : "取った題名" };
 		},
 	};
 	const Json urls = Json::array({ "https://old.test/", "https://visited.test/", "https://new.test/", "https://broken.test/", "HTTP://x/", 5, "https://new.test/" });
-	CHECK_STR(bookmarks::save_urls(deps, urls).dump(),
+	Json results = Json::array();
+	for (const Json& url : urls.items()) results.push_back(bookmarks::save_url(deps, url, {}));
+	CHECK_STR(results.dump(),
 		R"([{"url":"https://old.test/","status":"duplicate","id":1},{"url":"https://visited.test/","status":"queued","id":2},)"
 		R"({"url":"https://new.test/","status":"queued","id":3},{"url":"https://broken.test/","status":"error","error":"HTTP 500 "},)"
 		R"({"url":"HTTP://x/","status":"skipped","error":"invalid url"},{"url":"5","status":"skipped","error":"invalid url"},)"
@@ -72,6 +74,22 @@ TEST(bulk_save_results, "まとめて保存: 1 件ずつの結果と、履歴か
 		CHECK_STR(testing_support::scalar_text(db, "SELECT group_concat(url, '|') FROM page_visits"), "https://broken.test/");
 	});
 	CHECK_EQ(dir.file_count(), 2);
+}
+
+TEST(bulk_save_without_summary, "まとめて保存: 保存したら要約する設定を切ってあれば、要約を頼まず、待ちの印も残さない") {
+	const TempDir dir;
+	const bookmarks::HtmlFiles files(dir.path());
+	db::SharedDatabase database(full_db());
+	database.with([](db::Database& db) { db.exec("INSERT INTO app_settings (key, value) VALUES ('features.bookmarks.auto_summarize', '0')"); });
+	std::vector<std::int64_t> queued;
+	const bookmarks::BulkSaveDeps deps{
+		.database = database, .files = files,
+		.summaries = { [&](std::int64_t id) { queued.push_back(id); }, [] { return std::size_t{ 0 }; } },
+		.fetch_page = [](const std::string&, const runtime::StopFlag&) -> bookmarks::FetchedPage { return { "<p>x</p>", "題名" }; },
+	};
+	CHECK_STR(bookmarks::save_url(deps, "https://new.test/", {}).dump(), R"({"url":"https://new.test/","status":"queued","id":1})");
+	CHECK(queued.empty());
+	database.with([](db::Database& db) { CHECK_STR(testing_support::scalar_text(db, "SELECT status FROM bookmarks"), "done"); });
 }
 
 TEST(save_page_duplicate, "保存: 書いている間に同じ URL が入っていたら、書いたファイルを残さない") {

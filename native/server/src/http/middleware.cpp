@@ -10,6 +10,7 @@
 #include <portus/util.hpp>
 
 #include "http/reply.hpp"
+#include "http/request.hpp"
 #include "http/same_machine.hpp"
 #include "runtime/stop.hpp"
 
@@ -49,7 +50,7 @@ std::string compact_list(std::string_view value) {
 
 Reply preflight(const RequestContext& ctx) {
 	Reply reply = text_reply("", 204);
-	set_header(reply, "access-control-allow-methods", "GET,POST,PATCH,DELETE,OPTIONS");
+	set_header(reply, "access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
 	if (const auto requested = ctx.headers.combined("access-control-request-headers"); requested && !requested->empty()) {
 		set_header(reply, "access-control-allow-headers", compact_list(*requested));
 		set_header(reply, "vary", "Access-Control-Request-Headers");
@@ -85,6 +86,8 @@ Reply extension_cors(RequestContext& ctx, const Next& next) {
 Reply exceptions_to_500(RequestContext& ctx, const Next& next) {
 	try {
 		return next();
+	} catch (const BadQuery& error) {
+		return error_reply(error.what(), 400);
 	} catch (const std::exception& error) {
 		ctx.log.error(std::string("handler failed: ") + error.what());
 		return internal_error_reply();

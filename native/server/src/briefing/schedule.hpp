@@ -6,13 +6,14 @@
 #include <portus/log.hpp>
 
 #include "briefing/delivery.hpp"
+#include "chains/ledger.hpp"
 #include "runtime/periodic_task.hpp"
 
 namespace memoria::server::briefing {
 
 class Schedule {
 public:
-	Schedule(Materials materials, DiscordOutlet discord, portus::Logger log);
+	Schedule(Materials materials, DiscordOutlet discord, chains::Ledger& chains, portus::Logger log);
 
 	//50 秒後から 1 分ごとに見る
 	void start();
@@ -24,6 +25,7 @@ public:
 private:
 	Materials materials_;
 	DiscordOutlet discord_;
+	chains::Ledger& chains_;
 	portus::Logger log_;
 	std::int64_t last_run_ms_ = 0;		//起動の直後は、間隔を待たずに送る
 	runtime::PeriodicTask task_;

@@ -23,7 +23,7 @@ void record(db::Database& db, const std::string& url, const std::optional<std::s
 [[nodiscard]] portus::Json recent_unsaved(db::Database& db, double days);
 [[nodiscard]] std::vector<std::string> bookmarked_urls(db::Database& db);
 
-void remove(db::Database& db, const std::vector<std::string>& urls);
+std::int64_t remove(db::Database& db, const std::vector<std::string>& urls);		//消えた数
 
 //いちばん新しい閲覧の時刻 (表に入っているままの文字列)
 [[nodiscard]] std::optional<std::string> last_event_time(db::Database& db);

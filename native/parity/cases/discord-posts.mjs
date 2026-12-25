@@ -1,4 +1,5 @@
 // Discord への投稿と登録: しおり・食事・本・おすすめ・ニュース・日記・ブリーフィング・状態のカード・帰宅と出発の知らせと、時刻の来る投稿
+import { refusedAs } from '../lib/compare.mjs';
 import { idOf, message } from '../lib/fake-discord.mjs';
 import { CHANNELS, ID, next, scenario, uses } from '../lib/discord-scenario.mjs';
 import { actioTask } from '../lib/fake-actio.mjs';
@@ -89,13 +90,13 @@ const monitor = (name, more, settings) => scenario({ name, more, settings: { ...
 export const variants = [
   monitor('monitor', monitored(false)), monitor('monitor-gone', monitored(true)), monitor('monitor-first', monitored(false), { 'features.discord.monitor.message_id': '' }),
   scenario({ name: 'books', outside: bookPages, steps: BOOK_STEPS, requests: [{ path: '/api/books' }, { path: '/api/books/new-releases' }] }),
-  scenario({ name: 'recommend', seed: recommends(RECOMMENDED), steps: [uses('recommend', {}, 2)], requests: [post('/api/discord/recommend/post-now')], row: maskRun, after: [{ note: '頼まれた投稿', calls: 5 }] }),
+  scenario({ name: 'recommend', seed: recommends(RECOMMENDED), steps: [uses('recommend', {}, 2)], requests: [{ ...post('/api/discord/recommend/post-now'), intended: (json) => ({ ...json, count: json.count - 1 }) }], row: maskRun, after: [{ note: '頼まれた投稿', calls: 5 }] }),
   scenario({ name: 'recommend-nothing', seed: recommends([]), steps: [uses('recommend', {}, 2)], requests: [post('/api/discord/recommend/post-now')], row: maskRun }),
   scenario({ name: 'recommend-off', settings: { 'features.discord.autoproc.recommend': '0' }, steps: [uses('recommend', {}, 1)], requests: [] }),
-  scenario({ name: 'recommend-no-llm', settings: { 'llm.recommendation_agent.provider': 'algorithm' }, steps: [uses('recommend', {}, 2)], requests: [post('/api/discord/recommend/post-now')] }),
+  scenario({ name: 'recommend-no-llm', settings: { 'llm.recommendation_agent.provider': 'algorithm' }, steps: [uses('recommend', {}, 2)], requests: [{ ...post('/api/discord/recommend/post-now'), intended: ({ ok, reason }) => ({ ok, error: reason, reason }) }] }),
   scenario({ name: 'news', seed: digest(day(), LONG_NEWS), steps: [], requests: [post('/api/rss/discord-post'), post('/api/discord/announce', { text: 'あ'.repeat(2000) })], after: [{ note: 'まとめ', calls: 7 }] }),
   scenario({ name: 'news-made', seed: (db) => { digest(day(-1), '昨日のまとめ')(db); db.exec("INSERT INTO rss_feeds (id, url, title, enabled) VALUES (1, 'a', '新聞', 0)"); db.prepare("INSERT INTO rss_articles (feed_id, guid, url, title, fetched_at, published_at) VALUES (1, 'g', 'x', ?, datetime('now'), datetime('now'))").run(`記事 ${replyMark('作ったまとめ')}`); }, steps: [], requests: [post('/api/rss/discord-post')], after: [{ note: '作ったまとめ', calls: 2 }] }),
-  scenario({ name: 'news-nothing', steps: [], requests: [post('/api/rss/discord-post')] }), scenario({ name: 'news-off', settings: { 'features.discord.news': '0', 'features.discord.announce': '0' }, steps: [], requests: [post('/api/rss/discord-post'), post('/api/discord/announce', { text: 'x' }), post('/api/discord/announce', {}), post('/api/discord/announce', { text: ' ' })] }),
+  scenario({ name: 'news-nothing', steps: [], requests: [post('/api/rss/discord-post')] }), scenario({ name: 'news-off', settings: { 'features.discord.news': '0', 'features.discord.announce': '0' }, steps: [], requests: [post('/api/rss/discord-post'), refusedAs(409, post('/api/discord/announce', { text: 'x' })), post('/api/discord/announce', {}), post('/api/discord/announce', { text: ' ' })] }),
   scenario({ name: 'no-mention', settings: { 'features.discord.mention_notify': '0' }, steps: [], requests: [post('/api/discord/announce', { text: 5 })], after: [{ note: '呼びかけなし', calls: 1 }] }),
   scenario({ name: 'briefing', settings: OFF_SECTIONS, actio: { tasks: [actioTask('a')] }, steps: [], requests: [briefing, briefing], after: [{ note: '1 度目は送り、2 度目は書き換える', calls: 2 }] }),
   scenario({ name: 'briefing-gone', settings: { ...OFF_SECTIONS, 'briefing.discord.channel_id': ID.briefing, 'briefing.discord.message_ids': '["501",5,"502"]' }, steps: [], requests: [briefing], after: [{ note: '数が違えば、消して送り直す', calls: 3 }] }),

@@ -94,6 +94,7 @@ Html report_view(const Visit& visit, const Json& answer) {
 	const std::string id = plain(answer.at("reportId"));
 	const std::string period = report.at("firstOccurredAt").as_string().empty() ? "なし" : when(report.at("firstOccurredAt")) + " 〜 " + when(report.at("lastOccurredAt"));
 	Html categories;
+	if (!report.at("unavailable").items().empty()) categories += html(R"(<p class="notice">Actio に届かなかったので、タスクは入っていません。もう一度探すと作り直します。</p>)");
 	for (const Json& category : report.at("categories").items()) categories += category_view(visit, id, category);
 	return html(R"(<section class="panel"><h2>「{}」 <span class="muted">報告 #{}</span></h2><p>{}</p><dl class="facts"><dt>一致</dt><dd>{} 件</dd><dt>記録の期間</dt><dd>{}</dd><dt>検索</dt><dd>{} ms</dd></dl>{}</section>{})",
 		report.at("query").as_string(), id, report.at("summary").as_string(), grouped(report.at("totalHits").as_number()), period, plain(report.at("searchElapsedMs")), timeline(report.at("timeline")),

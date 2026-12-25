@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,13 @@ struct TextSummaryRequest {
 	std::string base_url;
 	std::string prompt;
 	int timeout_ms = 0;
+	runtime::StopFlag stop = {};		//この要約だけをやめる印。無ければ、本体が終わる印だけを見る
+};
+
+//1 分あたりの回数か、同時の数を超えた。時間を置けば通る
+class BudgetExhausted : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
 };
 
 //Thread-safety: thread-safe。同時に動かせる数を超えた分は断る

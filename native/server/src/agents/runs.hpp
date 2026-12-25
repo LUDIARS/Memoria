@@ -76,7 +76,11 @@ private:
 	portus::Json start_local(std::shared_ptr<Job> job, const lapilli::process::EnvList& env);
 	portus::Json start_in_concordia(std::shared_ptr<Job> job);
 	void follow(Job& job, runtime::LiveProcess& process, const std::atomic<bool>& is_cancelled);
-	void finish(Job& job, std::optional<int> exit_code, std::chrono::steady_clock::time_point started);
+	struct Ending {
+		std::optional<int> exit_code;		//最後まで動かなければ空
+		bool is_cancelled = false;			//利用者が止めた
+	};
+	void finish(Job& job, const Ending& ending, std::chrono::steady_clock::time_point started);
 	void ask_concordia(Job& job);
 
 	//行を足して番号を振る

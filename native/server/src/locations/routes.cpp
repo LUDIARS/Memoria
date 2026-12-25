@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
@@ -12,9 +14,12 @@
 
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
+#include "js/date_parse.hpp"
 #include "locations/compress.hpp"
 #include "locations/decimate.hpp"
 #include "locations/sent_fix.hpp"
@@ -43,6 +48,12 @@ constexpr double kMaxDays = 3650;
 constexpr double kDefaultBatch = 100;
 constexpr double kMaxBatch = 500;
 constexpr double kDefaultStepMs = 150;
+constexpr double kMaxStepMs = 1000;
+constexpr std::size_t kPointsPerBatch = 50;
+constexpr const char* kNamesLane = "place-names";
+constexpr const char* kOnlyTarget = "now";
+constexpr const char* kAlreadyRunning = "already-running";
+const chains::Operation kNames{ .number = 0x1066, .root = "place-names", .timeout_ms = 5'600'000, .lane = kNamesLane, .is_same_machine_only = true, .is_durable = true };
 
 settings::Values load_settings(const RouteDeps& deps) {
 	return deps.database.with(settings::load);
@@ -62,12 +73,6 @@ std::optional<Reply> refuse_sender(const RouteDeps& deps, const RequestContext& 
 
 bool is_visible(const RouteDeps& deps) {
 	return settings::feature_enabled(load_settings(deps), "tracks_visible");
-}
-
-//Number(c.req.query(name) ?? fallback)。空文字列は 0 になる
-double number_query_as_written(const RequestContext& ctx, std::string_view name, double fallback) {
-	const std::optional<std::string> text = ctx.query_first(name);
-	return text ? js::to_number(Json(*text)) : fallback;
 }
 
 Reply ingest(const RouteDeps& deps, const RequestContext& ctx) {
@@ -111,14 +116,14 @@ Reply recent(const RouteDeps& deps, const RequestContext& ctx) {
 	if (!settings::feature_enabled(values, "tracks_visible")) {
 		return http::json_reply(Json::object({ { "points", Json::array() }, { "decimated", 0 }, { "pool", 0 } }));
 	}
-	const double limit = http::js_min(kMaxRecent, http::js_max(1, number_query_as_written(ctx, "limit", kDefaultRecent)));
-	const double decimate_m = http::js_max(0, number_query_as_written(ctx, "decimate", values.number(kDecimateKey, 0)));
+	const double limit = http::js_min(kMaxRecent, http::js_max(1, http::number_query(ctx, "limit", kDefaultRecent)));
+	const double decimate_m = http::js_max(0, http::number_query(ctx, "decimate", values.number(kDecimateKey, 0)));
 	const double pool = http::js_max(limit, http::js_min(kMaxPool, limit * kPoolPerPoint));
 	const Json rows = deps.database.with([&](db::Database& db) { return newest(db, http::text_query(ctx, "device"), pool); });
 	const auto answer = [&](Json points, double decimated) {
 		return http::json_reply(Json::object({ { "points", std::move(points) }, { "decimated", decimated }, { "pool", rows.items().size() } }));
 	};
-	if (decimate_m > 0 || std::isnan(decimate_m)) return answer(decimate(rows, decimate_m, limit), decimate_m);
+	if (decimate_m > 0) return answer(decimate(rows, decimate_m, limit), decimate_m);
 	const std::size_t count = std::min(rows.items().size(), static_cast<std::size_t>(limit));
 	return answer(Json(Json::Array(rows.items().begin(), rows.items().begin() + static_cast<std::ptrdiff_t>(count))), 0);
 }
@@ -155,22 +160,76 @@ Reply days(const RouteDeps& deps, const RequestContext& ctx) {
 
 Reply remove_old(const RouteDeps& deps, const RequestContext& ctx) {
 	if (auto refused = refuse_sender(deps, ctx)) return *refused;
-	const std::optional<std::string> older_than = http::text_query(ctx, "older_than");
+	//文字のまま比べて消すので、時刻でない値 (today など) を通すと全部が消える
+	const std::optional<std::string> sent = http::text_query(ctx, "older_than");
+	const std::optional<std::string> older_than = sent ? js::as_iso_time(*sent) : std::nullopt;
 	if (!older_than) return http::error_reply("older_than (ISO) required", 400);
 	return http::json_reply(Json::object({ { "removed", deps.database.with([&](db::Database& db) { return remove_older_than(db, *older_than); }) } }));
 }
 
+struct NamesOrder {
+	double limit = kDefaultBatch;
+	double step_ms = kDefaultStepMs;
+	bool is_reset = false;		//前に失敗した点も調べ直す
+};
+
+NamesOrder names_order(const Json& body) {
+	const auto number = [&](const char* name, double fallback) { return body.at(name).is_null() ? fallback : js::to_number(body.at(name)); };
+	return {
+		.limit = http::js_min(kMaxBatch, http::js_max(1, number("limit", kDefaultBatch))),
+		.step_ms = http::js_min(kMaxStepMs, http::js_max(0, number("step_ms", kDefaultStepMs))),
+		.is_reset = body.at("reset") == Json(true) || body.at("reset") == Json(1),
+	};
+}
+
+//{ processed, ok, failed, reset }。もう調べている途中なら chains::Failure (already-running)
+Json name_places(const RouteDeps& deps, const NamesOrder& order, chains::Step& step) {
+	const chains::Part picking{ .name = "pick", .failure = "storage-failed", .effect = portus::UnitEffect::committed };
+	const chains::Part naming{ .name = "points", .failure = "storage-failed", .after = "pick", .effect = portus::UnitEffect::committed };
+	step.plan(picking);
+	step.plan(naming);
+	std::int64_t reset = 0;
+	std::unique_lock<std::mutex> running;
+	const std::vector<place_names::Fix> fixes = step.run(picking, [&](chains::Step& unit) {
+		if (order.is_reset) reset = deps.database.with(forget_failed_places);
+		//二つが同時に動くと、同じ点を両方が調べる
+		running = std::unique_lock(*deps.resolving, std::try_to_lock);
+		if (!running.owns_lock()) throw chains::Failure(kAlreadyRunning, true, "場所の名前を調べている途中です", portus::UnitEffect::partial);
+		std::vector<place_names::Fix> found = deps.place_names.unresolved(order.limit);
+		unit.result(Json::object({ { "points", found.size() }, { "reset", reset } }));
+		return found;
+	});
+	std::size_t failed = 0;
+	step.run(naming, [&](chains::Step& points) {
+		for (std::size_t first = 0; first < fixes.size(); first += kPointsPerBatch) {
+			const std::span batch = std::span(fixes).subspan(first, std::min(kPointsPerBatch, fixes.size() - first));
+			const chains::Part part{ .name = "point-batch", .key = "b" + std::to_string(first / kPointsPerBatch + 1), .failure = "storage-failed", .after = first > 0 ? "point-batch" : "", .effect = portus::UnitEffect::committed };
+			points.run(part, [&](chains::Step& unit) {
+				const std::size_t unknown = deps.place_names.resolve(batch, order.step_ms, unit.stop());
+				unit.result(Json::object({ { "ok", batch.size() - unknown }, { "failed", unknown } }));
+				failed += unknown;
+			});
+		}
+	});
+	return Json::object({ { "processed", fixes.size() }, { "ok", fixes.size() - failed }, { "failed", failed }, { "reset", reset } });
+}
+
 Reply resolve_all(const RouteDeps& deps, const RequestContext& ctx) {
 	if (auto refused = refuse_disabled(load_settings(deps))) return *refused;
-	const Json body = http::read_json_object(ctx);
-	const auto number = [&](const char* name, double fallback) { return body.at(name).is_null() ? fallback : js::to_number(body.at(name)); };
-	const double limit = http::js_min(kMaxBatch, http::js_max(1, number("limit", kDefaultBatch)));
-	const double step_ms = http::js_max(0, number("step_ms", kDefaultStepMs));
-	const bool is_reset = body.at("reset") == Json(true) || body.at("reset") == Json(1);
-	const std::int64_t reset = is_reset ? deps.database.with(forget_failed_places) : 0;
-	Json result = deps.place_names.resolve_batch(limit, step_ms);
-	result.set("reset", reset);
-	return http::json_reply(result);
+	const NamesOrder order = names_order(http::read_json_object(ctx));
+	try {
+		return http::json_reply(deps.chains.run_here(kNamesLane, kOnlyTarget, [&](chains::Step& step) { return name_places(deps, order, step); }));
+	} catch (const chains::Failure& failure) {
+		if (failure.problem().kind != kAlreadyRunning) throw;
+		return http::error_reply(failure.what(), 409);
+	}
+}
+
+chains::Order order_names(const RouteDeps& deps, const Json& params) {
+	if (refuse_disabled(load_settings(deps))) throw chains::forbidden("tracks are disabled");
+	return { kOnlyTarget, [deps, order = names_order(params)](const chains::WorkPtr& work) {
+		deps.chains.run_in_background(work, [deps, order](chains::Step& step) { return name_places(deps, order, step); });
+	} };
 }
 
 Reply compress(const RouteDeps& deps, const RequestContext& ctx) {
@@ -186,6 +245,7 @@ Reply compress(const RouteDeps& deps, const RequestContext& ctx) {
 }
 
 http::Routes routes(RouteDeps deps) {
+	deps.resolving = std::make_shared<std::mutex>();
 	const auto route = [&deps](const char* method, const char* path, Reply (*handle)(const RouteDeps&, const RequestContext&)) {
 		return portus::RouteDef(method, path, [deps, handle](RequestContext& ctx) { return handle(deps, ctx); });
 	};
@@ -202,7 +262,7 @@ http::Routes routes(RouteDeps deps) {
 		route("GET", "/api/locations/days", days),
 		route("DELETE", "/api/locations", remove_old),
 		plain("/api/locations/resolve-debug", [](const RouteDeps& own) { return http::json_reply(own.place_names.recent_errors()); }),
-		route("POST", "/api/locations/resolve-all", resolve_all),
+		chains::with_chain(route("POST", "/api/locations/resolve-all", resolve_all), kNames, [deps](const RequestContext&, const Json& params) { return order_names(deps, params); }, deps.chains),
 		route("POST", "/api/locations/compress", compress),
 	};
 }

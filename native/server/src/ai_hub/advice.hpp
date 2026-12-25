@@ -8,6 +8,7 @@
 #include <portus/json.hpp>
 #include <portus/log.hpp>
 
+#include "chains/ledger.hpp"
 #include "db/shared_database.hpp"
 #include "llm/runner.hpp"
 
@@ -27,13 +28,20 @@ struct AdviceDeps {
 	db::SharedDatabase& database;
 	llm::Runner& llm;
 	AdviceSources sources;
+	chains::Ledger& chains;
 	portus::Logger log;
 };
 
 //いちばん新しい助言。無ければ null
 [[nodiscard]] portus::Json latest_advice(db::Database& db);
 
-//date までの 7 日を見て作り、いちばん新しい助言を返す。材料と LLM の失敗は例外のまま
+//同時に進める数を数える組。助言は 1 つずつしか作らないので、対象も 1 つ
+inline constexpr const char* kAdviceLane = "ai-advice";
+inline constexpr const char* kAdviceTarget = "latest";
+
+//date までの 7 日を見て作り、いちばん新しい助言を返す。できるまで待つ。
+//タスクの置き場に届かなければ、読めなかったと断って作る。ほかの材料と LLM の失敗は例外のまま
 [[nodiscard]] portus::Json make_advice(const AdviceDeps& deps, const std::string& date);
+void start_advice(const AdviceDeps& deps, const std::string& date, const chains::WorkPtr& work);
 
 }

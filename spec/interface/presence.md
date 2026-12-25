@@ -13,7 +13,7 @@
 | 版 | [common.md](common.md#運び方と版) |
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手)。`/api/home-presence` の下は、加えて [`鍵 admin`](common.md#来てよい相手) |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 ## attendance.event.ingest
 
@@ -61,7 +61,7 @@
 | 要求 (query) | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `facility` | 文字列 | 任意 | 施設の ID。省くと全部 |
-| `limit` | 整数 | 任意 | 既定 50、1 から 500。小数は 500 になる |
+| `limit` | 整数 | 任意 | 既定 50、1 から 500。数でなければ 400 |
 
 応答は `items[]`。一件は `id`、`user_id`、`facility_id`、`checked_in_at` (ミリ秒)、`reservation_id`、`source`、`event_type`、
 `ingested_at` (UTC の `YYYY-MM-DD HH:MM:SS`)。
@@ -89,8 +89,9 @@
 | `rules` | 配列 | 任意 | [決まりの形](#決まりの形) の全部。省くと変えない |
 
 - どちらも、来たほうを丸ごと置き換える。 `config` の中で省いた項目は既定に戻り、`enabled` を省くと切れる。
-  `rules` に入れなかった決まりは消える。配列でない値を渡すと、全部消える。
-- 値の形が違っても断らない。数は端に寄せ、読めない項目は既定にする。
+  `rules` に入れなかった決まりは消える。
+- `rules` が配列でないか、`config` がオブジェクトでなければ、何も変えずに `400` で断る。
+- 中の項目の形が違っても断らない。数は端に寄せ、読めない項目は既定にする。
 - 切れていた見張りを入れると、前の区分を忘れて取り直す。入れた直後の 1 回目は知らせない。
 
 応答は `ok: true` と、書いた後の `config` と `rules`。
@@ -131,7 +132,7 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、書いた決まりが届くかを確かめる |
-| 口 | `POST /api/home-presence/rules/{id}/test`。チェーン (運び方は未確定)。Actio、LINE、Discord を待つ |
+| 口 | `POST /api/home-presence/rules/{id}/test`。チェーン。Actio、LINE、Discord を待つ |
 | 使う相手 | `browser` |
 | 副作用 | LINE か Discord に、本物の知らせが届く。決まりを切ってあっても、当たるタスクが無くても送る |
 | `timeoutMs` | 160000。Actio の 15 秒を 2 回と、Discord の 120 秒に、組み立ての分を足した |
@@ -151,11 +152,11 @@ presence-test
 |---|---|---|---|---|---|---|
 | `tasks` | - | 必須 | `count:整数` | `actio-unavailable` (再試行可、`none`) | `actio` の `GET /api/tasks` を 2 回 | 1 秒、上限 30 秒 |
 | `sends` | `tasks` があれば、それ | 必須 | `sent:整数` | `undelivered` (再試行可、`none`)。一つも届かないとき | 自分 | 子による |
-| `destination` (`key` は `line` か `discord.<channel>`) | - | 任意 | なし。届いたかだけが要るため | `not-connected`、`refused` (再試行可、`none`)、`timeout` (再試行可、`unknown`) | LINE の API (上限 10 秒) か Discord の API | 1 秒、上限 120 秒 |
+| `destination` (`key` は `line` か `discord.<channel>`) | - | 任意 | なし。届いたかだけが要るため | `not-connected`、`refused` (再試行可、`none`)、`unreachable` (再試行可、`unknown`) | LINE の API (上限 10 秒) か Discord の API | 1 秒、上限 120 秒 |
 
 - 深さは 3、単位は最大 11。送り先の数は、LINE と Discord の 7 つのチャンネルで 8 が最大になる。
 - Discord は、チャンネルの確認と送信の 2 回で、一回は 15 秒、失敗すると 3 回まで送り直す。
-  今のコードは、混み合っていると言われると、言われた時間 (一回に 15 分まで) を待つ。チェーンでは 120 秒で打ち切る。
+  今のコードは、混み合っていると言われると、言われた時間 (一回に 15 分まで) を待つ。チェーンの根は 160 秒で打ち切る。
 
 成功の `data` は `count` (添えたタスクの数) と `results[]` (`kind`、`ok`、`reason`)。根の失敗は `child-failed`。
 

@@ -1,7 +1,10 @@
 // Domain: line-integration
 //応答と DB の行は native/parity/cases/{line,line-relay}.mjs で Node 版と比べる。ここは、文の切り方と、時間の経つもの
 #include <chrono>
+#include <stdexcept>
 #include <vector>
+
+#include <portus/util.hpp>
 
 #include "line/client.hpp"
 #include "line_relay/commands.hpp"
@@ -94,8 +97,8 @@ TEST(line_tasks, "LINE: タスクは「はい」で 1 度だけ足し、今日�
 	db::SharedDatabase database(std::move(db));
 	std::vector<std::string> created;
 	const line_relay::ConversationDeps deps{ database, {
-		.create_task = [&](const std::string& title, const std::string& key, std::int64_t) { created.push_back(key); return title + "!"; },
-		.list_today_tasks = [](std::int64_t) { return std::vector<std::string>(12, "長い\n題名" + repeated("あ", 60)); },
+		.create_task = [&](const std::string& title, const std::string& key, const line_relay::Moment&) { created.push_back(key); return title + "!"; },
+		.list_today_tasks = [](const line_relay::Moment&) { return std::vector<std::string>(12, "長い\n題名" + repeated("あ", 60)); },
 		.append_diary = {},
 	}, {} };
 	const auto say = [&](line_relay::EventType type, const std::string& content) {
@@ -111,4 +114,34 @@ TEST(line_tasks, "LINE: タスクは「はい」で 1 度だけ足し、今日�
 	const std::string listed = text_of(say(line_relay::EventType::text, "きょうのタスク"));
 	CHECK(listed.starts_with("今日の未完了タスク (12 件)\n・長い 題名" + repeated("あ", 55) + "\n・"));
 	CHECK(listed.ends_with("\n…ほか 2 件"));
+}
+
+TEST(line_task_unknown_outcome, "LINE: タスクが足せたか分からないときは、同じ番号のままもう一度「はい」を押せる") {
+	db::Database db = fresh_db();
+	db.exec("INSERT INTO line_relay_links (talk, linked_at) VALUES ('user:a', 'x')");
+	db::SharedDatabase database(std::move(db));
+	const std::string id = database.with([](db::Database& own) { return line_relay::add_pending(own, "user:a", line_relay::PendingAction::task, "牛乳", portus::now_ms()); });
+	std::vector<std::string> keys;
+	const line_relay::ConversationDeps deps{ database, {
+		.create_task = [&](const std::string& title, const std::string& key, const line_relay::Moment&) {
+			keys.push_back(key);
+			if (keys.size() == 1) throw std::runtime_error("timeout");		//Actio は受け取ったが、答えが間に合わなかった
+			return title;
+		},
+		.list_today_tasks = [](const line_relay::Moment&) -> std::vector<std::string> { throw std::runtime_error("no answer"); },
+		.append_diary = {},
+	}, {} };
+	const auto press = [&] { return line_relay::reply_to(deps, { { line_relay::EventType::postback, "user:a", "r1", "mm:yes:" + id } }).at("replies").items().at(0).at("messages").items().at(0); };
+	const Json again = press();
+	CHECK_STR(again.at("quickReply").at("items").items().at(0).at("action").at("data").as_string(), "mm:yes:" + id);
+	CHECK_STR(press().at("text").as_string(), "「牛乳」をタスクに足しました。");
+	CHECK_EQ(keys, (std::vector<std::string>{ id, id }));
+	CHECK_STR(press().at("text").as_string(), "このボタンはもう使えません。もう一度送ってください。");
+
+	//一つの出来事の失敗で、ほかの出来事への返事を失わない
+	const Json replies = line_relay::reply_to(deps, {
+		{ line_relay::EventType::text, "user:a", "r1", "きょうのタスク" }, { line_relay::EventType::text, "user:a", "r2", "タスク 卵" },
+	}).at("replies");
+	CHECK_EQ(replies.items().size(), std::size_t{ 2 });
+	CHECK(replies.items().at(0).at("messages").items().at(0).at("text").as_string().starts_with("うまくできませんでした"));
 }

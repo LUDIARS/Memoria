@@ -21,6 +21,18 @@ async function getServer() {
   return (server || DEFAULT_SERVER).replace(/\/+$/, '');
 }
 
+// 書き込む口は、設定で入れたブックマークの鍵を付けて呼ぶ (鍵の無い拡張からの保存は 403)
+async function writeHeaders() {
+  const { bookmarkToken = '' } = await chrome.storage.local.get('bookmarkToken');
+  return { 'Content-Type': 'application/json', ...(bookmarkToken ? { 'X-Memoria-Bookmark-Token': bookmarkToken } : {}) };
+}
+
+async function failureOf(res) {
+  const text = await res.text().catch(() => '');
+  if (res.status === 403) return new Error('保存できません。拡張の設定で、ブックマークの鍵を入れてください');
+  return new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
+}
+
 function isPingable(url) {
   if (!url) return false;
   return url.startsWith('http://') || url.startsWith('https://');
@@ -205,17 +217,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 async function handleSave(payload) {
   try {
     const server = await getServer();
-    const { bookmarkToken = '' } = await chrome.storage.local.get('bookmarkToken');
     const res = await fetch(`${server}/api/bookmark`, {
       method: 'POST',
       redirect: 'error',
-      headers: { 'Content-Type': 'application/json', ...(bookmarkToken ? { 'X-Memoria-Bookmark-Token': bookmarkToken } : {}) },
+      headers: await writeHeaders(),
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
-    }
+    if (!res.ok) throw await failureOf(res);
     const data = await res.json();
     return { ok: true, ...data };
   } catch (e) {
@@ -228,13 +236,11 @@ async function handleSaveNotion(payload) {
     const server = await getServer();
     const res = await fetch(`${server}/api/notes/from-notion`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      headers: await writeHeaders(),
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
-    }
+    if (!res.ok) throw await failureOf(res);
     const data = await res.json();
     return { ok: true, ...data };
   } catch (e) {
@@ -247,13 +253,11 @@ async function handleSaveChat(payload) {
     const server = await getServer();
     const res = await fetch(`${server}/api/notes/from-chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      headers: await writeHeaders(),
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
-    }
+    if (!res.ok) throw await failureOf(res);
     const data = await res.json();
     return { ok: true, ...data };
   } catch (e) {
@@ -266,7 +270,8 @@ async function handleExpandImpl(payload) {
     const server = await getServer();
     const res = await fetch(`${server}/api/implementation-notes`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      headers: await writeHeaders(),
       body: JSON.stringify({
         product: payload.host || '',
         title: payload.title || 'Untitled',
@@ -277,10 +282,7 @@ async function handleExpandImpl(payload) {
         shareable: false,
       }),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
-    }
+    if (!res.ok) throw await failureOf(res);
     const data = await res.json();
     return { ok: true, ...data };
   } catch (e) {
@@ -311,10 +313,7 @@ async function handleAddWishlist(payload) {
         category: '買い物',
       }),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
-    }
+    if (!res.ok) throw await failureOf(res);
     const data = await res.json();
     return { ok: true, ...data };
   } catch (e) {
@@ -328,7 +327,8 @@ async function handleAddFurusatoBookmark(payload) {
     // furusato-nozei プラグイン (server/plugins/host.ts が /plugins/<id> にマウント) の bookmarks API。
     const res = await fetch(`${server}/plugins/furusato-nozei/api/bookmarks`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      headers: await writeHeaders(),
       body: JSON.stringify({
         site: payload.site || null,
         municipality: payload.municipality || null,
@@ -339,10 +339,7 @@ async function handleAddFurusatoBookmark(payload) {
         category: payload.category || null,
       }),
     });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
-    }
+    if (!res.ok) throw await failureOf(res);
     const data = await res.json();
     return { ok: true, ...data };
   } catch (e) {

@@ -72,7 +72,7 @@ std::optional<Guess> read_guess(const std::string& reply, const std::string& ask
 
 std::optional<Candidate> guess_bibliography(const LookupDeps& deps, const std::string& title, const std::string& author) {
 	constexpr const char* kSource = "llm_inferred";
-	const std::string reply = deps.llm.run({ .task = llm::Task::book_bib_lookup, .prompt = bibliography_prompt(title, author), .tools = {}, .timeout_ms = kTimeoutMs });
+	const std::string reply = deps.llm.run({ .task = llm::Task::book_bib_lookup, .prompt = bibliography_prompt(title, author), .tools = {}, .timeout_ms = kTimeoutMs, .stop = deps.access.stop });
 	const std::optional<Guess> guess = read_guess(reply, title);
 	if (!guess) return std::nullopt;
 	//出版社と発売日は LLM がよく間違えるので、裏の取れないものは使わない

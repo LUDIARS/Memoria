@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <exception>
 #include <utility>
 
 #include <portus/text.hpp>
@@ -13,6 +14,9 @@
 namespace memoria::server::ai_hub {
 
 namespace {
+
+constexpr int kAttempts = 3;
+constexpr std::int64_t kRetryMs = 10 * 60 * 1000;
 
 struct Clock {
 	int hour = 6;
@@ -45,14 +49,32 @@ bool is_due(const settings::Values& settings, std::string_view name, std::int64_
 	return now.hour == clock.hour && now.minute == clock.minute && settings.find(key_of(name, "last_date")) != js::local_date(now_ms);
 }
 
+void DailyMaking::run_at(std::int64_t now_ms) {
+	if (claim(now_ms)) attempt_ = Attempt{ .started_ms = now_ms, .next_ms = now_ms, .left = kAttempts };
+	if (!attempt_ || now_ms < attempt_->next_ms) return;
+	try {
+		make_(attempt_->started_ms);
+		attempt_.reset();
+	} catch (const std::exception&) {
+		if (--attempt_->left == 0) attempt_.reset();
+		else attempt_->next_ms = now_ms + kRetryMs;
+		throw;
+	}
+}
+
+bool DailyMaking::claim(std::int64_t now_ms) {
+	return database_.with([&](db::Database& db) {
+		if (!is_due(settings::load(db), name_, now_ms)) return false;
+		settings::save(db, { { key_of(name_, "last_date"), js::local_date(now_ms) } });
+		return true;
+	});
+}
+
 Schedule::Schedule(ScheduleDeps deps)
-	: deps_(std::move(deps)),
-	  digest_("ai-hub digest", [this] {
-		  if (const std::int64_t now = portus::now_ms(); claim("ai_digest", now)) deps_.make_digest(js::local_date_shifted(now, -1));
-	  }, deps_.log),
-	  advice_("ai-hub advice", [this] {
-		  if (const std::int64_t now = portus::now_ms(); claim("ai_advice", now)) deps_.make_advice(js::local_date(now));
-	  }, deps_.log) {}
+	: digest_making_(deps.database, "ai_digest", [make = std::move(deps.make_digest)](std::int64_t started_ms) { make(js::local_date_shifted(started_ms, -1)); }),
+	  advice_making_(deps.database, "ai_advice", [make = std::move(deps.make_advice)](std::int64_t started_ms) { make(js::local_date(started_ms)); }),
+	  digest_("ai-hub digest", [this] { digest_making_.run_at(portus::now_ms()); }, deps.log),
+	  advice_("ai-hub advice", [this] { advice_making_.run_at(portus::now_ms()); }, deps.log) {}
 
 void Schedule::start() {
 	constexpr runtime::PeriodicTask::Schedule kEveryMinute{ .first_delay = std::chrono::minutes(1), .interval = std::chrono::minutes(1) };
@@ -63,14 +85,6 @@ void Schedule::start() {
 void Schedule::stop() {
 	digest_.stop();
 	advice_.stop();
-}
-
-bool Schedule::claim(std::string_view name, std::int64_t now_ms) {
-	return deps_.database.with([&](db::Database& db) {
-		if (!is_due(settings::load(db), name, now_ms)) return false;
-		settings::save(db, { { key_of(name, "last_date"), js::local_date(now_ms) } });
-		return true;
-	});
 }
 
 }

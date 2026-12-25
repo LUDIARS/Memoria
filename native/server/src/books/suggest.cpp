@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <functional>
-#include <future>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -21,6 +20,7 @@
 #include "books/sources/openbd.hpp"
 #include "books/sources/rakuten.hpp"
 #include "books/suggest_prompt.hpp"
+#include "chains/side_by_side.hpp"
 #include "js/coerce.hpp"
 #include "js/sort_key.hpp"
 
@@ -31,6 +31,13 @@ using portus::Json;
 namespace {
 
 constexpr double kMaxBooks = 200;
+constexpr std::size_t kMaxProposals = 30;
+constexpr std::size_t kVerifyBatch = 5;
+constexpr const char* kUnavailable = "source-unavailable";
+
+const chains::Part kSources{ .name = "sources" };
+const chains::Part kCovers{ .name = "covers", .is_required = false, .failure = kUnavailable, .after = "sources" };
+const chains::Part kSaved{ .name = "saved", .failure = "storage-failed", .after = "covers", .effect = portus::UnitEffect::committed };
 
 //集める前に DB から読んでおくもの
 struct Taste {
@@ -127,22 +134,47 @@ std::optional<Candidate> verify(const Access& access, const Sources& sources, co
 	return std::nullopt;
 }
 
-std::vector<Draft> from_llm(const LookupDeps& deps, const Taste& taste) {
+bool can_verify(const Sources& sources) {
+	return sources.google_books || sources.ndl;
+}
+
+std::vector<Proposal> ask_llm(const LookupDeps& deps, const Taste& taste) {
 	constexpr int kTimeoutMs = 240'000;
-	const Sources sources = taste.config.usable_sources();
-	if (!sources.google_books && !sources.ndl) return {};		//確かめる相手がいない
 	const std::string prompt = suggest_prompt(taste.favorites, taste.read, taste.config.suggestion_count);
-	const std::string reply = deps.llm.run({ .task = llm::Task::book_suggest, .prompt = prompt, .tools = {}, .timeout_ms = kTimeoutMs });
+	std::vector<Proposal> proposals = read_proposals(deps.llm.run({ .task = llm::Task::book_suggest, .prompt = prompt, .tools = {}, .timeout_ms = kTimeoutMs, .stop = deps.access.stop }));
+	proposals.resize(std::min(proposals.size(), kMaxProposals));		//頼んだ数より多く書いてくることがある
+	return proposals;
+}
+
+std::vector<Draft> from_llm(const LookupDeps& deps, const Taste& taste, std::size_t at_once, chains::Step& step) {
+	const std::vector<Proposal> proposals = step.run({ .name = "proposals", .failure = "llm-failed" }, [&](chains::Step& unit) {
+		std::vector<Proposal> out = ask_llm(deps, taste);
+		unit.result(Json::object({ { "proposals", out.size() } }));
+		return out;
+	});
+	const Sources sources = taste.config.usable_sources();
+	std::vector<std::optional<Candidate>> books(proposals.size());
+	const std::size_t batches = (proposals.size() + kVerifyBatch - 1) / kVerifyBatch;
+	const auto part = [](std::size_t index) { return chains::Part{ .name = "checked", .key = std::to_string(index + 1), .failure = kUnavailable, .after = "proposals" }; };
+	for (std::size_t i = 0; i < batches; ++i) step.plan(part(i));
+	chains::side_by_side(batches, at_once, [&](std::size_t batch) {
+		step.run(part(batch), [&](chains::Step& unit) {
+			std::size_t found = 0;
+			for (std::size_t i = batch * kVerifyBatch; i < std::min((batch + 1) * kVerifyBatch, proposals.size()); ++i) {
+				books[i] = verify(deps.access, sources, proposals[i]);
+				if (books[i]) ++found;
+			}
+			unit.result(Json::object({ { "found", found } }));
+		});
+	});
 	std::vector<Draft> drafts;
-	for (const Proposal& proposal : read_proposals(reply)) {
-		std::optional<Candidate> book = verify(deps.access, sources, proposal);
-		if (book) drafts.push_back(draft_of(std::move(*book), Origin::llm, proposal.reason.empty() ? "あなたの好みの傾向から" : proposal.reason));
+	for (std::size_t i = 0; i < proposals.size(); ++i) {
+		if (books[i]) drafts.push_back(draft_of(std::move(*books[i]), Origin::llm, proposals[i].reason.empty() ? "あなたの好みの傾向から" : proposals[i].reason));
 	}
 	return drafts;
 }
 
 std::vector<Draft> from_rakuten(const Access& access, const Taste& taste) {
-	if (!taste.config.usable_sources().rakuten) return {};
 	const std::string& id = taste.config.rakuten_application_id;
 	std::vector<Draft> drafts;
 	Attempts attempts(access.log);
@@ -162,7 +194,6 @@ std::vector<Draft> from_google(const Access& access, const Taste& taste) {
 	constexpr double kLeastRating = 4;
 	constexpr double kLeastRatings = 10;
 	constexpr int kMaxHits = 20;
-	if (!taste.config.usable_sources().google_books) return {};
 	std::vector<Draft> drafts;
 	Attempts attempts(access.log);
 	for (const std::string& author : taste.authors) {
@@ -176,13 +207,54 @@ std::vector<Draft> from_google(const Access& access, const Taste& taste) {
 	return drafts;
 }
 
-//表紙を openBD で補う。できなければそのまま
+std::size_t count_covers(const std::vector<Draft>& drafts) {
+	return static_cast<std::size_t>(std::ranges::count_if(drafts, [](const Draft& draft) { return draft.candidate.cover_url.has_value(); }));
+}
+
+//表紙を openBD で補う。数が合わなければそのまま
 void add_covers(const Access& access, std::vector<Draft>& drafts) {
 	std::vector<Candidate> books;
 	for (const Draft& draft : drafts) books.push_back(draft.candidate);
-	std::vector<Candidate> filled = collect<Candidate>(access.log, "openbd-suggest", [&] { return with_openbd(access, books); }).items;
+	std::vector<Candidate> filled = with_openbd(access, books);
 	if (filled.size() != drafts.size()) return;
 	for (std::size_t i = 0; i < drafts.size(); ++i) drafts[i].candidate = std::move(filled[i]);
+}
+
+struct Gathered {
+	std::vector<Draft> drafts;		//LLM・楽天・Google の順
+	Json errors = Json::array();
+};
+
+//使える根拠の全部に、並べて聞く
+Gathered gather(const LookupDeps& deps, const Taste& taste, std::size_t at_once, chains::Step& step) {
+	struct Source {
+		const char* unit;
+		const char* label;		//errors に書く名前
+		std::function<std::vector<Draft>(chains::Step&)> ask;
+	};
+	const Sources usable = taste.config.usable_sources();
+	std::vector<Source> sources;
+	if (can_verify(usable)) sources.push_back({ "llm", "llm-suggest", [&](chains::Step& unit) { return from_llm(deps, taste, at_once, unit); } });
+	if (usable.rakuten) sources.push_back({ "rakuten", "rakuten-suggest", [&](chains::Step&) { return from_rakuten(deps.access, taste); } });
+	if (usable.google_books) sources.push_back({ "google", "google-suggest", [&](chains::Step&) { return from_google(deps.access, taste); } });
+
+	std::vector<std::vector<Draft>> found(sources.size());
+	std::vector<std::optional<std::string>> problems(sources.size());
+	chains::side_by_side(sources.size(), sources.size(), [&](std::size_t i) {
+		problems[i] = step.attempt({ .name = sources[i].unit, .failure = kUnavailable }, [&](chains::Step& unit) {
+			found[i] = sources[i].ask(unit);
+			unit.result(Json::object({ { "candidates", found[i].size() } }));
+		});
+	});
+	Gathered out;
+	for (std::size_t i = 0; i < sources.size(); ++i) {
+		std::ranges::move(found[i], std::back_inserter(out.drafts));
+		if (!problems[i]) continue;
+		std::string message = std::string(sources[i].label) + " failed: " + *problems[i];
+		deps.access.log.warn("[books] " + message);
+		out.errors.push_back(std::move(message));
+	}
+	return out;
 }
 
 Json count_by_origin(const std::vector<Draft>& drafts) {
@@ -210,32 +282,31 @@ std::vector<Draft> best_drafts(const std::vector<Draft>& drafts, const std::set<
 	return best;
 }
 
-Json make_suggestions(db::SharedDatabase& database, const LookupDeps& deps, std::int64_t now_ms) {
+Json make_suggestions(db::SharedDatabase& database, const LookupDeps& given, std::int64_t now_ms, std::size_t at_once, chains::Step& step) {
+	const LookupDeps deps = given.until(step.stop());
 	const Taste taste = database.with(read_taste);
-	const auto start = [&](const char* label, std::function<std::vector<Draft>()> work) {
-		return std::async(std::launch::async, [&deps, label, work = std::move(work)] { return collect<Draft>(deps.access.log, label, work); });
-	};
-	std::future<Collected<Draft>> answers[] = {
-		start("llm-suggest", [&] { return from_llm(deps, taste); }),
-		start("rakuten-suggest", [&] { return from_rakuten(deps.access, taste); }),
-		start("google-suggest", [&] { return from_google(deps.access, taste); }),
-	};
-	std::vector<Draft> drafts;
-	Json errors = Json::array();
-	for (std::future<Collected<Draft>>& answer : answers) {
-		Collected<Draft> found = answer.get();
-		std::ranges::move(found.items, std::back_inserter(drafts));
-		if (found.error) errors.push_back(*found.error);
-	}
+	step.plan(kSources);
+	step.plan(kCovers);
+	step.plan(kSaved);
+	Gathered gathered = step.run(kSources, [&](chains::Step& unit) { return gather(deps, taste, at_once, unit); });
 	std::vector<Draft> best = database.with([&](db::Database& db) {
-		return best_drafts(drafts, owned_title_keys(db), blocked_title_keys(db), static_cast<std::size_t>(taste.config.suggestion_count));
+		return best_drafts(gathered.drafts, owned_title_keys(db), blocked_title_keys(db), static_cast<std::size_t>(taste.config.suggestion_count));
 	});
-	if (taste.config.usable_sources().openbd) add_covers(deps.access, best);
-	Json suggestions = database.with([&](db::Database& db) {
-		if (errors.items().empty() || !best.empty()) replace_suggestions(db, best, now_ms);
-		return list_suggestions(db);
+	const auto problem = step.attempt(kCovers, [&](chains::Step& unit) {
+		const std::size_t before = count_covers(best);
+		if (taste.config.usable_sources().openbd) add_covers(deps.access, best);
+		unit.result(Json::object({ { "filled", count_covers(best) - before } }));
 	});
-	return Json::object({ { "suggestions", std::move(suggestions) }, { "generatedAt", portus::iso_time(now_ms) }, { "errors", std::move(errors) }, { "byOrigin", count_by_origin(best) } });
+	if (problem) deps.access.log.warn("[books] openbd-suggest failed: " + *problem);
+	Json suggestions = step.run(kSaved, [&](chains::Step& unit) {
+		Json saved = database.with([&](db::Database& db) {
+			if (gathered.errors.items().empty() || !best.empty()) replace_suggestions(db, best, now_ms);
+			return list_suggestions(db);
+		});
+		unit.result(Json::object({ { "suggestions", saved.items().size() } }));
+		return saved;
+	});
+	return Json::object({ { "suggestions", std::move(suggestions) }, { "generatedAt", portus::iso_time(now_ms) }, { "errors", std::move(gathered.errors) }, { "byOrigin", count_by_origin(best) } });
 }
 
 }

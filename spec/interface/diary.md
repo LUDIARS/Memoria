@@ -13,7 +13,7 @@
 | 認証と認可 | [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 `date` と `weekStart` は `YYYY-MM-DD`。形が違えば、日記の口は `400 invalid date`、週報の口は `400 invalid week_start`。
 下の表の「エラー」には、これと [common.md](common.md#エラー) のものを繰り返さない。
@@ -31,11 +31,11 @@
 
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
-| どれでも | [作る](#diarydaygenerate) | 列に 4 段を積む。初めの段が行を `pending` にする | `pending` → `done` か `error` | `queued: true` | 可。重ねると、もう一度作る |
+| どれでも | [作る](#diarydaygenerate) | 列に積む。始まると行が `pending` になる | `pending` → `done` か `error` | `queued: true` | 可。重ねると、もう一度作る |
 | `absent` | [メモを書く](#diarydayupdate) | 行を作り、メモを入れる | `pending` | 行 | 可。同じ値になる |
 | `pending`、`done`、`error` | メモを書く | メモを替え、`error` の文を消す | 変更なし | 行 | 可 |
 | どれでも | [消す](#diarydaydelete) | 行、集計のファイル、その日の外部節を消す | `absent` | `ok: true` | 可。無くても `ok` |
-| `pending` | 本体が再起動 | 直近 14 日の日記は、初めの段から積み直す。`improve` は失われる。週報は積み直さない | 日記は `done` か `error`、週報は `pending` のまま | - | 週報は、もう一度作る |
+| `pending` | 本体が再起動 | 直近 14 日の日記は、初めの段から積み直す。`improve` は失われる。メモだけの日は積まない。週報も積み直す | `done` か `error` | - | 可 |
 
 作る仕事が動いている間に消すと、次の段が行を作り直す。
 
@@ -112,10 +112,11 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、その日の記録から日記を作らせ、出来た段から見せる |
-| 口 | `POST /api/diary/{date}/generate`。チェーン (運び方は未確定) |
+| 口 | `POST /api/diary/{date}/generate`。[チェーン](chain.md) |
 | 副作用 | その日の行と、集計のファイルを書き替える。終わると端末へ通知を送る。GitHub と LLM を呼ぶ |
 | `timeoutMs` | 5200000。1 日分の 1300 秒 (取得 60 秒、LLM 600 秒 × 2、集計と保存) に、前の 3 つを待つ分を足した |
-| `durable` | `true`。再起動の後は、終わった単位を残して続きから進める |
+| `durable` | `true`。再起動するとチェーンは `interrupted` で終わり、日記は新しい仕事として初めから作り直す |
+| `cancel` | LLM と GitHub を待つのをやめる。前に書き上がっていた日記はそのまま読める。初めて作る日は `error` になり、理由は「作成を取り消しました」 |
 | 同時に進める数 | 同じ日は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 1 つずつ動かし、待ちは 3 つまで。超えたら `CHAIN_BUSY` |
 
 | 要求 | 型 | 必須 | 値域 |
@@ -143,7 +144,7 @@ diary-day
 | `highlights` | `work` | 必須 | `summary:文字列, highlights:文字列` | `llm-failed` (再試行可、`none`) | LLM (`diary_highlights`) | 上限 600 秒 |
 
 - 深さは 3、単位は最大 6。目安の時間はコードにある上限で、計った値ではない。
-- GitHub の利用者名が無ければ、`github-commits` は 0 件で `succeeded` にする。
+- GitHub の利用者名が無ければ、`github-commits` は 0 件で `succeeded` にする。`workMinutes` は整数で、分からなければ `null`。
 - 失敗しても、並列の兄弟は止めない。`work` が失敗したら `highlights` は `skipped` になる。
 - `work` の結果は、その時点で日記に保存されている。続きが失敗しても残る。
 
@@ -170,9 +171,9 @@ diary-day
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | 同じ path。`{ "queued": true, "queue_depth": n }` をすぐ返す。`queue_depth` は、列にある段の数 (この日記の 4 段を含む) |
+| 今の口 | 同じ path。`{ "queued": true, "queue_depth": n }` をすぐ返す。`queue_depth` は、列にある日記の数 (この日記を含む) |
 | 今の相手 | 画面 (`ui/diary/screens.cpp`)。3 秒ごとに画面を読み直して `status` を見る。毎日 0 時の自動作成は、口を通らず列に積む |
-| 変わること | 段ごとの結果と失敗が届く。二重に頼んでも一つになる。集計と commit の取得が並列になる |
+| 変わったこと | チェーンで頼むと、段ごとの結果と失敗が届き、二重に頼んでも一つになる。どちらの頼み方でも、集計と commit の取得が並列になった。今の口で二度頼むと、これまでどおり二度作る |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## diary.day.update
@@ -279,7 +280,7 @@ diary-day
 
 | 項目 | 内容 |
 |---|---|
-| 答え方 | チェーン (運び方は未確定)。GitHub へ順に最大 3 回問い合わせ、合わせて最長 60 秒待つ |
+| 答え方 | [チェーン](chain.md)。GitHub へ最大 3 つを並べて問い合わせ、最長 60 秒待つ |
 | `timeoutMs` | 60000 |
 | `durable` | `false` |
 
@@ -310,7 +311,7 @@ github-token-check
 | GitHub が遅い | 1 秒で `pending`、終わった問い合わせから届く |
 | `/user` だけが 401 | 根は `succeeded`。`ok: false` と `hint` |
 
-切り替え: 今は、終わるまで答えない。失敗も 200 で返す。相手は画面 (`ui/settings/connection_screens.cpp`) だけ。
+切り替え: `ctx` が無ければ、終わるまで答えない。GitHub が断っても 200 で返す。相手は画面 (`ui/settings/connection_screens.cpp`) だけ。
 
 ## weekly.month.list
 
@@ -334,10 +335,10 @@ github-token-check
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、1 週間の日記と記録から週報を作らせる |
-| 口 | `POST /api/weekly/{weekStart}/generate`。チェーン (運び方は未確定)。渡した日を含む週 (月曜から) になる |
+| 口 | `POST /api/weekly/{weekStart}/generate`。[チェーン](chain.md)。渡した日を含む週 (月曜から) になる |
 | 副作用 | その週の行を書き替える。GitHub と LLM を呼ぶ |
 | `timeoutMs` | 1720000。1 週分の 430 秒 (取得 60 秒、LLM 360 秒、集計と保存) に、前の 3 つを待つ分を足した |
-| `durable` | `true` |
+| `durable` | `true`。再起動と取り消しは、[diary.day.generate](#diarydaygenerate) と同じ |
 | 同時に進める数 | 同じ週は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 1 つずつ動かし、待ちは 3 つまで。超えたら `CHAIN_BUSY` |
 
 要求は path の `weekStart` だけ。本文は読まない。
@@ -370,7 +371,7 @@ weekly-report
 |---|---|
 | 今の口 | 同じ path。`{ "queued": true, "week_start", "week_end" }` をすぐ返す |
 | 今の相手 | 画面。3 秒ごとに読み直す。毎週日曜 23 時の自動作成は、口を通らない |
-| 変わること | GitHub に届かないときも、週報ができる。今は、通信に失敗すると `pending` のまま残る |
+| 変わったこと | どちらの頼み方でも、GitHub に届かないときは、断り書きを付けて commit 無しの週報を作る。前は `error` になった |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## weekly.report.delete

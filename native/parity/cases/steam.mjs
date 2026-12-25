@@ -93,7 +93,7 @@ export const setup = scene({ files: LIBRARY, requests: [recent, resolve, sample,
 export const variants = [
   { name: 'api', setup: scene({ files: LIBRARY, seed: settings(account), requests: [sample, named(3), recent, { path: '/api/activity/games' }] }) },
   { name: 'api-none', setup: scene({ web: 'none', files: LIBRARY, seed: settings(account), requests: [sample, recent] }) },
-  { name: 'api-fails', setup: scene({ web: 'fails', files: LIBRARY, seed: settings(account), requests: [sample, named(2), recent] }) },
+  { name: 'api-fails', setup: scene({ web: 'fails', files: LIBRARY, seed: settings(account), requests: [{ ...sample, intended: (json) => ({ ...json, apiError: 'steam api 503' }) }, named(2), recent] }) },
   { name: 'api-odd', setup: scene({ web: 'odd', seed: settings(account), requests: [sample, recent] }) },
   { name: 'nothing', setup: scene({ requests: [sample, resolve, recent] }) },
   { name: 'nothing-api-fails', setup: scene({ web: 'fails', seed: settings(account), requests: [sample] }) },

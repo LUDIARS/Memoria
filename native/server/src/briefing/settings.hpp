@@ -29,6 +29,8 @@ struct Settings {
 	std::string warning_area;					//気象庁の地域の番号 ("130000" など)。空なら警報は出さない
 	double min_quake_scale = 30;				//これより小さい揺れは出さない (30 = 震度 3)
 	std::optional<geo::Point> fixed_location;	//無ければ、いちばん新しい位置を使う
+
+	[[nodiscard]] bool has_any_section() const { return has_trains || has_weather || has_environment || has_news || has_tasks || has_disasters; }
 };
 
 [[nodiscard]] Settings briefing_settings(const settings::Values& values);

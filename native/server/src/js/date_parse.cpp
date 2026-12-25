@@ -352,4 +352,10 @@ std::string iso_string(double epoch_ms) {
 	return portus::iso_time(static_cast<std::int64_t>(epoch_ms));
 }
 
+std::optional<std::string> as_iso_time(std::string_view text) {
+	const std::optional<std::int64_t> epoch_ms = parse_date(text);
+	if (!epoch_ms) return std::nullopt;
+	return iso_string(static_cast<double>(*epoch_ms));
+}
+
 }

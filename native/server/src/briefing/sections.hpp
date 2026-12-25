@@ -20,6 +20,7 @@ struct Section {
 	const char* key;
 	std::string heading;
 	std::vector<std::string> lines;
+	bool is_failed = false;		//材料が取れず、理由の行だけになった
 };
 
 //無料で公開されている情報へ聞くためのもの

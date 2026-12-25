@@ -20,9 +20,11 @@ add_library(memoria_server_core STATIC
 	src/ai_hub/making_routes.cpp
 	src/ai_hub/markdown_export.cpp
 	src/ai_hub/reply_text.cpp
+	src/ai_hub/retag.cpp
 	src/ai_hub/schedule.cpp
 	src/ai_hub/seeds.cpp
 	src/ai_hub/tags.cpp
+	src/ai_hub/transcribe.cpp
 	src/ai_hub/writer.cpp
 	src/agents/assignment.cpp
 	src/agents/concordia_client.cpp
@@ -101,6 +103,16 @@ add_library(memoria_server_core STATIC
 	src/charset/japanese.cpp
 	src/charset/jis_table.cpp
 	src/charset/single_byte_tables.cpp
+	src/chains/connections.cpp
+	src/chains/desk.cpp
+	src/chains/ledger.cpp
+	src/chains/number_text.cpp
+	src/chains/operation.cpp
+	src/chains/record_store.cpp
+	src/chains/routes.cpp
+	src/chains/side_by_side.cpp
+	src/chains/view.cpp
+	src/chains/work.cpp
 	src/clever_search/query.cpp
 	src/clever_search/report.cpp
 	src/clever_search/routes.cpp
@@ -220,6 +232,7 @@ add_library(memoria_server_core STATIC
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
 	src/domains/store.cpp
+	src/domains/sweep.cpp
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
 	src/extension_rules/rules.cpp
@@ -273,9 +286,12 @@ add_library(memoria_server_core STATIC
 	src/http/route_table.cpp
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp
+	src/http/waiting_limit.cpp
 	src/implementation_notes/routes.cpp
 	src/input_check/checker.cpp
+	src/jobs/background_threads.cpp
 	src/jobs/fifo_queue.cpp
+	src/jobs/queue_turn.cpp
 	src/jobs/queues.cpp
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
@@ -312,6 +328,7 @@ add_library(memoria_server_core STATIC
 	src/line_relay/pending.cpp
 	src/line_relay/relay.cpp
 	src/line_relay/routes.cpp
+	src/line_relay/talk_turns.cpp
 	src/line_relay/text.cpp
 	src/line_relay/token.cpp
 	src/llm/catalog.cpp
@@ -551,6 +568,7 @@ add_library(memoria_server_core STATIC
 	src/trends/visited_domains.cpp
 	src/trends/work_hours.cpp
 	src/unknown_addresses.cpp
+	src/waiting_routes.cpp
 	#画面 (/ui/*)。タブは、自分の段の見出しの下へ足す
 	src/ui/address.cpp
 	src/ui/api.cpp
@@ -905,19 +923,27 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/briefing_test.cpp
+		tests/bookmark_chain_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/books_chain_test.cpp
 		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
+		tests/catalog_chain_test.cpp
+		tests/chains_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp
 		tests/code_volume_test.cpp
 		tests/config_test.cpp
 		tests/dev_throughput_test.cpp
+		tests/diary_chain_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
+		tests/ai_hub_chain_test.cpp
+		tests/dig_chain_test.cpp
 		tests/dig_test.cpp
 		tests/discord_gateway_test.cpp
+		tests/discord_chain_test.cpp
 		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
@@ -950,8 +976,12 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/release_watch_test.cpp
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
+		tests/request_values_test.cpp
+		tests/outside_chain_test.cpp
+		tests/resumed_jobs_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp
+		tests/waiting_limit_test.cpp
 		tests/schema_migration_test.cpp
 		tests/scoped_access_test.cpp
 		tests/shape_check_test.cpp

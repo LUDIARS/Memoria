@@ -11,13 +11,15 @@
 #include <lapilli/sqlite.hpp>
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "diary/calendar.hpp"
 #include "diary/day_metrics.hpp"
-#include "diary/diary_jobs.hpp"
 #include "diary/github_access.hpp"
 #include "diary/saved_things.hpp"
 #include "diary/section_routes.hpp"
 #include "diary/sections.hpp"
+#include "diary/weekly_jobs.hpp"
 #include "diary/weekly_reports.hpp"
 #include "github/api_client.hpp"
 #include "github/token_check.hpp"
@@ -36,8 +38,30 @@ namespace {
 
 constexpr double kDefaultListLimit = 20;
 constexpr double kMaxListLimit = 200;
+constexpr const char* kTokenLane = "github-token";
 
-using Deps = std::shared_ptr<const RouteDeps>;
+//列は 1 つずつ動く。動いている 1 つと、待ちの 3 つまで
+constexpr std::size_t kMaxQueued = 4;
+
+chains::Operation diary_operation() {
+	return { .number = 0x1000, .root = "diary-day", .timeout_ms = 5'200'000, .lane = kDiaryLane, .max_running = kMaxQueued, .is_durable = true };
+}
+
+chains::Operation weekly_operation() {
+	return { .number = 0x1001, .root = "weekly-report", .timeout_ms = 1'720'000, .lane = kWeeklyLane, .max_running = kMaxQueued, .is_durable = true };
+}
+
+chains::Operation token_operation() {
+	return { .number = 0x1002, .root = "github-token-check", .timeout_ms = 60'000, .lane = kTokenLane, .is_read_only = true };
+}
+
+std::string date_param(const Json& params, const char* name) {
+	const std::string date = params.at(name).as_string();
+	if (!http::looks_like_date(date)) throw chains::invalid_argument(std::string("invalid ") + name);
+	return date;
+}
+
+using Deps = std::shared_ptr<const DiaryDeps>;
 
 Reply done() {
 	return http::json_reply(Json::object({ { "ok", true } }));
@@ -81,10 +105,15 @@ Reply change_settings(const Deps& deps, const RequestContext& ctx) {
 	return done();
 }
 
+//鍵が無ければ、GitHub に聞かずに答える
+Json check_saved_token(const DiaryDeps& deps, chains::Step& step) {
+	const GithubAccess access = deps.database.with([&](db::Database& db) { return github_access(db, deps.env); });
+	if (access.token.empty()) return Json::object({ { "ok", false }, { "error", "no token saved" } });
+	return github::check_token(github::api_base(deps.env), access.token, access.user, step);
+}
+
 Reply test_github(const Deps& deps, const RequestContext&) {
-	const GithubAccess access = access_of(deps);
-	if (access.token.empty()) return http::json_reply(Json::object({ { "ok", false }, { "error", "no token saved" } }));
-	return http::json_reply(github::check_token(github::api_base(deps->env), access.token, access.user, deps->stop));
+	return http::json_reply(deps->chains.run_here(kTokenLane, "saved", [&](chains::Step& step) { return check_saved_token(*deps, step); }));
 }
 
 Reply show_day(const Deps& deps, const RequestContext& ctx) {
@@ -144,8 +173,8 @@ Reply generate_day(const Deps& deps, const RequestContext& ctx) {
 	const std::string date = http::text_param(ctx, "date");
 	if (!http::looks_like_date(date)) return invalid_date();
 	//積んだ仕事はすぐに動き始めるので、積む前の数に足す
-	const std::size_t depth = deps->queued_diary_jobs() + kDiaryStages;
-	deps->enqueue_diary(date, js::string_only(http::read_json_object(ctx).at("improve")).value_or(""));
+	const std::size_t depth = deps->queue.status().depth + 1;
+	enqueue_diary(*deps, date, js::string_only(http::read_json_object(ctx).at("improve")).value_or(""));
 	return http::json_reply(Json::object({ { "queued", true }, { "queue_depth", depth } }));
 }
 
@@ -195,7 +224,7 @@ Reply generate_week(const Deps& deps, const RequestContext& ctx) {
 	const std::string start = http::text_param(ctx, "weekStart");
 	if (!http::looks_like_date(start)) return http::error_reply("invalid week_start", 400);
 	const DateRange range = week_of(start).range;
-	deps->enqueue_weekly(range.start);
+	enqueue_weekly(*deps, range.start);
 	return http::json_reply(Json::object({ { "queued", true }, { "week_start", range.start }, { "week_end", range.end } }));
 }
 
@@ -206,26 +235,40 @@ Reply erase_week(const Deps& deps, const RequestContext& ctx) {
 
 }
 
-http::Routes routes(RouteDeps route_deps) {
-	const Deps deps = std::make_shared<const RouteDeps>(std::move(route_deps));
+http::Routes routes(DiaryDeps diary, DiaryDeps weekly) {
+	const Deps deps = std::make_shared<const DiaryDeps>(std::move(diary));
+	const Deps weekly_deps = std::make_shared<const DiaryDeps>(std::move(weekly));
 	const auto route = [&](const char* method, const char* path, Reply (*handler)(const Deps&, const RequestContext&)) {
 		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
 	};
+	const portus::RouteDef make_week("POST", "/api/weekly/{weekStart}/generate", [weekly_deps](RequestContext& ctx) { return generate_week(weekly_deps, ctx); });
 	http::Routes table = section_routes(deps->database);
 	http::append(table, {
 		route("GET", "/api/diary", list_month),
 		route("GET", "/api/diary/settings", show_settings),
 		route("POST", "/api/diary/settings", change_settings),
-		route("POST", "/api/diary/test-github", test_github),
+		chains::with_chain(route("POST", "/api/diary/test-github", test_github), token_operation(), [deps](const RequestContext&, const Json&) {
+			return chains::Order{ "saved", [deps](const chains::WorkPtr& work) {
+				deps->chains.run_in_background(work, [deps](chains::Step& step) { return check_saved_token(*deps, step); });
+			} };
+		}, deps->chains),
 		route("GET", "/api/diary/{date}", show_day),
 		route("GET", "/api/diary/{date}/bookmarks", list_bookmarks),
 		route("GET", "/api/diary/{date}/digs", list_digs),
-		route("POST", "/api/diary/{date}/generate", generate_day),
+		chains::with_chain(route("POST", "/api/diary/{date}/generate", generate_day), diary_operation(), [deps](const RequestContext&, const Json& params) {
+			const std::string date = date_param(params, "date");
+			const Json& improve = params.at("improve");
+			if (!improve.is_null() && !improve.is_string()) throw chains::invalid_argument("improve must be a string");
+			return chains::Order{ date, [deps, date, wish = improve.as_string()](const chains::WorkPtr& work) { enqueue_diary(*deps, date, wish, work); } };
+		}, deps->chains),
 		route("PATCH", "/api/diary/{date}", change_day),
 		route("DELETE", "/api/diary/{date}", erase_day),
 		route("GET", "/api/weekly", list_weeks),
 		route("GET", "/api/weekly/{weekStart}", show_week),
-		route("POST", "/api/weekly/{weekStart}/generate", generate_week),
+		chains::with_chain(make_week, weekly_operation(), [weekly_deps](const RequestContext&, const Json& params) {
+			const std::string week = week_of(date_param(params, "weekStart")).range.start;
+			return chains::Order{ week, [weekly_deps, week](const chains::WorkPtr& work) { enqueue_weekly(*weekly_deps, week, work); } };
+		}, deps->chains),
 		route("DELETE", "/api/weekly/{weekStart}", erase_week),
 	});
 	return table;

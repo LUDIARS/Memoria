@@ -3,7 +3,10 @@
 // 要求は cases/<領域>.mjs に書く。export するもの:
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
 //     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
-//     refused: C++ 版だけが断る要求 (接続元の条件)。Node 版には送らず、断ることだけを確かめる
+//     refused: C++ 版だけが断る要求。true は接続元の条件、数はその状態コード。Node 版には送らず、断ることだけを確かめる
+//     native(応答): 両方へ送るが、C++ 版の応答は Node 版と比べず、この関数が真になることを確かめる
+//     onlyNative(応答): C++ 版だけが答えられる要求。Node 版には送らず、最後に送って、応答が真になることを確かめる
+//     (limit と offset が 0 以上の整数でない、または数のはずのクエリが数でない GET は、C++ 版だけが 400 で断る。書かなくても、そう確かめる)
 //     intendedHeaders(headers): 同じく、見出しを直す
 //     mask: 毎回変わる値の、本文の JSON のキー (いちばん外側だけ)。両方にあることだけを確かめる
 //     rewrite(本文): 毎回変わるか、部品の違いで変わる文だけを、比べる前に両方で置き換える
@@ -63,13 +66,33 @@ function skipWeeklyBooks(db, timeZone) {
   db.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('books.last_weekly_run', ?)").run(monday);
 }
 
+// 前の回で途中だったもの。C++ 版は起動のときに終わらせるか積み直し、Node 版は残したままにする (tests/resumed_jobs_test.cpp で見る)。
+// ここでは、起動の間だけ終わったことにして隠し、両方が立ってから戻す
+const RESUMED_TABLES = ['dig_sessions', 'word_clouds', 'domain_catalog', 'page_metadata', 'applications'];
+function hidePending(db) {
+  return RESUMED_TABLES.map((table) => {
+    const rows = db.prepare(`SELECT rowid AS number FROM ${table} WHERE status = 'pending'`).all().map((row) => row.number);
+    db.prepare(`UPDATE ${table} SET status = 'error' WHERE status = 'pending'`).run();
+    return { table, rows };
+  });
+}
+function showPending(dbPath, hidden) {
+  if (hidden.every(({ rows }) => rows.length === 0)) return;
+  const db = open(dbPath);
+  try {
+    for (const { table, rows } of hidden) for (const row of rows) db.prepare(`UPDATE ${table} SET status = 'pending' WHERE rowid = ?`).run(row);
+  } finally { db.close(); }
+}
+
 function prepare(work, suite, push) {
   const seedDir = join(work, 'seed');
   mkdirSync(seedDir);
   execFileSync(native, ['migrate', '--data', seedDir], { stdio: 'ignore' });
   const db = open(join(seedDir, 'memoria.db'));
+  let hidden;
   try {
     suite.seed?.(db, seedDir);
+    hidden = hidePending(db);
     skipWeeklyBooks(db, suite.env?.TZ ?? 'Asia/Tokyo');
     push?.seed(db, seedDir);
     for (const [key, value] of Object.entries(QUIET_SETTINGS)) {
@@ -77,11 +100,12 @@ function prepare(work, suite, push) {
     }
     db.pragma('wal_checkpoint(TRUNCATE)');
   } finally { db.close(); }
-  return ['node', 'cpp'].map((side) => {
+  const dirs = ['node', 'cpp'].map((side) => {
     const dir = join(work, side);
     cpSync(seedDir, dir, { recursive: true });
     return dir;
   });
+  return { dirs, hidden };
 }
 
 function maskKeys(body, keys) {
@@ -158,11 +182,24 @@ async function runScreen(name, [node, cpp], item) {
   return problems.length;
 }
 
-/** C++ 版が接続元の条件 (http/same_machine.hpp) で断る要求。Node 版には送らない */
+/** C++ 版が、クエリの数を理由に 400 で断る要求 (http/request.hpp の number_query)。Node 版は 500 にしたり、全部を返したりする */
+const OWN_COUNTS = /^\/api\/(books|clever-search|dev-throughput|llm-usage|tabula|transit\/stations)\b/; // 自分の決まりで読む口
+const NUMBER_QUERIES = ['days', 'tail', 'task_id', 'project_id', 'feed_id', 'year', 'radius', 'visit_limit', 'revisit_limit', 'domain_limit', 'since_minutes', 'min_score', 'decimate', 'top_n', 'per_proc_top'];
+function hasBadNumber({ method = 'GET', path = '' }) {
+  if (method !== 'GET' || !/^\/(api|plugins)\//.test(path) || OWN_COUNTS.test(path)) return false;
+  const query = new URLSearchParams(path.split('?')[1] ?? '');
+  const isCount = (text) => !text || (Number.isInteger(Number(text)) && Number(text) >= 0);
+  return !['limit', 'offset'].every((key) => isCount(query.get(key))) || NUMBER_QUERIES.some((key) => query.get(key) && !Number.isFinite(Number(query.get(key))));
+}
+
+/** C++ 版だけが断る要求。接続元の条件 (http/same_machine.hpp) か、数でないクエリ。Node 版には送らない */
 async function runRefused(name, cpp, item) {
   const { status, body } = await send(cpp.port, item);
-  if (status === 403 && body === '{"error":"same-machine access required"}') return 0;
-  console.log(`FAIL ${name}: 断るはずの ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''} → ${status} ${body.slice(0, 200)}`);
+  const isExpected = item.onlyNative ? item.onlyNative({ status, body }) : item.refused === true ? status === 403 && body === '{"error":"same-machine access required"}'
+    : item.refused ? status === item.refused && typeof JSON.parse(body).error === 'string'
+      : status === 400 && / must be a /.test(body);
+  if (isExpected) return 0;
+  console.log(`FAIL ${name}: ${item.onlyNative ? '答える' : '断る'}はずの ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''} → ${status} ${body.slice(0, 200)}`);
   return 1;
 }
 
@@ -183,33 +220,35 @@ async function runSuite(name, suite) {
   try {
     outside = await suite.setup?.({ serverDir }) ?? null;
     // 断る要求は最後にまとめる。C++ 版にだけ残る失敗の記録が、ほかの行の番号をずらさないように
-    const [refusals, usual] = [true, false].map((wanted) => (outside?.requests ?? suite.requests).filter((item) => Boolean(item.refused) === wanted));
+    const [refusals, usual] = [true, false].map((wanted) => (outside?.requests ?? suite.requests).filter((item) => Boolean(item.refused || item.onlyNative || hasBadNumber(item)) === wanted));
     const requests = [...usual, ...refusals];
     const fixRow = outside?.fixRow ?? suite.fixRow ?? ((_table, row) => row);
     const refusedPaths = new Set(refusals.map((item) => `${item.method ?? 'GET'} ${item.path.split('?')[0]}`));
-    const fixAll = (table, row) => (table === 'app_http_errors' && row.status === 403 && refusedPaths.has(`${row.method} ${row.path}`) ? null : fixRow(table, row));
-    const [nodeDir, cppDir] = prepare(work, { ...suite, ...outside }, push);
+    const refusedStatus = (status) => refusals.some((item) => (item.refused === true ? 403 : item.refused || 400) === status || (item.onlyNative && status === 403));
+    const fixAll = (table, row) => (table === 'app_http_errors' && refusedStatus(row.status) && refusedPaths.has(`${row.method} ${row.path}`) ? null : fixRow(table, row));
+    const { dirs: [nodeDir, cppDir], hidden } = prepare(work, { ...suite, ...outside }, push);
     const env = { ...suite.env, ...outside?.env, ...push?.env };
     const [nodeEnv, cppEnv] = outside?.envs ?? [];
     servers.push(await startNodeServer({ serverDir, dataDir: nodeDir, env: { ...env, ...nodeEnv } }));
     servers.push(await startNativeServer(native, { serverDir, dataDir: cppDir, env: { ...env, ...cppEnv } }));
+    for (const server of servers) showPending(server.dbPath, hidden);
     const watching = await (outside?.watch ?? suite.watch)?.(servers.map((server) => server.port), servers);
     for (const item of requests) {
       if (item.screen) {
         failures += await runScreen(name, servers, item);
         continue;
       }
-      if (item.refused) {
+      if (refusals.includes(item)) {
         failures += await runRefused(name, servers[1], item);
         continue;
       }
       await waitForClock(item);
       const [expected, actual] = (await Promise.all(servers.map((server) => sendUntil(server.port, item)))).map((response) => comparable(response, item));
       expected.headers = withKnownReaders(expected.headers, item);
-      if (item.intended) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
+      if (item.intended && expected.headers['content-type']?.startsWith('application/json')) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
       if (item.intendedHeaders) expected.headers = item.intendedHeaders(expected.headers);
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;
-      if (!isDeepStrictEqual(expected, actual)) {
+      if (item.native ? !item.native(actual) : !isDeepStrictEqual(expected, actual)) {
         report(title, expected, actual);
         failures += 1;
       } else if (args.verbose) console.log(`ok   ${title} → ${expected.status}`);

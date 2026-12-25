@@ -45,9 +45,11 @@ public:
 
 	struct VerdictResult {
 		bool is_found = false;
+		bool is_conflicting = false;		//もう逆の判定が付いていて、何も変えなかった
 		std::optional<Rule> updated_rule = {};
 	};
-	//人の OK / NG。ルールの判断ならそのルールの信用が変わり、LLM の判断への NG は、それを手本に数えた候補の回数を直す
+	//人の OK / NG。数えるのは 1 つの判断に 1 度だけ。同じ判定をもう一度受けても、回数は変えない。
+	//ルールの判断ならそのルールの信用が変わり、LLM の判断への NG は、それを手本に数えた候補の回数を直す
 	VerdictResult record_verdict(double decision_id, bool is_ok);
 
 private:

@@ -29,13 +29,20 @@ const PAGES = {
   '/api/categories': { items: [{ category: '技術', count: 2 }] }, '/api/visits/suggested': { items: [] }, '/api/tasks': { items: [{ id: 1, nested: { list: [1, [], {}], 'あ': null } }] },
   'POST /api/visits/bookmark': { results: [{ url: 'x', status: 'saved', id: 5 }] }, 'POST /api/tasks': { task: { id: 1, title: 'x' } }, 'POST /api/external-chat/messages': { ok: true, id: 1 }, 'POST /api/implementation-notes': { note: null, id: 7 }, 'POST /api/activity/event': { ok: true },
 };
+/** 検索は、Node 版が一覧を読んでから自分で探し、C++ 版は本体に頼む (q と limit)。本体の代わりに、同じ探し方で答える */
+function searched(query) {
+  const wanted = query.get('q').toLowerCase();
+  const found = BOOKMARKS.filter((one) => ['title', 'url', 'summary', 'memo'].some((key) => (one[key] ?? '').toLowerCase().includes(wanted)));
+  return { items: found.slice(0, Number(query.get('limit'))) };
+}
+const withoutSearch = (url) => (url.startsWith('/api/bookmarks?q=') ? url.replace(/q=[^&]*&limit=\d+&?/, '') : url);
 const received = [];
 const memoria = createServer(async (req, res) => {
   const body = await text(req);
-  const path = new URL(req.url, 'http://fake.test').pathname;
+  const { pathname: path, searchParams: query } = new URL(req.url, 'http://fake.test');
   // 空の検索の "?" を残すかは Node の版で変わる
-  received.push(JSON.stringify([req.method, req.url.replace(/\?$/, ''), req.method === 'POST' ? req.headers['content-type'].split(';')[0] : '', body]));
-  const page = PAGES[req.method === 'GET' ? path : `${req.method} ${path}`];
+  received.push(JSON.stringify([req.method, withoutSearch(req.url).replace(/\?$/, ''), req.method === 'POST' ? req.headers['content-type'].split(';')[0] : '', body]));
+  const page = path === '/api/bookmarks' && query.has('q') ? searched(query) : PAGES[req.method === 'GET' ? path : `${req.method} ${path}`];
   if (page === undefined) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(`{"error":"${'無い'.repeat(150)}"}`); return; }
   res.writeHead(200, { 'content-type': typeof page === 'string' ? 'text/html; charset=utf-8' : 'application/json' });
   res.end(typeof page === 'string' ? page : JSON.stringify(page));

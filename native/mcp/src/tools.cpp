@@ -1,8 +1,6 @@
 // Domain: plugin-framework
 #include "tools.hpp"
 
-#include <algorithm>
-#include <array>
 #include <initializer_list>
 #include <string_view>
 #include <utility>
@@ -11,13 +9,11 @@
 #include <portus/text.hpp>
 
 #include "js/coerce.hpp"
-#include "js/lower_case.hpp"
 #include "js/text.hpp"
 
 namespace memoria::mcp {
 
 using portus::Json;
-using server::js::to_lower_case;
 using server::js::truthy;
 
 namespace {
@@ -56,17 +52,14 @@ std::string bookmark_path(const Json& arguments) {
 }
 
 Json search_bookmarks(const MemoriaClient& memoria, const Json& arguments) {
-	static constexpr std::array<const char*, 4> kSearched = { "title", "url", "summary", "memo" };
-	lapilli::url::QueryList query;
+	//探すのは本体に任せる (ここで読んだ一覧から探すと、新しい 1 ページ分にしか当たらない)
+	const std::size_t limit = count_of(arguments, "limit", kDefaultSearchResults);
+	lapilli::url::QueryList query{ { "q", arguments.at("query").as_string() }, { "limit", std::to_string(limit) } };
 	if (truthy(arguments.at("category"))) query.emplace_back("category", arguments.at("category").as_string());
 	const Json answer = memoria.get(with_query("/api/bookmarks", query));
-	const std::string wanted = to_lower_case(arguments.at("query").as_string());
-	const std::size_t limit = count_of(arguments, "limit", kDefaultSearchResults);
 	Json found = Json::array();
 	for (const Json& bookmark : answer.at("items").items()) {
-		if (found.items().size() == limit) break;
-		const bool is_match = std::ranges::any_of(kSearched, [&](const char* key) { return to_lower_case(bookmark.at(key).as_string()).find(wanted) != std::string::npos; });
-		if (is_match) found.push_back(pick(bookmark, { "id", "url", "title", "summary", "categories", "last_accessed_at", "access_count" }));
+		if (found.items().size() < limit) found.push_back(pick(bookmark, { "id", "url", "title", "summary", "categories", "last_accessed_at", "access_count" }));
 	}
 	return Json::object({ { "count", found.items().size() }, { "items", found } });
 }

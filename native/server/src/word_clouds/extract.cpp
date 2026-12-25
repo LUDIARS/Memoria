@@ -72,9 +72,9 @@ double source_count(const Json& value) {
 
 }
 
-Json extract(llm::Runner& llm, const std::string& label, const std::string& docs) {
+Json extract(llm::Runner& llm, const std::string& label, const std::string& docs, const runtime::StopFlag& stop) {
 	if (portus::ecma_trim(docs).empty()) throw std::runtime_error("no documents to extract from");
-	const std::string reply = llm.run({ .task = llm::Task::cloud_extract, .prompt = extract_prompt(label, docs), .tools = {}, .timeout_ms = kExtractTimeoutMs });
+	const std::string reply = llm.run({ .task = llm::Task::cloud_extract, .prompt = extract_prompt(label, docs), .tools = {}, .timeout_ms = kExtractTimeoutMs, .stop = stop });
 	Json parsed;
 	try {
 		parsed = llm::parse_fenced(reply);
@@ -94,13 +94,13 @@ Json extract(llm::Runner& llm, const std::string& label, const std::string& docs
 	return Json::object({ { "summary", js::trimmed(parsed.at("summary")) }, { "words", std::move(words) } });
 }
 
-Json check_relevance(llm::Runner& llm, const std::string& word, const std::string& context) {
-	const std::string reply = llm.run({ .task = llm::Task::cloud_validate, .prompt = relevance_prompt(word, context), .tools = {}, .timeout_ms = kCheckTimeoutMs });
+std::optional<Json> check_relevance(llm::Runner& llm, const std::string& word, const std::string& context, const runtime::StopFlag& stop) {
+	const std::string reply = llm.run({ .task = llm::Task::cloud_validate, .prompt = relevance_prompt(word, context), .tools = {}, .timeout_ms = kCheckTimeoutMs, .stop = stop });
 	Json parsed;
 	try {
 		parsed = llm::parse_fenced(reply);
 	} catch (const std::exception&) {
-		return Json::object({ { "related", false }, { "reason", "parse error" } });
+		return std::nullopt;
 	}
 	return Json::object({ { "related", js::truthy(js::property(parsed, "related")) }, { "reason", js::trimmed(parsed.at("reason")) } });
 }

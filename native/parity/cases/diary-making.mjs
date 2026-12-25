@@ -93,7 +93,7 @@ export const setup = async () => ({
   ...await fakeGithub(),
   seed: (db) => { seedMaterials(db); seedRepos('one', 'missing', 'two', 'empty')(db); saveSettings(db, { ...ECHO_CLAUDE, ...memo }); },
   requests: [
-    make(FIRST, { improve: ' もっと短く\n ' }, '待ちの数も'), done, ...read(FIRST), make(SPRING), make(LAST, { improve: 5 }), make(QUIET, '{broken'), make('2026-01-11', []), done, ...read(SPRING, LAST, QUIET, '2026-01-11'),
+    { ...make(FIRST, { improve: ' もっと短く\n ' }, '待ちの数も'), intended: (json) => ({ ...json, queue_depth: json.queue_depth / 4 }) }, done, ...read(FIRST), make(SPRING), make(LAST, { improve: 5 }), make(QUIET, '{broken'), make('2026-01-11', []), done, ...read(SPRING, LAST, QUIET, '2026-01-11'),
     make('2026-3-7'), make('2026-02-30', {}), done, ...read('2026-02-30'),
     makeWeek(FIRST), makeWeek('2026-03-09'), makeWeek('2026-13-01'), makeWeek('x'), done, ...readWeek('2026-03-02', '2026-03-09', '2026-03-07'), makeWeek('2026-03-02'), done, ...readWeek('2026-03-02'),
     { path: `/api/diary?month=2026-03` }, { path: '/api/weekly?month=2026-03' }, { path: `/api/diary/${FIRST}` },

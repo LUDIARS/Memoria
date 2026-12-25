@@ -5,8 +5,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 - **正本は C++ の版 (`native/server/src`)。** 本番の切り替えまでは Node の版 (`server/`) も動く。違いは
   [plan/cpp-port-handover.md](../plan/cpp-port-handover.md) にある。
-- HTTP の口は 385、WebSocket が 1 ある (2026-12-25、55b20c2 で、組み立てた本体の口の表を書き出して数えた)。
-  下の一覧は 378 行で、中継のように、同じ扱いの口を一行にまとめたものがある。チェーンの候補は 76。
+- HTTP の口は 387、WebSocket が 1 ある (2026-12-25 に組み立てた本体の口の表を書き出して数え、チェーンの 2 本を足した)。
+  下の一覧は 380 行で、中継のように、同じ扱いの口を一行にまとめたものがある。チェーンの候補は 76。
 - 口を足す、変える、消すときは、同じ PR でこの一覧と領域の文書を直す。
 - 使う相手の `-` は、このリポと、手元で読めた LUDIARS のリポに、呼ぶ所が見つからなかったもの。非公開のリポは見ていない。
 
@@ -31,6 +31,15 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`corpus.manifest.read`](health.md#corpusmanifestread) | `GET /.well-known/corpus-service.json` | 単発 | 1000 / - | なし | `corpus` |
 | [`error-log.read`](health.md#error-logread) | `GET /api/error-log` | 単発 | 1000 / - | なし | `browser` |
 
+### 長い仕事の進み具合
+
+[chain.md](chain.md)。続きは `WebSocket /ws/locations` に相乗りして届く。
+
+| 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
+|---|---|---|---|---|---|
+| [`chain.read`](chain.md#chainread) | `GET /api/chains/{chain}/{call}` | 単発 | 1000 / - | なし | `browser` |
+| [`chain.cancel`](chain.md#chaincancel) | `POST /api/chains/{chain}/{call}/cancel` | 単発 | 1000 / - | あり | `browser` |
+
 ### 活動、使ったアプリ、ゲーム
 
 [activity.md](activity.md)
@@ -48,10 +57,10 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`activity.settings.update`](activity.md#activitysettingsupdate) | `PATCH /api/activity/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`application.list`](activity.md#applicationlist) | `GET /api/activity/applications` | 単発 | 1000 / - | なし | `browser` |
 | [`application.update`](activity.md#applicationupdate) | `PATCH /api/activity/applications/{processName}` | 単発 | 1000 / - | あり | `browser` |
-| [`application.classify`](activity.md#applicationclassify) | `POST /api/activity/applications/{processName}/classify-now` | チェーン (運び方は未確定) | 1000 / 70000 | あり | `browser` |
+| [`application.classify`](activity.md#applicationclassify) | `POST /api/activity/applications/{processName}/classify-now` | チェーン | 1000 / 70000 | あり | `browser` |
 | [`steam.game.list`](activity.md#steamgamelist) | `GET /api/activity/steam/recent` | 単発 | 1000 / - | なし | `browser` |
-| [`steam.snapshot.take`](activity.md#steamsnapshottake) | `POST /api/activity/steam/sample-now` | チェーン (運び方は未確定) | 1000 / 20000 | あり | `browser` |
-| [`steam.name.resolve`](activity.md#steamnameresolve) | `POST /api/activity/steam/resolve-now` | チェーン (運び方は未確定) | 1000 / 340000 | あり | `browser` |
+| [`steam.snapshot.take`](activity.md#steamsnapshottake) | `POST /api/activity/steam/sample-now` | チェーン | 1000 / 20000 | あり | `browser` |
+| [`steam.name.resolve`](activity.md#steamnameresolve) | `POST /api/activity/steam/resolve-now` | チェーン | 1000 / 340000 | あり | `browser` |
 
 ### AI に任せる作業
 
@@ -79,16 +88,16 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`ai.article.read`](ai-hub.md#aiarticleread) | `GET /api/ai/articles/{id}` | 単発 | 1000 / - | なし | - |
 | [`ai.article.export`](ai-hub.md#aiarticleexport) | `GET /api/ai/articles/{id}/export.md` | 単発 | 1000 / - | なし | `browser` |
 | [`ai.article.repair`](ai-hub.md#aiarticlerepair) | `POST /api/ai/articles/repair-bodies` | 単発 | 1000 / - | あり | - |
-| [`ai.article.retag`](ai-hub.md#aiarticleretag) | `POST /api/ai/articles/retag` | チェーン (運び方は未確定) | 1000 / 1850000 | あり | - |
-| [`ai.article.transcribe`](ai-hub.md#aiarticletranscribe) | `POST /api/ai/articles/{id}/transcribe` | チェーン (運び方は未確定) | 1000 / 26000 | あり | `browser` |
+| [`ai.article.retag`](ai-hub.md#aiarticleretag) | `POST /api/ai/articles/retag` | チェーン | 1000 / 1850000 | あり | - |
+| [`ai.article.transcribe`](ai-hub.md#aiarticletranscribe) | `POST /api/ai/articles/{id}/transcribe` | チェーン | 1000 / 26000 | あり | `browser` |
 | [`ai.tag.list`](ai-hub.md#aitaglist) | `GET /api/ai/tags` | 単発 | 1000 / - | なし | `browser` |
 | [`ai.seed.list`](ai-hub.md#aiseedlist) | `GET /api/ai/seeds` | 単発 | 1000 / - | なし | `browser` |
-| [`ai.seed.write`](ai-hub.md#aiseedwrite) | `POST /api/ai/seeds/{id}/request` | チェーン (運び方は未確定) | 1000 / 370000 | あり | `browser` |
+| [`ai.seed.write`](ai-hub.md#aiseedwrite) | `POST /api/ai/seeds/{id}/request` | チェーン | 1000 / 370000 | あり | `browser` |
 | [`ai.seed.dismiss`](ai-hub.md#aiseeddismiss) | `POST /api/ai/seeds/{id}/dismiss` | 単発 | 1000 / - | あり | `browser` |
 | [`ai.digest.candidates`](ai-hub.md#aidigestcandidates) | `GET /api/ai/digest/candidates` | 単発 | 1000 / - | なし | `browser` |
-| [`ai.digest.generate`](ai-hub.md#aidigestgenerate) | `POST /api/ai/digest/run-now` | チェーン (運び方は未確定) | 1000 / 560000 | あり | `browser` |
+| [`ai.digest.generate`](ai-hub.md#aidigestgenerate) | `POST /api/ai/digest/run-now` | チェーン | 1000 / 560000 | あり | `browser` |
 | [`ai.advice.read`](ai-hub.md#aiadviceread) | `GET /api/ai/advice/latest` | 単発 | 1000 / - | なし | `browser` |
-| [`ai.advice.generate`](ai-hub.md#aiadvicegenerate) | `POST /api/ai/advice/run-now` | チェーン (運び方は未確定) | 1000 / 220000 | あり | `browser` |
+| [`ai.advice.generate`](ai-hub.md#aiadvicegenerate) | `POST /api/ai/advice/run-now` | チェーン | 1000 / 220000 | あり | `browser` |
 
 ### 出席と、帰宅・出発
 
@@ -100,7 +109,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`attendance.event.recent`](presence.md#attendanceeventrecent) | `GET /api/attendance/recent` | 単発 | 1000 / - | なし | - |
 | [`presence.home.read`](presence.md#presencehomeread) | `GET /api/home-presence` | 単発 | 1000 / - | なし | `browser` |
 | [`presence.home.update`](presence.md#presencehomeupdate) | `PUT /api/home-presence` | 単発 | 1000 / - | あり | `browser` |
-| [`presence.rule.test`](presence.md#presenceruletest) | `POST /api/home-presence/rules/{id}/test` | チェーン (運び方は未確定) | 1000 / 160000 | あり | `browser` |
+| [`presence.rule.test`](presence.md#presenceruletest) | `POST /api/home-presence/rules/{id}/test` | チェーン | 1000 / 160000 | あり | `browser` |
 
 ### 判断とルール
 
@@ -121,14 +130,14 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`bookmark.page.save`](bookmark.md#bookmarkpagesave) | `POST /api/bookmark` | 単発 | 1000 / - | あり | `chrome-extension` |
-| [`bookmark.url.save`](bookmark.md#bookmarkurlsave) | `POST /api/bookmarks/from-url` | チェーン (運び方は未確定) | 1000 / 35000 | あり | `browser`、`memoria` (Discord の Bot) |
+| [`bookmark.url.save`](bookmark.md#bookmarkurlsave) | `POST /api/bookmarks/from-url` | チェーン | 1000 / 35000 | あり | `browser`、`memoria` (Discord の Bot) |
 | [`bookmark.item.list`](bookmark.md#bookmarkitemlist) | `GET /api/bookmarks` | 単発 | 1000 / - | なし | `browser`、`memoria-mcp` |
 | [`bookmark.item.read`](bookmark.md#bookmarkitemread) | `GET /api/bookmarks/{id}` | 単発 | 1000 / - | なし | `browser`、`memoria-mcp` |
 | [`bookmark.item.update`](bookmark.md#bookmarkitemupdate) | `PATCH /api/bookmarks/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`bookmark.item.delete`](bookmark.md#bookmarkitemdelete) | `DELETE /api/bookmarks/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`bookmark.page.read`](bookmark.md#bookmarkpageread) | `GET /api/bookmarks/{id}/html` | 単発 | 1000 / - | なし | `browser`、`memoria-mcp` |
 | [`bookmark.access.list`](bookmark.md#bookmarkaccesslist) | `GET /api/bookmarks/{id}/accesses` | 単発 | 1000 / - | なし | `browser` |
-| [`bookmark.summary.generate`](bookmark.md#bookmarksummarygenerate) | `POST /api/bookmarks/{id}/resummarize` | チェーン (運び方は未確定) | 1000 / 760000 | あり | `browser` |
+| [`bookmark.summary.generate`](bookmark.md#bookmarksummarygenerate) | `POST /api/bookmarks/{id}/resummarize` | チェーン | 1000 / 760000 | あり | `browser` |
 | [`bookmark.bundle.export`](bookmark.md#bookmarkbundleexport) | `POST /api/export` | 単発 | 1000 / - | なし | `browser` |
 | [`bookmark.bundle.import`](bookmark.md#bookmarkbundleimport) | `POST /api/import` | 単発 | 1000 / - | あり | `browser` |
 | [`share.url.save`](bookmark.md#shareurlsave) | `GET /share` | 単発 | 1000 / - | あり | `browser` |
@@ -143,16 +152,16 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`book.item.add`](books.md#bookitemadd) | `POST /api/books` | 単発 | 1000 / - | あり | `browser` |
 | [`book.item.update`](books.md#bookitemupdate) | `PATCH /api/books/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`book.item.delete`](books.md#bookitemdelete) | `DELETE /api/books/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`book.bibliography.lookup`](books.md#bookbibliographylookup) | `POST /api/books/lookup` | チェーン (運び方は未確定) | 1000 / 245000 | なし | `browser` |
-| [`book.bibliography.fill`](books.md#bookbibliographyfill) | `POST /api/books/{id}/enrich` | チェーン (運び方は未確定) | 1000 / 250000 | あり | - |
-| [`book.bibliography.backfill`](books.md#bookbibliographybackfill) | `POST /api/books/enrich-missing` | チェーン (運び方は未確定) | 1000 / 1260000 | あり | `browser` |
+| [`book.bibliography.lookup`](books.md#bookbibliographylookup) | `POST /api/books/lookup` | チェーン | 1000 / 245000 | なし | `browser` |
+| [`book.bibliography.fill`](books.md#bookbibliographyfill) | `POST /api/books/{id}/enrich` | チェーン | 1000 / 250000 | あり | - |
+| [`book.bibliography.backfill`](books.md#bookbibliographybackfill) | `POST /api/books/enrich-missing` | チェーン | 1000 / 1260000 | あり | `browser` |
 | [`book.release.list`](books.md#bookreleaselist) | `GET /api/books/new-releases` | 単発 | 1000 / - | なし | `browser` |
-| [`book.release.check`](books.md#bookreleasecheck) | `POST /api/books/new-releases/check` | チェーン (運び方は未確定) | 1000 / 910000 | あり | `browser` |
+| [`book.release.check`](books.md#bookreleasecheck) | `POST /api/books/new-releases/check` | チェーン | 1000 / 3610000 | あり | `browser` |
 | [`book.release.dismiss`](books.md#bookreleasedismiss) | `POST /api/books/new-releases/{id}/dismiss` | 単発 | 1000 / - | あり | `browser` |
 | [`book.suggestion.list`](books.md#booksuggestionlist) | `GET /api/books/suggestions` | 単発 | 1000 / - | なし | `browser` |
-| [`book.suggestion.refresh`](books.md#booksuggestionrefresh) | `POST /api/books/suggestions/refresh` | チェーン (運び方は未確定) | 1000 / 600000 | あり | `browser` |
+| [`book.suggestion.refresh`](books.md#booksuggestionrefresh) | `POST /api/books/suggestions/refresh` | チェーン | 1000 / 900000 | あり | `browser` |
 | [`book.suggestion.dismiss`](books.md#booksuggestiondismiss) | `POST /api/books/suggestions/{id}/dismiss` | 単発 | 1000 / - | あり | `browser` |
-| [`book.weekly.run`](books.md#bookweeklyrun) | `POST /api/books/run-weekly` | チェーン (運び方は未確定) | 1000 / 1510000 | あり | - |
+| [`book.weekly.run`](books.md#bookweeklyrun) | `POST /api/books/run-weekly` | チェーン | 1000 / 4510000 | あり | - |
 | [`book.import.state`](books.md#bookimportstate) | `GET /api/books/import/state` | 単発 | 1000 / - | なし | `browser` |
 | [`book.import.run`](books.md#bookimportrun) | `POST /api/books/import` | 単発 | 1000 / - | あり | `browser` |
 | [`book.config.read`](books.md#bookconfigread) | `GET /api/books/config` | 単発 | 1000 / - | なし | `browser` |
@@ -164,8 +173,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`briefing.report.preview`](briefing.md#briefingreportpreview) | `GET /api/briefing/preview` | チェーン (運び方は未確定) | 1000 / 35000 | なし | - (人が確かめる) |
-| [`briefing.report.send`](briefing.md#briefingreportsend) | `POST /api/briefing/test` | チェーン (運び方は未確定) | 1000 / 160000 | あり | - (人が確かめる) |
+| [`briefing.report.preview`](briefing.md#briefingreportpreview) | `GET /api/briefing/preview` (`ctx` を付けるときは `POST`) | チェーン | 1000 / 35000 | なし | - (人が確かめる) |
+| [`briefing.report.send`](briefing.md#briefingreportsend) | `POST /api/briefing/test` | チェーン | 1000 / 160000 | あり | - (人が確かめる) |
 
 ### まとめて探す
 
@@ -173,7 +182,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`search.report.create`](clever-search.md#searchreportcreate) | `POST /api/clever-search` | チェーン (運び方は未確定) | 1000 / 25000 | あり | `browser` |
+| [`search.report.create`](clever-search.md#searchreportcreate) | `POST /api/clever-search` | チェーン | 1000 / 25000 | あり | `browser` |
 | [`search.report.list`](clever-search.md#searchreportlist) | `GET /api/clever-search/reports` | 単発 | 1000 / - | なし | `browser` |
 | [`search.report.read`](clever-search.md#searchreportread) | `GET /api/clever-search/reports/{id}` | 単発 | 1000 / - | なし | `browser` |
 
@@ -184,7 +193,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`throughput.day.list`](dev-throughput.md#throughputdaylist) | `GET /api/dev-throughput` | 単発 | 1000 / - | なし | `browser` |
-| [`throughput.day.collect`](dev-throughput.md#throughputdaycollect) | `POST /api/dev-throughput/sync` | チェーン (運び方は未確定) | 1000 / 3500000 | あり | `browser` |
+| [`throughput.day.collect`](dev-throughput.md#throughputdaycollect) | `POST /api/dev-throughput/sync` | チェーン | 1000 / 3500000 | あり | `browser` |
 
 ### 日記と週報
 
@@ -196,7 +205,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`diary.day.read`](diary.md#diarydayread) | `GET /api/diary/{date}` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`diary.day.bookmarks`](diary.md#diarydaybookmarks) | `GET /api/diary/{date}/bookmarks` | 単発 | 1000 / - | なし | `browser` |
 | [`diary.day.digs`](diary.md#diarydaydigs) | `GET /api/diary/{date}/digs` | 単発 | 1000 / - | なし | `browser` |
-| [`diary.day.generate`](diary.md#diarydaygenerate) | `POST /api/diary/{date}/generate` | チェーン (運び方は未確定) | 1000 / 5200000 | あり | `browser` |
+| [`diary.day.generate`](diary.md#diarydaygenerate) | `POST /api/diary/{date}/generate` | チェーン | 1000 / 5200000 | あり | `browser` |
 | [`diary.day.update`](diary.md#diarydayupdate) | `PATCH /api/diary/{date}` | 単発 | 1000 / - | あり | `browser` |
 | [`diary.day.delete`](diary.md#diarydaydelete) | `DELETE /api/diary/{date}` | 単発 | 1000 / - | あり | `browser` |
 | [`diary.section.list`](diary.md#diarysectionlist) | `GET /api/diary/{date}/sections` | 単発 | 1000 / - | なし | `browser` |
@@ -205,10 +214,10 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`diary.section.delete`](diary.md#diarysectiondelete) | `DELETE /api/diary/{date}/sections/{source}` | 単発 | 1000 / - | あり | `browser` |
 | [`diary.settings.read`](diary.md#diarysettingsread) | `GET /api/diary/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`diary.settings.update`](diary.md#diarysettingsupdate) | `POST /api/diary/settings` | 単発 | 1000 / - | あり | `browser` |
-| [`diary.github.test`](diary.md#diarygithubtest) | `POST /api/diary/test-github` | チェーン (運び方は未確定) | 1000 / 60000 | なし | `browser` |
+| [`diary.github.test`](diary.md#diarygithubtest) | `POST /api/diary/test-github` | チェーン | 1000 / 60000 | なし | `browser` |
 | [`weekly.month.list`](diary.md#weeklymonthlist) | `GET /api/weekly` | 単発 | 1000 / - | なし | `browser` |
 | [`weekly.report.read`](diary.md#weeklyreportread) | `GET /api/weekly/{weekStart}` | 単発 | 1000 / - | なし | `browser` |
-| [`weekly.report.generate`](diary.md#weeklyreportgenerate) | `POST /api/weekly/{weekStart}/generate` | チェーン (運び方は未確定) | 1000 / 1720000 | あり | `browser` |
+| [`weekly.report.generate`](diary.md#weeklyreportgenerate) | `POST /api/weekly/{weekStart}/generate` | チェーン | 1000 / 1720000 | あり | `browser` |
 | [`weekly.report.delete`](diary.md#weeklyreportdelete) | `DELETE /api/weekly/{weekStart}` | 単発 | 1000 / - | あり | `browser` |
 
 ### 辞書と除外語
@@ -235,23 +244,23 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`dig.session.start`](dig.md#digsessionstart) | `POST /api/dig` | チェーン (運び方は未確定) | 1000 / 2500000 | あり | `browser` |
+| [`dig.session.start`](dig.md#digsessionstart) | `POST /api/dig` | チェーン | 1000 / 2500000 | あり | `browser` |
 | [`dig.session.list`](dig.md#digsessionlist) | `GET /api/dig` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.session.read`](dig.md#digsessionread) | `GET /api/dig/{id}` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.session.delete`](dig.md#digsessiondelete) | `DELETE /api/dig/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`dig.review.list`](dig.md#digreviewlist) | `GET /api/dig/by-review` | 単発 | 1000 / - | なし | - |
 | [`dig.engine.list`](dig.md#digenginelist) | `GET /api/dig/engines` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.theme.list`](dig.md#digthemelist) | `GET /api/dig/themes` | 単発 | 1000 / - | なし | `browser` |
-| [`dig.sources.save`](dig.md#digsourcessave) | `POST /api/dig/{id}/save` | チェーン (運び方は未確定) | 1000 / 770000 | あり | `browser` |
-| [`wordcloud.create`](dig.md#wordcloudcreate) | `POST /api/wordcloud` | チェーン (運び方は未確定) | 1000 / 1250000 | あり | `browser` |
-| [`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) | `POST /api/bookmarks/{id}/wordcloud` | チェーン (運び方は未確定) | 1000 / 1250000 | あり | `browser` |
+| [`dig.sources.save`](dig.md#digsourcessave) | `POST /api/dig/{id}/save` | チェーン | 1000 / 770000 | あり | `browser` |
+| [`wordcloud.create`](dig.md#wordcloudcreate) | `POST /api/wordcloud` | チェーン | 1000 / 1250000 | あり | `browser` |
+| [`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) | `POST /api/bookmarks/{id}/wordcloud` | チェーン | 1000 / 1250000 | あり | `browser` |
 | [`wordcloud.bookmark.read`](dig.md#wordcloudbookmarkread) | `GET /api/bookmarks/{id}/wordcloud` | 単発 | 1000 / - | なし | - |
 | [`wordcloud.list`](dig.md#wordcloudlist) | `GET /api/wordcloud` | 単発 | 1000 / - | なし | - |
 | [`wordcloud.read`](dig.md#wordcloudread) | `GET /api/wordcloud/{id}` | 単発 | 1000 / - | なし | `browser` |
 | [`wordcloud.graph`](dig.md#wordcloudgraph) | `GET /api/wordcloud/{id}/graph` | 単発 | 1000 / - | なし | `browser` |
 | [`wordcloud.siblings`](dig.md#wordcloudsiblings) | `GET /api/wordcloud/{id}/siblings` | 単発 | 1000 / - | なし | `browser` |
 | [`wordcloud.merge`](dig.md#wordcloudmerge) | `POST /api/wordcloud/merge` | 単発 | 1000 / - | あり | `browser` |
-| [`wordcloud.word.check`](dig.md#wordcloudwordcheck) | `POST /api/wordcloud/validate-word` | チェーン (運び方は未確定) | 1000 / 65000 | なし | `browser` |
+| [`wordcloud.word.check`](dig.md#wordcloudwordcheck) | `POST /api/wordcloud/validate-word` | チェーン | 1000 / 65000 | なし | `browser` |
 
 ### Discord
 
@@ -261,8 +270,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 |---|---|---|---|---|---|
 | [`discord.config.read`](discord.md#discordconfigread) | `GET /api/discord/config` | 単発 | 1000 / - | なし | `browser` |
 | [`discord.config.update`](discord.md#discordconfigupdate) | `PATCH /api/discord/config` | 単発 | 1000 / - | あり | `browser` |
-| [`discord.message.announce`](discord.md#discordmessageannounce) | `POST /api/discord/announce` | チェーン (運び方は未確定) | 1000 / 125000 | あり | - |
-| [`discord.recommendation.post`](discord.md#discordrecommendationpost) | `POST /api/discord/recommend/post-now` | チェーン (運び方は未確定) | 1000 / 6200000 | あり | - |
+| [`discord.message.announce`](discord.md#discordmessageannounce) | `POST /api/discord/announce` | チェーン | 1000 / 125000 | あり | - |
+| [`discord.recommendation.post`](discord.md#discordrecommendationpost) | `POST /api/discord/recommend/post-now` | チェーン | 1000 / 6200000 | あり | - |
 
 ### ドメインの辞書
 
@@ -272,9 +281,9 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 |---|---|---|---|---|---|
 | [`domain.list`](domain.md#domainlist) | `GET /api/domains` | 単発 | 1000 / - | なし | `browser` |
 | [`domain.read`](domain.md#domainread) | `GET /api/domains/{domain}` | 単発 | 1000 / - | なし | - |
-| [`domain.add`](domain.md#domainadd) | `POST /api/domains/from-url` | チェーン (運び方は未確定) | 1000 / 620000 | あり | `browser` |
-| [`domain.classify`](domain.md#domainclassify) | `POST /api/domains/{domain}/regenerate` | チェーン (運び方は未確定) | 1000 / 620000 | あり | `browser` |
-| [`domain.visited.classify`](domain.md#domainvisitedclassify) | `POST /api/domains/recatalog-all` | チェーン (運び方は未確定) | 1000 / 7600000 | あり | `browser` |
+| [`domain.add`](domain.md#domainadd) | `POST /api/domains/from-url` | チェーン | 1000 / 620000 | あり | `browser` |
+| [`domain.classify`](domain.md#domainclassify) | `POST /api/domains/{domain}/regenerate` | チェーン | 1000 / 620000 | あり | `browser` |
+| [`domain.visited.classify`](domain.md#domainvisitedclassify) | `POST /api/domains/recatalog-all` | チェーン | 1000 / 7600000 | あり | `browser` |
 | [`domain.update`](domain.md#domainupdate) | `PATCH /api/domains/{domain}` | 単発 | 1000 / - | あり | `browser` |
 | [`domain.delete`](domain.md#domaindelete) | `DELETE /api/domains/{domain}` | 単発 | 1000 / - | あり | `browser` |
 
@@ -297,7 +306,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`goal.evaluation.list`](goal.md#goalevaluationlist) | `GET /api/goal-evals` | チェーン (運び方は未確定) | 1000 / 20000 | なし | `browser` |
+| [`goal.evaluation.list`](goal.md#goalevaluationlist) | `GET /api/goal-evals` (`ctx` を付けるときは `POST`) | チェーン | 1000 / 20000 | なし | `browser` |
 
 ### 実装のメモ
 
@@ -318,8 +327,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 |---|---|---|---|---|---|
 | [`line.settings.read`](line.md#linesettingsread) | `GET /api/line/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`line.settings.update`](line.md#linesettingsupdate) | `PUT /api/line/settings` | 単発 | 1000 / - | あり | `browser` |
-| [`line.test.send`](line.md#linetestsend) | `POST /api/line/test` | チェーン (運び方は未確定) | 1000 / 12000 | あり | `browser` |
-| [`line.webhook.receive`](line.md#linewebhookreceive) | `POST /api/integrations/line/webhook` | チェーン (運び方は未確定) | 1000 / 620000 | あり | `concordia` |
+| [`line.test.send`](line.md#linetestsend) | `POST /api/line/test` | チェーン | 1000 / 12000 | あり | `browser` |
+| [`line.webhook.receive`](line.md#linewebhookreceive) | `POST /api/integrations/line/webhook` | チェーン | 1000 / 620000 | あり | `concordia` |
 | [`line.relay.read`](line.md#linerelayread) | `GET /api/line/relay` | 単発 | 1000 / - | なし | `browser` |
 | [`line.relay.token.issue`](line.md#linerelaytokenissue) | `POST /api/line/relay/token` | 単発 | 1000 / - | あり | `browser` |
 | [`line.relay.token.delete`](line.md#linerelaytokendelete) | `DELETE /api/line/relay/token` | 単発 | 1000 / - | あり | `browser` |
@@ -332,9 +341,9 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`llm.usage.read`](llm-usage.md#llmusageread) | `GET /api/llm-usage` | 単発 | 1000 / - | なし | `browser` |
-| [`llm.usage.remaining.read`](llm-usage.md#llmusageremainingread) | `GET /api/llm-usage/remaining` | チェーン (運び方は未確定) | 1000 / 10000 | なし | `browser` |
+| [`llm.usage.remaining.read`](llm-usage.md#llmusageremainingread) | `GET /api/llm-usage/remaining` (`ctx` を付けるときは `POST`) | チェーン | 1000 / 10000 | なし | `browser` |
 | [`llm.usage.sync.read`](llm-usage.md#llmusagesyncread) | `GET /api/llm-usage/sync` | 単発 | 1000 / - | なし | - |
-| [`llm.usage.sync.start`](llm-usage.md#llmusagesyncstart) | `POST /api/llm-usage/sync` | チェーン (運び方は未確定) | 1000 / 3600000 | あり | `browser` |
+| [`llm.usage.sync.start`](llm-usage.md#llmusagesyncstart) | `POST /api/llm-usage/sync` | チェーン | 1000 / 3600000 | あり | `browser` |
 
 ### 閲覧と位置
 
@@ -347,7 +356,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`visit.unsaved.count`](visit.md#visitunsavedcount) | `GET /api/visits/unsaved/count` | 単発 | 1000 / - | なし | - |
 | [`visit.suggested.list`](visit.md#visitsuggestedlist) | `GET /api/visits/suggested` | 単発 | 1000 / - | なし | `memoria-mcp` |
 | [`visit.delete`](visit.md#visitdelete) | `DELETE /api/visits` | 単発 | 1000 / - | あり | - |
-| [`visit.bookmark`](visit.md#visitbookmark) | `POST /api/visits/bookmark` | チェーン (運び方は未確定) | 1000 / 770000 | あり | `browser`、`memoria-mcp` |
+| [`visit.bookmark`](visit.md#visitbookmark) | `POST /api/visits/bookmark` | チェーン | 1000 / 770000 | あり | `browser`、`memoria-mcp` |
 | [`worklog.browsing.read`](visit.md#worklogbrowsingread) | `GET /api/worklog/browsing` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`worklog.server.read`](visit.md#worklogserverread) | `GET /api/worklog/server-events` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`location.ingest`](visit.md#locationingest) | `POST /api/locations/ingest` | 単発 | 1000 / - | あり | `owntracks` |
@@ -356,7 +365,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`location.latest.read`](visit.md#locationlatestread) | `GET /api/locations/latest` | 単発 | 1000 / - | なし | `browser` |
 | [`location.day.list`](visit.md#locationdaylist) | `GET /api/locations/days` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`location.delete`](visit.md#locationdelete) | `DELETE /api/locations` | 単発 | 1000 / - | あり | - |
-| [`location.place.resolve`](visit.md#locationplaceresolve) | `POST /api/locations/resolve-all` | チェーン (運び方は未確定) | 1000 / 5600000 | あり | - |
+| [`location.place.resolve`](visit.md#locationplaceresolve) | `POST /api/locations/resolve-all` | チェーン | 1000 / 5600000 | あり | - |
 | [`location.place.errors`](visit.md#locationplaceerrors) | `GET /api/locations/resolve-debug` | 単発 | 1000 / - | なし | - |
 | [`location.compress`](visit.md#locationcompress) | `POST /api/locations/compress` | 単発 | 1000 / - | あり | - |
 | [`location.key.read`](visit.md#locationkeyread) | `GET /api/locations/settings` | 単発 | 1000 / - | なし | `browser` |

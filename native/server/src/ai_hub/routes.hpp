@@ -2,7 +2,6 @@
 #pragma once
 //AI ハブ (/api/ai/*): 自動で書いた記事・記事のネタ・助言
 #include <functional>
-#include <optional>
 #include <string>
 
 #include "ai_hub/advice.hpp"

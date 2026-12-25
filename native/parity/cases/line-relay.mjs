@@ -28,6 +28,8 @@ function seed(db) {
 // 確認の番号・書いた時刻・コードは毎回変わる
 const maskIds = (text) => text.replace(/mm:(yes|no):[\w-]{16}(?=")/g, 'mm:$1:<番号>');
 const fixRow = (table, row) => {
+  if (table === 'line_relay_pending' && row.id === PENDING('c')) return null;
+  if (table === 'app_http_errors') return row.path === '/api/integrations/line/webhook' && row.status === 500 ? null : { ...row, id: 0 };
   if (table === 'line_relay_pending') return { ...row, id: /^(.)\1{15}$/.test(row.id) ? row.id : '<番号>', expires_at: Date.parse(row.expires_at) > Date.now() ? '<先>' : row.expires_at };
   if (table === 'line_relay_link_codes') return { ...row, code: row.used_at ? row.code : '<コード>', expires_at: Date.parse(row.expires_at) > Date.now() ? '<先>' : row.expires_at };
   if (table === 'diary_entries') return { ...row, notes: row.notes.replace(/^\d\d:\d\d /gm, '<時刻> ') };
@@ -65,15 +67,21 @@ const relay = { path: '/api/line/relay' };
 const issue = (path, more = {}) => ({ method: 'POST', path: `/api/line/relay/${path}`, body: {}, ...more });
 const times = (text) => text.replace(/"expires_at":"[^"]*"/, '"expires_at":"<先>"');
 
+const replied = (text) => ({ status, body }) => status === 200 && body.includes(text);
+
 const requests = [
   relay, ...[{ authorization: '' }, { authorization: 'Bearer x' }, { authorization: TOKEN }, { authorization: `Basic ${TOKEN}` }, { authorization: `Bearer ${TOKEN} x` }, { authorization: `bEARER   ${TOKEN}` }].map((headers) => webhook({ events: [] }, headers)),
   ...['', '{', 'null', '[]', '"x"', '{"events":{}}', '{"destination":"x"}', `\ufeff{"events":[]}`].map((body) => webhook(body)),
   webhook(`{"events":[],"x":"${'あ'.repeat(87_400)}"}`, {}), webhook(`{"events":[],"x":"${'あ'.repeat(80_000)}"}`),
   ...TEXTS.map((text) => send(says(text))), ...MENTIONS.map((event) => send(event)), send(...ODD_EVENTS), ...ODD_EVENTS.map((event) => send(event)),
-  send(says('きょうのタスク')), send(says('今日のタスク　')),
+  // Actio に届かないとき、Node 版は 500 で返事をしない。C++ 版は、失敗したと返事をする
+  ...['きょうのタスク', '今日のタスク　'].map((text) => ({ ...send(says(text)), native: replied('うまくできませんでした') })),
   ...['012345', '１１１１１１', '222222', '999999', '012345'].map((code) => send(says(`つなぐ ${code}`, user('Unew')))), send(says('つなぐ 333333\n', user('Uother'))),
   send(says('タスク x', user('Ustranger')), presses('mm:yes:x', user('Ustranger')), greet('follow', user('Ustranger')), greet('join', LINKED)),
-  ...[press('a'), press('a'), press('b', 'yes'), press('c'), press('d', 'no'), press('d'), press('e'), press('f'), presses('mm:yes:短い'), presses(`mm:maybe:${PENDING('a')}`), presses(`mm:yes:${'a'.repeat(65)}`), presses('x')].map((event) => send(event)),
+  ...[press('a'), press('a'), press('b', 'yes')].map((event) => send(event)),
+  // 足せたか分からないとき、Node 版は確認待ちを捨てる。C++ 版は残し、同じ番号のボタンをもう一度出す
+  { ...send(press('c')), native: replied('同じタスクは二つになりません') },
+  ...[press('d', 'no'), press('d'), press('e'), press('f'), presses('mm:yes:短い'), presses(`mm:maybe:${PENDING('a')}`), presses(`mm:yes:${'a'.repeat(65)}`), presses('x')].map((event) => send(event)),
   { ...send({ ...says('こんにちは'), replyToken: 'same' }, { ...says('にっき x'), replyToken: 'same' }), note: '同じ replyToken' },
   send({ type: 'leave', source: { type: 'room', roomId: 'Rleaves' } }), send({ type: 'leave', source: { type: 'room', roomId: 'Rleaves' } }), { ...send({ type: 'leave', source: LINKED }, says('つなぐ 333333')), note: '離れてからつなぐ' },
   relay, issue('link-code', { rewrite: (text) => times(text).replace(/"code":"\d{6}"/, '"code":"<6 桁>"') }), issue('link-code', { mask: ['code', 'expires_at'] }), issue('token', { mask: ['token'] }), webhook({ events: [] }), relay,

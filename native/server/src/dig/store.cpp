@@ -132,6 +132,10 @@ void fail(db::Database& db, double id, std::string_view error) {
 	db::execute(db, "UPDATE dig_sessions SET status = 'error', result_json = NULL, error = ? WHERE id = ?", { js::slice_units(error, kMaxErrorUnits), id });
 }
 
+std::size_t fail_interrupted(db::Database& db) {
+	return static_cast<std::size_t>(db::execute(db, "UPDATE dig_sessions SET status = 'error', error = ? WHERE status = 'pending'", { "Memoria の再起動で、途中で止まりました。もう一度始めてください" }).changes);
+}
+
 bool remove(db::Database& db, double id) {
 	return db::execute(db, "DELETE FROM dig_sessions WHERE id = ?", { id }).changes > 0;
 }

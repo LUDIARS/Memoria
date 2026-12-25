@@ -14,7 +14,7 @@
 | 認証と認可 | [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 ### 状態
 
@@ -32,7 +32,7 @@
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
 | 無し | [調べる](#digsessionstart)、[雲を作る](#wordcloudcreate) | 行を作り、列に積む | `pending` → `done` か `error` | 番号 | 重ねると、別の行ができる |
-| `pending` | 本体が再起動 | 列が消える。積み直さない | `pending` のまま | - | 自動では直らない。調査は、消して頼み直す。雲は、新しく作る |
+| `pending` | 本体が再起動 | 列が消える。起動のときに、途中で止まったことを `error` に書く | `error` | - | 調査は、もう一度頼む。雲は、新しく作る |
 | `error`、`done` | もう一度作る口は無い | - | - | - | 新しく頼む |
 | 調査のどれでも | [消す](#digsessiondelete) | 行を消す。動いている仕事は止まらず、結果は捨てる | 無し | `ok: true` | 二度目は 404 |
 
@@ -43,10 +43,11 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、問いの検索結果、下見、詳しい調査を、出来た順に見せる |
-| 口 | `POST /api/dig`。チェーン (運び方は未確定) |
+| 口 | `POST /api/dig`。[チェーン](chain.md) |
 | 副作用 | 調査の行を作り、結果を書く。検索エンジンと LLM を呼ぶ。詳しい調査が終わると端末へ通知を送る |
 | `timeoutMs` | 2500000。詳しい調査の 600 秒に、前の 3 つを待つ 1800 秒と、保存の分を足した |
-| `durable` | `true`。再起動の後は、終わった単位を残して続きから進める |
+| `durable` | `true`。再起動するとチェーンは `interrupted` で終わり、行は `error` になる。検索の相手を残していないので、作り直さない |
+| `cancel` | 検索と LLM を打ち切り、行を `error` (「調査を取り消しました」) にする。詳しい調査の順番を待っている間なら、すぐ終わる |
 | 同時に進める数 | 詳しい調査は全体で 1 つずつ動かし、待ちは 3 つまで。超えたら `CHAIN_BUSY` |
 
 | 要求 | 型 | 必須 | 値域 |
@@ -59,7 +60,8 @@
 ### チェーンの形
 
 ```text
-dig-session                          受け付けて、行を作る
+dig-session
+├─ session                           作った行の番号を知らせる
 ├─ search-page                       検索結果のページを読む (LLM なし)  ┐
 ├─ preview                           下見を書く (LLM)                   │ 並列
 └─ research                          詳しく調べ、要約と出典を書く (LLM) ┘
@@ -67,20 +69,22 @@ dig-session                          受け付けて、行を作る
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
+| `session` | - | 必須 | `id:整数, theme:文字列か null` | `storage-failed` (再試行可、`none`) | 自分 | すぐ |
 | `search-page` | - | 任意 | `engine:文字列, results:{title, url, snippet, domain}[]` (10 件まで) | `search-unavailable` (再試行可、`none`) | DuckDuckGo か Bing の検索のページ | 数秒、上限 12 秒 |
 | `preview` | - | 任意 | `aiOverview:文字列, results:{title, url, snippet, domain}[]` | `llm-failed` (再試行可、`none`) | LLM (`dig_preview`) | 上限 90 秒 |
 | `research` | - | 必須 | `summary:文字列, sources:{url, title, snippet, topics}[]` | `llm-failed` (再試行可、`none`) | LLM (`dig`) | 上限 600 秒 |
 
-- 深さは 2、単位は 4。目安の時間はコードにある上限で、計った値ではない。
+- 深さは 2、単位は 5。目安の時間はコードにある上限で、計った値ではない。
 - `research` は、始める前に、同じテーマで済んだ新しい 8 回分の問い、語、出典を DB から読み、依頼の文に入れる。
 - `search-page` は、`search_engine` が `bing` なら Bing から、ほかは DuckDuckGo から試し、取れなければもう片方を試す。
+- `research` だけが列の順番を待つ。待つ間は `accepted` のままで、`search-page` と `preview` は待たずに始まる。
 - 三つは互いの結果を使わない。失敗しても、ほかの二つは止めない。
 - `search-page` と `preview` の結果は確定前の案である。画面は `research` が終わるまでの間だけ見せる。
 - 三つの結果は、終わった時点でそれぞれ行に保存する。`research` が失敗しても、先の二つは残る。
 
 ### 応答とエラー
 
-成功の `data` は `id`、`query`、`theme`、`summary`、`sources`。`pending` の間は入れない。`id` は根の行の `key` に入れる。
+成功の `data` は `id`、`query`、`theme`、`summary`、`sources`。`pending` の間は入れない。`id` は、はじめに終わる `session` の結果で分かる。
 
 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -95,7 +99,7 @@ dig-session                          受け付けて、行を作る
 | ふだんの問い | 1 秒で `pending`。`search-page`、`preview`、`research` の順に push が届く |
 | 検索のページが読めない | `search-page` は `failed`、根は `succeeded` |
 | `research` の LLM が失敗 | 根は `failed`。`preview` の結果は残る |
-| 途中で本体が再起動 | 終わった単位はそのまま、残りだけを動かす |
+| 途中で本体が再起動 | `failed` (`interrupted`)。行は `error` |
 
 ### 切り替え
 
@@ -103,7 +107,7 @@ dig-session                          受け付けて、行を作る
 |---|---|
 | 今の口 | 同じ path。`id`、`queued: true`、`theme`、`search_engine`、`origin` をすぐ返す。空の `query` は `400 query required` |
 | 今の相手 | 画面 (`ui/dig/screens.cpp`)。結果は 2 秒ごと、一覧は 4 秒ごとに読み直し、`raw_results` と `preview` と `result` を見る |
-| 変わること | 下見が、前の調査を待たずに始まる。今は、検索だけがすぐ始まり、下見と調査は前の調査が終わるのを待つ。検索と下見の失敗、再起動の後の続きも届く |
+| 変わったこと | どちらの頼み方でも、下見が前の調査を待たずに始まる。チェーンでは、検索と下見の失敗も届く |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## dig.session.list
@@ -160,10 +164,10 @@ dig-session                          受け付けて、行を作る
 
 `POST /api/dig/{id}/save`。調査の出典などの URL を、まとめてブックマークにする。
 
-木、単位、上限、要求の `urls`、応答は [visit.bookmark](visit.md#visitbookmark) と同じで、チェーン (運び方は未確定) とする。
+木、単位、上限、要求の `urls`、応答は [visit.bookmark](visit.md#visitbookmark) と同じ[チェーン](chain.md)で、根の名前だけが `dig-page-save` になる。同時に進める数も合わせて数える。
 path の `id` は使わない。無い調査の番号でも、`urls` をそのまま保存する。`urls` が配列でなければ `400 urls[] required`。
 
-切り替え: 今は、全部のページを順に取り終わるまで答えない。相手は画面 (`ui/dig/screens.cpp`) だけ。
+切り替え: `ctx` が無ければ、全部のページを順に取り終わるまで答えない。相手は画面 (`ui/dig/screens.cpp`) だけ。
 
 ## wordcloud.create
 
@@ -172,10 +176,11 @@ path の `id` は使わない。無い調査の番号でも、`urls` をその�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、集めた記事の要点の語を見せる |
-| 口 | `POST /api/wordcloud`。チェーン (運び方は未確定) |
+| 口 | `POST /api/wordcloud`。[チェーン](chain.md) |
 | 副作用 | 雲の行を作り、結果を書く。LLM を呼ぶ |
 | `timeoutMs` | 1250000。LLM の 300 秒に、前の 3 つを待つ 900 秒と、読み書きの分を足した |
-| `durable` | `true` |
+| `durable` | `true`。再起動すると行は `error` になる。材料の文を残していないので、作り直さない |
+| `cancel` | LLM を打ち切り、行を `error` (「作成を取り消しました」) にする |
 | 同時に進める数 | [wordcloud.bookmark.create](#wordcloudbookmarkcreate) と合わせて 1 つずつ動かし、待ちは 3 つまで。超えたら `CHAIN_BUSY` |
 
 | 要求 | 型 | 必須 | 値域 |
@@ -194,11 +199,11 @@ word-cloud                     受け付けて、行を作る
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `documents` | - | 必須 | `documents:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
+| `documents` | - | 必須 | `id:整数, documents:整数` | `storage-failed` (再試行可、`none`) | 自分 | すぐ |
 | `words` | `documents` | 必須 | `words:整数, kept:整数` | `llm-failed` (再試行可、`none`) | LLM (`cloud_extract`) | 上限 300 秒 |
 
-- 深さは 2、単位は 3。材料は、ブックマークなら新しい 80 件まで (要約は 800 字まで)、調査なら出典 30 件まで。
-- 成功の `data` は `id`、`label`、`summary`、`words`。`pending` の間は入れない。`id` は根の行の `key` に入れる。
+- 深さは 2、単位は 3。`words` は列の順番を待ち、待つ間は `accepted` のまま。材料は、ブックマークなら新しい 80 件まで (要約は 800 字まで)、調査なら出典 30 件まで。
+- 成功の `data` は `id`、`label`、`summary`、`words`。`pending` の間は入れない。`id` は `documents` の結果で先に分かる。
 
 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -219,14 +224,14 @@ word-cloud                     受け付けて、行を作る
 |---|---|
 | 今の口 | 同じ path。`id` と `queued: true` をすぐ返す。断るときは `400 body required`、`400 origin must be bookmarks or dig`、`400 no bookmarks`、`404 dig session not found`、`400 dig status: <状態>`、`400 dig has no sources` |
 | 今の相手 | 画面 (`ui/dig/screens.cpp`)。読み直して `status` を見る |
-| 変わること | 終わりと失敗が届く。再起動の後も続く |
+| 変わったこと | チェーンでは、終わりと失敗が届く。取り消せる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## wordcloud.bookmark.create
 
 `POST /api/bookmarks/{id}/wordcloud`。ブックマーク 1 件の、保存した本文 (12,000 字まで) から雲を作る。
 
-木、単位、期限、応答は [wordcloud.create](#wordcloudcreate) と同じで、チェーン (運び方は未確定) とする。要求は path の `id` だけで、本文は読まない。
+木、単位、期限、応答は [wordcloud.create](#wordcloudcreate) と同じ[チェーン](chain.md)で、根の名前だけが `bookmark-word-cloud` になる。要求は path の `id` だけで、本文は読まない。
 ブックマークが無ければ `404 not found`。保存したページが無くても、題名と要約だけで作る。切り替えも同じで、相手は画面 (`ui/bookmarks/screens.cpp`) だけ。
 
 ## wordcloud.bookmark.read
@@ -299,7 +304,7 @@ word-cloud                     受け付けて、行を作る
 
 | 項目 | 内容 |
 |---|---|
-| 答え方 | チェーン (運び方は未確定)。LLM の答えを最長 60 秒待つ |
+| 答え方 | [チェーン](chain.md)。LLM の答えを最長 60 秒待つ |
 | `timeoutMs` | 65000 |
 | `durable` | `false` |
 | 同時に進める数 | 2 つまで。待ちは持たない。超えたら `CHAIN_BUSY` |
@@ -328,5 +333,5 @@ word-check
 | ふだんの LLM | 1 秒で `pending`、終わると push で終端が届く |
 | LLM を起こせない | `judge` は `failed`、根は `failed` |
 
-切り替え: 今は、答えが出るまで返さない。LLM の失敗は `500` と `error`、文字列でない項目は `400 word and context required`、本体が止まるところは `503 stopping`。
+切り替え: `ctx` が無ければ、答えが出るまで返さない。LLM の失敗は `500` と `error`、文字列でない項目は `400 word and context required`、本体が止まるところは `503 stopping`。
 読めない答えは失敗にせず、200 で `related: false` と `reason: "parse error"` を返す。相手は画面 (`ui/dig/screens.cpp`) だけ。

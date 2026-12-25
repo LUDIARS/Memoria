@@ -22,8 +22,8 @@ const char* word(bool value) {
 
 }
 
-Schedule::Schedule(Materials materials, DiscordOutlet discord, portus::Logger log)
-	: materials_(std::move(materials)), discord_(std::move(discord)), log_(std::move(log)), task_("briefing", [this] { run_at(portus::now_ms()); }, log_) {}
+Schedule::Schedule(Materials materials, DiscordOutlet discord, chains::Ledger& chains, portus::Logger log)
+	: materials_(std::move(materials)), discord_(std::move(discord)), chains_(chains), log_(std::move(log)), task_("briefing", [this] { run_at(portus::now_ms()); }, log_) {}
 
 void Schedule::start() {
 	task_.schedule({ .first_delay = std::chrono::seconds(50), .interval = std::chrono::minutes(1) });
@@ -38,10 +38,9 @@ void Schedule::run_at(std::int64_t now_ms) {
 	if (static_cast<double>(now_ms - last_run_ms_) < settings.interval_minutes * kMsPerMinute) return;
 	last_run_ms_ = now_ms;
 
-	const Briefing briefing = compose(materials_, settings);
-	if (briefing.sections.empty()) return;
-	(void)deliver(briefing, outlets, settings.hora_url, discord_, materials_.outside.stop);
-	log_.info("[briefing] posted " + std::to_string(briefing.sections.size()) + " sections (discord=" + word(outlets.discord) + " hora=" + word(outlets.hora) + ")");
+	if (!settings.has_any_section()) return;
+	const portus::Json sent = chains_.run_here(kSendLane, kOnlyTarget, [&](chains::Step& step) { return compose_and_deliver(materials_, settings, discord_, step); });
+	log_.info("[briefing] posted " + sent.at("sections").dump() + " sections (discord=" + word(outlets.discord) + " hora=" + word(outlets.hora) + ")");
 }
 
 }

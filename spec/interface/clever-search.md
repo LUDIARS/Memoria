@@ -13,7 +13,7 @@ Memoria に溜まった記録と Actio のタスクを言葉で探し、決ま�
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手)。会話や日記を含むので、応答は溜めさせない |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 報告は、作るたびに一つ増える。直す口と消す口は無い。元の記録を消しても、前の報告の抜き書きは残る。
 
@@ -24,7 +24,7 @@ Memoria に溜まった記録と Actio のタスクを言葉で探し、決ま�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、記録とタスクをまとめて探す |
-| 口 | `POST /api/clever-search`。チェーン (運び方は未確定) |
+| 口 | `POST /api/clever-search`。チェーン |
 | 副作用 | 作った報告を一つ覚える。覚えたものを返すときは無い |
 | `timeoutMs` | 25000。Actio の 15 秒に、集計と保存の分を足した |
 | `durable` | `true` |
@@ -51,7 +51,7 @@ clever-search
 |---|---|---|---|---|---|---|
 | `hits` | - | 必須 | なし。子をまとめるだけ | `child-failed` | 自分 | 子による |
 | `documents` | - | 必須 | `hits:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
-| `tasks` | - | 必須 | `hits:整数` | `actio-unavailable` (再試行可、`none`) | `actio` の `GET /api/tasks` | 1 秒、上限 15 秒 |
+| `tasks` | - | 任意 | `hits:整数` | `actio-unavailable` (再試行可、`none`) | `actio` の `GET /api/tasks` | 1 秒、上限 15 秒 |
 | `report` | `hits` | 必須 | `reportId:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
 
 深さは 3、単位は最大 5。覚えたものを返すときは、単位を足さずに根だけで `succeeded` にする。
@@ -65,7 +65,7 @@ clever-search
 | `reportId` | 整数 | 覚えた番号 |
 | `cached` | 真偽 | 覚えたものを返したか |
 | `retrievalElapsedMs` | 整数 | この要求に掛かった時間 |
-| `report` | オブジェクト | [報告の形](#報告の形) |
+| `report` | オブジェクト | [報告の形](#報告の形)。当たった記録の全部が入って大きいので、`ctx` を付けたときは入れない。`reportId` で [search.report.read](#searchreportread) から読む |
 
 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -78,7 +78,7 @@ clever-search
 |---|---|
 | 前に探した言葉 | `succeeded` の応答一つ。`cached: true` |
 | Actio が遅い | 1 秒で `pending`。`documents` が先に終わり、`report` の後に push で終端が届く |
-| Actio に届かない | `tasks` は `failed`、`report` は `skipped`、根は `failed` |
+| Actio に届かない | `tasks` は `failed`、根は `succeeded`。手元の記録だけの報告になり、`unavailable` に `task` が入る。次に同じ言葉で探すと、作り直す |
 | 当たる記録が無い | `totalHits` は 0。空の報告も覚える |
 
 ### 切り替え
@@ -86,7 +86,7 @@ clever-search
 | 項目 | 内容 |
 |---|---|
 | 今の口 | 同じ path。終わるまで答えず、`200` で上の `data` を返す |
-| 今のエラー | `400 query must be a string`、`query is required`、`query must be 120 characters or fewer`、`refresh must be a boolean`。Actio に届かないとき、覚えた報告が壊れているときは `500` |
+| 今のエラー | `400 query must be a string`、`query is required`、`query must be 120 characters or fewer`、`refresh must be a boolean`。覚えた報告が壊れているときは `500` |
 | 今の相手 | 画面 (`ui/clever_search/screens.cpp`) |
 | 変わること | Actio の失敗が、理由と一緒に届く |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
@@ -121,6 +121,7 @@ clever-search
 | `summary` | 文字列 | 決まった文で書いた全体のまとめ |
 | `firstOccurredAt`、`lastOccurredAt` | 文字列か `null` | 一番古い時刻と新しい時刻。当たりが無ければ `null` |
 | `categories[]` | 配列 | 当たりのあった種類だけ。`key`、`label`、`count`、`summary`、`firstOccurredAt`、`lastOccurredAt`、`sourceBreakdown[]` (`sourceType`、`count`)、`representatives[]`、`citations[]` |
+| `unavailable[]` | 配列 | 届かずに入れられなかった種類。今は `task` だけ。全部そろっていれば、項目が無い |
 | `timeline[]` | 配列 | `month` (`YYYY-MM` か `日時不明`) と `count` |
 | `createdAt` | 文字列 | UTC の ISO |
 

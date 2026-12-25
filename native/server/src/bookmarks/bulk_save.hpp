@@ -4,6 +4,9 @@
 #include <portus/json.hpp>
 
 #include "bookmarks/saver.hpp"
+#include "chains/ledger.hpp"
+#include "http/route_table.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -14,8 +17,11 @@ struct BulkSaveDeps {
 	PageFetcher fetch_page;
 };
 
-//urls は要求の本文から来た配列。1 件ずつ取りに行くので、終わるまで時間が掛かる
-//  戻り値は [{ url, status: queued | duplicate | skipped | error, id?, error? }]
-[[nodiscard]] portus::Json save_urls(const BulkSaveDeps& deps, const portus::Json& urls);
+//1 件を取りに行って保存する。wanted は要求の本文から来た値。
+//  戻り値は { url, status: queued | duplicate | skipped | error, id?, error? }。queued は新しく保存したもの (要約は、保存したら要約する設定のときだけ頼む)
+[[nodiscard]] portus::Json save_url(const BulkSaveDeps& deps, const portus::Json& wanted, const runtime::StopFlag& stop);
+
+//50 件までの URL を、5 件ずつの束で保存する 2 つの口 (履歴・見つけたページと、ディグの出典)
+[[nodiscard]] http::Routes bulk_save_routes(const BulkSaveDeps& deps, chains::Ledger& ledger);
 
 }

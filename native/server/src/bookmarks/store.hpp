@@ -15,7 +15,7 @@ namespace memoria::server::bookmarks {
 
 struct Filter {
 	std::optional<std::string> category;
-	std::optional<std::string> search;		//題名・URL・要約の部分一致
+	std::optional<std::string> search;		//題名・URL・要約・メモの部分一致。% と _ も、ただの文字として探す
 };
 
 struct Page {
@@ -63,8 +63,13 @@ struct Summary {
 };
 //分類は、手で付けたものも含めて入れ替える
 void save_summary(db::Database& db, double id, const Summary& summary);
-//前の要約と分類は消える
+//前の要約と分類は残す
 void fail_summary(db::Database& db, double id, std::string_view error);
+//作り直しを取り消した。前の要約があれば「済み」に戻し、無ければ、取り消したことを残す
+void cancel_summary(db::Database& db, double id);
+//要約を頼まなかった印を付ける (待っていたものだけ)。あとから「再要約」で作れる
+void skip_summary(db::Database& db, double id);
+void skip_pending_summaries(db::Database& db);
 //要約を待っているものの番号。古い順
 [[nodiscard]] std::vector<double> list_pending(db::Database& db);
 

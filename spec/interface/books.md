@@ -12,7 +12,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 - `id` は 1 以上の整数。形が違えば `400` で、`invalid book id`、`invalid release id`、`invalid suggestion id` のどれかになる。
 - 値の形が違うときは `400` で、`error` のほかに `issues[]` (`code`、`path`、`message`) が付く。字数は、絵文字も 1 字と数える。
@@ -59,7 +59,7 @@
 | エラー | 条件 |
 |---|---|
 | `400 invalid book` | 形が違う |
-| `500` | 同じ `isbn13` の本がもうある |
+| `409` | 同じ `isbn13` の本がもうある |
 
 同じ要求を重ねると、`isbn13` の無い本は二つになる。送り直す前に一覧を読む。
 
@@ -73,7 +73,7 @@
 |---|---|
 | `400 invalid patch` | 形が違う |
 | `404 book not found` | 本が無い |
-| `500` | 別の本と同じ `isbn13` にした |
+| `409` | 別の本と同じ `isbn13` にした |
 
 ## book.item.delete
 
@@ -91,7 +91,7 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、本を足すときに題名の残りの項目を埋める |
-| 口 | `POST /api/books/lookup`。チェーン (運び方は未確定) |
+| 口 | `POST /api/books/lookup`。チェーン |
 | 副作用 | なし。題名と著者を、外の書誌の相手と LLM へ送る |
 | `timeoutMs` | 245000。Google 30 秒、国会図書館 30 秒、LLM と裏取り 150 秒、書影 30 秒に、まとめる分を足した |
 | `durable` | `false` |
@@ -110,7 +110,7 @@ book-lookup
 │  ├─ google                      Google Books
 │  ├─ ndl         after google    国会図書館。候補が無いときだけ足す
 │  └─ guess       after ndl       LLM に聞き、ISBN を openBD で確かめる。候補が無いときだけ足す
-└─ covers         after search    openBD で書影などを補う。候補があるときだけ足す
+└─ covers         after search    openBD で書影などを補う。候補が無ければ、聞かずに 0 件
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
@@ -144,13 +144,13 @@ book-lookup
 | Google に候補が無い | 1 秒で `pending`。`ndl` が足され、終わると push で終端が届く |
 | 全部の相手が失敗 | 根は `succeeded`。`candidates` は空、`warning` に相手の名前 |
 
-切り替え: 今は、終わるまで答えず、`200` で上の `data` を返す。形が違えば `400 検索語を1〜200文字で入力してください`。
+切り替え: `ctx` が無ければ、終わるまで答えず、`200` で上の `data` を返す。形が違えば `400 検索語を1〜200文字で入力してください`。
 相手は画面 (`ui/books/screens.cpp`) だけ。途中で `pending` を返すので、画面は待たずに登録を続けられる。画面が替わるまで今の応答を残す。
 
 ### 候補の形
 
 `isbn13`、`title`、`authors[]`、`publisher`、`series`、`publishedOn`、`coverUrl`、`url`、`source`、`rating`、`ratingCount`、`salesRank`。
-無い値は `null`。`source` が `llm_inferred` のものは、LLM の答えから作った。
+無い値は `null`。チェーンの封筒は小数を運べないので、`ctx` を付けたときの `rating` は文字列 (`"4.5"`) になる。`source` が `llm_inferred` のものは、LLM の答えから作った。
 
 ## book.bibliography.fill
 
@@ -159,7 +159,7 @@ book-lookup
 | 項目 | 内容 |
 |---|---|
 | 目的 | 題名だけで入った本に、著者や ISBN を足す |
-| 口 | `POST /api/books/{id}/enrich`。チェーン (運び方は未確定) |
+| 口 | `POST /api/books/{id}/enrich`。チェーン |
 | 使う相手 | リポの中に、呼ぶ側は無い |
 | 副作用 | 著者、`isbn13`、出版社、シリーズ、発売日、書影の空いている所を埋める。題名、評価、感想、読んだ日は変えない |
 | `timeoutMs` | 250000。[book.bibliography.lookup](#bookbibliographylookup) に、保存の分を足した |
@@ -182,6 +182,8 @@ book-fill
 
 深さは 3、単位は最大 7。候補が無くても `covers` は 0 件で `succeeded` にする。題名の合う候補が無ければ、何も埋めずに `succeeded` になる。
 
+聞いている間に本が消えると、根は `book-missing` (再試行不可) で `failed` になる。
+
 成功の `data` は `result` と `book`。`result` は `id`、`title`、`filled[]` (埋めた項目の日本語の名前)、`warning`。
 聞いている間に題名を直された本には、何も書かない。拒否の `code` は `MEMORIA_INVALID_ARGUMENT` (`id` の形)、`MEMORIA_NOT_FOUND` (本が無い)、`CHAIN_BUSY`。
 
@@ -191,7 +193,7 @@ book-fill
 | LLM まで聞く本 | 1 秒で `pending`。`saved` の後に push で終端が届く |
 | `google` が失敗し、`ndl` が見つける | 根は `succeeded`。`warning` に `Google Books` |
 
-切り替え: 今は、終わるまで答えず、`200` で上の `data` を返す。無い本は `404 book not found`。見つけた `isbn13` が別の本のものなら `500` になる。
+切り替え: `ctx` が無ければ、終わるまで答えず、`200` で上の `data` を返す。無い本は `404 book not found`。見つけた `isbn13` が別の本のものなら、ISBN だけは入れない。
 
 ## book.bibliography.backfill
 
@@ -200,7 +202,7 @@ book-fill
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面の「書誌を補完」が、題名だけの本を減らす |
-| 口 | `POST /api/books/enrich-missing`。チェーン (運び方は未確定) |
+| 口 | `POST /api/books/enrich-missing`。チェーン |
 | 副作用 | [book.bibliography.fill](#bookbibliographyfill) と同じことを、直した時刻の古い本から 20 冊までにする |
 | `timeoutMs` | 1260000。5 冊の束の 250 秒 × 5 に、選ぶ分を足した |
 | `durable` | `true` |
@@ -227,7 +229,7 @@ book-backfill
 | 20 冊ある | 1 秒で `pending`。束ごとに結果が届き、最後に push で終端が届く |
 | 1 束が失敗 | その束は `failed`、根は `succeeded`。残りの本は埋まる |
 
-切り替え: 今は、20 冊を順に全部調べ終わるまで答えない。最長は 20 × 240 秒になる。もう動いていれば `409 書誌の補完が実行中です`。
+切り替え: `ctx` が無ければ、20 冊を順に全部調べ終わるまで答えない。最長は 20 × 240 秒になる。もう動いていれば `409 書誌の補完が実行中です`。
 相手は画面 (`ui/books/screens.cpp`) だけ。画面が替わるまで今の応答を残す。
 
 ## book.release.list
@@ -251,9 +253,9 @@ book-backfill
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面と Discord の Bot が、週に 1 度の巡回を待たずに探す |
-| 口 | `POST /api/books/new-releases/check`。チェーン (運び方は未確定) |
+| 口 | `POST /api/books/new-releases/check`。チェーン |
 | 副作用 | 見つけた新刊を足す。同じ見張りの同じ題名は一つになる |
-| `timeoutMs` | 910000。10 件の束の 900 秒に、選ぶ分を足した |
+| `timeoutMs` | 3610000。10 件の束の 900 秒を、3 束ずつ 4 回に、選ぶ分を足した |
 | `durable` | `true` |
 | 同時に進める数 | 1 つ。[book.weekly.run](#bookweeklyrun) と合わせて数える。二つ目は[相乗り](common.md#相乗り)する |
 
@@ -263,7 +265,7 @@ book-backfill
 
 ```text
 book-releases
-└─ targets  × 束の数 (10)    著者とシリーズごとに、使う相手へ並べて聞く。束どうしは並列
+└─ targets  × 束の数 (10)    著者とシリーズごとに、使う相手へ聞く。同時に進めるのは 3 束まで
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
@@ -287,7 +289,7 @@ book-releases
 | 30 件の見張り | 1 秒で `pending`。3 束の結果が順に届き、push で終端が届く |
 | 1 束が失敗 | その束は `failed`、根は `succeeded`。ほかの束の新刊は残る |
 
-切り替え: 今は、見張りを 1 件ずつ全部調べ終わるまで答えない。もう動いていれば `409 新刊チェックが実行中です`。
+切り替え: `ctx` が無ければ、見張りを 1 件ずつ全部調べ終わるまで答えない。もう動いていれば `409 新刊チェックが実行中です`。
 相手は画面 (`ui/books/screens.cpp`)。Discord の Bot は、口を通らずに同じ仕事を呼ぶ。画面が替わるまで今の応答を残す。
 
 ## book.release.dismiss
@@ -302,7 +304,7 @@ book-releases
 ### 薦めの形
 
 `id`、`isbn13`、`title`、`authors[]`、`publisher`、`publishedOn`、`url`、`coverUrl`、`origin` (`llm`、`rakuten_ranking`、`google_rating`)、
-`reason`、`rating`、`ratingCount`、`salesRank`、`score`、`generatedAt`、`dismissedAt`。
+`reason`、`rating`、`ratingCount`、`salesRank`、`score`、`generatedAt`、`dismissedAt`。`ctx` を付けたときの `rating` と `score` は文字列になる。
 
 ## book.suggestion.refresh
 
@@ -311,9 +313,9 @@ book-releases
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面と Discord の Bot が、次に読む本の候補を作らせる |
-| 口 | `POST /api/books/suggestions/refresh`。チェーン (運び方は未確定) |
+| 口 | `POST /api/books/suggestions/refresh`。チェーン |
 | 副作用 | 隠していない候補を全部入れ替える。本の題名、著者、評価、札、感想の初めの 80 字を LLM へ送る |
-| `timeoutMs` | 600000。LLM 240 秒、確かめ 300 秒、書影 30 秒に、保存の分を足した |
+| `timeoutMs` | 900000。LLM 240 秒、確かめ 300 秒を 2 回、書影 30 秒に、保存の分を足した |
 | `durable` | `true` |
 | 同時に進める数 | 1 つ。二つ目は[相乗り](common.md#相乗り)する |
 
@@ -326,7 +328,7 @@ book-suggestions
 ├─ sources                          候補を集める
 │  ├─ llm                           ┐
 │  │  ├─ proposals                  │ LLM が本を挙げる
-│  │  └─ checked × 束の数 (6)       │ 並列   after proposals。本当にある本かを確かめる
+│  │  └─ checked × 束の数 (6)       │ 並列   after proposals。本当にある本かを、3 束ずつ確かめる
 │  ├─ rakuten                       │ 好きな著者と札の売れ筋
 │  └─ google                        ┘ 好きな著者の評価の高い本
 ├─ covers           after sources   openBD で書影などを補う
@@ -356,8 +358,8 @@ book-suggestions
 | ふだんの棚 | 1 秒で `pending`。`google` や `rakuten` が先に終わり、`saved` の後に push で終端が届く |
 | LLM が失敗 | `llm` は `failed`、根は `succeeded`。売れ筋と高評価だけで入れ替える |
 
-切り替え: 今は、終わるまで答えない。もう動いていれば `409 サジェスト生成が実行中です`。相手は画面 (`ui/books/screens.cpp`)。
-今は LLM の挙げた本を 1 冊ずつ確かめ、数の上限も無い。画面が替わるまで今の応答を残す。
+切り替え: `ctx` が無ければ、終わるまで答えない。もう動いていれば `409 サジェスト生成が実行中です`。相手は画面 (`ui/books/screens.cpp`)。
+`ctx` が無ければ、LLM の挙げた本を 1 冊ずつ確かめる。どちらも 30 冊までを確かめる。画面が替わるまで今の応答を残す。
 
 ## book.suggestion.dismiss
 
@@ -371,10 +373,10 @@ book-suggestions
 | 項目 | 内容 |
 |---|---|
 | 目的 | 巡回を手で動かして確かめる |
-| 口 | `POST /api/books/run-weekly`。チェーン (運び方は未確定) |
+| 口 | `POST /api/books/run-weekly`。チェーン |
 | 使う相手 | リポの中に、呼ぶ側は無い |
 | 副作用 | [book.release.check](#bookreleasecheck) と [book.suggestion.refresh](#booksuggestionrefresh) の両方。週に 1 度の巡回を済みにはしない |
-| `timeoutMs` | 1510000。新刊の 910 秒に、薦めの 600 秒を足した |
+| `timeoutMs` | 4510000。新刊の 3610 秒に、薦めの 900 秒を足した |
 | `durable` | `true` |
 | 同時に進める数 | 1 つ。[book.release.check](#bookreleasecheck) と合わせて数える |
 
@@ -386,8 +388,8 @@ book-weekly
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `releases` | - | 必須 | `found:整数, errors:文字列[]` | `sources-failed` (再試行可、`partial`)。1 件でも失敗があれば | [新刊の表](#新刊のチェーンの形)と同じ | 上限 910 秒 |
-| `suggestions` | `releases` | 必須 | `suggestions:整数, errors:文字列[]` | 同上 | [薦めの表](#薦めのチェーンの形)と同じ | 上限 600 秒 |
+| `releases` | - | 必須 | `found:整数, errors:文字列[]` | `sources-failed` (再試行可、`partial`)。1 件でも失敗があれば | [新刊の表](#新刊のチェーンの形)と同じ | 上限 3610 秒 |
+| `suggestions` | `releases` | 必須 | `suggestions:整数, errors:文字列[]` | 同上 | [薦めの表](#薦めのチェーンの形)と同じ | 上限 900 秒 |
 
 深さは 5、単位は最大 26。見つけた新刊は、`suggestions` が失敗しても残る。
 
@@ -399,7 +401,7 @@ book-weekly
 | ふだんの週 | 1 秒で `pending`。`releases`、`suggestions` の順に終わり、push で終端が届く |
 | 国会図書館に届かない | `releases` は `failed`、`suggestions` は `skipped`、根は `failed`。見つけた新刊は残る |
 
-切り替え: 今は、終わるまで答えない。もう動いていれば `409 巡回が実行中です`。相手が一つでも失敗すると `500` になり、理由は記録にだけ残る。
+切り替え: `ctx` が無ければ、終わるまで答えない。もう動いていれば `409 巡回が実行中です`。相手が一つでも失敗すると `500` になり、理由は記録にだけ残る。
 自動の巡回は、口を通らずに同じ仕事を呼び、失敗すると 6 時間後にやり直す。
 
 ## book.import.state

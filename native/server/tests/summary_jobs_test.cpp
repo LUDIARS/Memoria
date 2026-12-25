@@ -12,6 +12,7 @@
 #include "bookmarks/summarize.hpp"
 #include "llm/reply_json.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -58,11 +59,84 @@ TEST(summary_interrupted, "要約: 本体が終わるときに途中だった分
 		options.config = [&] { return llm::load_config(database.with(settings::load), [](const char*) { return std::nullopt; }); };
 		options.stop = std::make_shared<const std::atomic<bool>>(true);
 		llm::Runner llm(std::move(options));
+		const runtime::TempDir records("memoria-summary-test");
+		chains::Ledger ledger(records.path(), portus::Logger{});
+		ledger.request_stop();
 		jobs::FifoQueue queue{ portus::Logger{} };
-		CHECK_EQ(bookmarks::enqueue_pending_summaries({ database, files, llm, queue }), std::size_t{ 1 });
+		CHECK_EQ(bookmarks::enqueue_pending_summaries({ database, files, llm, queue, ledger }), std::size_t{ 1 });
 		while (queue.status().depth > 0) std::this_thread::yield();
 		CHECK_STR(database.with([](db::Database& opened) { return testing_support::scalar_text(opened, "SELECT status || ':' || COALESCE(error, '-') FROM bookmarks"); }), "pending:-");
 	}
 	std::error_code error;
 	std::filesystem::remove_all(dir, error);
+}
+
+namespace {
+
+//要約の済んだ行を 1 つ持つ本体。LLM は、すぐ失敗する命令につなぐ
+class SummaryBench {
+public:
+	SummaryBench() : files_(dir()), database_(filled(files_)), llm_(options()), queue_(portus::Logger{}) {}
+	~SummaryBench() {
+		std::error_code error;
+		std::filesystem::remove_all(dir(), error);
+	}
+	SummaryBench(const SummaryBench&) = delete;
+	SummaryBench& operator=(const SummaryBench&) = delete;
+
+	[[nodiscard]] bookmarks::SummaryDeps deps() { return { database_, files_, llm_, queue_, chains_ }; }
+	void run(const char* sql) {
+		database_.with([&](db::Database& db) { db.exec(sql); });
+	}
+	void wait() const {
+		while (queue_.status().depth > 0) std::this_thread::yield();
+	}
+	[[nodiscard]] std::string row() {
+		return database_.with([](db::Database& db) {
+			return testing_support::scalar_text(db, "SELECT status || ':' || COALESCE(summary, '-') || ':' || (error IS NOT NULL) || ':' || "
+				"(SELECT COALESCE(group_concat(category, ','), '') FROM bookmark_categories) FROM bookmarks");
+		});
+	}
+
+private:
+	[[nodiscard]] std::filesystem::path dir() const { return memoria::shared::path_from_utf8(name_.str() + ".d"); }
+	static db::Database filled(const bookmarks::HtmlFiles& files) {
+		db::Database db = testing_support::memory_db();
+		db::ensure_all_schemas(db);
+		db.exec("INSERT INTO bookmarks (id, url, title, html_path, status, summary) VALUES (1, 'https://a.test/', 'a', '" + files.save("<p>x</p>") + "', 'pending', '前の要約');"
+			"INSERT INTO bookmark_categories (bookmark_id, category) VALUES (1, '手で付けた');"
+			"INSERT INTO app_settings (key, value) VALUES ('llm.summarize.provider', 'claude'), ('llm.bin.claude', '/nonexistent/claude')");
+		return db;
+	}
+	llm::RunnerOptions options() {
+		llm::RunnerOptions options;
+		options.config = [this] { return llm::load_config(database_.with(settings::load), [](const char*) { return std::nullopt; }); };
+		options.stop = std::make_shared<const std::atomic<bool>>(false);
+		return options;
+	}
+
+	testing::TempPath name_;
+	bookmarks::HtmlFiles files_;
+	db::SharedDatabase database_;
+	llm::Runner llm_;
+	runtime::TempDir records_{ "memoria-summary-test" };
+	chains::Ledger chains_{ records_.path(), portus::Logger{} };
+	jobs::FifoQueue queue_;
+};
+
+}
+
+TEST(summary_failure_keeps_the_last_one, "要約: 失敗しても、前の要約と、手で付けた分類を残す") {
+	SummaryBench bench;
+	bookmarks::enqueue_summary(bench.deps(), 1);
+	bench.wait();
+	CHECK_STR(bench.row(), "error:前の要約:1:手で付けた");
+}
+
+TEST(summary_not_automatic, "要約: 保存したら要約する設定を切ってあれば、起動のときに積み直さない") {
+	SummaryBench bench;
+	bench.run("INSERT INTO app_settings (key, value) VALUES ('features.bookmarks.auto_summarize', '0')");
+	CHECK_EQ(bookmarks::enqueue_pending_summaries(bench.deps()), std::size_t{ 0 });
+	bench.wait();
+	CHECK_STR(bench.row(), "done:前の要約:0:手で付けた");
 }

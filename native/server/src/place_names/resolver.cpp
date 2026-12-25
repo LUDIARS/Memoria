@@ -50,8 +50,10 @@ void Resolver::start() {
 }
 
 void Resolver::resolve_backlog() {
-	const Json result = resolve_batch(kBacklogLimit, kBacklogStepMs);
-	if (result.at("processed").as_number() > 0) deps_.log.info("[place-resolver] backfill: " + result.dump());
+	const std::vector<Fix> fixes = unresolved_fixes(kBacklogLimit);
+	if (fixes.empty()) return;
+	const std::size_t failed = resolve_each(fixes, kBacklogStepMs, deps_.stop);
+	deps_.log.info("[place-resolver] backfill: processed=" + std::to_string(fixes.size()) + " failed=" + std::to_string(failed));
 }
 
 void Resolver::resolve_in_background(const Fix& fix) {
@@ -67,16 +69,19 @@ void Resolver::resolve_in_background(const Fix& fix) {
 	if (!accepted) deps_.log.warn("[place-resolver] 待っている点が多すぎるので、id=" + std::to_string(fix.id) + " は後回しにします");
 }
 
-Json Resolver::resolve_batch(double limit, double step_ms) {
-	const std::vector<Fix> fixes = deps_.database.with([&](db::Database& db) { return unresolved(db, limit); });
-	int failed = 0;
+std::vector<Fix> Resolver::unresolved_fixes(double limit) const {
+	return deps_.database.with([&](db::Database& db) { return unresolved(db, limit); });
+}
+
+std::size_t Resolver::resolve_each(std::span<const Fix> fixes, double step_ms, const runtime::StopFlag& stop) const {
+	std::size_t failed = 0;
 	for (const Fix& fix : fixes) {
 		const Resolution resolution = resolve(fix);
 		if (resolution.source == "failed") ++failed;
 		deps_.publish(fix.id, resolution);
-		runtime::wait_for(step_of(step_ms), deps_.stop);
+		runtime::wait_for(step_of(step_ms), stop);
 	}
-	return Json::object({ { "processed", fixes.size() }, { "ok", fixes.size() - static_cast<std::size_t>(failed) }, { "failed", failed } });
+	return failed;
 }
 
 Resolution Resolver::resolve(const Fix& fix) const {

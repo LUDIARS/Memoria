@@ -13,7 +13,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) |
 | 使う相手 | [blackbox.decision.list](#blackboxdecisionlist) と [blackbox.decision.judge](#blackboxdecisionjudge) は `browser`。ルールの口は、リポの中と、手元にあるほかのサービスの写しに、呼ぶ所が無い |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 全部の口が単発。判断そのものはこの文書の口では行わず、天気の口などが中で行う。時刻は UTC の `YYYY-MM-DDTHH:MM:SS.sssZ`。
 
@@ -43,7 +43,7 @@
 | 要求 (query) | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `domain` | 文字列 | 任意 | 判断の種類。省くと全部 |
-| `limit` | 整数 | 任意 | 既定 50、1 から 200。小数は 500 になる |
+| `limit` | 整数 | 任意 | 既定 50、1 から 200 |
 
 `status` を渡しても使わない。待っているものだけを返す。
 
@@ -76,13 +76,14 @@
 
 - ルールの判断なら、そのルールの `approvals` か `rejections` を 1 足す。
 - LLM の判断への NG は、それと比べた候補の一致と食い違いを数え直す。OK は、判断に印を付けるだけ。
-- 済んだ判断にもう一度送ると、回数がもう一度進む。前の回数は戻さない。送り直す前に [blackbox.decision.list](#blackboxdecisionlist) を読む。
+- 一つの判断は一度だけ数える。同じ `verdict` をもう一度送っても回数は進まず、逆の `verdict` は断る。送り直してよい。
 
 | エラー | 条件 |
 |---|---|
 | `400 invalid id` | 整数でない |
 | `400 verdict must be 'ok' or 'ng'` | `verdict` が違う |
 | `404 decision not found` | 判断が無い |
+| `409` | もう逆の `verdict` が付いている |
 
 | 入力・状況 | 期待結果 |
 |---|---|

@@ -17,6 +17,11 @@ enum class Scope {
 
 [[nodiscard]] bool has_scoped_access(const RequestOrigin& request, const std::optional<std::string>& offered_token, Scope scope, const EnvLookup& env);
 
+//この端末のブラウザに入れた拡張機能が、直接の loopback で、ブックマークの鍵を付けて送ってきた要求か
+[[nodiscard]] bool is_extension_with_key(const portus::RequestContext& ctx, const EnvLookup& env);
+
+//鍵が無くて断ったときの "error"。画面は、これを見て鍵を尋ねる
+[[nodiscard]] std::string refusal_of(Scope scope);
 //routes のすべてに条件を掛ける (r.use(path, requireScope(scope)) に当たる)。通らなければ 403。
 //POST・PATCH・PUT は application/json だけを受ける (415)。パスが /resummarize で終わるものは本文が無いので除く
 [[nodiscard]] Routes require_scope(Scope scope, const EnvLookup& env, Routes routes);

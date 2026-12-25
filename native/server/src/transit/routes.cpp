@@ -94,8 +94,7 @@ Reply record_ride(const Deps& deps, const RequestContext& ctx) {
 
 Reply list_rides(const Deps& deps, const RequestContext& ctx) {
 	const std::optional<std::string> date = http::text_query(ctx, "date");
-	const std::optional<std::string> sent_limit = ctx.query_first("limit");
-	const double limit = http::js_min(kMaxRides, sent_limit ? js::to_number(Json(*sent_limit)) : kDefaultRides);
+	const double limit = http::js_min(kMaxRides, http::number_query(ctx, "limit", kDefaultRides));
 	return http::json_reply(items_reply(deps.database.with([&](db::Database& db) { return date ? rides_of_date(db, *date) : recent_rides(db, limit); })));
 }
 

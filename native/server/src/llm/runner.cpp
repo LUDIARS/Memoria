@@ -131,6 +131,7 @@ std::string Runner::summarize(const Request& request, const Config& config, cons
 		.base_url = is_gamma ? config.gamma_base_url : options_.openai_base_url,
 		.prompt = request.prompt,
 		.timeout_ms = request.timeout_ms,
+		.stop = request.stop,
 	}, env);
 }
 

@@ -16,6 +16,12 @@ public:
 	using FetchError::FetchError;
 };
 
+//届いたが、読める種類でない (PDF や動画など)
+class UnsupportedContent : public FetchError {
+public:
+	using FetchError::FetchError;
+};
+
 //時間切れか、サーバの停止による打ち切り
 class FetchAborted : public FetchError {
 public:

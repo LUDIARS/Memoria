@@ -12,7 +12,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 日付は、日本時間の `YYYY-MM-DD`。この文書の口だけは、`2026-02-31` のようなありえない日付を断る。会話の本文、記録のファイルの場所、LLM の番地は、どの応答にも入れない。
 
@@ -71,16 +71,16 @@
 
 ## llm.usage.remaining.read
 
-`GET /api/llm-usage/remaining`。副作用なし。契約の残りの推移を Concordia から読む。Memoria には貯めない。
+`GET /api/llm-usage/remaining`。`ctx` を付けるときは、同じ path の `POST`。副作用なし。契約の残りの推移を Concordia から読む。Memoria には貯めない。
 
 | 項目 | 内容 |
 |---|---|
-| 答え方 | チェーン (運び方は未確定)。Concordia の応答を最長 8 秒待つ |
+| 答え方 | チェーン。Concordia の応答を最長 8 秒待つ |
 | `timeoutMs` | 10000 |
 | `durable` | `false` |
 | 同時に進める数 | 2 つまで。待ちは持たない。超えたら `CHAIN_BUSY` |
 
-| 要求 (query) | 型 | 必須 | 値域 |
+| 要求 (`GET` は query、`POST` は本文) | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `range` | 文字列 | 任意 | `3m` (90 日)、`1m` (30 日)、`1w`、`1d`、`1h`。既定 `1w` |
 | `from` | 整数 | 任意 | 初めの時刻 (epoch の秒)。今より後は不可。既定は、今から `range` だけ前 |
@@ -99,7 +99,7 @@ llm-remaining
 | 応答 | 型 | 内容 |
 |---|---|---|
 | `range`、`from`、`to`、`now` | 文字列、整数 | 期間と、読んだ時刻 (秒)。`to` は今より後になることがある |
-| `points[]` | 配列 | `ts`、`provider`、`plan`、`used5hPct`、`usedWeeklyPct`、`reset5hAt`、`resetWeeklyAt`。`ts` と `provider` のほかは `null` になりうる。使った割合で、残りではない |
+| `points[]` | 配列 | `ts`、`provider`、`plan`、`used5hPct`、`usedWeeklyPct`、`reset5hAt`、`resetWeeklyAt`。`ts` と `provider` のほかは `null` になりうる。使った割合で、残りではない。`ctx` を付けたときの割合は文字列 (`"41.5"`) で、点は全部で 1000 までに間引く (契約ごとの終わりの点は残す) |
 
 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -113,7 +113,7 @@ llm-remaining
 | Concordia が遅い | 1 秒で `pending`、終わると push で終端が届く |
 | Concordia が落ちている | `series` は `failed`、根は `failed`。ほかの使用量の口は動く |
 
-切り替え: 今は、終わるまで答えない。要求の間違いは `400`、Concordia の失敗と設定の不足は `502`、本体が止まるところは `503 stopping` で、`error` に日本語の文が入る。
+切り替え: `GET` は、終わるまで答えない。`ctx` の無い `POST` は、口が無いときと同じ `404`。要求の間違いは `400`、Concordia の失敗と設定の不足は `502`、本体が止まるところは `503 stopping` で、`error` に日本語の文が入る。
 相手は画面 (`ui/llm_usage/remaining_view.cpp`) だけ。
 
 ## llm.usage.sync.read
@@ -129,7 +129,7 @@ CLI の記録を読んで、使用量を貯める。
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、今までの記録を読ませ、進み具合を見せる |
-| 口 | `POST /api/llm-usage/sync`。チェーン (運び方は未確定) |
+| 口 | `POST /api/llm-usage/sync`。チェーン |
 | 副作用 | 使用量と、手元の道具の数を書く。記録のファイルは変えない。Genius と手元の LLM を呼ぶ |
 | `timeoutMs` | 3600000。今のコードに上限は無いので、新しく決めた値 |
 | `durable` | `true`。読み終わったファイルの分は残る |
@@ -143,17 +143,17 @@ llm-usage-sync
 ├─ logs             after find-logs        束をまとめるだけ
 │  └─ log-batch     key=b1, b2, …          記録を読んで貯める (64 束まで)
 ├─ reprice          after logs             古い料金表の分を計算し直す
-└─ inventory                               手元の道具を数える
-   ├─ local-files                          スキルと記憶のファイル ┐
-   ├─ genius-cards                         Genius のカードの数    │ 並列
-   └─ local-models                         手元の LLM の一覧      ┘
+└─ inventory                               手元の道具を数える。上の後で、下の 3 つを順に
+   ├─ local-files                          スキルと記憶のファイル
+   ├─ genius-cards                         Genius のカードの数。GENIUS_URL があるときだけ
+   └─ local-models                         手元の LLM の一覧。番地を決めてあるときだけ
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
 | `find-logs` | - | 必須 | `sources:整数` | `logs-unreadable` (再試行可、`none`) | 自分 (ファイル) | 上限なし。案は 60 秒 |
 | `logs` | `find-logs` | 必須 | なし。子をまとめるだけ | `unit-limit` | 自分 | 子による |
-| `log-batch` × 束の数 (64 まで) | - | 任意 | `imported:整数, unchanged:整数, failed:整数, responses:整数` | `storage-failed` (再試行可、`partial`) | 自分 (ファイルと DB) | 上限なし。案は、束を合わせて 3000 秒 |
+| `log-batch` × 束の数 (64 まで。順に進める) | - | 必須 | `imported:整数, unchanged:整数, failed:整数, responses:整数` | `storage-failed` (再試行可、`partial`) | 自分 (ファイルと DB) | 上限なし。案は、束を合わせて 3000 秒 |
 | `reprice` | `logs` | 必須 | `responses:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 上限なし。案は 60 秒 |
 | `inventory` | - | 任意 | なし。子をまとめ、数を保存する | `storage-failed` (再試行可、`none`) | 自分 | 子による |
 | `local-files` | - | 任意 | `skills:整数, memories:整数` | `files-unreadable` (再試行可、`none`) | 自分 (ファイル) | 上限なし。案は 60 秒 |
@@ -166,7 +166,7 @@ llm-usage-sync
 
 ### 応答とエラー
 
-成功の `data` は `scannedSources`、`importedSources`、`unchangedSources`、`failedSources`、`importedResponses`、`repricedResponses`、`inventoryCaptured`。
+成功の `data` は `scannedSources`、`importedSources`、`unchangedSources`、`failedSources`、`importedResponses`、`repricedResponses`、`inventoryCaptured`。`inventory` が失敗しても使用量は貯まり、`inventoryCaptured` が `false` になる。
 `pending` の間は入れない。拒否の `code` は無い。根の失敗は `child-failed`。
 
 | 入力・状況 | 期待結果 |
@@ -180,5 +180,5 @@ llm-usage-sync
 |---|---|
 | 今の口 | 同じ path。`202` で [llm.usage.sync.read](#llmusagesyncread) と同じ形をすぐ返す。読んでいる間は、始めずに今の様子を返す |
 | 今の相手 | 画面 (`ui/llm_usage/screens.cpp`)。2 秒ごとに [llm.usage.read](#llmusageread) を読み直し、`sync` を見る |
-| 変わること | Genius と手元の LLM に届かなかったことが分かる。今は DB にだけ残り、数が `null` か空になる。再起動の後も続く |
+| 変わること | Genius と手元の LLM に届かなかったことが分かる。`ctx` が無ければ DB にだけ残り、数が `null` か空になる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |

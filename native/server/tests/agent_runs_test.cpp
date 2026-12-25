@@ -74,6 +74,23 @@ TEST(agent_runs_patience, "任せた作業: 長すぎれば止めて、失敗に
 	CHECK(row.at("summary").as_string().ends_with("started"));
 }
 
+TEST(agent_runs_cancelled, "任せた作業: 利用者が止めたものは、止まったあとも中止のまま残る") {
+	Fixture fixture("sleep 60");
+	(void)fixture.start();
+	CHECK(!fixture.runs.cancel(1).has_value());
+	CHECK_STR(fixture.wait(1).at("status").as_string(), "cancelled");
+}
+
+TEST(agent_runs_left_behind, "任せた作業: 前の本体が見届けなかったものだけを失敗にする") {
+	Fixture fixture("true");
+	fixture.database.with([](db::Database& db) {
+		db.exec("INSERT INTO agent_runs (id, agent, status, mode) VALUES (1, 'gemini', 'running', 'local'), (2, 'gemini', 'pending', 'concordia'), (3, 'gemini', 'running', 'concordia'), (4, 'gemini', 'done', 'local')");
+		CHECK_EQ(agents::settle_interrupted_runs(db, "2026-01-01T00:00:00.000Z"), std::size_t{ 2 });
+		CHECK_STR(testing_support::scalar_text(db, "SELECT group_concat(status || ':' || COALESCE(finished_at, '-'), ' ') FROM (SELECT * FROM agent_runs ORDER BY id)"),
+			"failed:2026-01-01T00:00:00.000Z failed:2026-01-01T00:00:00.000Z running:- done:-");
+	});
+}
+
 TEST(agent_runs_limit, "任せた作業: 同時に走らせるのは 8 つまで。止めれば、また始められる") {
 	Fixture fixture("sleep 60");
 	for (int i = 0; i < 8; ++i) (void)fixture.start();
