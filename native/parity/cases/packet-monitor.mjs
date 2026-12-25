@@ -13,6 +13,8 @@ const fakeTshark = fileURLToPath(new URL('../fixtures/bin/fake-tshark.sh', impor
 const get = (path, more) => ({ path: `/api/packet-monitor/${path}`, ...more });
 const post = (path, body, note) => ({ method: 'POST', path: `/api/packet-monitor/${path}`, body, note });
 const remove = (key) => ({ method: 'DELETE', path: `/api/packet-monitor/registered/${key}` });
+// Node 版は、復号された鍵をもう一度復号するので、「%」を含むものを外せない。C++ 版は登録したとおりの鍵で外す
+const removed = (key, ok) => ({ ...remove(encodeURIComponent(key)), native: (response) => response.status === 200 && JSON.parse(response.body).ok === ok });
 const summary = (query = '') => get(`summary?resolve_ptr=0${query}`);
 
 const reads = [
@@ -22,7 +24,7 @@ const reads = [
 const registering = [
   ...[{}, { key: 5 }, { key: ' ' }, 'null', '[]', '{', '"x"'].map((body) => post('registered', body)),
   ...[{ key: ' example.test ', note: '確認した' }, { key: 'Zeta.test' }, { key: 'zeta.test', note: 5 }, { key: '10.0.0.2' }, { key: '10.0.0.10' }, { key: '100% の宛先' }, { key: '名前 😀/?#', note: '"引用"\n改行\u0001' }, { key: 'example.test', note: '書き直し' }, { key: '203.0.113.9' }].map((body) => post('registered', body)),
-  get('registered'), summary(), remove('zeta.test'), remove('zeta.test'), remove('none'), remove(encodeURIComponent('名前 😀/?#')), remove('100%25%20%E3%81%AE%E5%AE%9B%E5%85%88'), remove(encodeURIComponent('100%25 の宛先')), remove('kept'), remove(''), get('registered'),
+  get('registered'), summary(), remove('zeta.test'), remove('zeta.test'), remove('none'), remove(encodeURIComponent('名前 😀/?#')), removed('100% の宛先', true), removed('100%25 の宛先', false), remove('kept'), remove(''), get('registered'),
 ];
 // hosts に名前がいくつもあるとき、どれを答えるかは部品で違う
 const anyName = (body) => body.replace(/"name":"[^"]+"/g, '"name":"<引けた>"');
@@ -61,6 +63,9 @@ const inspecting = [
 
 const kept = JSON.stringify([{ key: 'kept', note: '前から', extra: { a: [1] } }, { key: '' }, { key: 5 }, null, 'x', { key: '198.51.100.20' }, { key: 'kept', note: '後のもの' }, { key: 'api.example.test', added_at: '2020-01-01T00:00:00.000Z' }]);
 const registeredFile = (server) => maskNow(readFileSync(join(dirname(server.dbPath), 'packet-monitor-registered.json'), 'utf8'));
+
+// 「%」を含む鍵を外す要求は、Node 版だけが失敗の記録を残す
+export const fixRow = (table, row) => (table !== 'app_http_errors' ? row : row.status === 500 && row.path.startsWith('/api/packet-monitor/registered/') ? null : { ...row, id: 0 });
 
 export async function setup() {
   const api = await startFakeApi();

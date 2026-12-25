@@ -185,10 +185,10 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 見張っているリポのコミットを数える |
-| 口 | `GET /api/trends/github` |
-| 答え方 | チェーン (運び方は未確定) |
+| 口 | `GET /api/trends/github`。チェーンは、同じ path の `POST` で始める |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | なし。結果をメモリに 5 分控える |
-| `timeoutMs` | 90000。リポ 64 件を 8 件ずつ、1 件 10 秒で 80 秒と余裕 |
+| `timeoutMs` | 90000。リポを 8 件ずつ、1 件 10 秒まで、合わせて 80 秒までと余裕。間に合わなかったリポは失敗にする |
 | `retainMs` | 3600000 |
 | `durable` | `false` |
 | `cancel` | `cooperative` |
@@ -198,25 +198,26 @@
 
 | 項目 | 型 | 必須 | 値域 |
 |---|---|---|---|
-| `days` | 数 | 任意 | 既定 30。±20000 に寄せる。数でなければ既定 |
+| `days` | 数か、数の文字列 | 任意 | 既定 30。±20000 に寄せる。数でなければ既定 |
 
 ### チェーンの形
 
 ```text
 github-trend
-└─ repo × 見張っているリポの数 (上限 64、並列 8)   コミットを数える
+└─ repo × 見張っているリポの数 (上限 200、並列 8)   コミットを数える
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `repo`。`key` はリポの名前 | - | 任意 | `repo:文字列, count:整数, samples:{ sha, message }[]` | `github-refused` (番号を入れる)、`github-unreachable` (再試行可) | 自分から GitHub の `/repos/{repo}/commits` | 0.5 秒、上限 10 秒 |
+| `repo`。`key` はリポの名前 | - | 任意 | `repo:文字列, count:整数, samples:{ sha, message }[]` | `github-refused` (再試行不可)、`github-unreachable` (再試行可) | 自分から GitHub の `/repos/{repo}/commits` | 0.5 秒、上限 10 秒 |
 
-- 深さは 2。単位の数は最大 65。
-- 一つのリポが失敗しても、ほかは止めない。
+- 深さは 2。単位の数は最大 201。控えがあれば、単位を作らずに答える。
+- 一つのリポが失敗しても、ほかは止めない。どのリポも読めなければ、根は `github-unavailable` (再試行可)。
+- 読めないリポがあった答えは、控えない。
 
 ### 応答とエラー
 
-成功の `data` は `enabled:真偽, total:整数, series:{ date, count }[]`。日付は UTC。使う人とリポを設定していなければ `enabled: false, reason: "github_not_configured"`。
+成功の `data` は `enabled:真偽, total:整数, failed:整数, repos:{ repo, count, samples }[], series:{ date, count }[]`。`failed` は読めなかったリポの数。日付は UTC。使う人とリポを設定していなければ `enabled: false, reason: "github_not_configured"`。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -239,7 +240,7 @@ github-trend
 | 今の口 | リポを順番に聞き、全部終わるまで最大 60 秒答えない。失敗も `200 { enabled: true, error, total: 0, repos: [], series: [] }` |
 | 今の相手 | `/ui/trends/commits` |
 | 変わること | 届いたリポから見える。一つの失敗で全部が 0 にならない |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## recommendation.read
 

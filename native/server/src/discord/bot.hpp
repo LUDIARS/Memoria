@@ -62,7 +62,7 @@ public:
 	bool post(const std::string& kind, const std::string& text);
 	bool announce(const std::string& text);
 	bool post_briefing(const std::vector<std::string>& parts);
-	[[nodiscard]] PostedNews post_news();
+	[[nodiscard]] PostedNews post_news(const FindDigest& find_digest);
 	[[nodiscard]] PostedRecommendations post_recommendations();
 
 	//チェーンで頼まれた分を、裏で送る。結果は { messageId } と { items, posted }。

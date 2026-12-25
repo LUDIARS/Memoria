@@ -4,8 +4,11 @@
 #include <optional>
 #include <string>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
+#include "js/coerce.hpp"
 #include "release_watch/config_check.hpp"
 #include "release_watch/settings.hpp"
 
@@ -16,6 +19,8 @@ using portus::Reply;
 using portus::RequestContext;
 
 namespace {
+
+const chains::Operation kRefresh{ .number = 0x1810, .root = "release-refresh", .timeout_ms = 7'200'000, .lane = kLane, .is_same_machine_only = true, .is_durable = true };
 
 Reply replace_config(db::SharedDatabase& database, const RequestContext& ctx) {
 	const CheckedConfig checked = check_config(http::read_json(ctx).value_or(Json()));
@@ -36,14 +41,19 @@ Reply refresh(db::SharedDatabase& database, Collector& collector, const RequestC
 
 }
 
-http::Routes routes(db::SharedDatabase& database, Collector& collector) {
+http::Routes routes(db::SharedDatabase& database, Collector& collector, chains::Ledger& ledger) {
 	return {
 		portus::RouteDef("GET", "/api/release-watch/config", [&database](RequestContext&) { return http::json_reply(database.with(load_config)); }),
 		portus::RouteDef("PUT", "/api/release-watch/config", [&database](RequestContext& ctx) { return replace_config(database, ctx); }),
 		portus::RouteDef("GET", "/api/release-watch/digest", [&database, &collector](RequestContext&) {
 			return http::json_reply(Json::object({ { "digest", database.with(load_digest) }, { "busy", collector.is_busy() } }));
 		}),
-		portus::RouteDef("POST", "/api/release-watch/refresh", [&database, &collector](RequestContext& ctx) { return refresh(database, collector, ctx); }),
+		chains::with_chain(portus::RouteDef("POST", "/api/release-watch/refresh", [&database, &collector](RequestContext& ctx) { return refresh(database, collector, ctx); }), kRefresh,
+			[&database, &collector](const RequestContext&, const Json& params) {
+				const std::optional<std::string> source = js::string_only(params.at("source"));
+				if (source && !has_source(database.with(load_config), *source)) throw chains::not_found("unknown source");
+				return chains::Order{ source.value_or(kEverySource), [&collector, source](const chains::WorkPtr& work) { collector.start(source, work); } };
+			}, ledger),
 	};
 }
 

@@ -77,6 +77,10 @@ std::string shortened(const std::string& reply) {
 
 }
 
+bool has_answer(const std::string& reply) {
+	return !object_in_reply(reply).members().empty();
+}
+
 std::string endpoint_prompt(const std::string& target, const Json& body) {
 	constexpr std::size_t kMaxRemotes = 20;
 	constexpr std::size_t kMaxProcesses = 10;

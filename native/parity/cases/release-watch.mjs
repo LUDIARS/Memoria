@@ -109,7 +109,8 @@ const stored = (value, config = '{"enabled":1}') => ({ ownSettings: ['release_wa
 export const variants = [
   { name: 'crawl', setup: () => setupWith(BY_API, { MEMORIA_GITHUB_TOKEN: 'own-token', GITHUB_TOKEN: 'other' }, crawling) },
   { name: 'claude-args', setup: () => setupWith(ECHO_CLAUDE, { GITHUB_TOKEN: 'env-token' }, (base) => [put(config([github('r'), source('page', 'html', `${base}/page`)], { versionsPerSource: 1 })), refresh()]) },
-  { name: 'llm-fails', setup: () => setupWith(NO_CLAUDE, { MEMORIA_GITHUB_TOKEN: '' }, (base) => [put(config([github('r'), source('page', 'html', `${base}/page`)])), refresh(), refresh('', '失敗した版は、もう頼まない')]) },
+  // C++ 版は、失敗した版を次の巡回でもう一度頼む (Node 版は頼まない)。そこは release_watch_chain_test.cpp で見る
+  { name: 'llm-fails', setup: () => setupWith(NO_CLAUDE, { MEMORIA_GITHUB_TOKEN: '' }, (base) => [put(config([github('r'), source('page', 'html', `${base}/page`)])), refresh()]) },
   ...Object.entries(STORED).map(([name, value]) => ({ name: `digest-${name}`, ...stored(value) })),
   { name: 'broken-config', ...stored(digest(), '{"enabled":1}'), requests: [getConfig, refresh(), refresh('?source=s'), getDigest] }, { name: 'unreadable-config', ...stored(digest(), '{'), requests: [getConfig, refresh()] },
 ];

@@ -15,6 +15,7 @@
 #include "db/json_row.hpp"
 #include "js/date_parse.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -95,7 +96,9 @@ TEST(furusato_arrival, "ふるさと納税: 発送の知らせは 2 回まで。
 TEST(furusato_bookmark_edit, "ふるさと納税: 気になる品を直すとき、書かれていない項目は変えない") {
 	db::SharedDatabase database(open_memory());
 	llm::Runner runner{ llm::RunnerOptions{} };
-	furusato::GiftApp app({ .database = database, .llm = runner, .announce = {}, .record_donation = [](db::Database&, double) {}, .log = {} });
+	const runtime::TempDir dir("memoria-furusato-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
+	furusato::GiftApp app({ .database = database, .llm = runner, .chains = ledger, .announce = {}, .record_donation = [](db::Database&, double) {}, .log = {} });
 	CHECK(!app.is_open());
 	const http::Routes routes = app.routes();
 	const auto ask = [&](std::string_view method, const char* path, const char* id, const char* body) {
@@ -120,8 +123,10 @@ TEST(furusato_bookmark_edit, "ふるさと納税: 気になる品を直すとき
 TEST(furusato_donated_twice, "ふるさと納税: 続けて寄付にしても、返礼品と傾向は 1 つだけ。無くせない項目は消せない") {
 	db::SharedDatabase database(open_memory());
 	llm::Runner runner{ llm::RunnerOptions{} };
+	const runtime::TempDir dir("memoria-furusato-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
 	std::vector<double> donated;
-	furusato::GiftApp app({ .database = database, .llm = runner, .announce = {}, .record_donation = [&](db::Database&, double amount) { donated.push_back(amount); }, .log = {} });
+	furusato::GiftApp app({ .database = database, .llm = runner, .chains = ledger, .announce = {}, .record_donation = [&](db::Database&, double amount) { donated.push_back(amount); }, .log = {} });
 	const http::Routes routes = app.routes();
 	const auto ask = [&](std::string_view method, const std::string& path, const char* body) {
 		portus::RequestContext ctx;

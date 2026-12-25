@@ -70,6 +70,7 @@
 #include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "weather/briefing_maker.hpp"
 #include "weather/morning_briefing.hpp"
 #include "weather/rain_alert.hpp"
 #include "wifi/locator.hpp"
@@ -189,6 +190,7 @@ private:
 	ai_hub::Schedule article_schedule_;
 	blackbox::Engine rule_engine_;
 	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
+	weather::BriefingMaker briefings_;
 	weather::MorningBriefing morning_briefing_;
 	briefing::Schedule briefing_schedule_;
 	rail_status::Board rail_board_;

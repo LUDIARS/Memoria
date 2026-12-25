@@ -7,6 +7,7 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "net/public_hop.hpp"
 #include "runtime/stop.hpp"
 #include "shopping/source.hpp"
@@ -21,8 +22,8 @@ struct Crawled {
 	portus::Json failures;			//[{ sourceId, sourceName, message }]
 };
 
-//同時に取りに行くのは 4 店まで。1 店の失敗は failures に入れて、ほかの店は続ける
-[[nodiscard]] Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, const runtime::StopFlag& stop);
+//step の下に、店ごとの単位を足して進める。同時に取りに行くのは 4 店まで。1 店の失敗は failures に入れて、ほかの店は続ける
+[[nodiscard]] Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, chains::Step& step, const net::PublicNetwork& network = {});
 
 //送料込みの安い順。送料の分からないものは後ろで、値段の順
 [[nodiscard]] bool is_cheaper(const Offer& left, const Offer& right);

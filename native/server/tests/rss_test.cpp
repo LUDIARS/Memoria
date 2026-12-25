@@ -13,12 +13,14 @@
 #include "db/json_row.hpp"
 #include "js/date_parse.hpp"
 #include "memory_db.hpp"
+#include "outside_network.hpp"
 #include "net/fetch_error.hpp"
 #include "rss/background.hpp"
 #include "rss/discover.hpp"
 #include "rss/fetch_feed.hpp"
 #include "rss/parse_feed.hpp"
 #include "rss/prompts.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 #include "xml/loose_parser.hpp"
 
@@ -52,13 +54,6 @@ std::string response(const std::string& body) {
 }
 
 //どの名前も公開のアドレスとして引き、テスト用の相手へつなぐ
-net::PublicNetwork network_to(int port) {
-	return {
-		.lookup = [](const std::string&) { return std::vector{ *net::parse_ip_address("198.51.100.7") }; },
-		.connect = [port](const net::IpAddress&, int, const net::Patience& patience) { return net::connect_to(*net::parse_ip_address("127.0.0.1"), port, patience); },
-	};
-}
-
 }
 
 //期待値は Node 版の new Date(文字列).toISOString()
@@ -112,7 +107,7 @@ TEST(rss_hostile, "RSS: 閉じない札の並んだ大きな入力でも、す�
 
 TEST(rss_fetch_limits, "RSS: 大きすぎるフィードと、公開でない行き先を断る") {
 	testing_support::CannedServer server({ response(std::string(5 * 1024 * 1024 + 1, ' ')), "HTTP/1.1 302 Found\r\nlocation: http://127.0.0.1/\r\n\r\n", response("\xEF\xBB\xBF<a>\xFF</a>") });
-	const net::PublicNetwork network = network_to(server.port());
+	const net::PublicNetwork network = testing_support::network_to(server.port());
 	const auto fetch = [&] { return rss::fetch_feed("http://a.test/", 10s, {}, network); };
 	try {
 		(void)fetch();
@@ -157,8 +152,10 @@ struct Fixture {
 	db::SharedDatabase database;
 	std::shared_ptr<std::atomic<bool>> stop = std::make_shared<std::atomic<bool>>(false);
 	llm::Runner llm{ { .config = [this] { return llm::load_config(database.with(settings::load), [](const char*) { return std::nullopt; }); }, .stop = stop, .log = {} } };
-	rss::Editor editor{ { .database = database, .llm = llm, .fetch_page = {}, .stop = stop, .log = {} } };
-	rss::Collector collector{ { .database = database, .editor = editor, .notify = {}, .stop = stop, .log = {} } };
+	runtime::TempDir dir{ "memoria-rss" };
+	chains::Ledger ledger{ dir.path(), {} };
+	rss::Editor editor{ { .database = database, .llm = llm, .chains = ledger, .fetch_page = {}, .log = {} } };
+	rss::Collector collector{ { .database = database, .editor = editor, .chains = ledger, .notify = {}, .fetch_feed = {}, .stop = stop, .log = {} } };
 	rss::Background background{ { database, collector, stop, {} } };
 };
 
@@ -182,6 +179,7 @@ TEST(rss_interrupted, "RSS: 本体が終わるときに途中だった採点は�
 	fixture.background.score_soon(3);
 	wait_until([&] { return !fixture.server.requests().empty(); });
 	*fixture.stop = true;
+	fixture.ledger.request_stop();
 	fixture.background.stop();
 	CHECK_EQ(fixture.waiting(), 3.0);
 }

@@ -86,7 +86,7 @@ RainVerdict judge_rain(const WeatherDeps& deps, const RainQuestion& question) {
 				.output = output_of(features.at("peakAgreement").as_number() >= kLikelyAgreement), .confidence = 0.5,
 				.rationale = "LLM 応答が得られず一致率で暫定判定",
 			},
-			.read_output = read_output,
+			.read_output = read_output, .stop = deps.stop,
 		});
 	});
 

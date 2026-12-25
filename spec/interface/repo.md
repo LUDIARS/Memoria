@@ -91,12 +91,12 @@ GitHub の鍵は、日記の設定の `github_token`、無ければ `MEMORIA_GH_
 |---|---|
 | 目的 | リポを見張りに加える |
 | 口 | `POST /api/repos` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 行を足し、控えを作る |
 | `timeoutMs` | 65000。`repo` の 30 秒と、並列の 4 つの 30 秒と余裕 |
 | `retainMs` | 3600000 |
 | `durable` | `true`。行は残る |
-| `cancel` | `none` |
+| `cancel` | `cooperative`。足した行は残る |
 | 同時に進める数 | 4。超えたら `CHAIN_BUSY` |
 
 ### 要求
@@ -120,17 +120,18 @@ repo-create
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
 | `save` | - | 必須 | `item:RepoCard` | `duplicate` (再試行不可) | 自分 | 0.01 秒、上限 1 秒 |
-| `repo` | `save` | 任意 | `default_branch:文字列` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `commit` | `repo` | 任意 | `last_commit_*` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `pulls` | `repo` | 任意 | `open_pr_count, items:RepoItem[]` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `issues` | `repo` | 任意 | `open_issue_count, items:RepoItem[]` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `ci` | `repo` | 任意 | `ci_*` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `repo` | `save` | 任意 | `default_branch:文字列` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `commit` | `repo` | 任意 | `last_commit_*` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `pulls` | `repo` | 任意 | `open_pr_count, items:RepoItem[]` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `issues` | `repo` | 任意 | `open_issue_count, items:RepoItem[]` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `ci` | `repo` | 任意 | `ci_*` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
 
 - 深さは 2。単位の数は 7。
 - GitHub に届かなくても、根は `succeeded`。登録はできているから。
 - `repo` の後の 4 つは並列に進める。一つが失敗しても、ほかは止めず、`fetch_error` に理由を残す。
 - `repo` が失敗したら、`fetch_error` だけを書き、前に取れた中身と `fetched_at` を残す。
-- 失敗した項目は前の値を残す。今は、取り直しに失敗すると前の値も null になる (`store.cpp` の `save_summary`)。直す。
+- 失敗した項目は、前の値と、前に控えた PR・issue を残す。
+- `repo` が読めなければ、その先の 4 つは作らない。
 
 ### 応答とエラー
 
@@ -139,7 +140,7 @@ repo-create
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
 | 400 `GitHub の URL か owner/name 形式で入力してください` | 0 | 読めない形 | 直す |
-| 409 `登録済みです: …` | 0 | 同じリポがある | 足さない |
+| 409 `登録済みです: …` | 0 | 今の口で、同じリポがある。チェーンでは `save` が `duplicate` で失敗する | 足さない |
 | `CHAIN_BUSY` | 1 | 同じ仕事が動いている | 終わるのを待つ |
 
 ### 状態と受け入れケース
@@ -156,10 +157,10 @@ repo-create
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | GitHub に最大 5 回、順番に聞き終わるまで答えない (最大 150 秒)。`201 { item }` |
+| 今の口 | GitHub に最大 5 回聞き終わるまで答えない (最大 60 秒)。`201 { item }` |
 | 今の相手 | `/ui/database/projects` |
 | 変わること | 1 秒で答え、項目が一つずつ埋まる |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## repo.delete
 
@@ -188,7 +189,7 @@ repo-create
 |---|---|
 | 目的 | 一つのリポを取り直す |
 | 口 | `POST /api/repos/{id}/refresh` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 控えを書き換える |
 | 使う相手 | 今は呼ぶ所が無い |
 | `timeoutMs` | 65000。`repo.create` と同じ |
@@ -214,20 +215,21 @@ repo-refresh
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `repo` | - | 必須 | `default_branch:文字列` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `commit` | `repo` | 任意 | `last_commit_*` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `pulls` | `repo` | 任意 | `open_pr_count, items:RepoItem[]` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `issues` | `repo` | 任意 | `open_issue_count, items:RepoItem[]` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
-| `ci` | `repo` | 任意 | `ci_*` | `github-refused` (番号と文を入れる)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `repo` | - | 任意 | `default_branch:文字列` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `commit` | `repo` | 任意 | `last_commit_*` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `pulls` | `repo` | 任意 | `open_pr_count, items:RepoItem[]` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `issues` | `repo` | 任意 | `open_issue_count, items:RepoItem[]` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
+| `ci` | `repo` | 任意 | `ci_*` | `github-refused` (利用の制限のときだけ再試行可)、`github-unreachable` (再試行可) | 自分から GitHub | 0.4 秒、上限 30 秒 |
 
 - 深さは 2。単位の数は 6。
 - `repo` の後の 4 つは並列に進める。一つが失敗しても、ほかは止めず、`fetch_error` に理由を残す。
 - `repo` が失敗したら、`fetch_error` だけを書き、前に取れた中身と `fetched_at` を残す。
-- 失敗した項目は前の値を残す。今は、取り直しに失敗すると前の値も null になる (`store.cpp` の `save_summary`)。直す。
+- 失敗した項目は、前の値と、前に控えた PR・issue を残す。
+- `repo` が読めなければ、その先の 4 つは作らない。
 
 ### 応答とエラー
 
-成功の `data` は `item:RepoCard`。
+成功の `data` は `item:RepoCard`。`repo` が読めなければ、根は `repo-unreadable` (再試行可) で失敗する。GitHub でないリポは `unsupported-provider`。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -249,10 +251,10 @@ repo-refresh
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | 終わるまで最大 150 秒答えない。GitHub の失敗も 200 で、`item.fetch_error` に入れる |
+| 今の口 | 終わるまで最大 60 秒答えない。GitHub の失敗も 200 で、`item.fetch_error` に入れる |
 | 今の相手 | なし |
 | 変わること | 1 秒で答える。失敗は `failed` で分かる |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## repo.refresh-all
 
@@ -260,7 +262,7 @@ repo-refresh
 |---|---|
 | 目的 | 全部のリポを取り直す |
 | 口 | `POST /api/repos/refresh` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 控えを書き換える |
 | `timeoutMs` | 610000。リポ 36 件を 4 件ずつ、1 件 65 秒で 585 秒と余裕 |
 | `retainMs` | 3600000 |
@@ -276,15 +278,15 @@ repo-refresh
 
 ```text
 repo-refresh-all
-└─ repo-refresh × リポの数 (上限 36、並列 4)   一つのリポを取り直す (下は repo.refresh の木)
+└─ repo-refresh × リポの数 (上限 200、並列 4)   一つのリポを取り直す (下は repo.refresh の木)
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `repo-refresh`。`key` はリポの `id` | - | 任意 | `item:RepoCard` | [`repo.refresh`](#reporefresh) と同じ | 自分 (`repo.refresh`) | 1.5 秒、上限 65 秒 |
+| `repo-refresh`。`key` はリポの `id` | - | 任意 | `item:RepoCard` | [`repo.refresh`](#reporefresh) の根と同じ。利用の制限に当たった後は `rate-limited` (再試行可) | 自分 (`repo.refresh`) | 1.5 秒、上限 65 秒 |
 
-- 深さは 3。単位の数は最大 217 (根 1、36 件 × 6)。36 件を超えたら、控えの古い順に 36 件。
-- GitHub の利用の制限に当たらないように、リポを始める間を 200 ms 空ける。`github-refused` で番号が 403 か 429 なら、残りを `skipped` にする。
+- 深さは 3。単位の数は最大 217 (根 1、36 件 × 6)。36 件を超えたら、リポの中の単位は見せずに、リポごとに 1 つにする。200 件を超えたら、控えの古い順に 200 件。
+- GitHub の利用の制限に当たらないように、リポを始める間を 200 ms 空ける。利用の制限 (429 か、残りが 0 の 403) に当たったら、残りは聞かずに `rate-limited` で終え、前の控えを残す。
 
 ### 応答とエラー
 
@@ -308,7 +310,7 @@ repo-refresh-all
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | リポを 1 件ずつ取り直し、全部終わるまで答えない (最大で 件数 × 150 秒)。`200 { items }` |
+| 今の口 | リポを 1 件ずつ取り直し、全部終わるまで答えない (最大で 件数 × 60 秒)。`200 { items }` |
 | 今の相手 | `/ui/database/projects` |
 | 変わること | 1 秒で答え、リポごとに届く |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |

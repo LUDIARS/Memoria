@@ -105,6 +105,7 @@ add_library(memoria_server_core STATIC
 	src/charset/single_byte_tables.cpp
 	src/chains/connections.cpp
 	src/chains/desk.cpp
+	src/chains/fitting.cpp
 	src/chains/ledger.cpp
 	src/chains/number_text.cpp
 	src/chains/operation.cpp
@@ -466,6 +467,7 @@ add_library(memoria_server_core STATIC
 	src/release_watch/summary.cpp
 	src/release_watch/text.cpp
 	src/repo_watch/github_summary.cpp
+	src/repo_watch/refresher.cpp
 	src/repo_watch/repo_input.cpp
 	src/repo_watch/routes.cpp
 	src/repo_watch/store.cpp
@@ -768,6 +770,7 @@ add_library(memoria_server_core STATIC
 	src/user_apps/trends.cpp
 	src/weather/asked_location.cpp
 	src/weather/briefing.cpp
+	src/weather/briefing_maker.cpp
 	src/weather/codes.cpp
 	src/weather/ensemble.cpp
 	src/weather/ensemble_routes.cpp
@@ -947,6 +950,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/furusato_chain_test.cpp
 		tests/furusato_test.cpp
 		tests/github_commits_test.cpp
 		tests/home_presence_test.cpp
@@ -963,6 +967,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/meals_test.cpp
 		tests/mqtt_test.cpp
 		tests/outbound_check_test.cpp
+		tests/packet_monitor_chain_test.cpp
 		tests/packet_monitor_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
@@ -974,11 +979,16 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/recommendation_runs_test.cpp
 		tests/regexp_test.cpp
 		tests/release_watch_test.cpp
+		tests/repo_watch_chain_test.cpp
 		tests/repo_watch_test.cpp
+		tests/trends_chain_test.cpp
 		tests/request_path_test.cpp
 		tests/request_values_test.cpp
 		tests/outside_chain_test.cpp
 		tests/resumed_jobs_test.cpp
+		tests/release_watch_chain_test.cpp
+		tests/rss_chain_test.cpp
+		tests/shopping_chain_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp
 		tests/waiting_limit_test.cpp
@@ -986,6 +996,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/scoped_access_test.cpp
 		tests/shape_check_test.cpp
 		tests/shopping_test.cpp
+		tests/spending_chain_test.cpp
 		tests/spending_log_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp
@@ -1003,6 +1014,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/ui_text_test.cpp
 		tests/ui_userapps_test.cpp
 		tests/uptime_tracker_test.cpp
+		tests/weather_chain_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp
 		tests/workplaces_test.cpp

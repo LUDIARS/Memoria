@@ -21,13 +21,17 @@ std::string select(const char* rest) {
 
 constexpr const char* kSummaryColumns[] = {
 	"default_branch", "open_pr_count", "open_issue_count", "last_commit_sha", "last_commit_message", "last_commit_url", "last_commit_at",
-	"ci_status", "ci_conclusion", "ci_url", "ci_workflow_name", "ci_run_at", "fetch_error",
+	"ci_status", "ci_conclusion", "ci_url", "ci_workflow_name", "ci_run_at",
 };
 
 }
 
 Json list(db::Database& db) {
 	return db::select_all(db, select("ORDER BY sort_order ASC, id ASC").c_str());
+}
+
+Json stalest(db::Database& db, std::size_t limit) {
+	return db::select_all(db, select("ORDER BY fetched_at ASC, id ASC LIMIT ?").c_str(), { limit });
 }
 
 Json find(db::Database& db, double id) {
@@ -52,17 +56,20 @@ void save_summary(db::Database& db, double id, const Summary& summary) {
 		db::execute(db, "UPDATE repo_watch SET fetch_error = ? WHERE id = ?", { summary.columns.at("fetch_error"), id });
 		return;
 	}
+	lapilli::sqlite::Transaction transaction(db);
 	std::string assignments;
 	std::vector<Json> values;
 	for (const char* column : kSummaryColumns) {
+		const Json* value = summary.columns.find(column);
+		if (!value) continue;
 		assignments += std::string(column) + " = ?, ";
-		values.push_back(summary.columns.at(column));
+		values.push_back(*value);
 	}
+	values.push_back(summary.columns.at("fetch_error"));
 	values.emplace_back(id);
-	db::execute(db, ("UPDATE repo_watch SET " + assignments + "fetched_at = datetime('now') WHERE id = ?").c_str(), values);
+	db::execute(db, ("UPDATE repo_watch SET " + assignments + "fetch_error = ?, fetched_at = datetime('now') WHERE id = ?").c_str(), values);
 
-	lapilli::sqlite::Transaction transaction(db);
-	db::execute(db, "DELETE FROM repo_watch_items WHERE repo_id = ?", { id });
+	for (const std::string& kind : summary.kinds) db::execute(db, "DELETE FROM repo_watch_items WHERE repo_id = ? AND kind = ?", { id, kind });
 	for (const Json& item : summary.items.items()) {
 		db::execute(db, "INSERT INTO repo_watch_items (repo_id, kind, number, title, html_url, state, author, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 			{ id, item.at("kind"), item.at("number"), item.at("title"), item.at("html_url"), item.at("state"), item.at("author"), item.at("updated_at") });

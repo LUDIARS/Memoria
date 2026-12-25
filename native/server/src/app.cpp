@@ -163,7 +163,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
 		  .database = database_, .editor = feed_editor_,
-		  .notify = notifier(),
+		  .chains = ledger_, .notify = notifier(), .fetch_feed = {},
 		  .stop = is_stopping_, .log = log_,
 	  }),
 	  feed_rounds_({ database_, feed_collector_, is_stopping_, log_ }),
@@ -176,8 +176,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
 		  .log = log_,
 	  }),
-	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
-	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
+	  shopping_(database_, ledger_), daily_shopping_(database_, shopping_, log_),
+	  releases_(database_, ledger_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
 	  dev_throughput_({ .database = database_, .chains = ledger_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
 	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ }, ledger_ }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
@@ -203,12 +203,13 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  }),
 	  rule_engine_(database_),
 	  rain_alert_(weather_deps(), notifier(), log_),
-	  morning_briefing_(weather_deps(), notifier(), log_),
+	  briefings_(weather_deps(), ledger_),
+	  morning_briefing_(database_, briefings_, notifier(), log_),
 	  briefing_schedule_(briefing_materials(), briefing_to_discord(), ledger_, log_),
 	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
 	  home_watcher_(home_notice_deps()),
 	  bot_(bot_deps()),
-	  packet_monitor_({ .data_dir = config_.data_dir, .env = shared::read_env, .llm = llm_, .analysis_queue = queues_.ai_analysis, .stop = is_stopping_, .log = log_ }),
+	  packet_monitor_({ .data_dir = config_.data_dir, .env = shared::read_env, .llm = llm_, .analysis_queue = queues_.ai_analysis, .chains = ledger_, .stop = is_stopping_, .log = log_ }),
 	  gift_app_(gift_app_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
@@ -293,9 +294,9 @@ void App::start_periodic_tasks() {
 
 rss::EditorDeps App::feed_editor_deps() {
 	return {
-		.database = database_, .llm = llm_,
-		.fetch_page = [cancel = net::CancelFlag(is_stopping_)](const std::string& url, std::chrono::milliseconds timeout) { return bookmarks::fetch_page(url, cancel, {}, timeout).html; },
-		.stop = is_stopping_, .log = log_,
+		.database = database_, .llm = llm_, .chains = ledger_,
+		.fetch_page = [](const std::string& url, std::chrono::milliseconds timeout, const runtime::StopFlag& stop) { return bookmarks::fetch_page(url, stop, {}, timeout).html; },
+		.log = log_,
 	};
 }
 
@@ -403,10 +404,7 @@ discord::BotDeps App::bot_deps() {
 		},
 		.books = books,
 		.announce_books = [this](const std::function<bool(const std::string&)>& announce) { books::announce_news(database_, announce, portus::now_ms()); },
-		.find_digest = [this] {
-			const portus::Json latest = database_.with(rss::latest_digest);
-			return latest.at("date").as_string() == js::local_date(portus::now_ms()) ? latest : feed_editor_.make_digest();
-		},
+		.find_digest = [this] { return feed_editor_.todays_digest(); },
 		.find_diary = [this](const std::string& date) { return database_.with([&](db::Database& db) { return diary_entries_.find(db, date); }); },
 	};
 }
@@ -451,7 +449,7 @@ wifi::LocatorDeps App::locator_deps() {
 
 furusato::GiftAppDeps App::gift_app_deps() {
 	return {
-		.database = database_, .llm = llm_,
+		.database = database_, .llm = llm_, .chains = ledger_,
 		.announce = [this](const std::string& text) { return bot_.announce(text); },
 		.record_donation = [](db::Database& db, double amount_yen) { user_apps::record_trend(db, furusato::kAppId, "furusato_donation_yen", amount_yen); },
 		.log = log_,
@@ -554,7 +552,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.diaries = diary::list_entries,
 		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
 	}));
-	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_ };
+	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_, ledger_ };
 	http::append(local, spending_log::insight_routes(spending));
 	http::append(local, spending_log::advice_routes(spending));
 	http::append(local, spending_log::sync_routes(spending));
@@ -568,7 +566,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, tabula::reader_routes(shared::read_env, is_stopping_));
 	http::append(local, tabula::note_routes(note_deps()));
 	http::append(local, error_log::routes(error_log_));
-	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
+	http::append(local, settings::routes(database_, config_, shared::read_env, ledger_, [this] { samplers_.configure(); }));
 	http::append(local, locations::routes({
 		.database = database_, .inbox = inbox_,
 		.place_names = {
@@ -580,25 +578,25 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
-	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
+	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_, ledger_));
 	http::append(local, packet_monitor_.routes());
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, weather::forecast_routes(weather_deps()));
-	http::append(local, weather::ensemble_routes(weather_deps()));
+	http::append(local, weather::ensemble_routes(weather_deps(), briefings_, ledger_));
 	http::append(local, blackbox::routes(database_, rule_engine_, { weather::kWillRainDomain, weather::kLikelyPlaceDomain }));
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));
 	const rss::RouteDeps feeds{
-		database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_, [this] {
-			const discord::PostedNews posted = bot_.post_news();
+		database_, feed_collector_, feed_editor_, feed_rounds_, ledger_, is_stopping_, [this](const std::function<portus::Json()>& find_digest) {
+			const discord::PostedNews posted = bot_.post_news(find_digest);
 			return rss::DiscordPost{ posted.is_ok, posted.reason };
 		},
 	};
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
-	http::append(local, shopping::routes(database_, shopping_));
-	http::append(local, release_watch::routes(database_, releases_));
+	http::append(local, shopping::routes(database_, shopping_, ledger_));
+	http::append(local, release_watch::routes(database_, releases_, ledger_));
 	http::append(local, books::routes(book_jobs_, ledger_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
 	http::append(local, dev_throughput::routes(database_, dev_throughput_, ledger_));
@@ -622,7 +620,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.latest_word_cloud = word_clouds::latest_of_bookmark,
 		.env = shared::read_env,
 	}));
-	http::append(table, trends::routes(database_, shared::read_env, is_stopping_));
+	http::append(table, trends::routes(database_, shared::read_env, is_stopping_, ledger_));
 	http::append(table, recommendations::routes(database_, recommendation_runs_, shared::read_env));
 	http::append(table, browsing::routes({
 		.database = database_,

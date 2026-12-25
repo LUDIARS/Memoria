@@ -9,6 +9,8 @@ namespace memoria::server::packet_monitor {
 
 //body は画面から届いた観測の情報。target は前後の空白を除いた宛先
 [[nodiscard]] std::string endpoint_prompt(const std::string& target, const portus::Json& body);
+//返事の中に、読める JSON のオブジェクトがあるか
+[[nodiscard]] bool has_answer(const std::string& reply);
 //{ name, confidence, reasoning, raw }。読めなければ name は "Unknown"
 [[nodiscard]] portus::Json read_endpoint_reply(const std::string& reply);
 

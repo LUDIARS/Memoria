@@ -71,7 +71,7 @@ PlacesVerdict judge_likely_places(const WeatherDeps& deps, int weekday, const st
 				.output = output_of(top && top->visits > 0 ? Json::array({ top->name }) : Json::array()), .confidence = 0.4,
 				.rationale = "LLM 応答なし、 最多訪問地で暫定",
 			},
-			.read_output = read_output,
+			.read_output = read_output, .stop = deps.stop,
 		});
 	});
 

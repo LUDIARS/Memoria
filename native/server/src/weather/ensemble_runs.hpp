@@ -8,6 +8,7 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "db/schema/schema.hpp"
 #include "geo/distance.hpp"
 #include "weather/deps.hpp"
@@ -25,7 +26,17 @@ struct EnsembleRun {
 	std::vector<EnsembleHour> hours;		//今日と明日の全部
 };
 
-[[nodiscard]] EnsembleRun run_ensemble(const WeatherDeps& deps, const geo::Point& at, const std::optional<std::string>& label, std::int64_t now_ms);
+struct EnsembleQuestion {
+	geo::Point at;
+	std::optional<std::string> label;
+	std::int64_t now_ms = 0;
+	bool needs_answer = false;		//どの相手からも取れなければ、控えを残さずに chains::Failure (偽なら、空の控えを残す)
+};
+//step の下に、相手に聞く単位と、まとめて残す単位を足す
+[[nodiscard]] EnsembleRun run_ensemble(const WeatherDeps& deps, const EnsembleQuestion& question, chains::Step& step);
+
+//チェーンの封筒に入れる形。緯度と経度、割合、雨量は小数なので、文字列にする
+[[nodiscard]] portus::Json without_decimals(const portus::Json& view);
 
 //新しい順
 [[nodiscard]] portus::Json list_ensembles(db::Database& db, double limit);

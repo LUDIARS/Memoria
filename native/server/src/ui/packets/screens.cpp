@@ -89,7 +89,7 @@ Reply register_endpoint(Visit& visit) {
 
 Reply unregister_endpoint(Visit& visit) {
 	const std::string key = visit.form().text("key");
-	visit.send("DELETE", std::string(kApi) + "/registered/" + path_part(path_part(key)));		//API は、経路の名前をもう一度戻してから使う (Node 版と同じ)
+	visit.send("DELETE", std::string(kApi) + "/registered/" + path_part(key));
 	return visit.back(kPath, "「" + key + "」の登録を外しました");
 }
 

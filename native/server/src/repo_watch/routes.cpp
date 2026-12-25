@@ -1,20 +1,20 @@
 // Domain: concordia-integration
 #include "repo_watch/routes.hpp"
 
-#include <chrono>
 #include <cmath>
 #include <optional>
 #include <string>
 #include <utility>
 
-#include "github/api_client.hpp"
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
 #include "repo_watch/github_summary.hpp"
+#include "repo_watch/refresher.hpp"
 #include "repo_watch/repo_input.hpp"
 #include "repo_watch/store.hpp"
-#include "runtime/wait.hpp"
 
 namespace memoria::server::repo_watch {
 
@@ -25,62 +25,25 @@ using portus::RouteDef;
 
 namespace {
 
-constexpr double kItemsOnCard = 5;
 constexpr double kMaxItems = 50;
 constexpr double kDefaultCommits = 10;
 constexpr double kMaxCommits = 30;
-constexpr std::chrono::milliseconds kBetweenRepos{ 200 };		//GitHub の利用制限に当たらないように
+
+const chains::Operation kCreate{ .number = 0x1820, .root = "repo-create", .timeout_ms = 65'000, .lane = kLane, .max_running = 4, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kRefresh{ .number = 0x1821, .root = "repo-refresh", .timeout_ms = 65'000, .lane = kLane, .max_running = 4, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kRefreshAll{ .number = 0x1822, .root = "repo-refresh-all", .timeout_ms = 610'000, .lane = kAllLane, .is_same_machine_only = true, .is_durable = true };
 
 struct Deps {
 	db::SharedDatabase& database;
-	EnvLookup env;
+	Refresher refresher;
 	runtime::StopFlag stop;
 };
-
-std::string github_token(const Deps& deps) {
-	std::string token = deps.database.with(saved_github_token);
-	return token.empty() ? deps.env("MEMORIA_GH_TOKEN").value_or("") : token;
-}
-
-github::ApiClient client_for(const Deps& deps) {
-	return { .base = github::api_base(deps.env), .token = github_token(deps), .user_agent = "Memoria-repo-watch", .stop = deps.stop };
-}
-
-bool is_on_github(const Json& row) {
-	return row.at("provider").as_string() == "github";
-}
-
-std::string unsupported(const Json& row) {
-	return "未対応の provider: " + row.at("provider").as_string();
-}
-
-std::string slug_of(const Json& row) {
-	return Repo{ row.at("owner").as_string(), row.at("name").as_string() }.slug();
-}
-
-Json card(db::Database& db, Json row) {
-	row.set("items", items_of(db, row.at("id").as_number(), kItemsOnCard));
-	return row;
-}
 
 Json all_cards(db::Database& db) {
 	Json cards = Json::array();
 	const Json rows = list(db);
 	for (const Json& row : rows.items()) cards.push_back(card(db, row));
 	return cards;
-}
-
-//取り直して控えを書き換える。戻り値は画面に出す形
-Json refresh(const Deps& deps, const Json& row) {
-	Summary summary;
-	if (is_on_github(row)) summary = fetch_summary(client_for(deps), slug_of(row));
-	else summary.columns.set("fetch_error", unsupported(row));
-	const double id = row.at("id").as_number();
-	return deps.database.with([&](db::Database& db) {
-		save_summary(db, id, summary);
-		const Json updated = find(db, id);
-		return card(db, updated.is_null() ? row : updated);
-	});
 }
 
 Json find_row(const Deps& deps, double id) {
@@ -92,7 +55,7 @@ double limit_query(const RequestContext& ctx, double max, double fallback) {
 }
 
 Reply show_all(const Deps& deps) {
-	const bool has_token = !github_token(deps).empty();
+	const bool has_token = !deps.refresher.token().empty();
 	return http::json_reply(Json::object({
 		{ "items", deps.database.with(all_cards) },
 		{ "providers", Json::array({ Json::object({ { "key", "github" }, { "label", "GitHub" } }) }) },
@@ -108,22 +71,18 @@ Reply add_repo(const Deps& deps, const RequestContext& ctx) {
 		return id ? find(db, static_cast<double>(*id)) : Json();
 	});
 	if (row.is_null()) return http::error_reply("登録済みです: " + repo->slug(), 409);
-	return http::json_reply(Json::object({ { "item", refresh(deps, row) } }), 201);
+	return http::json_reply(Json::object({ { "item", deps.refresher.refresh(row) } }), 201);
 }
 
 Reply refresh_all(const Deps& deps) {
-	const Json rows = deps.database.with(list);
-	for (const Json& row : rows.items()) {
-		(void)refresh(deps, row);
-		runtime::wait_for(kBetweenRepos, deps.stop);
-	}
+	deps.refresher.refresh_all();
 	return http::json_reply(Json::object({ { "items", deps.database.with(all_cards) } }));
 }
 
 Reply show_commits(const Deps& deps, const Json& row, const RequestContext& ctx) {
 	if (!is_on_github(row)) return http::json_reply(Json::object({ { "items", Json::array() }, { "error", unsupported(row) } }));
 	const double limit = limit_query(ctx, kMaxCommits, kDefaultCommits);
-	return http::json_reply(fetch_recent_commits(client_for(deps), slug_of(row), row.at("default_branch").as_string(), limit));
+	return http::json_reply(fetch_recent_commits(deps.refresher.client(deps.stop), slug_of(row), row.at("default_branch").as_string(), limit));
 }
 
 //経路の番号の行を読んでから action(行) へ渡す
@@ -139,8 +98,8 @@ portus::Handler with_row(const Deps& deps, Action action) {
 
 }
 
-http::Routes routes(db::SharedDatabase& database, EnvLookup env, runtime::StopFlag stop) {
-	const Deps deps{ database, std::move(env), std::move(stop) };
+http::Routes routes(db::SharedDatabase& database, EnvLookup env, runtime::StopFlag stop, chains::Ledger& ledger) {
+	const Deps deps{ database, Refresher(database, ledger, std::move(env)), std::move(stop) };
 	return {
 		RouteDef("GET", "/api/repos", [deps](RequestContext&) { return show_all(deps); }),
 		RouteDef("GET", "/api/repos/{id}/items", with_row(deps, [](const Deps& d, const Json& row, const RequestContext& ctx) {
@@ -148,16 +107,28 @@ http::Routes routes(db::SharedDatabase& database, EnvLookup env, runtime::StopFl
 			return http::json_reply(Json::object({ { "items", d.database.with([&](db::Database& db) { return items_of(db, row.at("id").as_number(), limit); }) } }));
 		})),
 		RouteDef("GET", "/api/repos/{id}/commits", with_row(deps, show_commits)),
-		RouteDef("POST", "/api/repos", [deps](RequestContext& ctx) { return add_repo(deps, ctx); }),
+		chains::with_chain(RouteDef("POST", "/api/repos", [deps](RequestContext& ctx) { return add_repo(deps, ctx); }), kCreate, [deps](const RequestContext&, const Json& params) {
+			const auto [repo, error] = parse_repo_input(params.at("url").as_string());
+			if (!repo) throw chains::invalid_argument(error);
+			return chains::Order{ "add " + repo->slug(), [refresher = deps.refresher, wanted = *repo](const chains::WorkPtr& work) { refresher.start_add(wanted, work); } };
+		}, ledger),
 		RouteDef("DELETE", "/api/repos/{id}", [deps](RequestContext& ctx) {
 			const double id = http::number_param(ctx, "id");
 			if (!std::isfinite(id)) return http::error_reply("invalid id", 400);
 			return http::json_reply(Json::object({ { "ok", deps.database.with([&](db::Database& db) { return remove(db, id); }) } }));
 		}),
-		RouteDef("POST", "/api/repos/{id}/refresh", with_row(deps, [](const Deps& d, const Json& row, const RequestContext&) {
-			return http::json_reply(Json::object({ { "item", refresh(d, row) } }));
-		})),
-		RouteDef("POST", "/api/repos/refresh", [deps](RequestContext&) { return refresh_all(deps); }),
+		chains::with_chain(RouteDef("POST", "/api/repos/{id}/refresh", with_row(deps, [](const Deps& d, const Json& row, const RequestContext&) {
+			return http::json_reply(Json::object({ { "item", d.refresher.refresh(row) } }));
+		})), kRefresh, [deps](const RequestContext& ctx, const Json&) {
+			const double id = http::number_param(ctx, "id");
+			if (!std::isfinite(id)) throw chains::invalid_argument("invalid id");
+			const Json row = find_row(deps, id);
+			if (row.is_null()) throw chains::not_found("not_found");
+			return chains::Order{ js::to_string(row.at("id")), [refresher = deps.refresher, row](const chains::WorkPtr& work) { refresher.start_refresh(row, work); } };
+		}, ledger),
+		chains::with_chain(RouteDef("POST", "/api/repos/refresh", [deps](RequestContext&) { return refresh_all(deps); }), kRefreshAll, [deps](const RequestContext&, const Json&) {
+			return chains::Order{ kAllTarget, [refresher = deps.refresher](const chains::WorkPtr& work) { refresher.start_refresh_all(work); } };
+		}, ledger),
 	};
 }
 
