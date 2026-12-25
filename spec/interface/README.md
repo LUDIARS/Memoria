@@ -681,7 +681,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`weather.ensemble.list`](weather.md#weatherensemblelist) | `GET /api/weather/ensemble/snapshots` | 単発 | 1000 / - | なし | - |
 | [`weather.ensemble.read`](weather.md#weatherensembleread) | `GET /api/weather/ensemble/snapshot/{id}` | 単発 | 1000 / - | なし | - |
 | [`weather.target.resolve`](weather.md#weathertargetresolve) | `GET /api/weather/targets` | チェーン | 1000 / 65000 | あり | - |
-| [`weather.briefing.make`](weather.md#weatherbriefingmake) | `GET /api/weather/briefing` | チェーン | 1000 / 230000 | あり | `browser` |
+| [`weather.briefing.make`](weather.md#weatherbriefingmake) | `GET /api/weather/briefing` | チェーン | 1000 / 480000 | あり | `browser` |
 | [`weather.source.read`](weather.md#weathersourceread) | `GET /api/weather/sources` | 単発 | 1000 / - | なし | `browser` |
 | [`weather.source.edit`](weather.md#weathersourceedit) | `PATCH /api/weather/sources` | 単発 | 1000 / - | あり | `browser` |
 

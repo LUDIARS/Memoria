@@ -23,7 +23,7 @@ struct Target {
 	std::string rationale = {};
 };
 
-inline constexpr std::size_t kMostTargets = 8;
+inline constexpr std::size_t kMostTargets = 20;		//雨のまとめの単位が、1 つのチェーンに入る数
 
 //多くて kMostTargets か所。step の下に places の単位を足す
 [[nodiscard]] std::vector<Target> resolve_targets(const WeatherDeps& deps, std::int64_t now_ms, chains::Step& step);

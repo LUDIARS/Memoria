@@ -44,7 +44,7 @@ constexpr const char* kTargetToday = "today";
 
 const chains::Operation kEnsemble{ .number = 0x1830, .root = "weather-ensemble", .timeout_ms = 20'000, .lane = kEnsembleLane, .max_running = 2, .is_same_machine_only = true, .is_durable = true };
 const chains::Operation kTargets{ .number = 0x1831, .root = "weather-targets", .timeout_ms = 65'000, .lane = kTargetLane, .is_same_machine_only = true, .is_durable = true };
-const chains::Operation kBriefing{ .number = 0x1832, .root = "weather-briefing", .timeout_ms = 230'000, .lane = kBriefingLane, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kBriefing{ .number = 0x1832, .root = "weather-briefing", .timeout_ms = 480'000, .lane = kBriefingLane, .is_same_machine_only = true, .is_durable = true };
 
 Json ensemble_view(const EnsembleRun& run, const AskedLocation& location) {
 	return Json::object({

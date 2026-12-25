@@ -305,7 +305,7 @@ weather-targets
 
 ### 応答とエラー
 
-成功の `data` は `targets` (多くて 8 か所)。`lat` と `lon` は数の文字列。`kind` は `home` か `likely`。`source` は規則か LLM か、`rationale` は理由。
+成功の `data` は `targets` (多くて 20 か所)。`lat` と `lon` は数の文字列。`kind` は `home` か `likely`。`source` は規則か LLM か、`rationale` は理由。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -339,7 +339,7 @@ weather-targets
 | 口 | `GET /api/weather/briefing`。チェーンは、同じ path の `POST` で始める |
 | 答え方 | [チェーン](chain.md) |
 | 副作用 | 場所ごとに控えと判定を残す。1 時間以内に作ったもの (朝の知らせも) があれば、それを返して何も残さない。今の口は GET だが、いつも作り直して書き込む |
-| `timeoutMs` | 230000。場所を当てる 60 秒と、8 か所を 4 か所ずつ (予報 20 秒と LLM 60 秒) で 160 秒と余裕 |
+| `timeoutMs` | 480000。場所を当てる 60 秒と、20 か所を 4 か所ずつ (予報 20 秒と LLM 60 秒) で 400 秒と余裕 |
 | `retainMs` | 3600000 |
 | `durable` | `true`。判定は残る |
 | `cancel` | `cooperative` |
@@ -356,7 +356,7 @@ weather-targets
 ```text
 weather-briefing
 ├─ places                                       行きそうな場所を決める
-└─ place × 場所の数 (上限 8、並列 4)   after places
+└─ place × 場所の数 (上限 20、並列 4)   after places
    ├─ ensemble                                  予報を突き合わせる (下は weather.ensemble.make の木)
    └─ judge       after ensemble                雨が降るかを判定する
 ```
@@ -368,7 +368,7 @@ weather-briefing
 | `ensemble` (深さ 3) | - | 必須 | 子の `aggregate` にある | [`weather.ensemble.make`](#weatherensemblemake) と同じ | 自分 (`weather.ensemble.make`) | 1 秒、上限 20 秒 |
 | `judge` (深さ 3) | `ensemble` | 必須 | なし。判定は `place` の `entry` にある | なし。LLM が失敗したら、予報の一致の割合で決める | 自分。決まった規則が無ければ LLM (`weather_rain_verify`) | 5 秒、上限 60 秒 |
 
-- 深さは 4。単位の数は最大 98 (根 1、`places` 1、8 か所 × 12)。
+- 深さは 4。単位の数は最大 242 (根 1、`places` 1、20 か所 × 12)。
 - 一つの場所が失敗しても、ほかは止めない。どの場所も確かめられなければ、根は `no-source` (再試行可)。
 - 予報の取れない場所は、判断せずに失敗にする (今の口は、予報の無いまま判断する)。朝の知らせも、その場所を外す。
 - `willRain` は確率ではなく判定。画面は `source`、`status`、`rationale` を一緒に見せる。
