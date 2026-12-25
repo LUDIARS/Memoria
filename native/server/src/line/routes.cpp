@@ -1,6 +1,8 @@
 // Domain: line-integration
 #include "line/routes.hpp"
 
+#include <exception>
+#include <string>
 #include <utility>
 
 #include "http/reply.hpp"
@@ -16,11 +18,12 @@ using portus::RequestContext;
 namespace {
 
 constexpr int kConflict = 409;
+constexpr int kBadGateway = 502;
 
 Reply update(db::SharedDatabase& database, const RequestContext& ctx) {
 	const Json body = http::read_json_object(ctx);
 	return database.with([&](db::Database& db) {
-		if (const std::optional<std::string> problem = save_settings(db, body)) return http::json_reply(Json::object({ { "ok", false }, { "reason", *problem } }), 400);
+		if (const std::optional<std::string> problem = save_settings(db, body)) return http::json_reply(Json::object({ { "ok", false }, { "error", *problem }, { "reason", *problem } }), 400);
 		Json out = Json::object({ { "ok", true } });
 		const Json view = settings_view(load_settings(db));
 		for (const auto& [key, value] : view.members()) out.set(key, value);
@@ -29,8 +32,13 @@ Reply update(db::SharedDatabase& database, const RequestContext& ctx) {
 }
 
 Reply send_test(db::SharedDatabase& database, const Api& api) {
-	const PushResult result = push_text(api, database.with(load_settings), "🔔 Memoria からのテスト送信です");
-	return http::json_reply(Json::object({ { "ok", result.is_ok }, { "reason", result.is_ok ? Json() : Json(result.reason) } }), result.is_ok ? 200 : kConflict);
+	const auto refused = [](const std::string& reason, int status) { return http::json_reply(Json::object({ { "ok", false }, { "error", reason }, { "reason", reason } }), status); };
+	try {
+		const PushResult result = push_text(api, database.with(load_settings), "🔔 Memoria からのテスト送信です");
+		return result.is_ok ? http::json_reply(Json::object({ { "ok", true }, { "reason", nullptr } })) : refused(result.reason, kConflict);
+	} catch (const std::exception&) {
+		return refused("LINE につながりませんでした", kBadGateway);		//例外の文には、送った先の番地が入りうる
+	}
 }
 
 }

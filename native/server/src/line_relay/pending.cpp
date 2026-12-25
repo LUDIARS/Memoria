@@ -30,15 +30,24 @@ std::string add_pending(db::Database& db, const std::string& talk, PendingAction
 	return id;
 }
 
-std::optional<Pending> take_pending(db::Database& db, const std::string& talk, const std::string& id, std::int64_t now_ms) {
-	lapilli::sqlite::Transaction tx(db);
+std::optional<Pending> find_pending(db::Database& db, const std::string& talk, const std::string& id, std::int64_t now_ms) {
 	const Json row = db::select_one(db, "SELECT action, text, expires_at FROM line_relay_pending WHERE id = ? AND talk = ?", { id, talk });
 	if (row.is_null()) return std::nullopt;
-	db::execute(db, "DELETE FROM line_relay_pending WHERE id = ?", { id });
-	tx.commit();
 	const std::optional<std::int64_t> expires_at = js::parse_date(row.at("expires_at").as_string());
 	if (expires_at && *expires_at <= now_ms) return std::nullopt;
 	return Pending{ id, row.at("action").as_string() == "task" ? PendingAction::task : PendingAction::diary, row.at("text").as_string() };
+}
+
+void remove_pending(db::Database& db, const std::string& id) {
+	db::execute(db, "DELETE FROM line_relay_pending WHERE id = ?", { id });
+}
+
+std::optional<Pending> take_pending(db::Database& db, const std::string& talk, const std::string& id, std::int64_t now_ms) {
+	lapilli::sqlite::Transaction tx(db);
+	std::optional<Pending> found = find_pending(db, talk, id, now_ms);
+	db::execute(db, "DELETE FROM line_relay_pending WHERE id = ? AND talk = ?", { id, talk });
+	tx.commit();
+	return found;
 }
 
 }
