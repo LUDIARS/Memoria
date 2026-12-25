@@ -519,6 +519,7 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 - AI ハブ: ナレッジの記事の受け取り (`/api/ai/articles/imports/:key`) は 16 MiB まで (Node 版は上限なし)
 - AI ハブ: 記事と助言は別々に時刻を見る。片方が動いている間に来た同じ仕事の回は、終わってから見る (Node 版は重なる)
 - Tabula: 返事は 4 MiB まで。通信に失敗したときの文は違う
+- タスク: Actio の一覧は 500 件ずつ、本文も付けて、最後のページまで読む (Node 版は最初の 100 件だけ)。途中のページが失敗したら、一部だけを返さずに失敗にする
 - タスク: Actio の設定 (`ACTIO_URL`) が無い・届かない・断られたときは、Node 版と同じく 500 (`Internal Server Error`)。手元の古い表には戻らず、
   何も書かない。理由は本体のログにだけ残る (鍵と番地は入らない。通信の失敗の文は違う)。15 秒で諦め、転送には従わない。返事は 64 MiB まで
 - タスク: `MEMORIA_TASK_BACKEND` は `actio` だけ。`sqlite` (手元の表に置く古い動き) は、知らない名前と同じ扱いで失敗にする

@@ -7,6 +7,7 @@
 #include <iterator>
 #include <stdexcept>
 #include <string_view>
+#include <unordered_set>
 
 #include <portus/id.hpp>
 #include <portus/util.hpp>
@@ -25,6 +26,8 @@ constexpr const char* kPath = "/api/tasks";
 constexpr const char* kCategoriesPath = "/api/tasks/categories";
 constexpr std::array<std::string_view, 7> kOwnedFields = { "title", "details", "status", "kind", "creator_type", "due_at", "category" };
 constexpr int kNotFound = 404;
+constexpr const char* kPageOptions = "&limit=500&include=description";		//Actio の 1 ページの上限。本文は頼まないと付かない
+constexpr int kMaxPages = 200;
 
 std::string path_of(const std::string& actio_id) {
 	return std::string(kPath) + "/" + portus::percent_encode_component(actio_id);
@@ -53,10 +56,24 @@ Json ActioTasks::ask(const std::string& path, const std::string& method, const s
 	return actio_.request(path, method, body);
 }
 
+std::vector<Json> ActioTasks::read_pages(const std::string& path) const {
+	std::vector<Json> tasks;
+	std::unordered_set<std::string> seen;		//読んでいる間に並びが動くと、同じタスクが次のページにも出る
+	std::string cursor;
+	for (int page = 0; page < kMaxPages; ++page) {
+		const Json answer = ask(path + kPageOptions + (cursor.empty() ? "" : "&cursor=" + portus::percent_encode_component(cursor)));
+		if (!answer.at("tasks").is_array()) throw std::runtime_error("Invalid Actio task list response");
+		for (const Json& task : answer.at("tasks").items()) {
+			if (const std::string& id = task.at("id").as_string(); id.empty() || seen.insert(id).second) tasks.push_back(task);
+		}
+		cursor = answer.at("nextCursor").as_string();
+		if (cursor.empty()) return tasks;
+	}
+	throw std::runtime_error("Actio task list does not end");
+}
+
 std::vector<Json> ActioTasks::list(const ListOptions& options) const {
-	const Json answer = ask(std::string(kPath) + "?kind=" + options.kind + "&scope=owned" + (options.status ? "&status=" + *options.status : ""));
-	if (!answer.at("tasks").is_array()) throw std::runtime_error("Invalid Actio task list response");
-	const std::vector<Json>& found = answer.at("tasks").items();
+	const std::vector<Json> found = read_pages(std::string(kPath) + "?kind=" + options.kind + "&scope=owned" + (options.status ? "&status=" + *options.status : ""));
 	std::vector<Json> rows = database_.with([&](db::Database& db) {
 		//移してきたタスクの番号を、先に取っておく (新しいタスクに同じ番号を振らないため)
 		for (const Json& task : found) {
@@ -99,14 +116,14 @@ Json ActioTasks::find(double id) const {
 	}
 }
 
-double ActioTasks::insert(const Json& input) const {
+Json ActioTasks::insert(const Json& input) const {
 	Json body = input;
 	body.set("source", "memoria-import");
 	const Json& request_key = input.at("source_ref");
 	body.set("sourceRef", request_key.is_null() ? Json("request:" + portus::uuidv4()) : request_key);
 	body.set("pluginId", "memoria");
 	const Json answer = ask(kPath, "POST", body);
-	return database_.with([&](db::Database& db) { return to_row(db, answer.at("task")).at("id").as_number(); });
+	return database_.with([&](db::Database& db) { return to_row(db, answer.at("task")); });
 }
 
 std::string ActioTasks::known_path(double id) const {

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 
+import { withoutPaging } from '../lib/fake-actio.mjs';
 import { ECHO_CLAUDE, NO_CLAUDE, replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
 import { refused } from '../lib/compare.mjs';
 
@@ -98,7 +99,7 @@ async function startServices() {
   const server = createServer(async (req, res) => {
     const body = await text(req);
     const headers = Object.fromEntries(['origin', 'authorization', 'content-type', 'accept'].map((name) => [name, name === 'accept' && !req.url.startsWith('/api/tasks') ? undefined : req.headers[name]]));
-    calls.push(JSON.stringify([req.method, req.url, headers, body]));
+    calls.push(JSON.stringify([req.method, withoutPaging(req.url), headers, body]));
     const reply = (status, value, more = {}) => res.writeHead(status, { 'content-type': 'application/json', ...more }).end(typeof value === 'string' ? value : JSON.stringify(value));
     if (req.url.startsWith('/api/tasks')) {
       const status = new URL(req.url, 'http://x').searchParams.get('status');
