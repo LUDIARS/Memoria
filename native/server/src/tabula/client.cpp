@@ -14,7 +14,7 @@ using portus::Json;
 
 namespace {
 
-constexpr int kTimeoutMs = 20'000;
+constexpr int kTimeoutMs = 9'000;		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 
 //キーの順は、同じ中身から同じ鍵を作るために Node 版と揃える
 Json bundle_of(const Document& document) {
