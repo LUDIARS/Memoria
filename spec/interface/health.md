@@ -13,7 +13,7 @@
 | 版 | [common.md](common.md#運び方と版) |
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手)。資格は要らない |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う。8 本とも待っている間は、死活の口も答えない |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 全部の口が単発で、副作用は無い。
 
@@ -55,9 +55,9 @@ Memoria の `excubitor.catalog.yaml` には、まだ書いていない。
 | 応答 | 型 | 内容 |
 |---|---|---|
 | `service`、`displayName` | 文字列 | `memoria` と `Memoria` |
-| `version` | 文字列 | `0.1.0` に決め打ち。動いている版は [health.read](#healthread) で読む |
+| `version` | 文字列 | 動いている版。[health.read](#healthread) と同じ |
 | `corpusApi` | 整数 | 紹介の形の版。1 |
-| `health` | 文字列 | Corpus が死活を確かめる path。`/api/server/info` |
+| `health` | 文字列 | Corpus が死活を確かめる path。`/api/health` |
 | `data[]` | 配列 | `id`、`title`、`path`、`scope`。`scope` は、人に見せてよいものが `multi`、手元だけのものが `local` |
 | `panels` | 配列 | いつも空 |
 | `auth` | 文字列 | `none` |

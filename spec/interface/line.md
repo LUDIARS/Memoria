@@ -16,7 +16,7 @@ Memoria は返事の中身だけを返す。
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) と [`鍵 admin`](common.md#来てよい相手) の両方 |
 | 使う相手 | `browser` (設定の画面) |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 `POST` と `PUT` は、本文を使わない口でも `Content-Type: application/json` が要る。
 
@@ -34,7 +34,7 @@ Memoria は返事の中身だけを返す。
 | `clearToken` | 真偽 | 任意 | `true` なら鍵を消す。`token` より優先する |
 | `to` | 文字列 | 任意 | `U`、`C`、`R` のどれかと、小文字の 16 進 32 桁。空にすると消える |
 
-応答は `ok: true`、`token_set`、`to`。`to` の形が違えば、鍵も含めて何も変えず、`400` で `{ "ok": false, "reason": "<文>" }` を返す。`error` の項目は無い。
+応答は `ok: true`、`token_set`、`to`。`to` の形が違えば、鍵も含めて何も変えず、`400` で `{ "ok": false, "error": "<文>", "reason": "<文>" }` を返す。`error` と `reason` は同じ文。
 
 ## line.test.send
 
@@ -65,7 +65,7 @@ line-test
 | LINE が遅い | 1 秒で `pending`、終わると push で終端が届く |
 | LINE が鍵を断る | `push` は `failed` (`line-refused`)、根は `failed` |
 
-切り替え: 今は、終わるまで答えない。応答は `ok` と `reason` で、LINE が断ったときと設定が足りないときは `409`、LINE につながらないときは `500` (文字)。
+切り替え: 今は、終わるまで答えない。応答は `ok` と `reason` (だめなら `error` も) で、LINE が断ったときと設定が足りないときは `409`、LINE につながらないときは `502`。
 相手は画面 (`ui/settings/home_screens.cpp`) だけ。
 
 ## line.webhook.receive
@@ -118,14 +118,15 @@ line-relay
 | `unlinked` | 真偽 | 抜けたトークとのつながりを消したときだけ `true` で入る |
 
 `messages[]` は LINE の文字の形で、2,000 字まで。確かめるボタンは `quickReply` に入り、`data` は `mm:yes:<番号>` か `mm:no:<番号>`。
-ボタンは 30 分で切れ、一度だけ使える。
+ボタンは 30 分で切れ、一度だけ使える。タスクを足せたか分からないときは、同じ番号のボタンをもう一度返す。
+もう一度「はい」を押しても、Actio は同じ番号の 2 回目を足さないので、タスクは二つにならない。Actio を待つのは、一回の受け取りの全部で 4 秒まで。
 
 | 今の応答 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|---|
 | `503 integration_not_configured` | `MEMORIA_NOT_CONFIGURED` | 0 | 中継の鍵を作っていない | [作る](#linerelaytokenissue) |
 | `401 relay_token_rejected` | `MEMORIA_UNAUTHENTICATED` | 0 | 鍵が無い、違う | Concordia に入れた鍵を直す |
 | `400 bad_request` | `MEMORIA_INVALID_ARGUMENT` | 0 | 読めない JSON、`events` が配列でない、256 KiB を超えた | 要求を直す |
-| `500 line_relay_failed` | - | - | 処理の途中で失敗した。前のイベントの返事も失われる | チェーンでは、そのイベントだけの失敗になる |
+| `500 line_relay_failed` | - | - | イベントを順に読む前に失敗した。一件の失敗は、そのイベントに「うまくできませんでした」と返し、ほかの返事は残す | 時間を置いて送り直す |
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -140,7 +141,7 @@ line-relay
 |---|---|
 | 今の口 | 同じ path。全部のイベントに答え終わるまで返さない |
 | 今の相手 | Concordia (`src/line-webhook/`)。接続から応答の終わりまで 5 秒で打ち切り、送り直さない。送り先の URL は Concordia の設定 `services.line_webhook_targets` にあり、`/api/integrations/line/webhook` を書く。`/integrations/line/webhook` は 404 になる |
-| 変わること | Actio を待つ間も、先に終わったイベントの返事が届く。一件の失敗で、ほかの返事が失われない |
+| 変わること | Actio を待つ間も、先に終わったイベントの返事が届く |
 | 並べて動かす間 | Concordia が新しい運び方に替わるまで今の応答を残す |
 
 ## line.relay.read

@@ -13,7 +13,7 @@
 | 認証と認可 | [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 path の `domain` は、小文字に直して使う。ドメインの形かは確かめない。
 
@@ -41,7 +41,7 @@ path の `domain` は、小文字に直して使う。ドメインの形かは�
 | 無し | [ページを開いた知らせ](visit.md#accessrecord) | 行を作り、分類を裏で積む | `pending` → `done` か `error` | - | 行があれば積まない |
 | どれでも | [足す](#domainadd)、[分類し直す](#domainclassify) | 分類を積む。行があれば、終わるまで今の `status` のまま | `done` か `error` | `queued: true` | 可。重ねると、もう一度分類する |
 | どれでも | [手で直す](#domainupdate) | 項目を書き、`user_edited` を 1 にする | 変更なし | 行 | 可 |
-| `pending` | 本体が再起動 | 列が消える。積み直さない | `pending` のまま | - | 分類し直す。ページを開いても、行があるので積まれない |
+| `pending` | 本体が再起動 | 起動のときに、新しい順に 20 件まで積み直す | `done` か `error` | - | 残りは、次の起動か、分類し直す |
 | どれでも | [消す](#domaindelete) | 行を消す。待っている分類は動くが、書く先が無い | 無し | `ok: true` | 可 |
 
 ## domain.list
@@ -175,7 +175,7 @@ domain-sweep
 |---|---|
 | 今の口 | 同じ path。`scanned_urls`、`unique_domains`、`queued`、`skipped_existing`、`skipped_host`、`queue_depth`、`force` をすぐ返す。件数の上限は無い |
 | 今の相手 | 画面 (`ui/domains/screens.cpp`)。`force: false` だけを送り、件数を見せて終わる |
-| 変わること | 進み具合と失敗の数が届く。一度に 200 件までになる。`pending` のまま残った行は、今は `skipped_existing` に入るので、`status` が `pending` の行も対象に入れる |
+| 変わること | 進み具合と失敗の数が届く。一度に 200 件までになる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## domain.update

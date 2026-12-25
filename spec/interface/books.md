@@ -12,7 +12,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 - `id` は 1 以上の整数。形が違えば `400` で、`invalid book id`、`invalid release id`、`invalid suggestion id` のどれかになる。
 - 値の形が違うときは `400` で、`error` のほかに `issues[]` (`code`、`path`、`message`) が付く。字数は、絵文字も 1 字と数える。
@@ -59,7 +59,7 @@
 | エラー | 条件 |
 |---|---|
 | `400 invalid book` | 形が違う |
-| `500` | 同じ `isbn13` の本がもうある |
+| `409` | 同じ `isbn13` の本がもうある |
 
 同じ要求を重ねると、`isbn13` の無い本は二つになる。送り直す前に一覧を読む。
 
@@ -73,7 +73,7 @@
 |---|---|
 | `400 invalid patch` | 形が違う |
 | `404 book not found` | 本が無い |
-| `500` | 別の本と同じ `isbn13` にした |
+| `409` | 別の本と同じ `isbn13` にした |
 
 ## book.item.delete
 
@@ -191,7 +191,7 @@ book-fill
 | LLM まで聞く本 | 1 秒で `pending`。`saved` の後に push で終端が届く |
 | `google` が失敗し、`ndl` が見つける | 根は `succeeded`。`warning` に `Google Books` |
 
-切り替え: 今は、終わるまで答えず、`200` で上の `data` を返す。無い本は `404 book not found`。見つけた `isbn13` が別の本のものなら `500` になる。
+切り替え: 今は、終わるまで答えず、`200` で上の `data` を返す。無い本は `404 book not found`。見つけた `isbn13` が別の本のものなら、ISBN だけは入れない。
 
 ## book.bibliography.backfill
 

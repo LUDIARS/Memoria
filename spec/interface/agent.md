@@ -14,7 +14,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手) に加えて、loopback に直接来た同じ出所の要求か、`X-Memoria-Agent-Token` が `MEMORIA_AGENT_TOKEN` と同じ要求。違えば `403` で、`error` は `forbidden`、`detail` に理由が入る |
 | 使う相手 | リポの中と、手元にあるほかのサービスの写しには、呼ぶ所が無い |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 - 鍵が効くのは、この端末の中継を通って来た要求だけになる。Tailscale の別の端末からの要求は、鍵が合っていても `同じ端末` の判定で断る。
 - `{id}` が数でなければ、`404 not found` になる。
@@ -26,16 +26,16 @@
 | `pending` | 行を作った。まだ始まっていない | `prompt`、`log_path`、`started_at` |
 | `running` | 動いている。Concordia に頼んだものは、頼み終えたことだけを示し、この先は変わらない | `pid` (分かれば)。Concordia なら `concordia_session_id` と `summary` |
 | `done` | 終了コード 0 で終わった | `exit_code`、`finished_at`、`summary` |
-| `failed` | 始められなかった、0 でない終了コード、30 分を過ぎた、止めた | `finished_at`、`summary`。`exit_code` は、止めたときと 30 分を過ぎたときに `null` |
-| `cancelled` | 止める依頼を受けてから止まるまでの間か、本体が終わるので打ち切った | `finished_at` |
+| `failed` | 始められなかった、0 でない終了コード、30 分を過ぎた、本体が落ちて終わりを見届けられなかった | `finished_at`、`summary`。`exit_code` は、30 分を過ぎたときに `null` |
+| `cancelled` | 人が止めたか、本体が終わるので打ち切った | `finished_at`、`summary` |
 
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
-| `running` (手元) | [止める](#agentruncancel) | 印を立てる。CLI を孫のプロセスまで止める | `cancelled` → 止まると `failed` | `ok: true` | 可。止まった後は `ok: false` |
+| `running` (手元) | [止める](#agentruncancel) | 印を立てる。CLI を孫のプロセスまで止める | `cancelled` | `ok: true` | 可。止まった後は `ok: false` |
 | `running` (Concordia) | 止める | 何もしない | 変更なし | `ok: false` | 端末のタブで終わらせる |
 | `done`、`failed`、`cancelled` | 止める | 何もしない | 変更なし | `ok: false` | - |
 | `running` (手元) | 本体が終わる | CLI を止める | `cancelled` | - | もう一度任せる。続きからは始めない |
-| `pending`、`running` | 本体が突然落ちる | 何もしない | 変更なし | [agent.run.read](#agentrunread) の `running` は `false` | もう一度任せる。行は直らない |
+| `pending`、`running` (手元) | 本体が突然落ちる | 次の起動で、終わりを見届けられなかったと書く | `failed` | - | もう一度任せる |
 
 ## agent.project.list
 
@@ -90,7 +90,7 @@
 | 要求 (query) | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `task_id`、`project_id` | 数 | 任意 | 両方あれば、両方に合うもの |
-| `limit` | 整数 | 任意 | 既定 100、最大 500。負の数は件数を抑えず、小数は 500 になる |
+| `limit` | 整数 | 任意 | 既定 100、最大 500 |
 
 応答は `items[]`。一件は [run の形](#run-の形)。
 

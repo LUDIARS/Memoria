@@ -13,7 +13,7 @@
 | 認証と認可 | [`同じ端末`](common.md#来てよい相手)。出来事の 2 つの口だけ [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 - 1 日の範囲は、この端末の時間帯で決める。
 - `date` を省くか、形が `YYYY-MM-DD` でなければ UTC の今日になる。日本では、朝 9 時までは前の日になる。
@@ -28,7 +28,7 @@
 | 要求 | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `kind` | 文字列 | 必須 | `git_commit`、`claude_code_prompt`、`gemini_prompt`、`codex_prompt` |
-| `occurred_at` | 文字列 | 任意 | ISO 8601 の時刻。形は確かめない。省くか空なら今の時刻 |
+| `occurred_at` | 文字列 | 任意 | 時刻。時差の付いたものは UTC の ISO に直して残す。省くか空なら今の時刻。読めなければ `400 occurred_at must be a time` |
 | `source` | 文字列 | 任意 | リポの名前や作業の場所。500 字で切る |
 | `ref_id` | 文字列 | 任意 | コミットの番号など。200 字で切る |
 | `content` | 文字列 | 任意 | 4000 字で切る |
@@ -60,7 +60,7 @@
 |---|---|---|---|
 | `date` | 文字列 | 任意 | `YYYY-MM-DD`。形が違えば `400 invalid date` |
 | `kind` | 文字列 | 任意 | 送れる 4 つと、`task_created`、`task_done`、`task_updated`、`discord_message`、`discord_presence`、`discord_voice`、`discord_reaction`。知らない値は無視し、全部を返す |
-| `limit` | 整数 | 任意 | `date` があれば既定 100、1 から 1000。無ければ既定 200、最大 1000 で、負の数は件数を抑えない。小数は 500 になる |
+| `limit` | 整数 | 任意 | `date` があれば既定 100、1 から 1000。無ければ既定 200、最大 1000 |
 | `offset` | 整数 | 任意 | `date` があるときだけ使う。既定 0 |
 
 - `date` があれば、応答は `date`、`kind` (絞り込んでいなければ `null`)、`items[]`、`total`、`limit`、`offset`。
@@ -69,8 +69,7 @@
 一件は `id`、`kind`、`occurred_at`、`source`、`ref_id`、`content`、`metadata_json` (文字列) と、それを読んだ `metadata`。
 無い値は `null`、読めない `metadata_json` の `metadata` も `null` になる。
 
-`occurred_at` は送り手が書いた字面のままで、並べる順も字面の新しい順になる。`Z` と `+09:00` の時刻が混ざると、実際の順とは違う。
-順が要る受け手は、時刻に直して並べ直す。
+`occurred_at` は UTC の ISO で、新しい順に並べる。前の版が書いた行には `+09:00` の付いたものが残っていて、そこだけ実際の順と違うことがある。
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -89,7 +88,7 @@
 `GET /api/activity/apps/recent`。単発、副作用なし。アプリの控えを新しい順に返す。
 リポの中と、手元にあるほかのサービスの写しには、呼ぶ所が無い。
 
-`limit` は既定 50、1 から 200。数でないか小数なら 500 になる。応答は `items[]`。一件は `id`、`sampled_at`、`process_name`、`window_title` (無ければ `null`)。
+`limit` は既定 50、1 から 200。応答は `items[]`。一件は `id`、`sampled_at`、`process_name`、`window_title` (無ければ `null`)。
 
 ## activity.app.sample
 

@@ -14,7 +14,7 @@
 | 認証と認可 | `/api/locations` で始まる口は [`同じ端末`](common.md#来てよい相手)。ほかは [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 閲覧の時刻は UTC の `YYYY-MM-DD HH:MM:SS`、位置の時刻は UTC の ISO (`2026-01-02T03:04:05.000Z`) で返る。
 `date` で一日を選ぶ口は、この PC の時間帯の日付で区切る。
@@ -78,7 +78,7 @@
 
 `DELETE /api/visits`。単発、副作用あり。ページの記録を消す。一回ごとの記録 (`visit_events`) は残る。C++ の版から呼ぶ所は無い。
 
-要求の本文は `urls` (文字列の配列、必須)。応答は `ok: true` と `removed`。`removed` は送った数で、消えた数ではない。
+要求の本文は `urls` (文字列の配列、必須)。応答は `ok: true` と `removed`。`removed` は消えた数。
 `urls` が配列でなければ `400 urls[] required`。
 
 ## visit.bookmark
@@ -97,7 +97,7 @@ URL をまとめてブックマークにする。
 
 | 要求 | 型 | 必須 | 値域 |
 |---|---|---|---|
-| `urls` | 文字列の配列 | 必須 | 50 件まで (今のコードに上限は無い)。`http` と `https` だけを保存する |
+| `urls` | 文字列の配列 | 必須 | 50 件まで。`http` と `https` だけを保存する |
 
 ```text
 page-save
@@ -134,9 +134,9 @@ page-save
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。全部を順に取り終わるまで答えない。`{ "results": [...] }`。配列でなければ `400 urls[] required` |
+| 今の口 | 同じ path。全部を順に取り終わるまで答えない。`{ "results": [...] }`。配列でなければ `400 urls[] required`、50 件を超えたら `400 urls must be 50 or fewer` |
 | 今の相手 | 画面と MCP。MCP は 120 秒まで待つ |
-| 変わること | 1 秒で返り、保存した分から届く。並列になる。一度に 50 件までになる |
+| 変わること | 1 秒で返り、保存した分から届く。並列になる |
 | 並べて動かす間 | 画面と MCP が新しい口に替わるまで今の応答を残す |
 
 ## worklog.browsing.read
@@ -209,7 +209,7 @@ page-save
 | 要求 | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `lat`、`lon` | 数 | 必須 | ±90 と ±180 まで。数に読める文字列も受ける |
-| `recorded_at` か `tst` | 文字列か数 | 任意 | `recorded_at` は UTC の ISO。形は確かめず、そのまま書く。`tst` は epoch の秒。どちらも無ければ今 |
+| `recorded_at` か `tst` | 文字列か数 | 任意 | `recorded_at` は時刻で、UTC の ISO に直して書く。`tst` は epoch の秒。読めなければ `400 recorded_at / tst must be a time`。どちらも無ければ今 |
 | `device_id` か `tid`、または `X-Limit-D` の見出し | 文字列 | 任意 | 端末の名前 |
 | `user_id` | 文字列 | 任意 | 既定 `me`。ほかの値の点は、一覧と日ごとの口に出ない |
 | `accuracy_m` か `acc`、`altitude_m` か `alt`、`velocity_kmh` か `vel`、`course_deg` か `cog`、`battery_pct` か `batt` | 数 | 任意 | 文字列で書いた数は読まない |
@@ -278,7 +278,7 @@ page-save
 
 要求の query は `older_than` (UTC の ISO、必須)。応答は消した数の `removed`。無いか空なら `400 older_than (ISO) required`。
 
-形を確かめず、文字として比べる。`today` のように数字でない字で始まる値を渡すと、全部の点が消える。
+時刻として読めない値 (`today` など) も、同じ `400` で断る。時差の付いた時刻は UTC に直して比べる。
 
 | 入力・状況 | 期待結果 |
 |---|---|

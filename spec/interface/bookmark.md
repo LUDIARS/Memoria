@@ -15,7 +15,7 @@
 | 認証と認可 | [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 `id` は整数。読めない `id` は、行が無いときと同じになる。
 
@@ -25,9 +25,9 @@
 
 | `status` | 意味 | 埋まる項目 |
 |---|---|---|
-| `pending` | 要約を待っているか、作っている途中。自動の要約を切っているときも、この値のまま残る | 前の要約があれば `summary` |
-| `done` | 要約ができたか、取り込みで入った | `summary` と `categories`。取り込みで入ったものは、書いてあった分だけ |
-| `error` | 要約に失敗した | `error` (500 字まで)。`summary` は `null`、`categories` は空になる |
+| `pending` | 要約を待っているか、作っている途中 | 前の要約があれば `summary` |
+| `done` | 要約ができたか、取り込みで入ったか、自動の要約を切っている | `summary` と `categories`。取り込みで入ったものは書いてあった分だけ、自動の要約を切っているものは空 |
+| `error` | 要約に失敗した | `error` (500 字まで)。前の `summary` と `categories` は残る |
 
 | 現在状態 | 操作・事前条件 | 処理と副作用 | 遷移先 | 応答・エラー | 再実行・復旧 |
 |---|---|---|---|---|---|
@@ -58,7 +58,7 @@
 |---|---|---|
 | `id` | 整数 | 保存した行か、前からある行 |
 | `duplicate` | 真偽 | 同じ URL がもうあったときだけ `true`。HTML は替えず、アクセスを 1 回足す |
-| `queued`、`queueDepth` | 真偽、整数 | 新しく保存したときだけ。`queueDepth` は要約の列の長さ。自動の要約を切っていて積まないときも `queued` は `true` |
+| `queued`、`queueDepth` | 真偽、整数 | 新しく保存したときだけ。`queueDepth` は要約の列の長さ。自動の要約を切っていて積まないときは `queued` が `false` |
 
 裏で [要約](#bookmarksummarygenerate) を積む。ページの題名、説明、画像の番地は、送られた HTML から読んで覚える。
 
@@ -70,7 +70,7 @@
 |---|---|
 | 同じ URL を 2 回送る | 2 回目は `duplicate: true`。行は一つで、`access_count` は 2 |
 | 拡張が鍵を付けずに送る | `403 bookmark authorization required` |
-| 自動の要約を切っている | 保存され、`status` は `pending` のまま |
+| 自動の要約を切っている | 保存され、`status` は `done`、`summary` は `null`。後から [要約](#bookmarksummarygenerate) を頼める |
 
 ## bookmark.url.save
 
@@ -263,7 +263,7 @@ bookmark-summary
 |---|---|
 | 今の口 | 同じ path。`{ "ok": true, "queued": true, "queueDepth": n }` をすぐ返す。行が無ければ `404 not found`、ファイルが無ければ `404 html file missing` |
 | 今の相手 | 画面 (`ui/bookmarks/detail_view.cpp`)。4 秒ごとに読み直して `status` を見る |
-| 変わること | 終わりが push で届く。二重に頼んでも一つになる。失敗しても、前の要約と分類を残す |
+| 変わること | 終わりが push で届く。二重に頼んでも一つになる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## bookmark.bundle.export

@@ -16,12 +16,14 @@
 | 認証と認可 | [`既知の端末`](common.md#来てよい相手) |
 | 使う相手 | `browser` |
 | `waitMs` | 1000 |
-| 同時に進める数 | サービス全体の糸 (8 本) に従う |
+| 同時に進める数 | サービス全体の糸 (16 本) に従う |
 
 ### 拡張が呼ぶ口
 
 拡張は loopback の `http://localhost:5180` を呼ぶ。Chrome は、拡張からの `GET` には `Origin` を付けず、ほかの method には
-`Origin: chrome-extension://…` を付ける。そのため、`同じ端末` の口は `GET` だけが通り、`POST` と `PUT` は `403 same-machine access required` になる。
+`Origin: chrome-extension://…` を付ける。そのため、`同じ端末` の口は、ふつうは `GET` だけが通る。下の 5 つの口は、`鍵 bookmark` を付けた拡張にも開けてある
+(`app.cpp` の `kExtensionRoutes`)。鍵は、拡張の設定の「ブックマーク取込 token」に、サーバーの `MEMORIA_BOOKMARK_TOKEN` と同じものを一度入れる。
+無いか違えば `403 bookmark authorization required`。中継や Tailscale を通ったものは、鍵があっても断る。
 
 | 口 | 条件 | 拡張から | 定義 |
 |---|---|---|---|
@@ -29,10 +31,10 @@
 | `POST /api/access` | `既知の端末` | 通る | [visit.md](visit.md) |
 | `POST /api/tasks`、`POST /api/tasks/categories` | `既知の端末` | 通る | [task.md](task.md) |
 | `GET /api/extension/rules` | `同じ端末` | 通る | [extension.rule.read](#extensionruleread) |
-| `PUT /api/extension/rules` | `同じ端末` | 断られる | [extension.rule.update](#extensionruleupdate) |
-| `POST /api/notes/from-chat`、`POST /api/notes/from-notion` | `同じ端末`、`手元の Tabula` | 断られる | [note.md](note.md) |
-| `POST /api/implementation-notes` | `同じ端末` | 断られる | [impl.md](impl.md) |
-| `POST /plugins/furusato-nozei/api/bookmarks` | `同じ端末` | 断られる | ふるさと納税の文書 |
+| `PUT /api/extension/rules` | `同じ端末` か `鍵 bookmark` | 鍵を設定すれば通る | [extension.rule.update](#extensionruleupdate) |
+| `POST /api/notes/from-chat`、`POST /api/notes/from-notion` | `手元の Tabula` に加えて、`同じ端末` か `鍵 bookmark` | 鍵を設定すれば通る | [note.md](note.md) |
+| `POST /api/implementation-notes` | `同じ端末` か `鍵 bookmark` | 鍵を設定すれば通る | [impl.md](impl.md) |
+| `POST /plugins/furusato-nozei/api/bookmarks` | `同じ端末` か `鍵 bookmark` | 鍵を設定すれば通る | ふるさと納税の文書 |
 
 ## extension.rule.read
 
@@ -59,7 +61,8 @@
 | 入力・状況 | 期待結果 |
 |---|---|
 | `{"shopping_domains":[]}` | 買い物だけが空になり、ほかは残る |
-| 拡張の設定の画面から保存する | `403 same-machine access required` |
+| 拡張の設定の画面から、鍵を入れて保存する | 200 |
+| 鍵を入れずに保存する | `403 bookmark authorization required` |
 
 ### 決まりの形
 
@@ -106,12 +109,10 @@
 | 要求 (query) | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `source` | 文字列 | 任意 | この出どころだけ |
-| `limit` | 整数 | 任意 | 既定 100、最大 200。負の整数にすると、上限が無くなる |
-| `offset` | 整数 | 任意 | 既定 0。負の数は 0 |
+| `limit` | 整数 | 任意 | 既定 100、最大 200 |
+| `offset` | 整数 | 任意 | 既定 0 |
 
 応答は `items[]`。一件は `id`、`source`、`conversation_id`、`role`、`content`、`metadata_json` (JSON の文字列か `null`)、`received_at` (UTC)。
-
-`limit` か `offset` が整数として読めなければ `500` になる。
 
 | 入力・状況 | 期待結果 |
 |---|---|
