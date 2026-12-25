@@ -16,11 +16,13 @@ namespace memoria::server::line_relay {
 
 //Thread-safety: thread-safe
 class TalkTurns {
+	struct State;
+
 public:
-	//順番の札。捨てると、次の要求が進める
+	//順番の札。捨てると、次の要求が進める。TalkTurns より長く持っていてよい
 	class Ticket {
 	public:
-		Ticket(TalkTurns& turns, std::set<std::string> talks);
+		Ticket(std::shared_ptr<State> state, std::set<std::string> talks);
 		~Ticket();
 		Ticket(const Ticket&) = delete;
 		Ticket& operator=(const Ticket&) = delete;
@@ -29,18 +31,22 @@ public:
 		void wait(const runtime::StopFlag& stop) const;
 
 	private:
-		TalkTurns& turns_;
-		std::uint64_t number_;
+		const std::shared_ptr<State> state_;
+		std::uint64_t number_ = 0;
 	};
 
 	//要求が届いた順に呼ぶ
-	[[nodiscard]] std::shared_ptr<const Ticket> take(std::set<std::string> talks) { return std::make_shared<const Ticket>(*this, std::move(talks)); }
+	[[nodiscard]] std::shared_ptr<const Ticket> take(std::set<std::string> talks) { return std::make_shared<const Ticket>(state_, std::move(talks)); }
 
 private:
-	std::mutex mutex_;
-	std::condition_variable is_released_;
-	std::map<std::uint64_t, std::set<std::string>> waiting_;		//札の番号の順
-	std::uint64_t next_ = 1;
+	struct State {
+		std::mutex mutex;
+		std::condition_variable is_released;
+		std::map<std::uint64_t, std::set<std::string>> waiting;		//札の番号の順
+		std::uint64_t next = 1;
+	};
+
+	const std::shared_ptr<State> state_ = std::make_shared<State>();
 };
 
 }
