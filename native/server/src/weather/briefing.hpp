@@ -32,7 +32,7 @@ struct Briefing {
 struct BriefingPlan {
 	std::int64_t now_ms = 0;
 	std::size_t places_at_once = 1;
-	bool needs_answer = false;		//どの予報も取れない場所を、判断せずに失敗にする
+	bool needs_answer = false;		//どの予報も取れない場所を、判断せずに失敗にし、ほかの場所へ進む。偽なら、最初の失敗で全体をやめる
 };
 //step の下に、場所を決める単位と、場所ごとの単位を足す。失敗した場所は entries に入れない。全部が失敗すれば chains::Failure
 [[nodiscard]] Briefing build_briefing(WeatherDeps deps, const BriefingPlan& plan, chains::Step& step);

@@ -90,7 +90,7 @@ Briefing build_briefing(WeatherDeps deps, const BriefingPlan& plan, chains::Step
 	std::vector<std::optional<BriefingEntry>> found(targets.size());
 	chains::side_by_side(targets.size(), plan.places_at_once, [&](std::size_t i) {
 		const Target& target = targets[i];
-		(void)step.attempt(part_of(target), [&](chains::Step& place) {
+		const auto check = [&](chains::Step& place) {
 			place.plan(kEnsemble);
 			place.plan(kJudge);
 			const EnsembleRun run = place.run(kEnsemble, [&](chains::Step& unit) {
@@ -104,7 +104,9 @@ Briefing build_briefing(WeatherDeps deps, const BriefingPlan& plan, chains::Step
 			});
 			found[i] = BriefingEntry{ target.name, kind_text(target), std::move(verdict), run.answered, run.failed };
 			place.result(Json::object({ { "entry", without_decimals(entry_json(*found[i])) } }));
-		});
+		};
+		if (plan.needs_answer) (void)step.attempt(part_of(target), check);
+		else step.run(part_of(target), check);
 	});
 	for (std::optional<BriefingEntry>& entry : found) {
 		if (entry) briefing.entries.push_back(*std::move(entry));
