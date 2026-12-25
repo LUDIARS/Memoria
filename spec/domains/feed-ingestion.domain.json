@@ -27,6 +27,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:dig_chain_test|dig_test|rail_status_test|rss_chain_test|rss_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:dig|rail_status|rss)/(?:.*/)?[^/]+$"
     }
   ]
 }

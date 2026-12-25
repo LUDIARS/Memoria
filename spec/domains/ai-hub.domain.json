@@ -21,6 +21,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:agent_runs_test|ai_hub_chain_test|ai_hub_test|llm_(?:config|runner)_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:llm)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

@@ -27,6 +27,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:locations_test|live_feed_test|place_names_test|wifi_locator_test|mqtt_test|workplaces_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:mqtt)/(?:.*/)?[^/]+$"
     }
   ]
 }

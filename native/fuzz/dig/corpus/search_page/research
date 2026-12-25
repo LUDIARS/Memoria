@@ -1,0 +1,3 @@
+```json
+{"query":"q","summary":"s","sources":[{"url":"https://a.test/","title":"t","snippet":"s","topics":["x"]}]}
+```

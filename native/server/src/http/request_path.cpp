@@ -3,6 +3,7 @@
 
 #include <cstddef>
 
+#include <portus/text.hpp>
 #include <portus/util.hpp>
 
 namespace memoria::server::http {
@@ -50,7 +51,8 @@ bool is_escape_at(std::string_view text, std::size_t at) {
 
 }
 
-std::string display_path(std::string_view raw_path) {
+std::string display_path(std::string_view received) {
+	const std::string raw_path = portus::utf8_decode_lossy(received);		//バイトのまま届くこともある。記録は JSON で返すので、文字にしておく
 	std::string out;
 	std::size_t i = 0;
 	while (i < raw_path.size()) {
@@ -60,7 +62,7 @@ std::string display_path(std::string_view raw_path) {
 		}
 		std::size_t end = i;
 		while (is_escape_at(raw_path, end)) end += kEscapeLength;
-		out += decode_run(raw_path.substr(i, end - i));
+		out += decode_run(std::string_view(raw_path).substr(i, end - i));
 		i = end;
 	}
 	return out;

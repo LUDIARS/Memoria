@@ -1,0 +1,6 @@
+"AppState"
+{
+	"appid"		"10"
+	"name"	"ゲーム \"x\""
+	"UserConfig" { "language" "japanese" }
+}
