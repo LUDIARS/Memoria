@@ -1,6 +1,7 @@
 // どこからの要求を受けるか (http/same_machine.hpp)。いま使っている呼び方が全部通り、よそからは断ることを確かめる。
 // 相手のアドレスの条件 (Tailscale・LAN) は、手元の通信では作れないので単体テスト (same_machine_test.cpp) にある
 import { refused } from '../lib/compare.mjs';
+import { failsWithReason, fixRow as fixTaskRow } from './tasks.mjs';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
 const EXTENSION = { host: 'localhost:5180', origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop', 'sec-fetch-site': 'none', 'sec-fetch-mode': 'cors' };
@@ -36,7 +37,7 @@ export const requests = [
     { ...post(path, {}, { ...EXTENSION, 'x-memoria-bookmark-token': TOKEN }, '鍵を付けた拡張機能'), method, onlyNative: ({ status }) => [200, 400].includes(status) },
     { ...post(path, {}, { ...EXTENSION, 'x-memoria-bookmark-token': 'wrong' }, '鍵の違う拡張機能'), method, onlyNative: ({ status }) => status === 403 },
   ]),
-  get('/api/bookmarks', TOOL, 'MCP'), event(TOOL, 'フック'), post('/api/external-chat/messages', { source: 's', content: 'こんにちは' }, TOOL, 'MCP の会話'), get('/api/tasks', TOOL, 'ほかのサービス'),
+  get('/api/bookmarks', TOOL, 'MCP'), event(TOOL, 'フック'), post('/api/external-chat/messages', { source: 's', content: 'こんにちは' }, TOOL, 'MCP の会話'), failsWithReason(get('/api/tasks', TOOL, 'ほかのサービス')),
   ...[['公開用の名前', PUBLIC], ['Tailscale の名前', TAILNET], ['この端末の画面', OWN_PAGE]].flatMap(([note, headers]) => [get('/api/bookmarks', headers, note), event(headers, note), get('/api/diary?month=2026-01', headers, note)]),
   get('/api/bookmarks', { host: 'memoria.ai-run-do.com', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' }, 'よその画面のリンクから開く'),
   get('/api/health', PUBLIC, '同じ端末だけの経路も、公開用の名前では通る'),
@@ -51,4 +52,4 @@ export const requests = [
 ];
 
 // ドメインの説明の取得は、どちらも届かない (理由の文だけが違う)
-export const fixRow = (table, row) => (table === 'domain_catalog' ? { ...row, error: null } : row);
+export const fixRow = (table, row) => (table === 'domain_catalog' ? { ...row, error: null } : fixTaskRow(table, row));

@@ -31,7 +31,7 @@ export const fixRow = (table, row) => {
 };
 
 /** Actio が使えないとき、Node 版は理由の無い 500、C++ 版は 502 と短い理由 */
-const failsWithReason = (item) => ({
+export const failsWithReason = (item) => ({
   ...item,
   intendedReply: (node, cpp) => {
     if (node.status !== 500 || node.body !== 'Internal Server Error' || !/^\{"error":"(Actio|タスクの置き場所)[^"]+"\}$/.test(cpp.body)) return {};
