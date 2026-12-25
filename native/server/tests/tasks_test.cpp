@@ -2,6 +2,8 @@
 //要求と応答は native/parity/cases/tasks.mjs で Node 版と比べる。ここは、時計で動くもの・並べ方・知らせの中身
 #include "tasks/actio_tasks.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <map>
 #include <memory>
 
@@ -80,6 +82,49 @@ TEST(tasks_secret, "タスク: Actio に断られても、失敗の文に鍵と�
 	}
 	CHECK_STR(message, "Actio task API returned HTTP 401");
 	CHECK(fixture.actio.requests().front().contains(std::string("Bearer ") + kSecret));
+}
+
+namespace {
+
+//[from, to) の番号のタスクを 1 ページにする
+std::string answer_page(int from, int to, const Json& next) {
+	std::vector<Json> found;
+	for (int i = from; i < to; ++i) {
+		Json task = actio_task("t" + std::to_string(i), "open");
+		task.set("description", "本文 " + std::to_string(i));
+		found.push_back(std::move(task));
+	}
+	return answer(Json::object({ { "tasks", Json(std::move(found)) }, { "nextCursor", next } }));
+}
+
+}
+
+TEST(tasks_all_pages, "タスク: Actio の一覧を最後のページまで、本文も付けて読む") {
+	//読んでいる間に並びが動いて、99 番が次のページにも出る
+	Fixture fixture({ answer_page(0, 100, "a+/="), answer_page(99, 200, "b"), answer_page(200, 250, Json()) });
+	const std::vector<Json> found = fixture.tasks.list({ .kind = "all", .limit = tasks::kNoLimit });
+	CHECK_EQ(found.size(), std::size_t{ 250 });
+	CHECK(std::ranges::all_of(found, [](const Json& task) { return task.at("details").as_string().starts_with("本文 "); }));
+	const std::vector<std::string> requests = fixture.actio.requests();
+	CHECK_EQ(requests.size(), std::size_t{ 3 });
+	CHECK(requests[0].starts_with("GET /api/tasks?kind=all&scope=owned&limit=500&include=description HTTP"));
+	CHECK(requests[1].starts_with("GET /api/tasks?kind=all&scope=owned&limit=500&include=description&cursor=a%2B%2F%3D HTTP"));
+}
+
+TEST(tasks_broken_page, "タスク: 途中のページで失敗したら、読めた分だけを返さない") {
+	Fixture fixture({ answer_page(0, 100, "a"), answer(Json(), "503 Service Unavailable") });
+	CHECK_THROWS(fixture.tasks.list({ .limit = 10 }));
+}
+
+TEST(tasks_deadline, "タスク: 待てる時間が決まっていれば、答えない Actio をそこで諦める") {
+	testing_support::CannedServer silent({ "" });
+	db::SharedDatabase database(new_db());
+	const auto started = std::chrono::steady_clock::now();
+	const tasks::ActioTasks hurried(database, environment(silent.port()), nullptr, started + std::chrono::milliseconds(200));
+	CHECK_THROWS(hurried.list({}));
+	CHECK_THROWS(hurried.list({}));		//時間を使い切ったあとは、頼みに行かない
+	CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(5));
+	CHECK_EQ(silent.requests().size(), std::size_t{ 1 });
 }
 
 TEST(tasks_date_order, "タスク: 期日の並びは、文字コードではなく JS の localeCompare の順") {

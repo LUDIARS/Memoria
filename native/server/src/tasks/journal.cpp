@@ -68,8 +68,7 @@ std::optional<Entry> entry_of_change(const Json& before, const Json& after, cons
 
 Json create_task(const JournalDeps& deps, const Json& input, std::int64_t now_ms) {
 	if (input.at("title").as_string().empty()) throw std::invalid_argument("task title is required");
-	Json created = deps.tasks.find(deps.tasks.insert(input));
-	if (created.is_null()) throw std::runtime_error("failed to read inserted task");
+	const Json created = deps.tasks.insert(input);
 	std::optional<Json> metadata;
 	if (js::truthy(created.at("due_at"))) metadata = Json::object({ { "due_at", created.at("due_at") } });
 	write(deps, created, { std::string(noun_of(created)) + "発行: " + created.at("title").as_string() + deadline_note(created, "期限"), kind_of(created, "created"), std::move(metadata) }, now_ms);
