@@ -13,7 +13,7 @@ namespace memoria::server::weather {
 //機能が切ってあるときの応答。入れてあれば nullopt
 [[nodiscard]] std::optional<portus::Reply> refuse_when_disabled(db::SharedDatabase& database);
 
-//?lat= と ?lon=。数でなければ nullopt。Node 版と同じく、書いていない項目は 0 と読む
+//?lat= と ?lon=。どちらかが無いか、数でなければ nullopt
 [[nodiscard]] std::optional<geo::Point> location_query(const portus::RequestContext& ctx);
 
 struct AskedLocation {
