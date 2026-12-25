@@ -101,6 +101,14 @@ add_library(memoria_server_core STATIC
 	src/charset/japanese.cpp
 	src/charset/jis_table.cpp
 	src/charset/single_byte_tables.cpp
+	src/chains/connections.cpp
+	src/chains/desk.cpp
+	src/chains/ledger.cpp
+	src/chains/operation.cpp
+	src/chains/record_store.cpp
+	src/chains/routes.cpp
+	src/chains/view.cpp
+	src/chains/work.cpp
 	src/clever_search/query.cpp
 	src/clever_search/report.cpp
 	src/clever_search/routes.cpp
@@ -276,6 +284,7 @@ add_library(memoria_server_core STATIC
 	src/http/waiting_limit.cpp
 	src/implementation_notes/routes.cpp
 	src/input_check/checker.cpp
+	src/jobs/background_threads.cpp
 	src/jobs/fifo_queue.cpp
 	src/jobs/queues.cpp
 	src/jobs/routes.cpp
@@ -911,6 +920,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
+		tests/chains_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp
 		tests/code_volume_test.cpp

@@ -5,8 +5,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 - **正本は C++ の版 (`native/server/src`)。** 本番の切り替えまでは Node の版 (`server/`) も動く。違いは
   [plan/cpp-port-handover.md](../plan/cpp-port-handover.md) にある。
-- HTTP の口は 385、WebSocket が 1 ある (2026-12-25、55b20c2 で、組み立てた本体の口の表を書き出して数えた)。
-  下の一覧は 378 行で、中継のように、同じ扱いの口を一行にまとめたものがある。チェーンの候補は 76。
+- HTTP の口は 387、WebSocket が 1 ある (2026-12-25 に組み立てた本体の口の表を書き出して数え、チェーンの 2 本を足した)。
+  下の一覧は 380 行で、中継のように、同じ扱いの口を一行にまとめたものがある。チェーンの候補は 76。
 - 口を足す、変える、消すときは、同じ PR でこの一覧と領域の文書を直す。
 - 使う相手の `-` は、このリポと、手元で読めた LUDIARS のリポに、呼ぶ所が見つからなかったもの。非公開のリポは見ていない。
 
@@ -30,6 +30,15 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`metrics.memory.read`](health.md#metricsmemoryread) | `GET /api/metrics/memory` | 単発 | 1000 / - | なし | `excubitor` (catalog に書いたときだけ) |
 | [`corpus.manifest.read`](health.md#corpusmanifestread) | `GET /.well-known/corpus-service.json` | 単発 | 1000 / - | なし | `corpus` |
 | [`error-log.read`](health.md#error-logread) | `GET /api/error-log` | 単発 | 1000 / - | なし | `browser` |
+
+### 長い仕事の進み具合
+
+[chain.md](chain.md)。続きは `WebSocket /ws/locations` に相乗りして届く。
+
+| 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
+|---|---|---|---|---|---|
+| [`chain.read`](chain.md#chainread) | `GET /api/chains/{chain}/{call}` | 単発 | 1000 / - | なし | `browser` |
+| [`chain.cancel`](chain.md#chaincancel) | `POST /api/chains/{chain}/{call}/cancel` | 単発 | 1000 / - | あり | `browser` |
 
 ### 活動、使ったアプリ、ゲーム
 

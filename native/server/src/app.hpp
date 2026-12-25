@@ -23,6 +23,7 @@
 #include "books/jobs.hpp"
 #include "books/weekly.hpp"
 #include "briefing/schedule.hpp"
+#include "chains/ledger.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "dev_throughput/collector.hpp"
@@ -154,6 +155,7 @@ private:
 	push::Sender push_;		//仕事が終わったことを知らせるので、下の待ち行列や定期の仕事より先に置く
 	bookmarks::SummaryNotices summary_notices_;
 	const line::Api line_api_;
+	chains::Ledger ledger_;		//仕事が終わりを知らせてくるので、仕事を持つものより先に置く
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
 	dig::DigJobs dig_jobs_;

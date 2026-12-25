@@ -33,6 +33,11 @@ portus::Json read_json_object(const portus::RequestContext& ctx) {
 	return body && body->is_object() ? std::move(*body) : portus::Json::object();
 }
 
+bool asks_for_chain(const portus::RequestContext& ctx) {
+	if (ctx.body.find("\"ctx\"") == std::string::npos) return false;	//ふつうの要求で、本文を二度読まない
+	return read_json_object(ctx).at("ctx").is_object();
+}
+
 double number_param(const portus::RequestContext& ctx, std::string_view name) {
 	return portus::js_number(text_param(ctx, name)).value_or(kNaN);
 }

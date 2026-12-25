@@ -16,6 +16,11 @@ namespace memoria::server::http {
 //await c.req.json().catch(() => ({}))。オブジェクトでなければ空のオブジェクト
 [[nodiscard]] portus::Json read_json_object(const portus::RequestContext& ctx);
 
+//本文に ctx があり、同じ口をチェーンで始める要求か (chains/routes.hpp)
+[[nodiscard]] bool asks_for_chain(const portus::RequestContext& ctx);
+//チェーンで始められる経路の印 (RouteDef::meta)。チェーンは規定時間で答えるので、待つ経路の数 (waiting_limit.hpp) に入れない
+inline constexpr const char* kChainMeta = "chain";
+
 //Number(c.req.param(name))。数でなければ NaN (どの行にも当たらない)
 [[nodiscard]] double number_param(const portus::RequestContext& ctx, std::string_view name);
 [[nodiscard]] std::string text_param(const portus::RequestContext& ctx, std::string_view name);

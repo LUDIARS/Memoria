@@ -26,6 +26,7 @@
 #include "books/routes.hpp"
 #include "briefing/routes.hpp"
 #include "browsing/routes.hpp"
+#include "chains/routes.hpp"
 #include "clever_search/routes.hpp"
 #include "db/open.hpp"
 #include "dev_throughput/routes.hpp"
@@ -156,6 +157,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  push_({ database_, push::load_or_create_vapid_keys(config_.data_dir, shared::read_env, log_), push::push_service(shared::read_env, is_stopping_), is_stopping_, log_ }),
 	  summary_notices_(notifier(), log_),
 	  line_api_(line::line_api(shared::read_env, is_stopping_)),
+	  ledger_(config_.data_dir, log_),
 	  queues_(log_),
 	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_, notifier() }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) { recommendation_maker_.launch(runs, id, should_stop); }),
@@ -240,6 +242,7 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	ledger_.request_stop();
 	recommendation_runs_.stop();
 	mqtt_.stop();
 	diary_schedule_.stop();
@@ -267,6 +270,7 @@ void App::stop() {
 	feed_rounds_.stop();
 	queues_.stop();
 	summary_notices_.stop();
+	ledger_.join();
 	live_feed_.release();
 }
 
@@ -662,6 +666,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, tasks::routes(task_journal(tasks_)));
 	http::append(table, external_chat::routes(database_));
 	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
+	http::append(table, chains::routes(ledger_));
 	http::append(table, http::same_machine_or_extension(std::move(local), kExtensionRoutes, shared::read_env));
 	table = http::limit_waiting(std::move(table), waiting_routes(), kMaxWaitingRequests);
 
@@ -686,11 +691,12 @@ portus::Reply App::refuse_before_body(const std::string& method, std::string_vie
 portus::HttpServerOptions App::http_options() {
 	portus::HttpServerOptions options;
 	options.routes = route_table();
+	ledger_.start();		//操作の宣言は、経路の表を作るときに揃う
 	options.middlewares = {
 		error_log::capture_failures(error_log_), http::security_headers, http::extension_cors, http::exceptions_to_500,
 	};
 	options.log = log_;
-	options.websocket_upgrade = live_feed_.upgrade_options();
+	options.websocket_upgrade = chains::share_socket(live_feed_.upgrade_options(), ledger_);
 	options.worker_threads = kWorkerThreads;
 	options.max_body_bytes = kMaxBodyBytes;
 	options.max_route_body_bytes = bookmarks::kMaxImportBytes;

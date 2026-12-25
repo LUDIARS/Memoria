@@ -234,6 +234,7 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 | `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
 | `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。全部が本物の関数になった (`app.cpp` が入れる)。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
+| `chains/routes.hpp`・`chains/work.hpp` | 長い仕事の進み具合を画面へ返す。今の口を `chains::with_chain` で包み、仕事を `Work::run` の中で `Step` に分けて書く。今の口や時計からの仕事は `Ledger::open` で載せる。決まりは `spec/interface/chain.md`、手本は `tests/chains_test.cpp` |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
 | `runtime/periodic_task.hpp` | 決まった間隔で動く仕事 (`setInterval`) と、遅らせて 1 回だけの仕事 (`setTimeout`。`interval` を省く)。失敗はログに残して次の回へ進む。`schedule` で入れ直し、`pause` で休み、`stop` で終わりを待つ。1 つの仕事は重ねて動かない。予定を入れるのは `App::start_periodic_tasks` (待ち受けを始めた後)、止めるのは `App::stop` (停止の印を立てた後) |
 | `runtime/wait.hpp` | 相手を叩き続けないための間。停止の印が立てば `Stopped` |
