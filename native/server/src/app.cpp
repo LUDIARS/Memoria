@@ -143,7 +143,7 @@ std::string_view path_of(std::string_view target) {
 }
 
 App::App(ServerConfig config, std::string version, portus::Logger log)
-	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
+	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), ledger_(config_.data_dir, log_), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
 	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
 	  diary_entries_(config_.data_dir),
@@ -157,7 +157,6 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  push_({ database_, push::load_or_create_vapid_keys(config_.data_dir, shared::read_env, log_), push::push_service(shared::read_env, is_stopping_), is_stopping_, log_ }),
 	  summary_notices_(notifier(), log_),
 	  line_api_(line::line_api(shared::read_env, is_stopping_)),
-	  ledger_(config_.data_dir, log_),
 	  queues_(log_),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) { recommendation_maker_.launch(runs, id, should_stop); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), is_stopping_, log_),

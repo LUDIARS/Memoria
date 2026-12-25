@@ -938,6 +938,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
 		tests/catalog_chain_test.cpp
+		tests/chain_owner_test.cpp
 		tests/chains_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp
@@ -1027,5 +1028,8 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 	)
 	target_link_libraries(memoria_server_tests PRIVATE memoria_server_core memoria_test_support)
 	memoria_native_target_defaults(memoria_server_tests)
+	#本物の本体を起こす検査が使う
+	target_compile_definitions(memoria_server_tests PRIVATE MEMORIA_SERVER_PROGRAM="$<TARGET_FILE:memoria-server>")
+	add_dependencies(memoria_server_tests memoria-server)
 	add_test(NAME memoria_server_tests COMMAND memoria_server_tests)
 endif()

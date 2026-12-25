@@ -13,8 +13,12 @@ export const QUIET = { 'features.discord.monitor': '0', 'briefing.enabled': '0',
 const COMMANDS = 1;
 
 const seedWith = (settings) => (db) => saveSettings(db, { ...DISCORD_ON, ...QUIET, ...settings });
+/** メモから作ったタスクは、その日の日記と、日記を写した検索の材料に、何時何分かを書く。2 つの版は少しずれて動くので、分の変わり目をまたぐことがある */
+const maskMinute = (text) => text?.replace(/^\d\d:\d\d (?=タスク発行: )/gm, '<HH:MM> ');
 /** 在席と通話の記録の番号には、いまの時刻が入る */
-const fixRow = (table, row) => {
+export const fixRow = (table, row) => {
+  if (table === 'diary_entries') return { ...row, notes: maskMinute(row.notes) };
+  if (table === 'clever_search_sources') return { ...row, content: maskMinute(row.content) };
   if (table === 'activity_events') return { ...row, ref_id: row.ref_id?.replace(new RegExp(`^${SELF}:\\d{13}$`), `${SELF}:<時刻>`) };
   return row;
 };
