@@ -31,7 +31,7 @@ inline constexpr std::size_t kDiaryStages = 4;
 //improve は、この回だけの指示。無ければ空
 void enqueue_diary(const DiaryDeps& deps, const std::string& date, const std::string& improve);
 
-//前に終わったときに途中だった日記を積み直して、その日付を返す。14 日より前のものは、材料が残っていないことがあるので諦める
+//前に終わったときに途中だった日記を積み直して、その日付を返す。生成を始めていない日 (メモだけの日) は積まない。14 日より前のものは、材料が残っていないことがあるので諦める
 std::vector<std::string> enqueue_pending_diaries(const DiaryDeps& deps);
 
 }

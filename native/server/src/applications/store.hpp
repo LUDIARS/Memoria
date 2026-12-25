@@ -12,6 +12,8 @@ namespace memoria::server::applications {
 
 //行が無ければ、分類待ちの行を作る。作ったら真
 bool insert_pending(db::Database& db, std::string_view process_name);
+//分類待ちのまま残っているもの。新しい順に limit 件まで
+[[nodiscard]] std::vector<std::string> list_pending(db::Database& db, int limit);
 
 struct Classification {
 	std::string name;

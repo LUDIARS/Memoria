@@ -28,6 +28,8 @@ struct RunFilter {
 [[nodiscard]] portus::Json list_runs(db::Database& db, const RunFilter& filter);
 [[nodiscard]] portus::Json find_run(db::Database& db, double id);
 std::int64_t add_run(db::Database& db, const portus::Json& row);
+//前の本体が見届けないまま終わったものを、失敗にする。直した数を返す。始めたばかりのものを巻き込まないよう、起動のときにだけ呼ぶ
+std::size_t settle_interrupted_runs(db::Database& db, const std::string& finished_at);
 //patch のキーは agent_runs の列の名前
 void update_run(db::Database& db, std::int64_t id, const portus::Json& patch);
 

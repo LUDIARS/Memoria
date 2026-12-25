@@ -21,6 +21,8 @@ namespace memoria::server::domains {
 
 //行が無ければ、分類待ちの行を作る。作ったら真
 bool insert_pending(db::Database& db, std::string_view domain);
+//分類待ちのまま残っているもの。新しい順に limit 件まで
+[[nodiscard]] std::vector<std::string> list_pending(db::Database& db, int limit);
 
 //nullopt の項目は、いまの値を残す (error だけは消す)
 struct Patch {

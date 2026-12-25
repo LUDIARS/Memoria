@@ -7,6 +7,12 @@ bool insert_pending(db::Database& db, std::string_view url) {
 	return db.prepare("INSERT OR IGNORE INTO page_metadata (url, status) VALUES (?, 'pending')").bind_all(url).run().changes > 0;
 }
 
+std::vector<std::string> list_pending(db::Database& db, int limit) {
+	std::vector<std::string> urls;
+	db.prepare("SELECT url FROM page_metadata WHERE status = 'pending' ORDER BY rowid DESC LIMIT ?").bind_all(limit).for_each([&](const auto& row) { urls.push_back(row.column_text(0)); });
+	return urls;
+}
+
 void update(db::Database& db, std::string_view url, const Patch& patch) {
 	db.prepare(R"sql(
 		UPDATE page_metadata

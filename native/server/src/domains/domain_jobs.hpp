@@ -23,6 +23,8 @@ struct DomainDeps {
 
 //行がもうあるもの、URL として読めないもの、この端末のページは積まない
 void enqueue_new_domain(const DomainDeps& deps, const std::string& url);
+//前に終わったときに分類待ちだったものを、新しい順に積み直して、その数を返す
+std::size_t enqueue_pending_domains(const DomainDeps& deps);
 //もう行があっても、分類をやり直す
 void enqueue_again(const DomainDeps& deps, const std::string& domain);
 

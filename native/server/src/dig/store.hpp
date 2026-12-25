@@ -37,6 +37,9 @@ void save_preview(db::Database& db, double id, const portus::Json& preview);
 void save_research(db::Database& db, double id, const portus::Json& result);
 void fail(db::Database& db, double id, std::string_view error);
 
+//前に終わったときに途中だったものを、失敗にする。検索の相手などを残していないので、積み直せない。直した数を返す
+std::size_t fail_interrupted(db::Database& db);
+
 //消したら真
 bool remove(db::Database& db, double id);
 

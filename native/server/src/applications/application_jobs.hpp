@@ -22,5 +22,7 @@ struct ApplicationDeps {
 
 //行がもうあるものと、名前が空のものは積まない
 void enqueue_new_application(const ApplicationDeps& deps, Process process);
+//前に終わったときに分類待ちだったものを、新しい順に積み直して、その数を返す。窓の題名は残っていないので、名前だけで分類する
+std::size_t enqueue_pending_applications(const ApplicationDeps& deps);
 
 }

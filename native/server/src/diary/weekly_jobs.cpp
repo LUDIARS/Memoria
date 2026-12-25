@@ -57,24 +57,35 @@ void make_weekly(const DiaryDeps& deps, const std::string& week_start) {
 	const auto save = [&](const WeeklyPatch& patch) { deps.database.with([&](db::Database& db) { save_weekly(db, week, patch); }); };
 	save({ .summary = std::nullopt, .github = {}, .status = "pending", .error = std::nullopt });
 
-	const Json days = deps.database.with([&](db::Database& db) { return list_entries(db, week.range.start, week.range.end); });
-	const Json github = commits_of_week(deps, week.range);
-	WeekTotals totals = deps.database.with([&](db::Database& db) { return count_week(db, week.range, days); });
-	totals.github_commits = github.at("total").as_number();
-	std::string narrative;
+	Json github;
 	try {
-		narrative = deps.llm.run({ .task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = std::nullopt, .timeout_ms = kReplyTimeoutMs });
+		const Json days = deps.database.with([&](db::Database& db) { return list_entries(db, week.range.start, week.range.end); });
+		github = commits_of_week(deps, week.range);
+		WeekTotals totals = deps.database.with([&](db::Database& db) { return count_week(db, week.range, days); });
+		totals.github_commits = github.at("total").as_number();
+		const std::string narrative = deps.llm.run({
+			.task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = std::nullopt, .timeout_ms = kReplyTimeoutMs,
+		});
+		save({ .summary = weekly_report(week.range, totals, narrative), .github = github, .status = "done", .error = std::nullopt });
 	} catch (const std::exception& error) {
 		save({ .summary = std::nullopt, .github = github, .status = "error", .error = js::slice_units(error.what(), kErrorUnits) });
 		throw;
 	}
-	save({ .summary = weekly_report(week.range, totals, narrative), .github = github, .status = "done", .error = std::nullopt });
 }
 
 }
 
 void enqueue_weekly(const DiaryDeps& deps, const std::string& week_start) {
 	deps.queue.enqueue(Json::object({ { "kind", "weekly" }, { "weekStart", week_start }, { "title", week_start } }), [deps, week_start] { make_weekly(deps, week_start); });
+}
+
+std::vector<std::string> enqueue_pending_weeklies(const DiaryDeps& deps) {
+	std::vector<std::string> weeks;
+	deps.database.with([&](db::Database& db) {
+		db.prepare("SELECT week_start FROM weekly_reports WHERE status = 'pending' ORDER BY week_start DESC").for_each([&](const auto& row) { weeks.push_back(row.column_text(0)); });
+	});
+	for (const std::string& week : weeks) enqueue_weekly(deps, week);
+	return weeks;
 }
 
 }

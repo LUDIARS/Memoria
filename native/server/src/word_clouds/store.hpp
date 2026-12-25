@@ -25,6 +25,8 @@ std::int64_t insert(db::Database& db, const NewCloud& cloud);
 
 void save_result(db::Database& db, double id, const portus::Json& result);
 void fail(db::Database& db, double id, std::string_view error);
+//前に終わったときに途中だったものを、失敗にする。元の文を残していないので、積み直せない。直した数を返す
+std::size_t fail_interrupted(db::Database& db);
 
 //1 件。表の全部の列と、読んだ JSON の result。無ければ null
 [[nodiscard]] portus::Json find(db::Database& db, double id);

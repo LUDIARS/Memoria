@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <portus/text.hpp>
@@ -21,6 +22,8 @@ using portus::Reply;
 using portus::RequestContext;
 
 namespace {
+
+constexpr std::size_t kMaxSavedUrls = 50;		//1 件ずつ取りに行くので、多いほど長く待たせる
 
 constexpr std::size_t kMaxGivenThemeUnits = 60;
 
@@ -83,6 +86,7 @@ Reply erase(const Deps& deps, const RequestContext& ctx) {
 Reply save_sources(const Deps& deps, const RequestContext& ctx) {
 	const Json body = http::read_json_object(ctx);
 	if (!body.at("urls").is_array()) return http::error_reply("urls[] required", 400);
+	if (body.at("urls").items().size() > kMaxSavedUrls) return http::error_reply("urls must be " + std::to_string(kMaxSavedUrls) + " or fewer", 400);
 	return http::json_reply(Json::object({ { "results", deps->save_urls(body.at("urls")) } }));
 }
 

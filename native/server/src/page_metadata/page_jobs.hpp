@@ -22,5 +22,7 @@ struct PageDeps {
 
 //行がもうあるもの、URL として読めないもの、この端末のページは積まない
 void enqueue_new_page(const PageDeps& deps, const std::string& url);
+//前に終わったときに取得待ちだったものを、新しい順に積み直して、その数を返す
+std::size_t enqueue_pending_pages(const PageDeps& deps);
 
 }

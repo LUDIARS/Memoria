@@ -170,6 +170,11 @@ std::vector<std::string> enqueue_pending_diaries(const DiaryDeps& deps) {
 			  AND date >= date('now', '-14 days', 'localtime')
 			ORDER BY date DESC)sql")
 			.for_each([&](const auto& row) { dates.push_back(row.column_text(0)); });
+		//メモを書いただけの日も pending になる。集計がまだ無く、メモだけがある日は、生成を始めていない
+		std::erase_if(dates, [&](const std::string& date) {
+			const Json entry = deps.entries.find(db, date);
+			return entry.at("metrics").is_null() && !entry.at("notes").as_string().empty();
+		});
 	});
 	for (const std::string& date : dates) enqueue_diary(deps, date, "");
 	return dates;

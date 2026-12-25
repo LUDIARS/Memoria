@@ -97,10 +97,19 @@ Reply erase(const DomainDeps& deps, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "ok", true } }));
 }
 
-//閲覧の記録にあるドメインを、まとめて分類に回す。force なら、もう分類したものもやり直す
+//待ち行列に入っているドメイン
+std::unordered_set<std::string> queued_domains(const DomainDeps& deps) {
+	std::unordered_set<std::string> names;
+	const Json jobs = deps.queue.snapshot();
+	for (const Json& job : jobs.at("items").items()) names.insert(job.at("domain").as_string());
+	return names;
+}
+
+//閲覧の記録にあるドメインを、まとめて分類に回す。分類待ちのまま残ったものも拾う。force なら、もう分類したものもやり直す
 Reply classify_visited(const DomainDeps& deps, const RequestContext& ctx) {
 	const bool force = http::read_json_object(ctx).at("force").as_bool();
 	const std::vector<std::string> urls = deps.database.with(list_visited_urls);
+	const std::unordered_set<std::string> waiting = queued_domains(deps);
 	std::unordered_set<std::string> seen;
 	int queued = 0;
 	int known = 0;
@@ -110,11 +119,14 @@ Reply classify_visited(const DomainDeps& deps, const RequestContext& ctx) {
 		if (domain.empty() || !seen.insert(domain).second) continue;
 		if (net::is_own_host(domain)) {
 			++own;
-		} else if (force) {
-			enqueue_again(deps, domain);
-			++queued;
-		} else if (deps.database.with([&](db::Database& db) { return find(db, domain); }).is_null()) {
+			continue;
+		}
+		const Json row = deps.database.with([&](db::Database& db) { return find(db, domain); });
+		if (row.is_null()) {
 			enqueue_new_domain(deps, url);
+			++queued;
+		} else if (force || (row.at("status") == Json("pending") && !waiting.contains(domain))) {
+			enqueue_again(deps, domain);
 			++queued;
 		} else {
 			++known;
