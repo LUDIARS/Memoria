@@ -25,9 +25,9 @@ using portus::RequestContext;
 
 namespace {
 
-const chains::Operation kWriteSeed{ .number = 0x1022, .root = "seed-article", .timeout_ms = 370'000, .lane = kSeedLane, .max_running = 2, .is_durable = true };
-const chains::Operation kDigest{ .number = 0x1023, .root = "ai-digest", .timeout_ms = 560'000, .lane = kDigestLane, .is_durable = true };
-const chains::Operation kAdvice{ .number = 0x1024, .root = "ai-advice", .timeout_ms = 220'000, .lane = kAdviceLane, .is_durable = true };
+const chains::Operation kWriteSeed{ .number = 0x1022, .root = "seed-article", .timeout_ms = 370'000, .lane = kSeedLane, .max_running = 2, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kDigest{ .number = 0x1023, .root = "ai-digest", .timeout_ms = 560'000, .lane = kDigestLane, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kAdvice{ .number = 0x1024, .root = "ai-advice", .timeout_ms = 220'000, .lane = kAdviceLane, .is_same_machine_only = true, .is_durable = true };
 
 //LLM に頼む経路。失敗は理由を付けて 500、本体が終わるときに打ち切られたら 503
 template <class Work>

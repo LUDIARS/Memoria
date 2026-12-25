@@ -7,7 +7,7 @@
 
 #include "briefing/compose.hpp"
 #include "briefing/settings.hpp"
-#include "runtime/stop.hpp"
+#include "chains/work.hpp"
 
 namespace memoria::server::briefing {
 
@@ -25,7 +25,14 @@ struct Outlets {
 
 //いま送れる先
 [[nodiscard]] Outlets available_outlets(const Settings& settings, const DiscordOutlet& discord);
-//outlets へ送る。戻り値は、実際に届いた先。Hora が動いていないのは失敗にしない
-[[nodiscard]] Outlets deliver(const Briefing& briefing, const Outlets& outlets, const std::string& hora_url, const DiscordOutlet& discord, const runtime::StopFlag& stop);
+//step の下に送り先ごとの単位を足し、outlets へ送る。戻り値は、実際に届いた先。Hora が動いていないのは失敗にしない
+[[nodiscard]] Outlets deliver(const Briefing& briefing, const Outlets& outlets, const std::string& hora_url, const DiscordOutlet& discord, chains::Step& step);
+
+//同時に進める数を数える組。決まった間隔の投稿も、ここに数える
+inline constexpr const char* kSendLane = "briefing-send";
+inline constexpr const char* kOnlyTarget = "now";
+
+//sections と delivery の単位を足して、いまの材料で文を作り、送る。{ sections, discordPosted, horaPosted }
+[[nodiscard]] portus::Json compose_and_deliver(const Materials& materials, const Settings& settings, const DiscordOutlet& discord, chains::Step& step);
 
 }

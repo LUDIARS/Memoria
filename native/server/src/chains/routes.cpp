@@ -11,6 +11,7 @@
 #include "chains/refusal.hpp"
 #include "http/machine_names.hpp"
 #include "http/request.hpp"
+#include "http/reply.hpp"
 #include "http/same_machine.hpp"
 
 namespace memoria::server::chains {
@@ -51,6 +52,10 @@ portus::RouteDef with_chain(portus::RouteDef route, Operation operation, Prepare
 		return http::asks_for_chain(ctx) ? reply_of(begin(ctx, operation, prepare, ledger)) : today(ctx);
 	};
 	return route;
+}
+
+portus::RouteDef chain_only(const char* path, Operation operation, Prepare prepare, Ledger& ledger) {
+	return with_chain({ "POST", path, [](RequestContext&) { return http::text_reply("404 Not Found", 404); } }, std::move(operation), std::move(prepare), ledger);
 }
 
 http::Routes routes(Ledger& ledger) {

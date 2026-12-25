@@ -1,6 +1,10 @@
 // Domain: books
 #include "books/single_flight.hpp"
 
+#include <stdexcept>
+
+#include "runtime/stop.hpp"
+
 namespace memoria::server::books {
 
 using portus::Json;
@@ -29,7 +33,12 @@ std::optional<Json> SingleFlight::run(const Work& work, bool waits) {
 		const std::lock_guard lock(mutex_);
 		running_.reset();
 	}
-	return result.get();
+	try {
+		return result.get();
+	} catch (const runtime::Stopped&) {
+		if (is_mine) throw;
+		throw std::runtime_error("先に動いていた仕事が、途中で止まりました");		//止まったのは自分ではない
+	}
 }
 
 }

@@ -94,6 +94,9 @@ public:
 	//任意の単位 (is_required は偽になる)。失敗しても投げずに、理由の文を返す。うまく終われば nullopt
 	std::optional<std::string> attempt(Part part, const std::function<void(Step&)>& fn);
 
+	//単位に分けて書いた仕事を、画面には単位を見せずに動かす (いくつもの対象を 1 つの単位にまとめるとき)。印は同じものを見る
+	[[nodiscard]] portus::Json run_unseen(const std::function<portus::Json(Step&)>& body) const;
+
 	//LLM と外の取得に渡す印と、取り消されたか。Work のものと同じ
 	[[nodiscard]] runtime::StopFlag stop() const;
 	[[nodiscard]] bool is_cancelled() const;

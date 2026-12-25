@@ -85,7 +85,7 @@ Section environment_section(const geo::Point& at, const OpenData& outside) {
 	try {
 		return { kKey, kHeading, air_lines(fetch_air(at, outside)) };
 	} catch (const std::exception& error) {
-		return { kKey, kHeading, { std::string("⚠️ 取得失敗（") + error.what() + "）" } };
+		return { kKey, kHeading, { std::string("⚠️ 取得失敗（") + error.what() + "）" }, true };
 	}
 }
 

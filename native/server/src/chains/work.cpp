@@ -52,6 +52,15 @@ std::optional<std::string> Step::attempt(Part part, const std::function<void(Ste
 	}
 }
 
+Json Step::run_unseen(const std::function<Json(Step&)>& body) const {
+	Json out;
+	Work(work_->signals_, { [](const WorkEvent&) {}, [] {} }).run([&](Step& step) {
+		out = body(step);
+		return Json();
+	});
+	return out;
+}
+
 runtime::StopFlag Step::stop() const {
 	return work_->stop();
 }

@@ -87,6 +87,10 @@
 | `0x1034`、`0x1035` | [`domain.add`](domain.md#domainadd)、[`domain.classify`](domain.md#domainclassify) |
 | `0x1036` | [`domain.visited.classify`](domain.md#domainvisitedclassify) |
 | `0x1037` | [`application.classify`](activity.md#applicationclassify) |
+| `0x1040`、`0x1041`、`0x1042` | [`book.bibliography.lookup`](books.md#bookbibliographylookup)、[`book.bibliography.fill`](books.md#bookbibliographyfill)、[`book.bibliography.backfill`](books.md#bookbibliographybackfill) |
+| `0x1043`、`0x1044`、`0x1045` | [`book.release.check`](books.md#bookreleasecheck)、[`book.suggestion.refresh`](books.md#booksuggestionrefresh)、[`book.weekly.run`](books.md#bookweeklyrun) |
+| `0x1046`、`0x1047` | [`briefing.report.preview`](briefing.md#briefingreportpreview)、[`briefing.report.send`](briefing.md#briefingreportsend) |
+| `0x1048`、`0x1049` | [`discord.message.announce`](discord.md#discordmessageannounce)、[`discord.recommendation.post`](discord.md#discordrecommendationpost) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
 
 ## テスト

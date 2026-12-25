@@ -236,6 +236,8 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 | `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。全部が本物の関数になった (`app.cpp` が入れる)。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
 | `chains/routes.hpp`・`chains/work.hpp` | 長い仕事の進み具合を画面へ返す。今の口を `chains::with_chain` で包み、仕事を `Work::run` の中で `Step` に分けて書く。今の口や時計からの仕事は `Ledger::open` で載せる。決まりは `spec/interface/chain.md`、手本は `tests/chains_test.cpp` |
 | `chains/side_by_side.hpp` | 同じ形の仕事を、決めた本数の糸で並べて進める (記事を書く、束ごとの保存と分類)。本数を 1 にすれば、呼んだ糸で順に進む |
+| `chains/number_text.hpp` | チェーンの封筒は小数を運べないので、`rating` や `score` を文字列にして載せる |
+| `chains::Step::run_unseen` | 段に分けて書いた仕事を、段を見せずに動かす (まとめ直しの 1 件ずつ) |
 | `jobs/queue_turn.hpp` | 列の順番だけを取っておき、待つ間にできることを先に進める仕事 (ディグ、ワードクラウド) |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
 | `runtime/periodic_task.hpp` | 決まった間隔で動く仕事 (`setInterval`) と、遅らせて 1 回だけの仕事 (`setTimeout`。`interval` を省く)。失敗はログに残して次の回へ進む。`schedule` で入れ直し、`pause` で休み、`stop` で終わりを待つ。1 つの仕事は重ねて動かない。予定を入れるのは `App::start_periodic_tasks` (待ち受けを始めた後)、止めるのは `App::stop` (停止の印を立てた後) |

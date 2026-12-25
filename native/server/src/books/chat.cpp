@@ -92,9 +92,9 @@ std::string suggestions_text(const Json& suggestions) {
 }
 
 //書誌が探せなくても、足すのはやめない
-Lookup look_up_or_nothing(Jobs& jobs, const Config& config, const Favorite& written) {
+Lookup look_up_or_nothing(Jobs& jobs, const Favorite& written) {
 	try {
-		return look_up(jobs.lookup(), config, written.title, written.author);
+		return jobs.look_up(written.title, written.author);
 	} catch (const std::exception&) {
 		return {};
 	}
@@ -104,7 +104,7 @@ Lookup look_up_or_nothing(Jobs& jobs, const Config& config, const Favorite& writ
 
 AddedFavorite add_favorite(Jobs& jobs, const Favorite& written, std::int64_t now_ms) {
 	const Config config = jobs.database().with(load_config);
-	const Lookup lookup = look_up_or_nothing(jobs, config, written);
+	const Lookup lookup = look_up_or_nothing(jobs, written);
 	const std::optional<Candidate> found = best_match(lookup.candidates, written.title);
 	Candidate known;
 	if (found) known = *found;

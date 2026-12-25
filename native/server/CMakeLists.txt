@@ -106,6 +106,7 @@ add_library(memoria_server_core STATIC
 	src/chains/connections.cpp
 	src/chains/desk.cpp
 	src/chains/ledger.cpp
+	src/chains/number_text.cpp
 	src/chains/operation.cpp
 	src/chains/record_store.cpp
 	src/chains/routes.cpp
@@ -923,6 +924,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/briefing_test.cpp
 		tests/bookmark_chain_test.cpp
 		tests/bookmark_saving_test.cpp
+		tests/books_chain_test.cpp
 		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
@@ -940,6 +942,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/dig_chain_test.cpp
 		tests/dig_test.cpp
 		tests/discord_gateway_test.cpp
+		tests/discord_chain_test.cpp
 		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp

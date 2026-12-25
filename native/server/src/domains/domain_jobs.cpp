@@ -35,13 +35,22 @@ void save_failure(db::Database& db, const std::string& domain, std::string reaso
 	update(db, domain, patch);
 }
 
-//見に行って (look)、分類して書く (judge)。失敗と取り消しは、行に残してから投げ直す
-template <class Look, class Judge>
-void classify_row(const DomainDeps& deps, const std::string& domain, const chains::Step& step, Look look, Judge judge) {
+//見に行って、分類して書く。失敗と取り消しは、行に残してから投げ直す
+Json classify_in_units(const DomainDeps& deps, const std::string& domain, chains::Step& step) {
+	step.plan(kHomePage);
+	step.plan(kDescribe);
 	std::optional<HomePage> home;
 	try {
-		home = look();
-		judge(*home);
+		home = step.run(kHomePage, [&](chains::Step& unit) {
+			HomePage page = deps.visit(domain, unit.stop());
+			unit.result(Json::object({ { "title", page.title }, { "httpStatus", page.status } }));
+			return page;
+		});
+		step.run(kDescribe, [&](chains::Step& unit) {
+			const Patch patch = describe(domain, *home, deps.llm, unit.stop());
+			deps.database.with([&](db::Database& db) { update(db, domain, patch); });
+			unit.result(Json::object({ { "siteName", *patch.site_name }, { "kind", *patch.kind } }));
+		});
 	} catch (const std::exception& error) {
 		deps.database.with([&](db::Database& db) { save_failure(db, domain, (home ? "claude: " : "") + std::string(error.what()), home); });
 		throw;
@@ -49,31 +58,6 @@ void classify_row(const DomainDeps& deps, const std::string& domain, const chain
 		if (step.is_cancelled()) deps.database.with([&](db::Database& db) { cancel_pending(db, domain); });		//次の起動で積み直さない
 		throw;
 	}
-}
-
-Patch judge_and_save(const DomainDeps& deps, const std::string& domain, const HomePage& home, const runtime::StopFlag& stop) {
-	Patch patch = describe(domain, home, deps.llm, stop);
-	deps.database.with([&](db::Database& db) { update(db, domain, patch); });
-	return patch;
-}
-
-Json classify_in_units(const DomainDeps& deps, const std::string& domain, chains::Step& step) {
-	step.plan(kHomePage);
-	step.plan(kDescribe);
-	const auto look = [&] {
-		return step.run(kHomePage, [&](chains::Step& unit) {
-			HomePage home = deps.visit(domain, unit.stop());
-			unit.result(Json::object({ { "title", home.title }, { "httpStatus", home.status } }));
-			return home;
-		});
-	};
-	const auto judge = [&](const HomePage& home) {
-		step.run(kDescribe, [&](chains::Step& unit) {
-			const Patch patch = judge_and_save(deps, domain, home, unit.stop());
-			unit.result(Json::object({ { "siteName", *patch.site_name }, { "kind", *patch.kind } }));
-		});
-	};
-	classify_row(deps, domain, step, look, judge);
 	return deps.database.with([&](db::Database& db) { return find(db, domain); });
 }
 
@@ -119,7 +103,7 @@ void enqueue_domain(const DomainDeps& deps, const std::string& domain, const cha
 bool classify_now(const DomainDeps& deps, const std::string& domain, const chains::Step& step) {
 	deps.database.with([&](db::Database& db) { insert_pending(db, domain); });
 	try {
-		classify_row(deps, domain, step, [&] { return deps.visit(domain, step.stop()); }, [&](const HomePage& home) { (void)judge_and_save(deps, domain, home, step.stop()); });
+		(void)step.run_unseen([&](chains::Step& unseen) { return classify_in_units(deps, domain, unseen); });
 		return true;
 	} catch (const std::exception&) {
 		return false;

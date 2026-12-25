@@ -37,9 +37,9 @@ namespace {
 constexpr std::size_t kMaxImportBytes = 16 * 1024 * 1024;
 constexpr double kRepairedAtOnce = 500;
 
-const chains::Operation kRetag{ .number = 0x1020, .root = "article-retag", .timeout_ms = 1'850'000, .lane = kRetagLane, .is_durable = true };
+const chains::Operation kRetag{ .number = 0x1020, .root = "article-retag", .timeout_ms = 1'850'000, .lane = kRetagLane, .is_same_machine_only = true, .is_durable = true };
 //同じ記事は 1 つ。違う記事は、Tabula が答えられる分だけ並ぶ
-const chains::Operation kTranscribe{ .number = 0x1021, .root = "article-transcribe", .timeout_ms = 26'000, .lane = kTranscribeLane, .max_running = 4, .is_durable = true };
+const chains::Operation kTranscribe{ .number = 0x1021, .root = "article-transcribe", .timeout_ms = 26'000, .lane = kTranscribeLane, .max_running = 4, .is_same_machine_only = true, .is_durable = true };
 
 //?tag=言語:TypeScript&tag=プロジェクト:Memoria
 Json tags_in_query(const RequestContext& ctx) {

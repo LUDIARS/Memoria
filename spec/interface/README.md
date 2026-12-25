@@ -152,16 +152,16 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`book.item.add`](books.md#bookitemadd) | `POST /api/books` | 単発 | 1000 / - | あり | `browser` |
 | [`book.item.update`](books.md#bookitemupdate) | `PATCH /api/books/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`book.item.delete`](books.md#bookitemdelete) | `DELETE /api/books/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`book.bibliography.lookup`](books.md#bookbibliographylookup) | `POST /api/books/lookup` | チェーン (運び方は未確定) | 1000 / 245000 | なし | `browser` |
-| [`book.bibliography.fill`](books.md#bookbibliographyfill) | `POST /api/books/{id}/enrich` | チェーン (運び方は未確定) | 1000 / 250000 | あり | - |
-| [`book.bibliography.backfill`](books.md#bookbibliographybackfill) | `POST /api/books/enrich-missing` | チェーン (運び方は未確定) | 1000 / 1260000 | あり | `browser` |
+| [`book.bibliography.lookup`](books.md#bookbibliographylookup) | `POST /api/books/lookup` | チェーン | 1000 / 245000 | なし | `browser` |
+| [`book.bibliography.fill`](books.md#bookbibliographyfill) | `POST /api/books/{id}/enrich` | チェーン | 1000 / 250000 | あり | - |
+| [`book.bibliography.backfill`](books.md#bookbibliographybackfill) | `POST /api/books/enrich-missing` | チェーン | 1000 / 1260000 | あり | `browser` |
 | [`book.release.list`](books.md#bookreleaselist) | `GET /api/books/new-releases` | 単発 | 1000 / - | なし | `browser` |
-| [`book.release.check`](books.md#bookreleasecheck) | `POST /api/books/new-releases/check` | チェーン (運び方は未確定) | 1000 / 910000 | あり | `browser` |
+| [`book.release.check`](books.md#bookreleasecheck) | `POST /api/books/new-releases/check` | チェーン | 1000 / 3610000 | あり | `browser` |
 | [`book.release.dismiss`](books.md#bookreleasedismiss) | `POST /api/books/new-releases/{id}/dismiss` | 単発 | 1000 / - | あり | `browser` |
 | [`book.suggestion.list`](books.md#booksuggestionlist) | `GET /api/books/suggestions` | 単発 | 1000 / - | なし | `browser` |
-| [`book.suggestion.refresh`](books.md#booksuggestionrefresh) | `POST /api/books/suggestions/refresh` | チェーン (運び方は未確定) | 1000 / 600000 | あり | `browser` |
+| [`book.suggestion.refresh`](books.md#booksuggestionrefresh) | `POST /api/books/suggestions/refresh` | チェーン | 1000 / 900000 | あり | `browser` |
 | [`book.suggestion.dismiss`](books.md#booksuggestiondismiss) | `POST /api/books/suggestions/{id}/dismiss` | 単発 | 1000 / - | あり | `browser` |
-| [`book.weekly.run`](books.md#bookweeklyrun) | `POST /api/books/run-weekly` | チェーン (運び方は未確定) | 1000 / 1510000 | あり | - |
+| [`book.weekly.run`](books.md#bookweeklyrun) | `POST /api/books/run-weekly` | チェーン | 1000 / 4510000 | あり | - |
 | [`book.import.state`](books.md#bookimportstate) | `GET /api/books/import/state` | 単発 | 1000 / - | なし | `browser` |
 | [`book.import.run`](books.md#bookimportrun) | `POST /api/books/import` | 単発 | 1000 / - | あり | `browser` |
 | [`book.config.read`](books.md#bookconfigread) | `GET /api/books/config` | 単発 | 1000 / - | なし | `browser` |
@@ -173,8 +173,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`briefing.report.preview`](briefing.md#briefingreportpreview) | `GET /api/briefing/preview` | チェーン (運び方は未確定) | 1000 / 35000 | なし | - (人が確かめる) |
-| [`briefing.report.send`](briefing.md#briefingreportsend) | `POST /api/briefing/test` | チェーン (運び方は未確定) | 1000 / 160000 | あり | - (人が確かめる) |
+| [`briefing.report.preview`](briefing.md#briefingreportpreview) | `GET /api/briefing/preview` (`ctx` を付けるときは `POST`) | チェーン | 1000 / 35000 | なし | - (人が確かめる) |
+| [`briefing.report.send`](briefing.md#briefingreportsend) | `POST /api/briefing/test` | チェーン | 1000 / 160000 | あり | - (人が確かめる) |
 
 ### まとめて探す
 
@@ -270,8 +270,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 |---|---|---|---|---|---|
 | [`discord.config.read`](discord.md#discordconfigread) | `GET /api/discord/config` | 単発 | 1000 / - | なし | `browser` |
 | [`discord.config.update`](discord.md#discordconfigupdate) | `PATCH /api/discord/config` | 単発 | 1000 / - | あり | `browser` |
-| [`discord.message.announce`](discord.md#discordmessageannounce) | `POST /api/discord/announce` | チェーン (運び方は未確定) | 1000 / 125000 | あり | - |
-| [`discord.recommendation.post`](discord.md#discordrecommendationpost) | `POST /api/discord/recommend/post-now` | チェーン (運び方は未確定) | 1000 / 6200000 | あり | - |
+| [`discord.message.announce`](discord.md#discordmessageannounce) | `POST /api/discord/announce` | チェーン | 1000 / 125000 | あり | - |
+| [`discord.recommendation.post`](discord.md#discordrecommendationpost) | `POST /api/discord/recommend/post-now` | チェーン | 1000 / 6200000 | あり | - |
 
 ### ドメインの辞書
 

@@ -6,6 +6,6 @@
 
 namespace memoria::server::books {
 
-[[nodiscard]] http::Routes routes(Jobs& jobs);
+[[nodiscard]] http::Routes routes(Jobs& jobs, chains::Ledger& ledger);
 
 }

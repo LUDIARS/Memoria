@@ -23,7 +23,7 @@ using portus::RouteDef;
 
 namespace {
 
-const chains::Operation kClassify{ .number = 0x1037, .root = "application-classify", .timeout_ms = 70'000, .lane = kApplicationLane, .max_running = 2, .is_durable = true };
+const chains::Operation kClassify{ .number = 0x1037, .root = "application-classify", .timeout_ms = 70'000, .lane = kApplicationLane, .max_running = 2, .is_same_machine_only = true, .is_durable = true };
 
 //Node 版は、経路の変数をもう一度 decodeURIComponent に通す
 std::string process_param(const RequestContext& ctx) {

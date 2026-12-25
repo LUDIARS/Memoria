@@ -180,7 +180,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
 	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
 	  dev_throughput_({ .database = database_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
-	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ } }), weekly_books_(book_jobs_, log_),
+	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ }, ledger_ }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
 	  usage_sync_({
@@ -205,7 +205,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  rule_engine_(database_),
 	  rain_alert_(weather_deps(), notifier(), log_),
 	  morning_briefing_(weather_deps(), notifier(), log_),
-	  briefing_schedule_(briefing_materials(), briefing_to_discord(), log_),
+	  briefing_schedule_(briefing_materials(), briefing_to_discord(), ledger_, log_),
 	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
 	  home_watcher_(home_notice_deps()),
 	  bot_(bot_deps()),
@@ -391,7 +391,7 @@ discord::BotDeps App::bot_deps() {
 		.suggestions = [this] { return books::suggestions_text(database_); },
 	};
 	return {
-		.database = database_, .llm = llm_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .own_port = config_.port,
+		.database = database_, .llm = llm_, .chains = ledger_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .own_port = config_.port,
 		.record = [](db::Database& db, const discord::Activity& event) {
 			activity::record(db, { event.kind, js::iso_string(static_cast<double>(portus::now_ms())), "discord", event.ref_id, event.content, event.metadata });
 		},
@@ -399,7 +399,8 @@ discord::BotDeps App::bot_deps() {
 		.count_due_tasks = [this](std::int64_t now_ms) { return tasks::select_active(tasks_, {}, now_ms).size(); },
 		.recommendations = {
 			.why_unavailable = [this] { return recommendations::why_unavailable(database_, shared::read_env); },
-			.make = [this] { return recommendations::make_now(recommendation_runs_, database_, is_stopping_); },
+			.make = [this](const runtime::StopFlag& stop) { return recommendations::make_now(recommendation_runs_, database_, stop ? stop : runtime::StopFlag(is_stopping_)); },
+			.cancel = [this] { (void)recommendation_runs_.cancel("取り消しました"); },
 		},
 		.books = books,
 		.announce_books = [this](const std::function<bool(const std::string&)>& announce) { books::announce_news(database_, announce, portus::now_ms()); },
@@ -541,7 +542,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
-	http::append(local, discord::routes(database_, bot_, shared::read_env));
+	http::append(local, discord::routes(database_, bot_, shared::read_env, ledger_));
 	http::append(local, home_presence::routes(home_notice_deps(), shared::read_env));
 	http::append(local, line::routes(database_, shared::read_env, line_api_));
 	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env));
@@ -598,10 +599,10 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, rss::article_routes(feeds));
 	http::append(local, shopping::routes(database_, shopping_));
 	http::append(local, release_watch::routes(database_, releases_));
-	http::append(local, books::routes(book_jobs_));
+	http::append(local, books::routes(book_jobs_, ledger_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
 	http::append(local, dev_throughput::routes(database_, dev_throughput_));
-	http::append(local, briefing::routes(briefing_materials(), briefing_to_discord()));
+	http::append(local, briefing::routes(briefing_materials(), briefing_to_discord(), ledger_));
 	http::append(local, rail_status::routes(rail_board_));
 	http::append(local, goals::routes(database_, goal_source()));
 	http::append(local, roadmap::routes(shared::read_env));

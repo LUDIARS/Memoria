@@ -13,6 +13,9 @@ namespace memoria::server::chains {
 //条件 (同じ端末からだけ、鍵) は、この後で掛ければ両方に効く。ledger は、表より長く生かす
 [[nodiscard]] portus::RouteDef with_chain(portus::RouteDef route, Operation operation, Prepare prepare, Ledger& ledger);
 
+//今の口が GET のもの。チェーンは本文を送るので、同じ path の POST で始める。ctx が無ければ、口が無いときと同じ 404
+[[nodiscard]] portus::RouteDef chain_only(const char* path, Operation operation, Prepare prepare, Ledger& ledger);
+
 //GET /api/chains/{chain}/{call} と POST /api/chains/{chain}/{call}/cancel
 [[nodiscard]] http::Routes routes(Ledger& ledger);
 
