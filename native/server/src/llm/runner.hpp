@@ -20,8 +20,8 @@ namespace memoria::server::llm {
 struct Request {
 	Task task;
 	std::string prompt;
-	//使わせてよい道具 (Claude だけ)。無指定なら CLI の既定、空の並びなら 1 つも使わせない
-	std::optional<std::vector<std::string>> tools;
+	//使わせる道具の名前 (Claude だけ)。書いたものだけを使わせる。文字だけの仕事は空にする
+	std::vector<std::string> tools;
 	int timeout_ms = 180'000;
 };
 

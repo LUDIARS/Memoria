@@ -89,7 +89,7 @@ Json project_tags(const Json& sources) {
 }
 
 WrittenArticle Writer::write(const Topic& topic) const {
-	const std::string reply = llm_.run({ .task = llm::Task::article_write, .prompt = article_prompt(topic), .tools = std::nullopt });
+	const std::string reply = llm_.run({ .task = llm::Task::article_write, .prompt = article_prompt(topic), .tools = {} });
 	ArticleText article = split_article(reply, topic.title);
 	const Json projects = project_tags(topic.source_refs);
 	if (article.body.empty()) return { article.title, "# " + topic.title + "\n\n(本文生成に失敗しました)", merged_tags(projects, Json::array()) };
@@ -99,7 +99,7 @@ WrittenArticle Writer::write(const Topic& topic) const {
 
 Json Writer::suggest_tags(const std::string& title, const std::string& body) const {
 	try {
-		return suggested_tags(first_json_array(llm_.run({ .task = llm::Task::article_tags, .prompt = tags_prompt(title, body), .tools = std::nullopt })));
+		return suggested_tags(first_json_array(llm_.run({ .task = llm::Task::article_tags, .prompt = tags_prompt(title, body), .tools = {} })));
 	} catch (const std::exception& error) {
 		log_.warn(std::string("[ai-hub] could not tag an article: ") + error.what());
 		return Json::array();

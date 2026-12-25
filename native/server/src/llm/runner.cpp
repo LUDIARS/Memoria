@@ -23,6 +23,7 @@ namespace {
 constexpr int kGammaMaxTokens = 4096;
 constexpr const char* kSummaryDefaultModel = "haiku";
 constexpr const char* kGitBashEnv = "CLAUDE_CODE_GIT_BASH_PATH";
+constexpr const char* kNoMcpServers = R"({"mcpServers":{}})";
 
 //役割名 (sonnet・sol など) を、Concordia の表でいまのモデル名に直す
 std::string resolve_model(Provider provider, const std::string& model, const EnvList& env) {
@@ -58,22 +59,21 @@ std::string joined(const std::vector<std::string>& items) {
 	return out;
 }
 
-std::vector<std::string> codex_args(const std::string& model, const std::optional<std::vector<std::string>>& tools) {
-	std::vector<std::string> args = {
-		"exec", "--json", "--color", "never", "--ask-for-approval", "never", "--sandbox", tools && tools->empty() ? "read-only" : "workspace-write",
-	};
+//ここを通る仕事は、どれもファイルを書かない
+std::vector<std::string> codex_args(const std::string& model) {
+	std::vector<std::string> args = { "exec", "--json", "--color", "never", "--ask-for-approval", "never", "--sandbox", "read-only" };
 	if (!model.empty()) args.insert(args.end(), { "--model", model });
 	args.push_back("-");
 	return args;
 }
 
-std::vector<std::string> cli_args(Provider provider, const std::string& model, const std::optional<std::vector<std::string>>& tools) {
-	if (provider == Provider::codex) return codex_args(model, tools);
+std::vector<std::string> cli_args(Provider provider, const std::string& model, const std::vector<std::string>& tools) {
+	if (provider == Provider::codex) return codex_args(model);
 	std::vector<std::string> args = { "-p" };
 	if (!model.empty()) args.insert(args.end(), { "--model", model });
-	if (info(provider).supports_tools && tools) {
-		if (tools->empty()) args.insert(args.end(), { "--tools", "" });
-		else args.insert(args.end(), { "--allowedTools", joined(*tools) });
+	if (info(provider).supports_tools) {
+		args.insert(args.end(), { "--tools", joined(tools), "--strict-mcp-config", "--mcp-config", kNoMcpServers });
+		if (!tools.empty()) args.insert(args.end(), { "--allowedTools", joined(tools) });
 	}
 	return args;
 }

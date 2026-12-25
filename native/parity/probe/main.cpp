@@ -76,8 +76,7 @@ llm::Request request_of(const Json& run) {
 	request.task = find_task(run.at("task").as_string());
 	request.prompt = run.at("prompt").as_string();
 	if (const Json* tools = run.find("tools")) {
-		request.tools.emplace();
-		for (const Json& tool : tools->items()) request.tools->push_back(tool.as_string());
+		for (const Json& tool : tools->items()) request.tools.push_back(tool.as_string());
 	}
 	if (const Json* timeout = run.find("timeoutMs")) request.timeout_ms = static_cast<int>(timeout->as_number());
 	return request;

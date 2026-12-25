@@ -227,6 +227,7 @@ export function settingsPatchFromConfig(patch: LlmConfigPatch): Record<string, s
 export interface RunLlmArgs {
   task: LlmTaskName;
   prompt: string;
+  /** 使わせる道具の名前 (Claude だけ)。書いたものだけを使わせる。省くと 1 つも使わせない。 */
   tools?: string[];
   timeoutMs?: number;
 }
@@ -238,7 +239,7 @@ export interface RunLlmArgs {
  * Concordia forwarding: 開始 / 終了 / エラー で `forwardToConcordia` を呼ぶ.
  * fire-and-forget なので Memoria の本処理時間には影響しない.
  */
-export async function runLlm({ task, prompt, tools, timeoutMs = 180_000 }: RunLlmArgs): Promise<string> {
+export async function runLlm({ task, prompt, tools = [], timeoutMs = 180_000 }: RunLlmArgs): Promise<string> {
   const start = Date.now();
   const taskCfg = cfg.tasks[task] || { provider: 'claude' as LlmProviderKey };
   if (task === 'summarize') {
@@ -322,12 +323,12 @@ export async function runLlm({ task, prompt, tools, timeoutMs = 180_000 }: RunLl
   }
 }
 
-function buildCliArgs({
+export function buildCliArgs({
   provider, model, tools, supportsModel, supportsTools,
 }: {
   provider: LlmProviderKey;
   model: string;
-  tools: string[] | undefined;
+  tools: string[];
   supportsModel: boolean;
   supportsTools: boolean;
 }): string[] {
@@ -337,7 +338,8 @@ function buildCliArgs({
       '--json',
       '--color', 'never',
       '--ask-for-approval', 'never',
-      '--sandbox', tools?.length === 0 ? 'read-only' : 'workspace-write',
+      // ここを通る仕事は、どれもファイルを書かない
+      '--sandbox', 'read-only',
     ];
     if (model && supportsModel) args.push('--model', model);
     args.push('-');
@@ -345,9 +347,9 @@ function buildCliArgs({
   }
   const args: string[] = ['-p'];
   if (model && supportsModel) args.push('--model', model);
-  if (supportsTools && tools !== undefined) {
-    if (tools.length === 0) args.push('--tools', '');
-    else args.push('--allowedTools', tools.join(','));
+  if (supportsTools) {
+    args.push('--tools', tools.join(','), '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}');
+    if (tools.length > 0) args.push('--allowedTools', tools.join(','));
   }
   return args;
 }
