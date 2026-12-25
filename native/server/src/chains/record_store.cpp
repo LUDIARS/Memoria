@@ -2,7 +2,9 @@
 #include "chains/record_store.hpp"
 
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 
 #include <memoria/shared/path_text.hpp>
@@ -12,12 +14,13 @@ namespace memoria::server::chains {
 
 namespace {
 
-lapilli::sqlite::Database open(const std::filesystem::path& data_dir) {
-	std::filesystem::create_directories(data_dir);
-	lapilli::sqlite::OpenOptions options;
-	options.create = true;
-	options.wal = true;
-	lapilli::sqlite::Database database = lapilli::sqlite::Database::open(shared::utf8_from_path(data_dir / kRecordsFile), options);
+constexpr std::chrono::milliseconds kRetryEvery{ 100 };
+
+//WAL より先に EXCLUSIVE にすると、最初に触ったときに取った鍵を、閉じるまで放さない (SQLite の locking_mode)
+void take_ownership(lapilli::sqlite::Database& database) {
+	database.exec("PRAGMA locking_mode = EXCLUSIVE");
+	const std::optional<std::string> mode = database.prepare("PRAGMA journal_mode = WAL").first([](const auto& row) { return row.column_text(0); });
+	if (mode != "wal") throw std::runtime_error("cannot use WAL for the chain records (journal_mode is " + mode.value_or("unknown") + ")");
 	database.exec(R"sql(
 		CREATE TABLE IF NOT EXISTS chain_records (
 			service TEXT NOT NULL,
@@ -26,7 +29,32 @@ lapilli::sqlite::Database open(const std::filesystem::path& data_dir) {
 			record TEXT NOT NULL,
 			PRIMARY KEY (service, chain, call)
 		) WITHOUT ROWID)sql");
-	return database;
+}
+
+//ほかの本体が持っていれば nullopt
+std::optional<lapilli::sqlite::Database> try_open(const std::string& path) {
+	lapilli::sqlite::OpenOptions options;
+	options.create = true;
+	options.busy_timeout_ms = 0;		//待つのは open がまとめて行う。鍵を取り合う途中の失敗は、開き直さないと進まない
+	try {
+		lapilli::sqlite::Database database = lapilli::sqlite::Database::open(path, options);
+		take_ownership(database);
+		return database;
+	} catch (const lapilli::sqlite::Error& error) {
+		if (error.code() != lapilli::sqlite::code::busy) throw;
+		return std::nullopt;
+	}
+}
+
+lapilli::sqlite::Database open(const std::filesystem::path& data_dir, std::chrono::milliseconds patience) {
+	std::filesystem::create_directories(data_dir);
+	const std::string path = shared::utf8_from_path(data_dir / kRecordsFile);
+	const auto give_up = std::chrono::steady_clock::now() + patience;
+	while (true) {
+		if (std::optional<lapilli::sqlite::Database> database = try_open(path)) return std::move(*database);
+		if (std::chrono::steady_clock::now() >= give_up) throw std::runtime_error("another Memoria is running with the same data folder (" + path + " is in use)");
+		std::this_thread::sleep_for(kRetryEvery);
+	}
 }
 
 std::optional<portus::ChainRecord> read_record(const std::string& text) {
@@ -39,7 +67,7 @@ std::optional<portus::ChainRecord> read_record(const std::string& text) {
 
 }
 
-RecordStore::RecordStore(const std::filesystem::path& data_dir) : database_(open(data_dir)) {}
+RecordStore::RecordStore(const std::filesystem::path& data_dir, std::chrono::milliseconds patience) : database_(open(data_dir, patience)) {}
 
 void RecordStore::save(const portus::ChainRecord& record) {
 	database_.prepare("INSERT OR REPLACE INTO chain_records (service, chain, call, record) VALUES (?, ?, ?, ?)")

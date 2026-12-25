@@ -143,6 +143,8 @@ private:
 	ServerConfig config_;
 	std::string version_;
 	portus::Logger log_;
+	//データの置き場を使う本体が自分だけになるまで進まないので、置き場を触るものより先に置く。仕事が終わりを知らせてくるので、仕事を持つものよりも先
+	chains::Ledger ledger_;
 	db::SharedDatabase database_;
 	uptime::Tracker uptime_;				//起動の記録は、ほかの仕事より先に書く
 	error_log::Store error_log_;
@@ -156,7 +158,6 @@ private:
 	push::Sender push_;		//仕事が終わったことを知らせるので、下の待ち行列や定期の仕事より先に置く
 	bookmarks::SummaryNotices summary_notices_;
 	const line::Api line_api_;
-	chains::Ledger ledger_;		//仕事が終わりを知らせてくるので、仕事を持つものより先に置く
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
 	recommendations::Runs recommendation_runs_;
