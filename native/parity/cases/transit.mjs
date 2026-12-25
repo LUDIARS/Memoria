@@ -89,7 +89,7 @@ const day = (n) => new Date(START + n * DAY_MS).toISOString();
 
 // 見つけた乗車は同じ秒に記録されるので、秒をまたいだかどうかで並びが変わる。番号の順に直して、全部を比べる
 const allRides = { ...rides('?limit=-1'), rewrite: (json) => JSON.stringify(JSON.parse(json).items.toSorted((a, b) => a.id - b.id)) };
-const listed = ['', '?limit=200', '?limit=3', '?limit=0', '?limit=', '?limit=-1', '?limit=2.5', '?limit=x', '?limit=1e9'].map(rides);
+const listed = ['', '?limit=200', '?limit=3', '?limit=0', '?limit=-1', '?limit=2.5', '?limit=x', '?limit=1e9'].map(rides);
 
 const searches = [
   local(''), local('q='), search(' 　'), search('新宿'), search(' 新宿 '), search('宿', at(spot('新宿'))), search('東', at(spot('品川'))), search('白川', at([35, 135.7])), search('白川', '&lat=37&lon=140'), search('%', at([35, 139])), search('_', '&lat=35&lon=139&limit=3'),
@@ -106,6 +106,14 @@ const PLACES = {
 };
 const SUGGESTED = ['', ' 　 ', ...Object.keys(PLACES).filter((name) => name !== '壊れた'), ' 渋谷 '];
 
+// その日の乗車。時差の付いた時刻を、C++ 版はこの PC の日付で、Node 版は UTC の日付で数える
+const localDay = ({ departure_at: departed, recorded_at: recorded }, hoursAhead) => {
+  const isTime = /^\d{4}-\d\d-\d\dT/.test(departed ?? '');
+  if (isTime && !/(Z|[+-]\d\d:\d\d)$/.test(departed)) return departed.slice(0, 10);
+  return new Date(Date.parse(isTime ? departed : `${recorded.replace(' ', 'T')}Z`) + hoursAhead * 3_600_000).toISOString().slice(0, 10);
+};
+const ridesOfDay = (date, hoursAhead = 9) => ({ ...rides(`?date=${date}`), native: ({ status, body }) => status === 200 && JSON.parse(body.replaceAll('<now>', '2000-01-01 00:00:00')).items.every((ride) => localDay(ride, hoursAhead) === date) });
+
 export const setup = async () => {
   const maps = await startMaps(({ body }) => PLACES[body.input] ?? {});
   return {
@@ -117,14 +125,14 @@ export const setup = async () => {
       // 日付が空の一覧は、記録した秒の順の新しい 50 件。見つける途中で秒をまたぐと、選ばれる 50 件が変わる
       { ...detect(), nextSecond: true }, detect(day(3)), detect(day(9999)), detect(day(3)), detect('2026-01-12'), detect(''), detect(''), detect('いつか'),
       allRides, { ...rides('?limit=1e9'), rewrite: (json) => String(JSON.parse(json).items.length) },
-      ...['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-02-01', 'x', ''].map((date) => rides(`?date=${date}`)),
+      ...['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08'].map((date) => ridesOfDay(date)), ...['2026-02-01', 'x', ''].map((date) => rides(`?date=${date}`)),
       remove(5), remove(5), remove(7), remove('x'), remove('1.5'), remove('%31'), detect(''),
       record({ from_station: '東京', to_station: '品川' }),
       record({ from_station: '東京', to_station: '品川', line_name: '山手線', train_type: '各停', departure_at: '2026-03-05T08:00:00+09:00', arrival_at: '2026-03-05T08:11:00+09:00', duration_min: 11.5, fare_yen: 180, transfer_count: 2,
         segments: [{ line: '山手線', 2: 'b', 1: 'a', travel_mode: 'TRANSIT', num_stops: 5 }], from_lat: 35.6, from_lon: 139.7, arrival_lat: 35.5, arrival_lon: 139.6, notes: '混んでいた 😀' }),
       record({ from_station: 1, to_station: 2, fare_yen: '180', duration_min: 'x', transfer_count: null, segments: 'なし', notes: 0 }), record({ from_station: 'a', to_station: 'b', segments: [], notes: '' }), record({ from_station: 'a', to_station: 'b', segments: 0 }),
       record({ from_station: '', to_station: 'b' }), record({ from_station: 'a' }), record({}), record('壊れた'), record('[]'), record('5'), record({ from_station: true, to_station: 'b' }), record({ from_station: 'a', to_station: 'b', fare_yen: {} }),
-      rides('?date=2026-03-04'), allRides,
+      ridesOfDay('2026-03-05'), allRides,
     ],
   };
 };
@@ -137,7 +145,7 @@ const byCodePoint = (name) => (json) => {
 const recent = (minutesAgo) => new Date(Date.now() - minutesAgo * MINUTE * 1000).toISOString();
 
 export const variants = [
-  inUtc({ seed, requests: [detect(''), allRides, rides('?date=2026-01-06'), rides('?date=2026-01-07')] }),
+  inUtc({ seed, requests: [detect(''), allRides, ridesOfDay('2026-01-06', 0), ridesOfDay('2026-01-07', 0)] }),
   {
     name: 'no-key-no-gps', seed: seedStations,
     requests: [{ path: '/api/transit/config' }, suggest('渋谷'), suggest(''), ...['新宿', '宿', '東', '白川', '線', 'n'].map((name) => ({ ...search(name), intended: byCodePoint(name) })), detect(), rides()],

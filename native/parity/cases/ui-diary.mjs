@@ -134,6 +134,7 @@ export async function setup() {
   const llm = await startFakeApi();
   const logs = mkdtempSync(join(tmpdir(), 'memoria-session-logs-'));
   writeFileSync(join(logs, `${DAY}.md`), `作業の記録 ${replyMark([TOPIC])}`);
+  writeFileSync(join(logs, '2026-03-09.md'), `題材の無い日 ${replyMark([])}`);
   const tasks = ['diary_work', 'diary_highlights', 'diary_weekly', 'article_topics', 'article_write', 'article_tags'];
   return {
     env: { MEMORIA_SESSION_LOG_DIR: logs },

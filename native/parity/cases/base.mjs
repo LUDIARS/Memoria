@@ -1,18 +1,26 @@
 // 骨組み: 健康確認・見出し・CORS・404・画面のファイル・失敗の記録
+import { createRequire } from 'node:module';
+
+const { version } = createRequire(import.meta.url)('../../../server/package.json');
 const longToken = 'a'.repeat(45);
 
 // 無い .js と .css にも、Node 版は画面のファイルと同じ見出しを付ける。C++ 版は、ほかの 404 と同じにする
 const likeOther404 = (headers) => ({ ...headers, 'cache-control': 'no-store' });
 
+// 拡張が PUT も送るので、C++ 版は使えるやり方に足す
+const withPut = (headers) => ({ ...headers, 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' });
+// 紹介は、動いている版と、いつでも答える死活の口を指す
+const runningService = (json) => ({ ...json, version, health: '/api/health' });
+
 export const requests = [
   { path: '/api/health' },
   { path: '/api/health', method: 'HEAD' },
   { path: '/api/health/' },
-  { path: '/api/health', method: 'OPTIONS' },
-  { path: '/api/health', method: 'OPTIONS', headers: { 'access-control-request-headers': 'content-type, X-Test' } },
+  { path: '/api/health', method: 'OPTIONS', intendedHeaders: withPut },
+  { path: '/api/health', method: 'OPTIONS', headers: { 'access-control-request-headers': 'content-type, X-Test' }, intendedHeaders: withPut },
   { path: '/nothing', method: 'OPTIONS' },
   { path: '/api/health', method: 'POST', body: { a: 1 } },
-  { path: '/.well-known/corpus-service.json' },
+  { path: '/.well-known/corpus-service.json', intended: runningService },
   // / の直下のファイル。/ そのものと、前の画面のファイルは C++ 版では違う (ui-entry.mjs)
   { path: '/icon-192.svg', method: 'HEAD' },
   { path: '/icon-192.svg', headers: { range: 'bytes=0-9' } },

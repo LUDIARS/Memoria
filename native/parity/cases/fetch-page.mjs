@@ -3,7 +3,7 @@
 import { gzipSync } from 'node:zlib';
 
 import { OUTSIDE_ADDRESS, startOutside, startOutsideTls } from '../lib/outside.mjs';
-import { refused } from '../lib/compare.mjs';
+import { notSummarized, refused, settledBookmark } from '../lib/compare.mjs';
 
 export const files = ['html'];
 
@@ -17,10 +17,10 @@ export function seed(db) {
 
 // 検索用の番号は行が変わるたびに付け直されるので、要約と次の要求のどちらが先かで変わる
 export function fixRow(table, { id, ...row }) {
-  return table === 'clever_search_sources' ? row : { id, ...row };
+  return table === 'clever_search_sources' ? row : settledBookmark({ id, ...row });
 }
 
-const fromUrl = (url, note) => ({ method: 'POST', path: '/api/bookmarks/from-url', body: { url }, mask: ['queueDepth'], note });
+const fromUrl = (url, note) => ({ method: 'POST', path: '/api/bookmarks/from-url', body: { url }, mask: ['queueDepth'], intended: notSummarized, note });
 const share = (query, note) => ({ path: `/share?${new URLSearchParams(query)}`, note });
 const saved = (url) => ({ path: `/api/bookmarks?q=${encodeURIComponent(url)}`, note: '共有したページが保存された', until: (body) => body.total === 1, mask: ['items'] });
 

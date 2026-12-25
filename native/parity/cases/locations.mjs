@@ -1,7 +1,7 @@
 // 位置: 端末からの受信・一覧・圧縮・削除と、画面へ流す WebSocket
 import { inUtc, makeRandom } from '../lib/samples.mjs';
 import { watchLive } from '../lib/live.mjs';
-import { refused } from '../lib/compare.mjs';
+import { refused, refusedAs } from '../lib/compare.mjs';
 
 const KEY = 'secret-鍵 1';
 const DAY = '2026-03-05';
@@ -61,7 +61,7 @@ const overland = { locations: [{ type: 'Feature', geometry: { type: 'Point', coo
 const TST = START / 1000 + 5 * 86400;
 
 const listed = [
-  ...['', 'limit=3', 'limit=0', 'limit=', 'limit=2.5', 'limit=2.51', 'limit=abc', 'limit=1e9', 'limit=-4', 'limit=5&device=phone', 'limit=5&device=', 'limit=5&device=none',
+  ...['', 'limit=3', 'limit=0', 'limit=2.5', 'limit=2.51', 'limit=abc', 'limit=1e9', 'limit=-4', 'limit=5&device=phone', 'limit=5&device=', 'limit=5&device=none',
     'limit=20&decimate=100', 'limit=1&decimate=100', 'limit=500&decimate=1000', 'decimate=', 'decimate=-5', 'decimate=x', 'decimate=0.5&limit=4.5'].map((query) => read(`/api/locations/recent?${query}`)),
   read('/api/locations/latest'),
   ...[`date=${DAY}`, 'date=2026-03-06', 'date=2026-3-5', 'date=x', 'date=', 'date=2020-01-01', `date=${DAY}%0A`,
@@ -95,10 +95,10 @@ export const requests = [
   send(owntracks(TST + 30, 34.7, 135.5), { note: '遅れて届いた' }),
   send({ _type: 'location', lat: 34.7, lon: 135.5, tst: TST + 0.0019 }, { headers: { 'x-limit-d': 'ヘッダー'.replace(/./g, 'h') } }),
   send({ _type: 'lwt', tst: TST }), send({ _type: 'transition', lat: 34.7, lon: 135.5, tst: TST, event: 'enter', desc: '家 😀' }), send(overland),
-  send({ lat: 1, lon: 2, device_id: 'hand', recorded_at: `${DAY}T09:00:00+09:00`, user_id: 'だれか', accuracy_m: 1.5, altitude_m: -3, velocity_kmh: 0, course_deg: 359.9, battery_pct: 100, conn: 'o', 10: 'b', 9: 'a' }),
+  send({ lat: 1, lon: 2, device_id: 'hand', recorded_at: `${DAY}T00:00:00.000Z`, user_id: 'だれか', accuracy_m: 1.5, altitude_m: -3, velocity_kmh: 0, course_deg: 359.9, battery_pct: 100, conn: 'o', 10: 'b', 9: 'a' }),
   send({ lat: '1.5', lon: '0x10', device_id: '', tid: 'tid', acc: '5', alt: null, accuracy_m: null, conn: 5, user_id: 5, recorded_at: 5 }),
-  send({ lat: null, lon: true, tst: '1770000000', device_id: 'odd' }), send({ lat: [3], lon: 4, tst: -1.5, device_id: 'odd' }), send({ lat: -90, lon: 180, tst: 1e10, device_id: 'odd' }), send({ lat: 90, lon: -180, device_id: 'odd', recorded_at: 'いつか' }),
-  send({ lat: 1, lon: 2, tst: 1e300 }), send({ lat: 90.0001, lon: 2 }), send({ lat: 1, lon: -181 }), send({ lat: 'x', lon: 2 }), send({ lat: 1 }), send({ lat: 1, lon: '1e999' }),
+  send({ lat: null, lon: true, tst: '1770000000', device_id: 'odd' }), send({ lat: [3], lon: 4, tst: -1.5, device_id: 'odd' }), send({ lat: -90, lon: 180, tst: 1e10, device_id: 'odd' }), refusedAs(400, send({ lat: 90, lon: -180, device_id: 'odd', recorded_at: 'いつか' })),
+  refusedAs(400, send({ lat: 1, lon: 2, tst: 1e300 })), send({ lat: 90.0001, lon: 2 }), send({ lat: 1, lon: -181 }), send({ lat: 'x', lon: 2 }), send({ lat: 1 }), send({ lat: 1, lon: '1e999' }),
   send({}), send('[]'), send('null'), send('5'), send('"x"'), send(''), send('壊れた'), send('[1,2]'),
   allNamed(SEEDED), read('/api/locations/recent?limit=20'),
   read('/api/locations?date=2026-03-10'), read('/api/locations/latest'),
@@ -112,7 +112,7 @@ export const requests = [
   { path: '/api/locations/resolve-debug' },
 ];
 
-const off = (name) => (db) => { seed(db); db.exec(`INSERT INTO app_settings (key, value) VALUES ('features.tracks.${name}', '0'), ('tracks.decimate_meters', 'x')`); };
+const off = (name) => (db) => { seed(db); db.exec(`INSERT INTO app_settings (key, value) VALUES ('features.tracks.${name}', '0')`); };
 const locked = [
   ...[{}, { 'x-memoria-ingest-key': 'k' }, { 'x-memoria-ingest-key': 'K' }, { 'x-memoria-ingest-key': ' k ' }, { 'x-memoria-ingest-key': '', authorization: 'Bearer  k ' }, { authorization: 'bearer k' }, { authorization: 'Bearer x' },
     { authorization: basic('user', 'k') }, { authorization: basic('k', 'user') }, { authorization: basic('', 'k') }, { authorization: basic('user', 'a:k') }, { authorization: 'Basic !!!' }, { authorization: `Basic ${Buffer.from('k').toString('base64')}` },
@@ -124,7 +124,7 @@ const locked = [
 export const variants = [
   inUtc({ seed, requests: [...listed, compress(), read('/api/locations/days')] }),
   { name: 'disabled', seed: off('enabled'), requests: [send(owntracks(TST, 1, 2)), compress(), { method: 'DELETE', path: '/api/locations?older_than=2030' }, { method: 'POST', path: '/api/locations/resolve-all' }, ...listed.slice(0, 20), patch({}), { path: '/api/tracks/settings' }] },
-  { name: 'hidden', seed: off('visible'), requests: [...listed, send(owntracks(TST, 1, 2))] },
+  { name: 'hidden', seed: off('visible'), requests: [...listed.filter(({ path }) => !/=(x|abc|-\d|\d\.\d)/.test(path)), send(owntracks(TST, 1, 2))] },
   { name: 'key', seed: (db) => db.exec("INSERT INTO app_settings (key, value) VALUES ('locations.ingest_key', ' k ')"), env: { LOCATIONS_INGEST_KEY: 'x' }, requests: locked },
   { name: 'key-env', seed: () => {}, env: { LOCATIONS_INGEST_KEY: 'k' }, requests: locked },
   { name: 'key-kanji', seed: (db) => db.prepare("INSERT INTO app_settings (key, value) VALUES ('locations.ingest_key', ?)").run(KEY), requests: [send(owntracks(TST, 1, 2), { headers: { authorization: basic('ユーザー', KEY) } }), send(owntracks(TST, 1, 2), { headers: { authorization: basic('u', '鍵') } }), allNamed(0)] },

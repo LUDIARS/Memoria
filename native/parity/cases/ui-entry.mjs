@@ -22,7 +22,7 @@ export const requests = [
   open('/?tab=weather', { shows: ['<title>🌤 天気 — Memoria</title>'] }),
   open('/?tab=rss', { shows: ['記事がありません'] }),
   open('/?tab=worklog', { shows: ['<title>⚠ エラー — Memoria</title>'] }),
-  open('/?share=ok&u=https%3A%2F%2Fa.test%2F%3Cb%3E', { shows: [BOOKMARKS, '📌 「https://a.test/&lt;b&gt;」を保存しました'] }),
+  open('/?share=ok&u=https%3A%2F%2Fa.test%2F%3Cb%3E', { shows: [BOOKMARKS, '📌 「https://a.test/&lt;b&gt;」を受け付けました'] }),
   open('/?share=invalid', { shows: ['⚠ 共有された URL を解釈できませんでした'] }),
   open('/share?text=%E6%96%87%E3%81%A0%E3%81%91', { shows: [BOOKMARKS, '⚠ 共有された URL を解釈できませんでした'] }),
   open('/ui/database', { shows: [BOOKMARKS] }),

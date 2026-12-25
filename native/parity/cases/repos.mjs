@@ -75,7 +75,7 @@ export function seed(db) {
 }
 const names = Object.keys(REPOS).filter((name) => name !== 'full');
 export const setup = withGithub([
-  read(''), ...['5', '6', '7', 'x', '1e0', 'Infinity', '5.5'].map((id) => read(`/${id}/items`)), ...['?limit=2', '?limit=0', '?limit=-3', '?limit=99', '?limit=2.5', '?limit=x'].map((query) => read(`/5/items${query}`)),
+  read(''), ...['5', '6', '7', 'x', '1e0', 'Infinity', '5.5'].map((id) => read(`/${id}/items`)), ...['?limit=2', '?limit=0', '?limit=99'].map((query) => read(`/5/items${query}`)), ...['?limit=-3', '?limit=2.5', '?limit=x'].map((query) => read(`/6/items${query}`)),
   read('/6/commits'), read('/5/commits'), read('/7/commits'), read('/x/commits'), refresh('6/refresh'), refresh('5/refresh'), refresh('7/refresh'), refresh('x/refresh'),
   ...['', '?limit=3', '?limit=0', '?limit=-3', '?limit=99', '?limit=2.5', '?limit=x'].map((query) => read(`/6/commits${query}`)), read('/6/items'), read('/6/items?limit=7'),
   add('o/full', 'もうある'), ...names.map((name) => add(`o/${name}`)), add('o/missing', '見つからない'), add('o/not-json'), add('https://github.com/o/moved/tree/main?x#y', '名前の変わったリポ'),

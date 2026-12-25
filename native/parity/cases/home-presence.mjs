@@ -1,6 +1,7 @@
 // 帰宅と出発の知らせ: 設定・決まり・試し送り・古いきっかけの移し替え・時計で動く判定。タスクは偽の Actio、送り先は偽の LINE
 import { startLine } from './line.mjs';
 import { actioTask, startActioPair } from '../lib/fake-actio.mjs';
+import { refusedAs } from '../lib/compare.mjs';
 import { saveSettings } from '../lib/fake-llm-api.mjs';
 
 const LINE_TO = `U${'1'.repeat(32)}`;
@@ -20,6 +21,8 @@ const mask = (json) => json.replace(UUID, '<uuid>').replace(/("kind":"line","ok"
 const fixRow = (table, row) => (table === 'app_settings' ? { ...row, value: row.value.replace(UUID, '<uuid>').replace(NEAR_NOW, (ms) => (Math.abs(Date.now() - ms) < 120_000 ? '<now>' : ms)) } : row);
 
 const read = { path: '/api/home-presence', rewrite: mask };
+// 形の違う設定と決まりは、C++ 版だけが断る (Node 版は、既定に戻すか、決まりを全部消す)
+const isShapeless = (config) => config === null || typeof config !== 'object' || Array.isArray(config);
 const put = (body, more) => ({ method: 'PUT', path: '/api/home-presence', body, rewrite: mask, ...more });
 const test = (id, more) => ({ method: 'POST', path: `/api/home-presence/rules/${encodeURIComponent(id)}/test`, body: {}, rewrite: mask, ...more });
 
@@ -40,7 +43,7 @@ const configs = [
   { nearRadiusM: null, hysteresisM: '', staleMin: [], cooldownMin: true }, { nearRadiusM: 'x', hysteresisM: {}, staleMin: '0x10', cooldownMin: ' 5 ' }, { nearRadiusM: 1e9, staleMin: 1e9 }, { enabled: true, other: 1 },
 ];
 const requests = [
-  read, test('shopping', { note: '決まりが無い' }), ...configs.flatMap((config) => [put({ config }), read]), put({}), put('{'), put('[]'), put({ rules: 'x' }), put({ rules: null }), put({ rules: ODD_RULES }), read,
+  read, test('shopping', { note: '決まりが無い' }), ...configs.flatMap((config) => [isShapeless(config) ? refusedAs(400, put({ config })) : put({ config }), read]), put({}), put('{'), put('[]'), refusedAs(400, put({ rules: 'x' })), refusedAs(400, put({ rules: null })), put({ rules: ODD_RULES }), read,
   put({ rules: RULES, config: { enabled: false } }), ...RULES.map(({ id }) => test(id)), test('無い'), test('%'), test('shopping', { body: undefined }), test('shopping', { headers: { 'content-type': 'text/plain' }, body: '{}' }),
   { ...read, headers: { origin: 'https://evil.test' } }, { ...read, headers: { 'x-forwarded-for': '10.0.0.1' } }, put('{}', { headers: { 'content-type': 'text/plain' } }), put({ config: {} }, { headers: { 'x-forwarded-for': '10.0.0.1' } }), { ...read, method: 'POST', body: {} }, read,
 ];

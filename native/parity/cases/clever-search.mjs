@@ -47,7 +47,7 @@ const steady = (text) => {
   if (body.report) return JSON.stringify({ ...body, retrievalElapsedMs: 0, report: steadyReport(body.report) });
   return JSON.stringify(body.items ? { items: body.items.map((item) => ({ ...item, searchElapsedMs: 0 })) } : body);
 };
-export const fixRow = (table, row) => (table === 'clever_search_reports' && row.id > 103 ? { ...row, search_elapsed_ms: 0, report_json: steadyReport(JSON.parse(row.report_json)) } : row);
+export const fixRow = (table, row) => (table === 'clever_search_reports' && row.report_json.includes('"unavailable"') ? null : table === 'clever_search_reports' && row.id > 103 ? { ...row, search_elapsed_ms: 0, report_json: steadyReport(JSON.parse(row.report_json)) } : row);
 
 const ask = (query, more) => ({ method: 'POST', path: '/api/clever-search', body: { query, ...more }, rewrite: steady });
 const bad = (body) => ({ method: 'POST', path: '/api/clever-search', body });
@@ -67,6 +67,7 @@ const requests = [
 
 export const setup = async () => ({ ...await startActioPair({ tasks: TASKS }), requests });
 export const variants = [
+  // Actio に届かないとき、Node 版は 500、C++ 版は手元の記録だけで答える。
   // 手元の古いタスクの番号は、Node 版では初めて Actio を使うときに取っておかれる。ここでは使われないので、古いタスクの無い DB で比べる
-  { name: 'no-actio', setup: undefined, seed: (db) => { seed(db); db.exec('DELETE FROM tasks'); }, requests: [ask('量子'), ask('old'), get('')].map((item) => ({ ...item, rewrite: (text) => (text.startsWith('{') ? steady(text) : text) })) },
+  { name: 'no-actio', setup: undefined, seed: (db) => { seed(db); db.exec('DELETE FROM tasks'); }, requests: [{ ...ask('量子'), onlyNative: ({ status, body }) => status === 200 && JSON.parse(body).report.unavailable[0] === 'task' }, ask('old'), get('')].map((item) => ({ ...item, rewrite: (text) => (text.startsWith('{') ? steady(text) : text) })) },
 ];

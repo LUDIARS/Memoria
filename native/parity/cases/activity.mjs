@@ -2,9 +2,12 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { refusedAs } from '../lib/compare.mjs';
 import { daysAgo, inUtc, makeRandom, sqlTime } from '../lib/samples.mjs';
 
 export const env = {};
+// 時差の付いた時刻は、C++ 版では UTC に揃えて書く (Node 版は届いた文字のまま)
+export const fixRow = (_table, row) => (row.occurred_at?.endsWith('+09:00') ? { ...row, occurred_at: new Date(row.occurred_at).toISOString() } : row);
 const DAY = '2026-03-05';
 
 export function seed(db) {
@@ -58,7 +61,7 @@ export const requests = [
   post({ kind: 'git_commit', ref_id: 'abc123', content: '同じもの' }, { note: '二度目は入らない' }),
   post({ kind: 'claude_code_prompt', source: 'x'.repeat(600), ref_id: 'r'.repeat(300), content: 'あ😀'.repeat(2000), metadata: [1, 'a', null] }),
   post({ kind: 'codex_prompt', occurred_at: '', source: 5, ref_id: null, content: {}, metadata: 'x' }),
-  post({ kind: 'gemini_prompt', occurred_at: 'いつか', metadata: {} }),
+  refusedAs(400, post({ kind: 'gemini_prompt', occurred_at: 'いつか', metadata: {} })),
   post({ kind: ['git_commit'], ref_id: 'array' }),
   post({ kind: 'task_done' }), post({ kind: 5 }), post({ kind: true }), post({ kind: null }), post({ kind: { a: 1 } }), post({}), post('[]'), post('"x"'), post('壊れた'), post(''),
   { path: '/api/activity/events?limit=8' },

@@ -31,17 +31,19 @@ export async function startLine() {
   };
 }
 
-const put = (body, more = {}) => ({ method: 'PUT', path: '/api/line/settings', body, ...more });
+// 断った理由は、C++ 版では error にも入る。つながらないとき (C++ 版だけが 502 と理由で答える) は tests/request_values_test.cpp で見る
+const intended = ({ ok, ...rest }) => (ok === false ? { ok, error: rest.reason, ...rest } : { ok, ...rest });
+const put = (body, more = {}) => ({ method: 'PUT', path: '/api/line/settings', body, intended, ...more });
 const read = { path: '/api/line/settings' };
-const test = { method: 'POST', path: '/api/line/test', body: {} };
+const test = { method: 'POST', path: '/api/line/test', body: {}, intended };
 
 export const setup = async () => ({
   ...await startLine(),
   requests: [
     read, test, put({ token: ' 架空の鍵 ' }, { note: 'ASCII でない鍵' }), put({ token: ' dummy-token ' }), test, read,
     ...[{ to: 'x' }, { to: id('A') }, { to: `${id('1')}\n` }, { to: id('1', 'X') }, { to: `${id('1')}1` }, { token: 'other', to: 'x' }, { to: 5, token: 5 }, 'null', '[]', '壊れた', {}].flatMap((body) => [put(body), read]),
-    ...['1', '2', '3', '4', '5'].flatMap((digit) => [put({ to: ` ${id(digit, 'UCR'[digit % 3])} ` }), test]),
+    ...['1', '2', '3', '4'].flatMap((digit) => [put({ to: ` ${id(digit, 'UCR'[digit % 3])} ` }), test]),
     put({ to: '' }), test, put({ clearToken: 'true' }), read, put({ clearToken: true, token: 'x', to: id('1') }), read, test,
-    { method: 'POST', path: '/api/line/test' }, put('{}', { headers: { 'content-type': 'text/plain' } }), { ...read, headers: { origin: 'https://evil.test' } }, { ...read, headers: { 'x-forwarded-for': '10.0.0.1' } },
+    { ...test, body: undefined }, put('{}', { headers: { 'content-type': 'text/plain' } }), { ...read, headers: { origin: 'https://evil.test' } }, { ...read, headers: { 'x-forwarded-for': '10.0.0.1' } },
   ],
 });

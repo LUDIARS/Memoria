@@ -55,7 +55,7 @@ const open = (path, more = {}) => ({ screen: { path, ...more } });
 const both = (method, path, body, screen, note) => ({ method, path, body, screen, note });
 
 const LOOKING = [
-  open('/ui/', { shows: ['📚 ブックマーク'] }), open('/ui', { shows: ['📚 ブックマーク'] }), open('/ui/?share=ok&u=https%3A%2F%2Fa.test%2F%3Cb%3E', { shows: ['📌 「https://a.test/&lt;b&gt;」を保存しました'] }), open('/ui/database', { shows: ['bookmark-cards'] }),
+  open('/ui/', { shows: ['📚 ブックマーク'] }), open('/ui', { shows: ['📚 ブックマーク'] }), open('/ui/?share=ok&u=https%3A%2F%2Fa.test%2F%3Cb%3E', { shows: ['📌 「https://a.test/&lt;b&gt;」を受け付けました'] }), open('/ui/database', { shows: ['bookmark-cards'] }),
   open(LIST, { shows: ['題名 &lt;script&gt;', '要約 &amp; &quot;引用&quot;', '50 / 63 件表示中', 'もっと表示 (残り 13 件)', 'offset=50', 'あ &amp; い', '要約失敗', '2025/1/1 9:00:00'], hides: ['<script>alert', '="javascript:'] }),
   open(`${LIST}?offset=50`, { shows: ['63 / 63 件表示中'], hides: ['もっと表示'] }), open(`${LIST}?category=web&sort=title_asc`, { shows: ['2 / 2 件表示中', 'value="title_asc" selected'] }), open(`${LIST}?q=%E7%84%A1%E3%81%84%E8%AA%9E`, { shows: ['当てはまるブックマークはありません'] }), both('GET', '/api/bookmarks/x', undefined, { path: `${LIST}?offset=x&sort=x&open=x`, shows: ['50 / 63'] }),
   open(`${LIST}?open=1`, { shows: ['id="detail" class="detail" >', 'href="https://a.test/1?x=1&amp;y=2"', 'web, あ &amp; い', 'メモ 1\n2 行目</textarea>', '保存したページを開く', 'Tabulaに登録', '2025/3/1 9:00:00'] }),

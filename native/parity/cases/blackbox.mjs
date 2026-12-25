@@ -1,4 +1,5 @@
 // 判断ルールの見直し (/api/blackbox)。育ち方は weather.mjs の growing で見る
+import { refusedAs } from '../lib/compare.mjs';
 import { makeRandom } from '../lib/samples.mjs';
 
 const maskIds = (json) => json.replace(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g, '<uuid>');
@@ -17,6 +18,8 @@ export function condition(random, depth = 0) {
 
 export const fixRow = (table, row) => (table === 'blackbox_rules' ? { ...row, id: maskIds(row.id) } : row);
 
+const [DECIDED, UNDECIDED] = [true, false].map((isDecided) => Array.from({ length: 120 }, (_, i) => i + 1).filter((id) => (id % 4 === 0) === isDecided));
+
 export function seed(db) {
   const random = makeRandom(11);
   const rule = db.prepare(`INSERT INTO blackbox_rules (id, domain, description, when_json, output_json, confidence, state, source, approvals, rejections, shadow_agreements, shadow_conflicts, proposals, fingerprint, priority, created_at, updated_at)
@@ -31,7 +34,7 @@ export function seed(db) {
     const isRule = random.int(2) === 1;
     const shadow = Array.from({ length: random.int(4) }, () => ({ ruleId: `rule-${random.int(45)}`, agreed: random.int(2) === 1 }));
     decision.run(random.pick(['weather.will_rain', 'ほか']), random.pick(['{"a":1}', null, '']), random.pick(['{"month":6}', null]), random.pick(['{"willRain":false}', null, 'null']), isRule ? 'rule' : 'llm', isRule ? random.pick([`rule-${random.int(40)}`, 'gone', null]) : null,
-      `理由 ${i}`, random.pick(['pending_review', 'pending_review', 'auto']), random.pick([null, null, null, 'ok']), random.pick([JSON.stringify(shadow), JSON.stringify(shadow), null]), `2026-01-02T00:00:${String(i % 60).padStart(2, '0')}.000Z`);
+      `理由 ${i}`, random.pick(['pending_review', 'pending_review', 'auto']), DECIDED.includes(i + 1) ? 'ok' : null, random.pick([JSON.stringify(shadow), JSON.stringify(shadow), null]), `2026-01-02T00:00:${String(i % 60).padStart(2, '0')}.000Z`);
   }
 }
 
@@ -51,5 +54,6 @@ export const requests = [
   add({ when: { extra: 1, value: 1.50, cmp: '==', feature: 'x', op: 'cmp' }, note: '項目の順と余分' }), ...Array.from({ length: 40 }, () => add({ when: condition(random), output: { willRain: true } })), list('rules?domain=d'),
   ...['trial', 'auto', 'retired', 'candidate', 'x', 5].map((state) => post('rules/rule-1/toggle', { state })), ...[true, false, 1].map((enabled) => post('rules/rule-2/toggle', { enabled })), post('rules/rule-3/toggle', { state: 'x', enabled: true }), post('rules/none/toggle', { state: 'auto' }), post('rules/rule-3/toggle', '{'),
   ...['x', '1.5', '0', '999'].map((id) => post(`decisions/${id}/verdict`, { verdict: 'ok' })), ...[{}, { verdict: 'OK' }, '{', { verdict: true }].map((body) => post('decisions/1/verdict', body)),
-  ...Array.from({ length: 200 }, (_, i) => post(`decisions/${(i % 120) + 1}/verdict`, { verdict: random.int(3) ? 'ng' : 'ok' })), list('rules'), list('decisions?limit=200'),
+  // 判断は 1 度だけ数える。もう済んだものへの逆の判断は、C++ 版だけが断る (Node 版は、押すたびに数える)
+  ...UNDECIDED.map((id) => post(`decisions/${id}/verdict`, { verdict: random.int(3) ? 'ng' : 'ok' })), ...DECIDED.slice(0, 3).map((id) => refusedAs(409, post(`decisions/${id}/verdict`, { verdict: 'ng' }))), list('rules'), list('decisions?limit=200'),
 ];

@@ -21,6 +21,14 @@ const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'transfer-e
 
 /** C++ 版だけが、接続元の条件で断る要求 (http.mjs の refused) */
 export const refused = (item) => ({ ...item, refused: true });
+/** Node 版が 500 にするか、そのまま書いてしまう要求を、C++ 版だけが status と理由で断る。Node 版には送らず、行の番号がずれないように最後に送る */
+export const refusedAs = (status, item) => ({ ...item, refused: status });
+
+// 要約を自動で作らない設定なら、C++ 版は仕事を積まず、ブックマークを「要約なし」のまま済みにする。Node 版は、断られると分かっている仕事を積んで失敗にする
+/** 保存の応答 */
+export const notSummarized = (json) => ('queued' in json ? { ...json, queued: false } : json);
+/** ブックマークの行と、その形の JSON */
+export const settledBookmark = (row) => (/MEMORIA_SUMMARY_CLAUDE_TOKEN is required|summary budget exhausted/.test(row.error ?? '') ? { ...row, status: 'done', error: null } : row);
 
 /** fetch はパスを直してしまうので、書いたとおりに送る。 */
 export function send(port, { method = 'GET', path, headers = {}, body }) {

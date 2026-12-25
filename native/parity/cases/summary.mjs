@@ -19,16 +19,17 @@ function seedWith(api) {
   return (db, dir) => {
     mkdirSync(join(dir, 'html'), { recursive: true });
     db.exec(`INSERT INTO app_settings (key, value) VALUES ('llm.summarize.provider', 'gamma'), ('llm.gamma.base_url', '${api.base}/scripted/v1')`);
-    const add = db.prepare(`INSERT INTO bookmarks (id, url, title, html_path, summary, status, error, created_at, updated_at) VALUES (?, ?, ?, ?, '前の要約', ?, NULL, ?, '2025-01-01 00:00:00')`);
+    const add = db.prepare(`INSERT INTO bookmarks (id, url, title, html_path, summary, status, error, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, '2025-01-01 00:00:00')`);
+    // 前の要約と分類は、できるものにだけ付けておく。失敗したとき、C++ 版は残し、Node 版は消す (tests/summary_jobs_test.cpp で見る)
     REPLIES.forEach(([title, reply], index) => {
       const id = index + 1;
       writeFileSync(join(dir, 'html', `${id}.html`), html(reply));
       // 積み直す順は、番号ではなく作った順
-      add.run(id, `https://a.test/${id}?q=日本語`, title, `${id}.html`, 'pending', `2025-01-${String(20 - index).padStart(2, '0')} 00:00:00`);
+      add.run(id, `https://a.test/${id}?q=日本語`, title, `${id}.html`, index < 2 ? '前の要約' : null, 'pending', `2025-01-${String(20 - index).padStart(2, '0')} 00:00:00`);
     });
-    add.run(100, 'https://a.test/done', '済んだもの', '1.html', 'done', '2025-01-01 00:00:00');
-    add.run(101, 'https://a.test/gone', 'ファイルが無い', 'gone.html', 'pending', '2025-01-01 00:00:00');
-    db.exec("INSERT INTO bookmark_categories (bookmark_id, category) VALUES (1, '手で付けた'), (3, '消える'), (100, '残る'), (101, '消える')");
+    add.run(100, 'https://a.test/done', '済んだもの', '1.html', '前の要約', 'done', '2025-01-01 00:00:00');
+    add.run(101, 'https://a.test/gone', 'ファイルが無い', 'gone.html', null, 'pending', '2025-01-01 00:00:00');
+    db.exec("INSERT INTO bookmark_categories (bookmark_id, category) VALUES (1, '手で付けた'), (100, '残る')");
   };
 }
 
