@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <portus/log.hpp>
 
@@ -25,6 +26,32 @@ struct ScheduleDeps {
 	portus::Logger log;
 };
 
+//1 日 1 度の仕事を 1 つ。失敗したら、間を空けて、同じ回をやり直す
+class DailyMaking {
+public:
+	using Make = std::function<void(std::int64_t started_ms)>;
+
+	DailyMaking(db::SharedDatabase& database, std::string name, Make make) : database_(database), name_(std::move(name)), make_(std::move(make)) {}
+
+	//1 分ごとに呼ぶ。make の例外はそのまま外へ出る
+	void run_at(std::int64_t now_ms);
+
+private:
+	struct Attempt {
+		std::int64_t started_ms = 0;		//決めた時刻に始めたときの時刻。やり直しでも同じものを渡す
+		std::int64_t next_ms = 0;
+		int left = 0;
+	};
+
+	//始めるなら、2 度始めないように今日の印を先に付けて true
+	[[nodiscard]] bool claim(std::int64_t now_ms);
+
+	db::SharedDatabase& database_;
+	std::string name_;
+	Make make_;
+	std::optional<Attempt> attempt_;
+};
+
 class Schedule {
 public:
 	explicit Schedule(ScheduleDeps deps);
@@ -33,10 +60,8 @@ public:
 	void stop();
 
 private:
-	//始めるなら、2 度始めないように今日の印を先に付けて true
-	[[nodiscard]] bool claim(std::string_view name, std::int64_t now_ms);
-
-	ScheduleDeps deps_;
+	DailyMaking digest_making_;
+	DailyMaking advice_making_;
 	//片方が長くかかっても、もう片方の時刻を逃さないように分ける
 	runtime::PeriodicTask digest_;		//この 2 つは最後に置く (動いている回が上のものを使う)
 	runtime::PeriodicTask advice_;

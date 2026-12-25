@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <exception>
 #include <optional>
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 
@@ -91,9 +92,8 @@ Json project_tags(const Json& sources) {
 WrittenArticle Writer::write(const Topic& topic) const {
 	const std::string reply = llm_.run({ .task = llm::Task::article_write, .prompt = article_prompt(topic), .tools = std::nullopt });
 	ArticleText article = split_article(reply, topic.title);
-	const Json projects = project_tags(topic.source_refs);
-	if (article.body.empty()) return { article.title, "# " + topic.title + "\n\n(本文生成に失敗しました)", merged_tags(projects, Json::array()) };
-	Json tags = merged_tags(projects, suggest_tags(article.title, article.body));
+	if (article.body.empty()) throw std::runtime_error("LLM が本文を返しませんでした");
+	Json tags = merged_tags(project_tags(topic.source_refs), suggest_tags(article.title, article.body));
 	return { std::move(article.title), std::move(article.body), std::move(tags) };
 }
 

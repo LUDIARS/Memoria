@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -129,10 +130,11 @@ Json make_advice(const AdviceDeps& deps, const std::string& date) {
 	const Material material = collect(deps, date);
 	const std::string reply = deps.llm.run({ .task = llm::Task::ai_advice, .prompt = advice_prompt(material, date), .tools = std::nullopt });
 	const std::string_view body = portus::ecma_trim(reply);
+	if (body.empty()) throw std::runtime_error("LLM が助言を返しませんでした");		//失敗の文を、最新の助言として残さない
 	const std::string summary = summary_of(material).dump();
 	deps.log.info("[ai-hub] advice of " + date + ": " + summary);
 	return deps.database.with([&](db::Database& db) {
-		db::execute(db, "INSERT INTO ai_advice (for_date, body_md, data_summary) VALUES (?, ?, ?)", { date, body.empty() ? Json("(助言の生成に失敗しました)") : Json(body), summary });
+		db::execute(db, "INSERT INTO ai_advice (for_date, body_md, data_summary) VALUES (?, ?, ?)", { date, body, summary });
 		return latest_advice(db);
 	});
 }

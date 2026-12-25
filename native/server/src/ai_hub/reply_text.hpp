@@ -9,7 +9,9 @@
 
 namespace memoria::server::ai_hub {
 
-//囲み (```) の中か全体を読み、読めなければ最初の [ から最後の ] までを読む。配列が無ければ空
+//囲み (```) の中か全体を読み、読めなければ最初の [ から最後の ] までを読む。配列が無ければ nullopt
+[[nodiscard]] std::optional<portus::Json> find_json_array(std::string_view reply);
+//配列が無ければ空
 [[nodiscard]] portus::Json first_json_array(std::string_view reply);
 
 struct ArticleText {

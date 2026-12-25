@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <exception>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -145,7 +146,12 @@ Reply import_knowledge(db::SharedDatabase& database, const RequestContext& ctx) 
 }
 
 Reply transcribe(db::SharedDatabase& database, const std::function<Json(const Json&)>& send, const Json& article) {
-	const Json result = send(article);
+	Json result;
+	try {
+		result = send(article);
+	} catch (const std::exception& error) {
+		return http::error_reply(error.what(), 502);
+	}
 	database.with([&](db::Database& db) { set_note(db, article.at("id").as_number(), result.at("note").at("id").as_string()); });
 	return http::json_reply(result, 201);
 }

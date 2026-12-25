@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -56,8 +57,9 @@ Json read_sources(const Json& written) {
 
 std::vector<Topic> read_topics(const std::string& reply) {
 	std::vector<Topic> topics;
-	const Json written = first_json_array(reply);
-	for (const Json& one : written.items()) {
+	const std::optional<Json> written = find_json_array(reply);
+	if (!written) throw std::runtime_error("LLM の返事から、題材の一覧を読めませんでした");		//題材の無い日 (空の配列) とは分ける
+	for (const Json& one : written->items()) {
 		if (!one.at("title").is_string() || js::trimmed(one.at("title")).empty()) continue;
 		topics.push_back({
 			.title = js::trimmed(one.at("title")), .summary = one.at("summary").as_string(), .angle = one.at("angle").as_string(), .key = one.at("topicKey").as_string(),

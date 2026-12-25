@@ -21,6 +21,7 @@ using portus::RequestContext;
 namespace {
 
 constexpr int kHour = 7;
+constexpr int kRetryMinutes = 10;
 constexpr const char* kLastDateKey = "goals.eval.last_date";
 constexpr std::size_t kMonthLength = 7;		//"2026-01"
 
@@ -71,7 +72,8 @@ void DailyEvaluation::start() {
 
 void DailyEvaluation::run_at(std::int64_t now_ms) {
 	const js::LocalTime now = js::local_time(now_ms);
-	if (now.hour != kHour || now.minute != 0) return;
+	//Actio に届かなかった日は、済みの印が付かないので、次の分にやり直す
+	if (now.hour != kHour || now.minute >= kRetryMinutes) return;
 	const std::string today = js::local_date(now_ms);
 	if (database_.with(settings::load).find(kLastDateKey) == today) return;
 
