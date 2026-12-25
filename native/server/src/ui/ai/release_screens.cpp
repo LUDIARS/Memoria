@@ -27,7 +27,7 @@ constexpr std::array kIssueWords = std::to_array<IssueWord>({
 constexpr source_settings::ConfigApi kConfigApi{ "/api/release-watch/config", kIssueWords };
 
 Reply show(Visit& visit) {
-	return visit.show({ .tab = "ai", .sub = "releases", .body = release_digest(visit.get("/api/release-watch/digest")), .styles = { "ai.css" } });
+	return visit.show({ .tab = "ai", .sub = "releases", .body = release_digest(visit, visit.get("/api/release-watch/digest")), .styles = { "ai.css" } });
 }
 
 Reply refresh(Visit& visit) {

@@ -1,6 +1,7 @@
 // Domain: web-frontend
 #include "ui/routes.hpp"
 
+#include <memory>
 #include <utility>
 
 #include "ui/ai/screens.hpp"
@@ -17,6 +18,7 @@
 #include "ui/entry_screens.hpp"
 #include "ui/gifts/screens.hpp"
 #include "ui/goals/screens.hpp"
+#include "ui/late_answers.hpp"
 #include "ui/llm_usage/screens.hpp"
 #include "ui/meals/screens.hpp"
 #include "ui/notes/screens.hpp"
@@ -42,9 +44,11 @@
 
 namespace memoria::server::ui {
 
-http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path& files_dir, const portus::Logger& log) {
+http::Routes routes(std::shared_ptr<const Api> api, chains::Ledger& ledger, const std::filesystem::path& files_dir, const portus::Logger& log) {
 	http::Routes table = file_routes(files_dir, log);
-	Screens screens(std::move(api));
+	const auto late = std::make_shared<LateAnswers>(ledger);
+	table.emplace_back("GET", kLatePath, [late](portus::RequestContext& ctx) { return late->take(ctx); });
+	Screens screens(std::move(api), late);
 	//G1
 	add_bookmark_screens(screens);
 	add_word_screens(screens);

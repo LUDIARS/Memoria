@@ -579,6 +579,7 @@ add_library(memoria_server_core STATIC
 	src/ui/chart.cpp
 	src/ui/entry_screens.cpp
 	src/ui/form.cpp
+	src/ui/late_answers.cpp
 	src/ui/following.cpp
 	src/ui/format.cpp
 	src/ui/frame.cpp
@@ -961,6 +962,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
 		tests/live_feed_test.cpp
+		tests/late_answers_test.cpp
 		tests/line_test.cpp
 		tests/live_process_test.cpp
 		tests/llm_config_test.cpp

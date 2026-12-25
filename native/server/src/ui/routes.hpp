@@ -6,12 +6,13 @@
 
 #include <portus/log.hpp>
 
+#include "chains/ledger.hpp"
 #include "http/route_table.hpp"
 #include "ui/api.hpp"
 
 namespace memoria::server::ui {
 
-//files_dir は実行ファイルのある所。画面のファイルは、その下の ui/ から配る (site_files.hpp)
-[[nodiscard]] http::Routes routes(std::shared_ptr<const Api> api, const std::filesystem::path& files_dir, const portus::Logger& log);
+//ledger は、表より長く生かす。files_dir は実行ファイルのある所。画面のファイルは、その下の ui/ から配る (site_files.hpp)
+[[nodiscard]] http::Routes routes(std::shared_ptr<const Api> api, chains::Ledger& ledger, const std::filesystem::path& files_dir, const portus::Logger& log);
 
 }

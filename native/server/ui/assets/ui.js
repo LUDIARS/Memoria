@@ -12,7 +12,7 @@
 //   <form data-plain>                   ふつうに送る (ファイルの書き出し)
 //   <button data-while="読み込み中…">    送っている間の文字
 
-import { follow, isFollowed } from './live.js';
+import { follow, hasEnded, isFollowed } from './live.js';
 
 const enhancers = [];
 
@@ -84,19 +84,32 @@ function askKey() {
   });
 }
 
-/** API を呼ばずに、画面を取ってくる。失敗なら、そのわけを投げる */
-export async function fetchPage(address, options = {}) {
-  let response;
+async function request(address, options) {
   try {
-    response = await fetch(address, withKey(address, options));
+    const response = await fetch(address, options);
+    return { response, page: new DOMParser().parseFromString(await response.text(), 'text/html') };
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('Memoria につながりません');
   }
-  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+}
+
+const ACCEPTED = 202;
+const MAY_BE_LATE = { 'x-memoria-late-answer': '1' };		// 送ると、1 秒で終わらない答えは 202 と番号で返り、後から取りに行ける
+
+/** API を呼ばずに、画面を取ってくる。失敗なら、そのわけを投げる。書き換えと、isSlow を付けた読み込みは、何分かかっても待つ */
+export async function fetchPage(address, { isSlow = false, ...options } = {}) {
+  const asked = withKey(address, options);
+  if (isSlow || options.method) asked.headers = { ...asked.headers, ...MAY_BE_LATE };
+  let { response, page } = await request(address, asked);
+  for (let isTold = true; response.status === ACCEPTED;) {
+    const { chain, from } = page.getElementById('late').dataset;
+    isTold = !await progress(chain, isTold, options.signal);
+    ({ response, page } = await request(from, { signal: options.signal }));
+  }
   if (!response.ok) {
     const reason = page.getElementById('failure');
-    if (reason && 'needsKey' in reason.dataset && await askKey()) return fetchPage(address, options);
+    if (reason && 'needsKey' in reason.dataset && await askKey()) return fetchPage(address, { isSlow, ...options });
     throw new Error(reason?.textContent || `失敗しました (${response.status})`);
   }
   return { page, address: response.url, redirected: response.redirected };
@@ -314,7 +327,7 @@ const GATHER_MS = 300;		// 続けて進んだ分は、1 度の取り直しにま
 const CHECK_FOLLOWED_MS = 60_000;		// 接続が黙って切れていても、いつかは新しくなるように
 
 const chainsOf = (element) => (element.dataset.chain ?? '').split(' ').filter(Boolean);
-const shownChains = () => [...new Set([...document.querySelectorAll('[data-chain]:not([data-chain=""])')].flatMap(chainsOf))];
+const shownChains = () => [...new Set([...document.querySelectorAll('[data-chain]:not([data-chain=""])')].flatMap(chainsOf).concat([...awaited.keys()]))];
 let moved = new Set();		// 進んだのに、まだ取り直していない仕事
 
 /** 続きを受けているものは進んだとき、ほかは決めた秒数がたったとき */
@@ -348,8 +361,31 @@ function refreshDue() {
   }
 }
 
+const LATE_CHECK_MS = 3000;
+const awaited = new Map();		// 後から渡される答えの番号 → 待っている人へ知らせる
+
+/** 仕事 name が終わるまで待つ。続きを受けられないときと、終わりの知らせを当てにしない (isTold が偽の) ときは、数秒で戻る。知らせで戻れば真 */
+async function progress(name, isTold, signal) {
+  const start = Date.now();
+  let wake = null;
+  const onAbort = () => wake?.();
+  signal?.addEventListener('abort', onAbort);
+  if (name) awaited.set(name, () => wake?.());
+  follow(shownChains, onProgress);
+  while (!signal?.aborted && !(isTold && hasEnded(name)) && Date.now() - start < (isFollowed(name) ? CHECK_FOLLOWED_MS : LATE_CHECK_MS)) {
+    await new Promise((done) => {
+      wake = done;
+      setTimeout(done, TICK_MS);
+    });
+  }
+  awaited.delete(name);
+  signal?.removeEventListener('abort', onAbort);
+  return hasEnded(name);
+}
+
 let gathering = null;
 function onProgress(name) {
+  awaited.get(name)?.();
   moved.add(name);
   gathering ??= setTimeout(() => {
     gathering = null;
@@ -366,7 +402,7 @@ enhance('[data-chain]:not([data-chain=""])', () => follow(shownChains, onProgres
 
 enhance('[data-load]', async (element) => {
   try {
-    const { page } = await fetchPage(element.dataset.load, { headers: { 'x-memoria-refresh': '1' } });
+    const { page } = await fetchPage(element.dataset.load, { isSlow: true, headers: { 'x-memoria-refresh': '1' } });
     if (element.isConnected) replace(element.id, page);
   } catch (error) {
     if (!element.isConnected) return;

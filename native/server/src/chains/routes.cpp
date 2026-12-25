@@ -34,9 +34,8 @@ ChainHttpAnswer bad_request(const std::string& problem) {
 //動いていなければ、チェーンの番号は null
 Reply show_running(Ledger& ledger, const RequestContext& ctx) {
 	const std::optional<std::string> root = http::text_query(ctx, "operation");
-	const std::optional<std::string> target = http::text_query(ctx, "target");
-	if (!root || !target) return reply_of(bad_request("operation and target required"));
-	const std::optional<portus::ChainKey> key = ledger.watch(http::is_same_machine(ctx), *root, *target);
+	if (!root) return reply_of(bad_request("operation required"));
+	const std::optional<portus::ChainKey> key = ledger.watch(http::is_same_machine(ctx), *root, http::text_query(ctx, "target").value_or(""));
 	Reply reply = http::json_reply(Json::object({ { "chain", key ? Json(key->chain) : Json() }, { "call", key ? Json(key->call) : Json() } }));
 	http::set_header(reply, "cache-control", "no-store");
 	return reply;

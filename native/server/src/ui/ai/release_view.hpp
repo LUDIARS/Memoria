@@ -7,6 +7,7 @@
 
 #include "ui/markup.hpp"
 #include "ui/parts.hpp"
+#include "ui/visit.hpp"
 
 namespace memoria::server::ui::ai_screen {
 
@@ -17,6 +18,6 @@ inline constexpr std::array kReleaseKinds = std::to_array<Choice>({
 });
 
 //answer は /api/release-watch/digest の応答
-[[nodiscard]] Html release_digest(const portus::Json& answer);
+[[nodiscard]] Html release_digest(const Visit& visit, const portus::Json& answer);
 
 }

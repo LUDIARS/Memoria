@@ -68,12 +68,19 @@ Reply run(const Api& api, const Screens::Handler& handler, RequestContext& ctx, 
 
 }
 
+portus::Handler Screens::handled(Handler handler, bool is_action) const {
+	return [api = api_, late = late_, handler = std::move(handler), is_action](RequestContext& ctx) {
+		if (!late || !ctx.headers.find(kLateHeader)) return run(*api, handler, ctx, is_action);
+		return late->give(ctx, [api, handler, is_action](RequestContext& own) { return run(*api, handler, own, is_action); });
+	};
+}
+
 void Screens::show(const std::string& path, Handler handler) {
-	routes_.emplace_back("GET", path, [api = api_, handler = std::move(handler)](RequestContext& ctx) { return run(*api, handler, ctx, false); });
+	routes_.emplace_back("GET", path, handled(std::move(handler), false));
 }
 
 void Screens::act(const std::string& path, Handler handler, std::size_t max_body_bytes) {
-	portus::RouteDef route("POST", path, [api = api_, handler = std::move(handler)](RequestContext& ctx) { return run(*api, handler, ctx, true); });
+	portus::RouteDef route("POST", path, handled(std::move(handler), true));
 	if (max_body_bytes > 0) route.with_body_limit(max_body_bytes);
 	routes_.push_back(std::move(route));
 }

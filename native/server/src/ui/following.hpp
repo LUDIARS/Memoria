@@ -15,7 +15,7 @@ struct Following {
 	std::string chains = {};		//「<chain>/<call>」。いくつかあれば空白で区切る
 };
 
-//root の操作で動いている仕事を見る番号。動いていなければ空。target は、その操作の対象か、結果を書く行の番号
+//root の操作で動いている仕事を見る番号。動いていなければ空。target は、その操作の対象か、結果を書く行の番号。空なら、その組のいちばん新しい仕事
 [[nodiscard]] std::string running_chain(const Visit& visit, std::string_view root, std::string_view target);
 
 //is_waiting のときだけ、仕事を探して印を作る
