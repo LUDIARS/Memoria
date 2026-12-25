@@ -30,6 +30,7 @@
 #include "books/reading_records.hpp"
 #include "books/suggest_prompt.hpp"
 #include "bookmarks/summarize.hpp"
+#include "chains/ledger.hpp"
 #include "db/json_row.hpp"
 #include "db/open.hpp"
 #include "domains/domain_jobs.hpp"
@@ -47,6 +48,7 @@
 #include "page_metadata/page_jobs.hpp"
 #include "photo_meta/photo_meta.hpp"
 #include "rail_status/kanto_page.hpp"
+#include "runtime/temp_dir.hpp"
 #include "settings/store.hpp"
 #include "shopping/page_offers.hpp"
 #include "shopping/settings.hpp"
@@ -325,13 +327,15 @@ std::vector<packet_monitor::Connection> connections_of(const Json& items) {
 //通信の記録の口を、決めたプロセスの一覧と名前で動かす
 Json packet_reports(const Json& samples) {
 	llm::Runner runner{ llm::RunnerOptions{} };
+	const runtime::TempDir chain_dir("memoria-parity-probe");
+	chains::Ledger chains(chain_dir.path(), portus::Logger{});
 	jobs::FifoQueue queue{ portus::Logger{} };
 	Json out = Json::array();
 	for (const Json& sample : samples.items()) {
 		packet_monitor::Monitor monitor({
 			.data_dir = memoria::shared::path_from_utf8(sample.at("dir").as_string() + "/data"),
 			.env = [&](const char* name) { return std::string_view(name) == "MEMORIA_PACKETMON_LOG_ROOT" ? std::optional(sample.at("dir").as_string()) : std::nullopt; },
-			.llm = runner, .analysis_queue = queue, .stop = nullptr, .log = {},
+			.llm = runner, .analysis_queue = queue, .chains = chains, .stop = nullptr, .log = {},
 			.read_connections = [&](double) {
 				const Json& connections = sample.at("connections");
 				return packet_monitor::ConnectionSnapshot{ connections_of(connections.at("sockets")), connections_of(connections.at("events")), connections.at("sysmon_available").as_bool(), connections.at("sysmon_error").as_string() };
@@ -360,13 +364,15 @@ Json run_background(const Json& input) {
 	llm::RunnerOptions options;
 	options.config = [&database] { return llm::load_config(database.with(settings::load), memoria::shared::read_env); };
 	llm::Runner runner(std::move(options));
+	const runtime::TempDir chain_dir("memoria-parity-probe");
+	chains::Ledger chains(chain_dir.path(), portus::Logger{});		//仕事が終わりを知らせてくるので、列より先に置く
 	jobs::Queues queues{ portus::Logger{} };
 	for (const Json& job : input.at("jobs").items()) {
 		const std::string& kind = job.items().at(0).as_string();
 		const std::string& subject = job.items().at(1).as_string();
 		if (kind == "page") page_metadata::enqueue_new_page({ database, runner, queues.page, nullptr, {} }, subject);
-		else if (kind == "domain") domains::enqueue_new_domain({ database, runner, queues.domain, nullptr }, subject);
-		else applications::enqueue_new_application({ database, runner, queues.application }, { subject, job.items().size() > 2 ? strings_of(job.items().at(2)) : std::vector<std::string>{} });
+		else if (kind == "domain") domains::enqueue_new_domain({ database, runner, queues.domain, chains }, subject);
+		else applications::enqueue_new_application({ database, runner, queues.application, chains }, { subject, job.items().size() > 2 ? strings_of(job.items().at(2)) : std::vector<std::string>{} });
 	}
 	const jobs::FifoQueue* working[] = { &queues.page, &queues.domain, &queues.application };
 	while (std::ranges::any_of(working, [](const jobs::FifoQueue* queue) { return queue->status().depth > 0; })) std::this_thread::sleep_for(std::chrono::milliseconds(5));
