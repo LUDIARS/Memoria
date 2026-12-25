@@ -341,7 +341,7 @@ std::optional<std::string> normalize_isbn13(std::string_view raw) {
 	if (digits.size() == 13 && digits.find('X') == std::string::npos) return digits;
 	if (digits.size() != 10) return std::nullopt;
 	const std::string core = "978" + digits.substr(0, 9);
-	if (core.find('X') != std::string::npos) return core + "NaN";		//Node 版もこう書く。行を比べるときに揃うように残す
+	if (core.find('X') != std::string::npos) return std::nullopt;		//X を使えるのは、10 桁の最後だけ
 	int sum = 0;
 	for (std::size_t i = 0; i < core.size(); ++i) sum += (core[i] - '0') * (i % 2 == 0 ? 1 : 3);
 	return core + std::to_string((10 - sum % 10) % 10);

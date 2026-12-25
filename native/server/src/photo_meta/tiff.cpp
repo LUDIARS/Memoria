@@ -23,6 +23,8 @@ namespace {
 constexpr std::uint16_t kLittleEndian = 0x4949;
 constexpr std::uint64_t kHeaderBytes = 8;
 constexpr std::uint64_t kEntryBytes = 12;
+constexpr double kMostLatitude = 90;
+constexpr double kMostLongitude = 180;
 
 enum Tag : std::uint16_t {
 	kLatitudeRef = 0x0001,
@@ -168,8 +170,12 @@ void read_position(const ByteView& body, const Fields& fields, PhotoMeta& out) {
 	if (!find(fields, kLatitude) || !find(fields, kLongitude)) return;
 	//緯度が並びでなければ、exifr はそこで失敗して経度も読まない
 	if (!is_list(body, *find(fields, kLatitude))) return;
-	out.lat = degrees_of(body, fields, kLatitude, kLatitudeRef);
-	out.lon = degrees_of(body, fields, kLongitude, kLongitudeRef);
+	const std::optional<double> lat = degrees_of(body, fields, kLatitude, kLatitudeRef);
+	const std::optional<double> lon = degrees_of(body, fields, kLongitude, kLongitudeRef);
+	//地球に無い場所なら、もう片方も信じない
+	if (std::abs(lat.value_or(0)) > kMostLatitude || std::abs(lon.value_or(0)) > kMostLongitude) return;
+	out.lat = lat;
+	out.lon = lon;
 }
 
 }

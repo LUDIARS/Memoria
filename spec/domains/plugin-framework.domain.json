@@ -24,6 +24,9 @@
     },
     {
       "pathPattern": "^native/server/src/(?:extension_rules)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:desktop|protocol)/(?:.*/)?[^/]+$"
     }
   ]
 }

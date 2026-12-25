@@ -21,6 +21,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:discord_(?:chain_|gateway_)?test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:discord)/(?:.*/)?[^/]+$"
     }
   ]
 }

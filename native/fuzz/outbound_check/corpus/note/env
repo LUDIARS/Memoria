@@ -1,0 +1,2 @@
+題
+process.env.FOO ${BAR} $env:BAZ

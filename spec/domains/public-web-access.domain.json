@@ -9,6 +9,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:browser_page_test|public_address_test|public_fetch_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:net)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"public-web-access\" domain: C++ 版が外のページを取るときの共通の口。私設アドレスへ向かわせない検査、転送のたどり方、TLS、時間と大きさの上限、文字コードの見出し、この端末のネットワークの口の一覧を持つ。",

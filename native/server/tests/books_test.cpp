@@ -84,6 +84,11 @@ TEST(books_drafts, "本: 同じ本は点の高い根拠を残し、持ってい�
 	CHECK_STR(best.at(0).candidate.title + "/" + best.at(1).candidate.title, "本1/本 2");
 }
 
+TEST(books_isbn, "本: 10 桁の ISBN は 13 桁に直す。途中に X のあるものは ISBN ではない") {
+	CHECK_STR(books::normalize_isbn13("4-06-521234-X").value_or("-"), "9784065212349");
+	CHECK_STR(books::normalize_isbn13("40652X2340").value_or("-"), "-");
+}
+
 TEST(books_import_reminder, "本: 取り込みの催促は、最後の取り込みか催促から 1 年たったら") {
 	db::Database db = opened();
 	const std::int64_t now = at("2026-12-20T12:00:00");

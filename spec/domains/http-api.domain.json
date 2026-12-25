@@ -15,6 +15,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:maps_key_test|request_path_test|request_values_test|same_machine_test|scoped_access_test|shape_check_test|waiting_limit_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:http)/(?:.*/)?[^/]+$"
     }
   ]
 }

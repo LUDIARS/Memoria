@@ -15,6 +15,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:spending_chain_test|spending_log_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:spending_log)/(?:.*/)?[^/]+$"
     }
   ]
 }

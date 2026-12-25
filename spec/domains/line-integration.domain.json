@@ -15,6 +15,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:line_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:line_relay)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"line-integration\" domain: LINE との連携。Messaging API での送信と設定、LINE の会話からの頼みごとの読み取り、確認待ち、操作の実行と返事を持つ。操作の中身は各ドメインが持つ。",

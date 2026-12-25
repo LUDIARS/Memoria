@@ -22,6 +22,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:shopping_chain_test|shopping_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:shopping)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [
