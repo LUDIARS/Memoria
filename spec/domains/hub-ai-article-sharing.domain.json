@@ -16,6 +16,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:outbound_check_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:outbound_check)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

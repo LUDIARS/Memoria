@@ -28,6 +28,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:books_chain_test|books_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:books)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

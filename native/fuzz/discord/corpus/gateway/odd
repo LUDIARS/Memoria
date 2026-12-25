@@ -1,0 +1,7 @@
+{"op":"10","d":[]}
+{"op":10,"d":{"heartbeat_interval":-1}}
+{"op":10,"d":{"heartbeat_interval":1e300}}
+{"op":0,"s":1e300,"t":5,"d":null}
+null
+[]
+{

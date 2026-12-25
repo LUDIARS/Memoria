@@ -22,6 +22,12 @@ const { values: args, positionals } = parseArgs({ allowPositionals: true, option
 assert(args.probe, '--probe <memoria-parity-probe> が要ります');
 const serverDir = resolve(args.server ?? join(here, '..', '..', 'server'));
 
+// わざと変えた所。Node 版の答えを、この形に直してから比べる
+const intended = {
+  books: (answer) => answer.replace(/"978[\dX]*NaN"/g, 'null'), // 途中に X のあるものは ISBN ではない
+  photos: (meta) => (Math.abs(meta.lat) > 90 || Math.abs(meta.lon) > 180 ? { ...meta, lat: null, lon: null } : meta), // 地球に無い場所
+};
+
 function readRows(dataDir) {
   const db = openWith(serverDir)(join(dataDir, 'memoria.db'), { readonly: true });
   try { return dumpRows(db); } finally { db.close(); }
@@ -105,8 +111,8 @@ for (const entry of groups.filter(({ name }) => positionals.length === 0 || posi
     found += compare(`${group.name}: Concordia に届いたもの`, nodeCalls.forwards, cppCalls.forwards);
     if (group.queue) found += compare(`${group.name}: 待ち行列`, node.queue.map(maskTimes), cpp.queue.map(maskTimes));
     (group.texts ?? []).forEach((html, index) => { found += compare(`${group.name}: ${JSON.stringify(html).slice(0, 2000)}`, node.texts[index], cpp.texts[index]); });
-    for (const key of ['shops', 'forms', 'checks', 'patterns', 'pages', 'rails', 'walks', 'books', 'packets']) (node[key] ?? []).forEach((_, index) => { found += compare(`${group.name}: ${JSON.stringify((group[key] ?? group.savedPages)[index] ?? '全体のまとめ').slice(0, 2000)}`, JSON.stringify(node[key][index]), JSON.stringify(cpp[key][index])); });
-    (group.photos ?? []).forEach((bytes, index) => { found += compare(`${group.name}: ${index} 番の写真 ${bytes.toString('base64').slice(0, 2000)}`, node.photos[index], cpp.photos[index]); });
+    for (const key of ['shops', 'forms', 'checks', 'patterns', 'pages', 'rails', 'walks', 'books', 'packets']) (node[key] ?? []).forEach((_, index) => { found += compare(`${group.name}: ${JSON.stringify((group[key] ?? group.savedPages)[index] ?? '全体のまとめ').slice(0, 2000)}`, intended[key]?.(JSON.stringify(node[key][index])) ?? JSON.stringify(node[key][index]), JSON.stringify(cpp[key][index])); });
+    (group.photos ?? []).forEach((bytes, index) => { found += compare(`${group.name}: ${index} 番の写真 ${bytes.toString('base64').slice(0, 2000)}`, intended.photos(node.photos[index]), cpp.photos[index]); });
     if (group.background) found += compare(`${group.name}: 終わった仕事`, JSON.stringify(node.background), JSON.stringify(cpp.background));
     for (const table of Object.keys({ ...node.rows, ...cpp.rows })) {
       const fix = (rows) => rows?.map((row) => group.background.fixRow?.(table, row) ?? row);

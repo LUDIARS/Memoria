@@ -49,7 +49,7 @@ ctest --test-dir native/build --output-on-failure
 - 変更したら通常のビルドに加えて、別のビルドディレクトリで
   `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"` と `-DCMAKE_CXX_FLAGS="-fsanitize=thread"` (`CMAKE_C_FLAGS` にも同じ値) でも ctest を通す
 
-テストは 3 本 (単体テストの枠は `testing/`):
+テストは、次の 3 本と、fuzz の入力を流す `fuzz_corpus_*` (単体テストの枠は `testing/`):
 
 - `memoria_owntracks_tests` — 設定・payload の受け入れ表・時刻の字面・UTF-8 の置き換え・`gps_locations` への書き込み
   (重複 / 圧縮 / 挿入、NULL の device、`samples_first_at`、列の型、スキーマの確認、BUSY)。期待値は Node 22 と TS 版の実際の出力
@@ -57,6 +57,8 @@ ctest --test-dir native/build --output-on-failure
   ブローカーの再起動後も入ること・SIGTERM で 0 で終わることを確かめる。`mosquitto` / `mosquitto_pub` /
   `mosquitto_passwd` が無ければ **スキップ** (通過とは数えない)。POSIX だけ
 - `memoria_server_tests` — 本体の単体テスト。領域ごとに `server/tests/` に置く
+- `fuzz_corpus_*` — 外から届く入力を読む関数に、`fuzz/<領域>/corpus/` の入力を全部渡す。外の入力を読む関数を足すか変えるときは、
+  `fuzz/<領域>/fuzz_<名前>.cpp` と種の入力も足す。新しい入力を探すには、Clang で `-DMEMORIA_NATIVE_BUILD_FUZZERS=ON` を付けて組む (やり方は `fuzz/CMakeLists.txt` の頭)
 
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
 `npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と

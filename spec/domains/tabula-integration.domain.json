@@ -16,6 +16,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:tabula_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:tabula)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

@@ -1,0 +1,6 @@
+{"op":10,"d":{"heartbeat_interval":41250}}
+{"op":0,"s":1,"t":"READY","d":{"session_id":"s","resume_gateway_url":"wss://g.test"}}
+{"op":0,"s":2,"t":"MESSAGE_CREATE","d":{"content":"https://a.test/x) です"}}
+{"op":11}
+{"op":1}
+{"op":7}

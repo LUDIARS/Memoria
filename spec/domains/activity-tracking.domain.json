@@ -9,6 +9,9 @@
     },
     {
       "pathPattern": "^native/server/tests/(?:activity_samples_test|steam_vdf_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:steam)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"activity-tracking\" domain: この PC で使ったアプリ・遊んだゲーム・仕事の時間の控え。最前面のアプリの見本取り、アプリの分類、Steam の遊んだ時間と名前の引き当て、見本取りの設定と口を持つ。",
