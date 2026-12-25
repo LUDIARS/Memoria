@@ -926,6 +926,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/code_volume_test.cpp
 		tests/config_test.cpp
 		tests/dev_throughput_test.cpp
+		tests/diary_chain_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
 		tests/dig_test.cpp

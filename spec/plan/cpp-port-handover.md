@@ -25,7 +25,7 @@
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。 |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)|
 | C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
-| C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
+| C5 日記と週報の生成 | **済**: 日記の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C7 天気と判断ルール | **済**: 成長型の判断 (`blackbox/`。条件・ルール・判断の記録・育ち方・`/api/blackbox/*`)、天気のカードと取ってあった予報・いくつもの予報の突き合わせ・行きそうな場所・雨のまとめ・相手の設定 (`weather/`、`/api/weather/*` の全部)、雨の知らせ (起動の 15 秒後と 30 分ごと)、朝の雨のまとめ (毎分見て、設定した時の 0 分に 1 回)。ブリーフィング (C8) の天気の節は `weather/forecast.hpp`・`snapshots.hpp` を使う |
 | C8 ブリーフィング・運行情報・帰宅と出発 | **済**: 定期ブリーフィングの節 7 つ (鉄道・天気 2 つ・空気質・ニュース・タスク・防災)・Hora への送信・起動の 50 秒後から毎分見る予定・`/api/briefing/{preview,test}` (`briefing/`)、関東の運行情報の控え (起動時と 5 分ごと) と `/api/rail-status/kanto` (`rail_status/`)、帰宅と出発の判定 (起動の 20 秒後と 1 分ごと)・LINE への知らせ・`/api/home-presence*`・Discord の古い位置のきっかけの移し替え (`home_presence/`)。Discord へは E5 の Bot (`App::briefing_to_discord`・`App::home_notice_deps`) が送る。この 3 つの領域には、Alexa の読み上げも Legatus の経路も無かったので、落としたものは無い |
@@ -387,6 +387,8 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 - 拡張機能: 5 つの口 (`app.cpp` の `kExtensionRoutes`) を、ブックマークの鍵 (`x-memoria-bookmark-token`) を付けた、この端末の拡張機能にも開ける。
   拡張の設定の「ブックマーク取込 token」に、サーバーの `MEMORIA_BOOKMARK_TOKEN` と同じものを一度入れる。preflight の答えに `PUT` を足した
 - 画面: 公開用の名前で開いて鍵が無いと断られたら、鍵を尋ねて送り直す (`ui.js`)。覚えるのは、そのタブを閉じるまで
+- 日記: 1 日分を 1 つの仕事として積む (Node 版は 4 つ)。`queue_depth` と `/api/queue/items` の行も 1 日 1 つになる。段ごとの様子は、チェーン (`spec/interface/chain.md`) で見せる
+- 週報: GitHub に届かないときも、断り書きを付けて作る (Node 版は `error` で終わる)
 - 起動: 前の回が途中で残した行は、積み直すか、失敗として終わらせる。日記・週報・ドメイン・ページ情報・アプリの分類は積み直し (後ろの 3 つは 20 件まで)、
   ディグ・ワードクラウドは `error`、エージェントの実行は `failed` にする (Node 版は、日記とブックマークのほかは「作成中」のまま残る)
 - 要約: 失敗しても、前の要約と手で付けた分類を残す (Node 版は消す)。自動で作らない設定なら仕事を積まず、`queued` は `false`、行は「要約なし」のまま済みになる

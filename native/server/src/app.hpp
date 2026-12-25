@@ -118,7 +118,7 @@ private:
 	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] page_metadata::PageDeps page_deps() { return { database_, llm_, queues_.page, is_stopping_, log_ }; }
 	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
-	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_, notifier() }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, ledger_, queue, shared::read_env, notifier() }; }
 	[[nodiscard]] push::Notify notifier() { return [this](const push::Notice& notice) { push_.notify(notice); }; }
 	[[nodiscard]] line_relay::Actions line_relay_actions();
 	//until_ms (UNIX の時刻) を過ぎたら、Actio を待つのをやめる

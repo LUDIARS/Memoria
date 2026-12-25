@@ -658,10 +658,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(table, dictionary::routes(database_));
 	http::append(table, domains::routes(domain_deps()));
-	http::append(table, diary::routes({
-		.database = database_, .entries = diary_entries_, .env = shared::read_env, .stop = is_stopping_,
-		.enqueue_diary = requests_.diary, .enqueue_weekly = requests_.weekly, .queued_diary_jobs = [this] { return queues_.diary.status().depth; },
-	}));
+	http::append(table, diary::routes(diary_deps(queues_.diary), diary_deps(queues_.weekly)));
 	http::append(table, meals::routes(meal_deps()));
 	http::append(table, tasks::routes(task_journal(tasks_)));
 	http::append(table, external_chat::routes(database_));

@@ -71,8 +71,11 @@
 
 | 番号 | 操作 |
 |---|---|
-| `0x1000` 〜 `0x17ff` | 日記、調査、AI、ブックマーク、本棚など (このリポの前半の領域) |
-| `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など (後半の領域) |
+| `0x1000` 〜 `0x17ff` | 日記、調査、AI、ブックマーク、本棚など |
+| `0x1000` | [`diary.day.generate`](diary.md#diarydaygenerate) |
+| `0x1001` | [`weekly.report.generate`](diary.md#weeklyreportgenerate) |
+| `0x1002` | [`diary.github.test`](diary.md#diarygithubtest) |
+| `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
 
 ## テスト
 

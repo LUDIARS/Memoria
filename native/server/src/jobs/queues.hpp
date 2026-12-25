@@ -17,7 +17,7 @@ struct Queues {
 	FifoQueue summary;			//ブックマークの要約
 	FifoQueue word_cloud;
 	FifoQueue dig;
-	FifoQueue diary;			//1 日分を 4 段に分けて積む
+	FifoQueue diary;			//1 日分が 1 つの仕事
 	FifoQueue weekly;
 	FifoQueue domain;			//ドメインの辞書
 	FifoQueue page;				//ページの題名や説明

@@ -205,7 +205,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`diary.day.read`](diary.md#diarydayread) | `GET /api/diary/{date}` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`diary.day.bookmarks`](diary.md#diarydaybookmarks) | `GET /api/diary/{date}/bookmarks` | 単発 | 1000 / - | なし | `browser` |
 | [`diary.day.digs`](diary.md#diarydaydigs) | `GET /api/diary/{date}/digs` | 単発 | 1000 / - | なし | `browser` |
-| [`diary.day.generate`](diary.md#diarydaygenerate) | `POST /api/diary/{date}/generate` | チェーン (運び方は未確定) | 1000 / 5200000 | あり | `browser` |
+| [`diary.day.generate`](diary.md#diarydaygenerate) | `POST /api/diary/{date}/generate` | チェーン | 1000 / 5200000 | あり | `browser` |
 | [`diary.day.update`](diary.md#diarydayupdate) | `PATCH /api/diary/{date}` | 単発 | 1000 / - | あり | `browser` |
 | [`diary.day.delete`](diary.md#diarydaydelete) | `DELETE /api/diary/{date}` | 単発 | 1000 / - | あり | `browser` |
 | [`diary.section.list`](diary.md#diarysectionlist) | `GET /api/diary/{date}/sections` | 単発 | 1000 / - | なし | `browser` |
@@ -214,10 +214,10 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`diary.section.delete`](diary.md#diarysectiondelete) | `DELETE /api/diary/{date}/sections/{source}` | 単発 | 1000 / - | あり | `browser` |
 | [`diary.settings.read`](diary.md#diarysettingsread) | `GET /api/diary/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`diary.settings.update`](diary.md#diarysettingsupdate) | `POST /api/diary/settings` | 単発 | 1000 / - | あり | `browser` |
-| [`diary.github.test`](diary.md#diarygithubtest) | `POST /api/diary/test-github` | チェーン (運び方は未確定) | 1000 / 60000 | なし | `browser` |
+| [`diary.github.test`](diary.md#diarygithubtest) | `POST /api/diary/test-github` | チェーン | 1000 / 60000 | なし | `browser` |
 | [`weekly.month.list`](diary.md#weeklymonthlist) | `GET /api/weekly` | 単発 | 1000 / - | なし | `browser` |
 | [`weekly.report.read`](diary.md#weeklyreportread) | `GET /api/weekly/{weekStart}` | 単発 | 1000 / - | なし | `browser` |
-| [`weekly.report.generate`](diary.md#weeklyreportgenerate) | `POST /api/weekly/{weekStart}/generate` | チェーン (運び方は未確定) | 1000 / 1720000 | あり | `browser` |
+| [`weekly.report.generate`](diary.md#weeklyreportgenerate) | `POST /api/weekly/{weekStart}/generate` | チェーン | 1000 / 1720000 | あり | `browser` |
 | [`weekly.report.delete`](diary.md#weeklyreportdelete) | `DELETE /api/weekly/{weekStart}` | 単発 | 1000 / - | あり | `browser` |
 
 ### 辞書と除外語

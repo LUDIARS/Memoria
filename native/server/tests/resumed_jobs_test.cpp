@@ -37,7 +37,7 @@ public:
 		const EnvLookup env = [](const char* name) -> std::optional<std::string> {
 			return std::string_view(name) == "MEMORIA_GITHUB_API_BASE" ? std::optional<std::string>("http://127.0.0.1:9") : std::nullopt;
 		};
-		return { database, entries, llm, queue, env, stop, [](const push::Notice&) {} };
+		return { database, entries, llm, chains, queue, env, [](const push::Notice&) {} };
 	}
 	void drop_jobs() { queue.request_stop(); }
 
@@ -46,6 +46,7 @@ public:
 	diary::Entries entries{ dir.path() };
 	db::SharedDatabase database;
 	llm::Runner llm;
+	chains::Ledger chains{ dir.path(), portus::Logger{} };
 	jobs::FifoQueue queue{ portus::Logger{} };
 
 private:
