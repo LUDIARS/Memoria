@@ -8,7 +8,6 @@
 namespace memoria::server::ui {
 
 std::string running_chain(const Visit& visit, std::string_view root, std::string_view target) {
-	if (target.empty()) return "";
 	const portus::Json found = visit.get(address("/api/chains/running", { { "operation", std::string(root) }, { "target", std::string(target) } }));
 	const std::string& chain = found.at("chain").as_string();
 	return chain.empty() ? "" : chain + "/" + found.at("call").as_string();

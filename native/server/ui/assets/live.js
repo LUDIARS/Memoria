@@ -15,6 +15,9 @@ let retryAt = 0;
 /** 続きが届くことになっているか。偽なら、秒数ごとに取り直す */
 export const isFollowed = (name) => followed.has(name);
 
+/** 終わったか、読めなかったか */
+export const hasEnded = (name) => ended.has(name);
+
 function ask(name) {
   const [chain, call] = name.split('/');
   const requestId = nextRequest++;

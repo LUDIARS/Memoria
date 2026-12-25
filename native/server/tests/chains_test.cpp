@@ -360,7 +360,8 @@ TEST(chains_running, "チェーン: 動いている仕事は、始めた人で�
 	CHECK_STR(running("a"), chain);
 	CHECK(eventually([&] { return running("12") == chain; }));
 	CHECK_STR(running("b"), "");
-	CHECK_EQ(service.call("GET", "/api/chains/running?operation=report").status, 400);
+	CHECK_STR(running(""), chain);
+	CHECK_EQ(service.call("GET", "/api/chains/running?target=a").status, 400);
 	finish.count_down();
 	CHECK(service.ends_as(chain.c_str(), "succeeded"));
 	CHECK_STR(running("a"), "");

@@ -7,6 +7,7 @@
 #include <portus/json.hpp>
 
 #include "ui/markup.hpp"
+#include "ui/visit.hpp"
 
 namespace memoria::server::ui::rss_screen {
 
@@ -16,6 +17,6 @@ struct FoundFeeds {
 	std::optional<portus::Json> items;		//まだ探していなければ nullopt
 };
 
-[[nodiscard]] Html feed_view(const portus::Json& feeds, const portus::Json& presets, const FoundFeeds& found);
+[[nodiscard]] Html feed_view(const Visit& visit, const portus::Json& feeds, const portus::Json& presets, const FoundFeeds& found);
 
 }

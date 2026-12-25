@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "ui/address.hpp"
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/links.hpp"
 #include "ui/markdown.hpp"
@@ -48,13 +49,14 @@ Html digest_view(const Json& digest) {
 
 }
 
-Html release_digest(const Json& answer) {
+Html release_digest(const Visit& visit, const Json& answer) {
 	const bool is_busy = answer.at("busy").as_bool();
+	const Following crawl = follow(visit, is_busy, "release-refresh", "", "5");
 	const Html status = is_busy ? html(R"(<span class="muted pulse">巡回中…</span>)")
 		: html(R"(<form class="inline" method="post" action="{}" data-part="releases"><button data-while="巡回中… 数分かかることがあります">今すぐ巡回</button></form>)", Link(std::string(kReleasePath) + "/refresh"));
-	return html(R"(<div id="releases" data-refresh="{}"><div class="toolbar"><h2>🔄 更新クローラー</h2><span class="grow"></span>{}<a class="button ghost" href="{}">⚙ 監視するサイト</a></div>
+	return html(R"(<div id="releases" data-refresh="{}" data-chain="{}"><div class="toolbar"><h2>🔄 更新クローラー</h2><span class="grow"></span>{}<a class="button ghost" href="{}">⚙ 監視するサイト</a></div>
 <p class="muted">Codex・Claude Code・Unity・Unreal Engine・Git などの公式の更新履歴を毎日見に行き、新しい版を日本語でまとめます。</p>{}</div>)",
-		is_busy ? "5" : "", status, Link(std::string(kReleasePath) + "/settings"), digest_view(answer.at("digest")));
+		crawl.seconds, crawl.chains, status, Link(std::string(kReleasePath) + "/settings"), digest_view(answer.at("digest")));
 }
 
 }

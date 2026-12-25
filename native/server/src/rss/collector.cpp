@@ -140,6 +140,17 @@ Json Collector::refresh_one(double feed_id, std::size_t at_once, chains::Step& s
 	return data;
 }
 
+void Collector::visit_first(double feed_id) {
+	try {
+		(void)deps_.chains.run_here(kFeedLane, js::to_string(feed_id), [&](chains::Step& step) {
+			(void)visit_part(visit_part_of(feed_id, true), feed_id, step);
+			return Json::object({ { "feed", feed_row(feed_id) } });
+		});
+	} catch (const chains::Failure&) {
+		//理由は行にある
+	}
+}
+
 FeedVisit Collector::refresh(double feed_id) {
 	FeedVisit visited;
 	try {

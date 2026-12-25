@@ -74,8 +74,8 @@ public:
 	explicit Collector(CollectorDeps deps) : deps_(std::move(deps)) {}
 
 	//今の口と時計から。終わるまで戻らない。
-	//フィードを 1 つ取り、新しい記事を足す。採点はしない
-	FeedVisit visit(double feed_id) const { return visit(feed_id, deps_.stop); }
+	//登録した直後に、新しい記事を足す。採点はしない。取れなければ、理由は行に残る
+	void visit_first(double feed_id);
 	//フィードを 1 つ取り、新しい記事があれば採点する (設定で切っていれば、しない)
 	FeedVisit refresh(double feed_id);
 	//有効なフィードを 8 本ずつ並べて取り (多ければ、長く取っていないものから 128 本)、新しい記事があれば採点・要約し、点の高いものを知らせる。重ねて動かさない

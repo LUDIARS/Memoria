@@ -173,9 +173,9 @@ void Desk::start(const StartRequest& request, HttpAnswer answer, const OpenWork&
 std::optional<ChainKey> Desk::watch(const Operation& operation, const std::string& target, std::int64_t now_ms) {
 	const auto found = std::find_if(works_.rbegin(), works_.rend(), [&](const auto& item) {
 		const RunningWork& work = item.second;
-		return !work.is_stopping && work.name.lane == operation.lane && (work.name.target == target || work.record == target);
+		return !work.is_stopping && work.name.lane == operation.lane && (target.empty() || work.name.target == target || work.record == target);
 	});
-	if (target.empty() || found == works_.rend()) return std::nullopt;
+	if (found == works_.rend()) return std::nullopt;
 	RunningWork& work = found->second;
 	for (const View& view : work.views) {
 		const ChainTree* tree = host_.tree(view.key());

@@ -58,7 +58,7 @@ public:
 
 	void set_record(std::uint64_t work, std::string record);
 
-	//今動いている仕事を見るチェーン。target は仕事の対象か、結果を書く行の番号。
+	//今動いている仕事を見るチェーン。target は仕事の対象か、結果を書く行の番号。空なら、同じ組のいちばん新しいもの。
 	//誰かが見ているものがあればそれを、無ければ operation の形で新しく作って返す。動いていなければ nullopt で、仕事は始めない
 	[[nodiscard]] std::optional<portus::ChainKey> watch(const Operation& operation, const std::string& target, std::int64_t now_ms);
 

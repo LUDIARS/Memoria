@@ -666,7 +666,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	const auto api = std::make_shared<const ui::Api>(table, [this](const std::string& method, std::string_view path, int status, const portus::Logger& log) {
 		error_log::record_failure(error_log_, method, path, status, log);
 	});
-	http::Routes pages = http::same_machine_only(ui::routes(api, config_.program_dir, log_));
+	http::Routes pages = http::same_machine_only(ui::routes(api, ledger_, config_.program_dir, log_));
 	http::append(pages, std::move(table));
 	table = std::move(pages);
 	//本文はハンドラが自分で読む (クエリと混ぜない)

@@ -31,13 +31,25 @@ async function startHeldLlm() {
         await sleep(20);
       }
     },
-    answer(summary) {
-      const content = JSON.stringify({ summary, categories: ['x'] });
+    answer(reply) {
+      const content = JSON.stringify(reply);
       for (const res of waiting.splice(0)) res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] }));
     },
     close() { server.closeAllConnections(); server.close(); },
   };
 }
+
+/** ページの中で動かす: これから開く WebSocket が、どれもつながらずに閉じる */
+const withoutSocket = () => {
+  window.WebSocket = class extends EventTarget {
+    static OPEN = 1;
+    readyState = 3;
+    constructor() {
+      super();
+      setTimeout(() => this.dispatchEvent(new Event('close')));
+    }
+  };
+};
 
 function useLlm(db, { base }, tasks) {
   const add = db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)');
@@ -228,19 +240,51 @@ export const CHECKS = {
       const count = seen(page);
       await sleep(5000);
       assert.equal(seen(page), count, '待つ間は取り直さない');
-      llm.answer('知らせで届いた要約');
+      llm.answer({ summary: '知らせで届いた要約', categories: ['x'] });
       await hasSummary(page, 6, '知らせで届いた要約');
       assert.equal(await page.evaluate(() => document.querySelector('#bookmark-6').dataset.refresh), '');
 
       const alone = await open(opened(7));
-      await alone.evaluate(() => { window.WebSocket = class extends EventTarget { static OPEN = 1; readyState = 3; constructor() { super(); setTimeout(() => this.dispatchEvent(new Event('close'))); } }; });
+      await alone.evaluate(withoutSocket);
       await summarize(alone, 7);
       await llm.asked(2);
       const before = seen(alone);
       await sleep(5000);
       assert(seen(alone) > before, '数秒ごとに取り直す');
-      llm.answer('取り直して見つけた要約');
+      llm.answer({ summary: '取り直して見つけた要約', categories: ['x'] });
       await hasSummary(alone, 7, '取り直して見つけた要約');
+    } finally {
+      llm.close();
+    }
+  },
+  '時間のかかる操作は、1 秒で手を離して知らせを待ち、答えは 1 度で受け取る。知らせがつながらなくても受け取れる': async ({ open, db }) => {
+    const llm = await startHeldLlm();
+    useLlm(db, llm, ['cloud_validate']);
+    const check = async (page, word) => {
+      await page.fill('#dig-cloud form[action*="/cloud/word"] input[name="word"]', word);
+      await page.click('#dig-cloud form[action*="/cloud/word"] button');
+    };
+    const asked = (page) => page.requests.filter(({ url }) => new URL(url).pathname.startsWith('/ui/answers/')).length;
+    const isShown = (page, word) => page.until('答えの窓が開く', (wanted) => document.querySelector('#popup')?.textContent.includes(`「${wanted}」は、この雲との関係が薄いようです`), word);
+    try {
+      const page = await open('/ui/dig?cloud=1');
+      await check(page, '遠い語');
+      await llm.asked(1);
+      await sleep(5000);
+      assert.deepEqual(page.posts.map(({ status }) => status), [202]);
+      assert.equal(asked(page), 0, '待つ間は取りに行かない');
+      assert.equal(await page.evaluate(() => document.querySelector('#dig-cloud form[action*="/cloud/word"] button').textContent), 'チェック中…');
+      llm.answer({ related: false, reason: '別の話題' });
+      await isShown(page, '遠い語');
+      assert.equal(asked(page), 1);
+
+      const alone = await open('/ui/dig?cloud=1');
+      await alone.evaluate(withoutSocket);
+      await check(alone, '別の語');
+      await llm.asked(2);
+      await sleep(1500);
+      llm.answer({ related: false, reason: '別の話題' });
+      await isShown(alone, '別の語');
     } finally {
       llm.close();
     }

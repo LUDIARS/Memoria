@@ -22,7 +22,7 @@ constexpr RefusalWord kBadUrl{ "valid http(s) url required", "http(s) の URL �
 constexpr RefusalWord kPrivateUrl{ "url not allowed (internal/private address)", "この端末やまわりの機械の中の番地は登録できません" };
 
 Reply show_feeds(const Visit& visit, const FoundFeeds& found) {
-	return show_view(visit, "feeds", feed_view(visit.get("/api/rss/feeds").at("items"), visit.get("/api/rss/presets").at("items"), found));
+	return show_view(visit, "feeds", feed_view(visit, visit.get("/api/rss/feeds").at("items"), visit.get("/api/rss/presets").at("items"), found));
 }
 
 Reply show(Visit& visit) {

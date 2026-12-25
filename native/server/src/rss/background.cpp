@@ -27,7 +27,7 @@ void Background::visit_soon(double feed_id) {
 	const auto visit = [this, feed_id] {
 		if (runtime::is_stopped(deps_.stop)) return;
 		try {
-			(void)deps_.collector.visit(feed_id);
+			deps_.collector.visit_first(feed_id);
 			score_soon(kArticlesPerScoring);
 		} catch (const runtime::Stopped&) {
 			//行には何も残らず、次に起動してから取り直される
