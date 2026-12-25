@@ -11,7 +11,7 @@ namespace memoria::server::weather {
 
 namespace {
 
-constexpr int kTimeoutMs = 15'000;
+constexpr int kTimeoutMs = 9'000;		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 
 struct Address {
 	const char* env_name;

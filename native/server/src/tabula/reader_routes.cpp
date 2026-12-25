@@ -30,7 +30,7 @@ struct Reader {
 	runtime::StopFlag stop;
 
 	[[nodiscard]] Json download(const std::string& path) const {
-		constexpr int kTimeoutMs = 15'000;
+		constexpr int kTimeoutMs = 9'000;		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 		constexpr std::size_t kMaxAnswerBytes = 32 * 1024 * 1024;
 		const Connection connection = find_connection(env);
 		const portus::FetchResponse response = net::call_service({

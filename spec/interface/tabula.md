@@ -13,7 +13,7 @@
 | 認証と認可 | `同じ端末` のうえで、`手元の Tabula`。手元の Tabula を使う設定 (`MEMORIA_TABULA_MODE=local`、既定) のときは、同じ画面からの要求だけを通し、違えば 403 `local_tabula_only` |
 | 使う相手 | `browser` (画面 `/ui/notes`) |
 | `waitMs` | 10000 |
-| 待ちの割り振り | どの口も Tabula に 1 回聞く。今の待ちは、中継が 20 秒、読み取りが 15 秒なので、9 秒へ縮める |
+| 待ちの割り振り | どの口も Tabula に 1 回、9 秒まで聞く |
 
 ## tabula.place.read
 

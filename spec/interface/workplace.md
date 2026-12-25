@@ -109,7 +109,7 @@
 | 口 | `POST /api/work-locations/resolve-place` |
 | 副作用 | なし。座標を外のサービスへ送る |
 | 使う相手 | 今は呼ぶ所が無い |
-| `waitMs` | 10000。既定は OpenStreetMap の Nominatim に 1 回聞く。今の待ちが 10 秒なので、9 秒へ縮める。設定 `places.api.url` でほかの API に替えられる |
+| `waitMs` | 10000。既定は OpenStreetMap の Nominatim に 1 回、9 秒まで聞く。設定 `places.api.url` でほかの API に替えられる |
 
 | 項目 | 型 | 必須 | 値域 |
 |---|---|---|---|
@@ -207,7 +207,7 @@
 | 口 | `GET /api/wifi/current` |
 | 副作用 | なし |
 | 使う相手 | `browser` (画面 `/ui/worklog/tracks`) |
-| `waitMs` | 10000。端末の Wi-Fi の命令を 1 回動かす。今の上限が 10 秒なので、2 秒へ縮める |
+| `waitMs` | 10000。端末の Wi-Fi の命令を 8 秒まで待つ |
 
 要求の項目は無い。
 

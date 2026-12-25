@@ -19,7 +19,7 @@ using portus::Json;
 
 namespace {
 
-constexpr int kTimeoutMs = 10'000;
+constexpr int kTimeoutMs = 9'000;		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 constexpr std::size_t kMaxAnswerBytes = 1024 * 1024;
 constexpr std::size_t kMaxNameUnits = 120;
 constexpr std::size_t kMaxAddressUnits = 240;
