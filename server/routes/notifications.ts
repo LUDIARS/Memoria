@@ -16,6 +16,7 @@ const BODY_MAX = 2000;
 const TAG_MAX = 128;
 const LABEL_MAX = 128;
 const LABEL_PATTERN = /^[A-Za-z0-9._:-]+$/;
+const KEPT_REQUESTS = 1000;
 
 export interface InboundNotification {
   title: string;
@@ -25,6 +26,8 @@ export interface InboundNotification {
   source: string;
   event: string | null;
   taskId: string | null;
+  /** 頼んだ側の要求の番号。 同じ番号の出し直しは、端末へ 2 回送らない。 */
+  requestId: string | null;
 }
 
 export type InboundNotificationParse =
@@ -69,6 +72,8 @@ export function parseInboundNotification(input: unknown): InboundNotificationPar
   if ('error' in event) return { ok: false, error: event.error };
   const taskId = readLabel(body.task_id, 'task_id', false);
   if ('error' in taskId) return { ok: false, error: taskId.error };
+  const requestId = readLabel(body.request_id, 'request_id', false);
+  if ('error' in requestId) return { ok: false, error: requestId.error };
   const tag = typeof body.tag === 'string'
     ? body.tag
     : [source.value, event.value, taskId.value].filter((part): part is string => part !== null).join(':');
@@ -82,6 +87,7 @@ export function parseInboundNotification(input: unknown): InboundNotificationPar
       source: source.value as string,
       event: event.value,
       taskId: taskId.value,
+      requestId: requestId.value,
     },
   };
 }
@@ -95,13 +101,24 @@ export interface NotificationsRouterDeps {
 export function makeNotificationsRouter(deps: NotificationsRouterDeps): Hono {
   const send = deps.send ?? sendNotificationToAll;
   const r = new Hono();
+  const seen = new Set<string>();
 
   r.post('/api/notifications', async (c: Context) => {
     const parsed = parseInboundNotification(await c.req.json().catch(() => null));
     if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-    const { title, body, url, tag, source, event, taskId } = parsed.value;
-    const result = await send(deps.db, { title, body, url, tag, icon: '/icon-192.svg', source, event, task_id: taskId });
-    return c.json({ ok: true, push: result.push, alexa: { status: result.alexa.status } }, 202);
+    const { title, body, url, tag, source, event, taskId, requestId } = parsed.value;
+    if (requestId !== null) {
+      if (seen.has(requestId)) return c.json({ ok: true, duplicate: true }, 202);
+      seen.add(requestId);
+      if (seen.size > KEPT_REQUESTS) seen.delete(seen.values().next().value as string);
+    }
+    try {
+      const result = await send(deps.db, { title, body, url, tag, icon: '/icon-192.svg', source, event, task_id: taskId });
+      return c.json({ ok: true, push: result.push, alexa: { status: result.alexa.status } }, 202);
+    } catch (error) {
+      if (requestId !== null) seen.delete(requestId); // 送れなかったので、出し直しを受け付ける
+      throw error;
+    }
   });
 
   return r;

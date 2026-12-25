@@ -2,10 +2,12 @@
 //応答・届く中身・署名は native/parity/cases/push.mjs で Node 版と比べる。ここは、鍵の置き方と、断られたとき・止まるときの扱い
 #include "push/sender.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
+#include <latch>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -79,14 +81,19 @@ struct Fixture {
 		return db;
 	}() };
 	std::shared_ptr<std::atomic<bool>> stop = std::make_shared<std::atomic<bool>>(false);
+	std::mutex mutex;		//端末へは並べて送る
 	std::vector<std::string> asked;
 
 	push::SenderDeps deps() {
 		const portus::P256KeyPair own = portus::p256_generate();
 		const auto post = [this](const std::string& url, const portus::HeaderList&, const std::string&) {
-			asked.push_back(url.substr(url.rfind('/') + 1));
-			if (asked.back() == "down") throw net::FetchError("だめでした");
-			return asked.back() == "gone" ? 410 : asked.back() == "busy" ? 503 : 201;
+			const std::string name = url.substr(url.rfind('/') + 1);
+			{
+				const std::lock_guard lock(mutex);
+				asked.push_back(name);
+			}
+			if (name == "down") throw net::FetchError("だめでした");
+			return name == "gone" ? 410 : name == "busy" ? 503 : 201;
 		};
 		return { database, { "mailto:a@example.test", portus::base64url_encode(own.public_key), portus::base64url_encode(own.private_key) }, post, stop, {} };
 	}
@@ -130,7 +137,19 @@ TEST(push_results, "送る: 届かなくなった購読だけを止め、ほか�
 		R"({"id":6,"status":0,"message":"だめでした"}]})");
 	fixture.asked.clear();
 	CHECK_EQ(sender.send_to_all(Json::object()).at("revoked").as_number(), 0.0);
-	CHECK_EQ(fixture.asked, (std::vector<std::string>{ "ok", "busy", "down" }));
+	std::ranges::sort(fixture.asked);
+	CHECK_EQ(fixture.asked, (std::vector<std::string>{ "busy", "down", "ok" }));
+}
+
+TEST(push_parallel, "送る: 端末へ並べて送る。答えの遅い端末を、ほかの端末が待たない") {
+	Fixture fixture;
+	push::SenderDeps deps = fixture.deps();
+	std::latch all_asked(4);		//鍵の形の正しい 4 台。1 台ずつ送ると、最初の 1 台で止まる
+	deps.post = [&](const std::string&, const portus::HeaderList&, const std::string&) {
+		all_asked.arrive_and_wait();
+		return 201;
+	};
+	CHECK_EQ(push::Sender(std::move(deps)).send_to_all(Json::object()).at("sent").as_number(), 4.0);
 }
 
 TEST(push_stops, "送る: 終わる合図の後は、残りの端末へ送らない") {

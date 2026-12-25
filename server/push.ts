@@ -110,8 +110,11 @@ export function saveSubscription(
   });
 }
 
+/** 知らせを頼む側 (Actio) は 10 秒で諦めて出し直すので、それより先に答える。 */
+const SEND_TIMEOUT_MS = 8_000;
+
 /**
- * 全アクティブ subscription に payload を送る。 410/404 は revoke 扱い。
+ * 全アクティブ subscription に並べて payload を送る。 410/404 は revoke 扱い。
  * 戻り値: { sent, revoked, errors }。 通知失敗で main flow を止めない。
  */
 export async function sendPushToAll(
@@ -127,14 +130,18 @@ export async function sendPushToAll(
   const errors: PushSendResult['errors'] = [];
   const json = JSON.stringify(payload ?? {});
 
-  for (const s of subs) {
-    try {
-      await webpush.sendNotification(
-        { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        json,
-      );
+  // 1 台が答えなくても、ほかの端末を待たせない。結果は購読の順にまとめる
+  const outcomes = await Promise.allSettled(subs.map(async s => webpush.sendNotification(
+    { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+    json,
+    { timeout: SEND_TIMEOUT_MS },
+  )));
+  for (const [index, outcome] of outcomes.entries()) {
+    const s = subs[index];
+    if (outcome.status === 'fulfilled') {
       sent += 1;
-    } catch (err: unknown) {
+    } else {
+      const err: unknown = outcome.reason;
       const status = err && typeof err === 'object' && 'statusCode' in err
         ? Number((err as { statusCode: unknown }).statusCode)
         : 0;

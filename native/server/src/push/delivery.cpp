@@ -15,7 +15,7 @@ namespace memoria::server::push {
 
 namespace {
 
-constexpr std::chrono::milliseconds kTimeout{ 10'000 };
+constexpr std::chrono::milliseconds kTimeout{ 8'000 };		//知らせを頼む側 (Actio) は 10 秒で諦めて出し直すので、それより先に答える
 constexpr const char* kKeepSeconds = "2419200";		//端末が寝ていれば、4 週間まで預かってもらう
 constexpr std::size_t kPublicKeyBytes = 65;
 constexpr std::size_t kMinAuthBytes = 16;

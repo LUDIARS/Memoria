@@ -31,7 +31,7 @@ public:
 	//画面が購読を作るときに使う公開鍵
 	[[nodiscard]] const std::string& public_key() const { return deps_.keys.public_key; }
 
-	//payload は端末の service worker がそのまま読む。1 台ずつ送り、届かなくなった購読は止める。
+	//payload は端末の service worker がそのまま読む。8 台ずつ並べて送り、届かなくなった購読は止める。
 	//戻り値は { sent, revoked, errors: [{ id, status, message }] }。停止は runtime::Stopped
 	[[nodiscard]] portus::Json send_to_all(const portus::Json& payload) const;
 

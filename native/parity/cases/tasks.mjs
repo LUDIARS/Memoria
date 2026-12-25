@@ -79,7 +79,8 @@ const notices = [
   ...['', 'x'.repeat(2000), 'x'.repeat(2001), 5, null].map((text) => notify({ ...base, body: text })),
   ...['/', '//evil.test', '', 'x', 'javascript:alert(1)', 'https://a.test/x', 'HTTP://a.test', 'ftp://a.test', 'https://', null, 5].map((url) => notify({ ...base, url })),
   ...['', 'x'.repeat(128), 'x'.repeat(129), 'あ'.repeat(128), 5, null].map((tag) => notify({ ...base, tag })),
-  ...['', 'a b', 'あ', 'x'.repeat(128), 'x'.repeat(129), 'A.z_0:-', 5, null].flatMap((label) => [notify({ ...base, source: label }), notify({ ...base, event: label }), notify({ ...base, task_id: label })]),
+  ...['', 'a b', 'あ', 'x'.repeat(128), 'x'.repeat(129), 'A.z_0:-', 5, null].flatMap((label) => [notify({ ...base, source: label }), notify({ ...base, event: label }), notify({ ...base, task_id: label }), notify({ ...base, request_id: label })]),
+  notify({ ...base, request_id: 'once' }), notify({ ...base, title: '出し直し', request_id: 'once' }),
   notify({ title: 'x' }), notify([]), notify('null'), notify('{'), notify(''), notify(base, { headers: { host: 'evil.example' } }), notify(base, { headers: { origin: 'https://evil.example' } }),
 ];
 
