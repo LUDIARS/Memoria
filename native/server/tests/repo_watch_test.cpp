@@ -3,27 +3,28 @@
 #include "repo_watch/github_summary.hpp"
 #include "repo_watch/store.hpp"
 
-#include <atomic>
-#include <memory>
 #include <thread>
 
 #include "canned_server.hpp"
+#include "chains/ledger.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
 
 TEST(repo_watch_interrupted, "作業一覧: 本体が終わるときは、失敗として返さずに抜ける") {
 	testing_support::CannedServer silent({ "" });
-	const auto flag = std::make_shared<std::atomic<bool>>(false);
-	const github::ApiClient client = { .base = "http://127.0.0.1:" + std::to_string(silent.port()), .token = "", .user_agent = "test", .stop = flag };
+	const github::ApiClient client = { .base = "http://127.0.0.1:" + std::to_string(silent.port()), .token = "", .user_agent = "test", .stop = {} };
+	const runtime::TempDir dir("memoria-repo-watch-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
 	std::thread stopper([&] {
 		while (silent.requests().empty()) std::this_thread::yield();
-		*flag = true;
+		ledger.request_stop();
 	});
 	bool was_stopped = false;
 	try {
-		(void)repo_watch::fetch_summary(client, "o/r");
+		(void)ledger.run_here("lane", "target", [&](chains::Step& step) { return repo_watch::fetch_summary(client, "o/r", step).columns; });
 	} catch (const runtime::Stopped&) {
 		was_stopped = true;
 	}
@@ -37,6 +38,7 @@ TEST(repo_watch_unreachable, "作業一覧: リポを読めなかったときは
 	const double id = static_cast<double>(repo_watch::add(db, { .owner = "o", .name = "r" }).value_or(0));
 	repo_watch::Summary known{ .is_found = true };
 	known.columns.set("default_branch", "main");
+	known.kinds = { "pr" };
 	known.items.push_back(portus::Json::object({ { "kind", "pr" }, { "number", 1 }, { "title", "題" }, { "html_url", "u" } }));
 	repo_watch::save_summary(db, id, known);
 

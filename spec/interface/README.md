@@ -536,7 +536,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`trend.work.read`](misc.md#trendworkread) | `GET /api/trends/work-hours` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`trend.keyword.read`](misc.md#trendkeywordread) | `GET /api/trends/keywords` | 単発 | 1000 / - | なし | `browser` |
 | [`trend.walking.read`](misc.md#trendwalkingread) | `GET /api/trends/gps-walking` | 単発 | 1000 / - | なし | `browser`、`genius` |
-| [`trend.github.read`](misc.md#trendgithubread) | `GET /api/trends/github` | チェーン (運び方は未確定) | 1000 / 90000 | なし | `browser` |
+| [`trend.github.read`](misc.md#trendgithubread) | `GET /api/trends/github` | チェーン | 1000 / 90000 | なし | `browser` |
 | [`recommendation.read`](misc.md#recommendationread) | `GET /api/recommendations` | 単発 | 1000 / - | なし | `browser` |
 | [`recommendation.refuse`](misc.md#recommendationrefuse) | `POST /api/recommendations/not-useful` | 単発 | 1000 / - | あり | `browser` |
 | [`recommendation.run`](misc.md#recommendationrun) | `POST /api/recommendations/run` | チェーン (運び方は未確定) | 1000 / 6060000 | あり | `browser` |
@@ -603,10 +603,10 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`repo.list`](repo.md#repolist) | `GET /api/repos` | 単発 | 1000 / - | なし | `browser` |
 | [`repo.item.list`](repo.md#repoitemlist) | `GET /api/repos/{id}/items` | 単発 | 1000 / - | なし | - |
 | [`repo.commit.list`](repo.md#repocommitlist) | `GET /api/repos/{id}/commits` | 単発 | 10000 / - | なし | `browser` |
-| [`repo.create`](repo.md#repocreate) | `POST /api/repos` | チェーン (運び方は未確定) | 1000 / 65000 | あり | `browser` |
+| [`repo.create`](repo.md#repocreate) | `POST /api/repos` | チェーン | 1000 / 65000 | あり | `browser` |
 | [`repo.delete`](repo.md#repodelete) | `DELETE /api/repos/{id}` | 単発 | 1000 / - | あり | - |
-| [`repo.refresh`](repo.md#reporefresh) | `POST /api/repos/{id}/refresh` | チェーン (運び方は未確定) | 1000 / 65000 | あり | - |
-| [`repo.refresh-all`](repo.md#reporefresh-all) | `POST /api/repos/refresh` | チェーン (運び方は未確定) | 1000 / 610000 | あり | `browser` |
+| [`repo.refresh`](repo.md#reporefresh) | `POST /api/repos/{id}/refresh` | チェーン | 1000 / 65000 | あり | - |
+| [`repo.refresh-all`](repo.md#reporefresh-all) | `POST /api/repos/refresh` | チェーン | 1000 / 610000 | あり | `browser` |
 
 ### 買い物
 

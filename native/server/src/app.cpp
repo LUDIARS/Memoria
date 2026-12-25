@@ -577,7 +577,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	}));
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
-	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_));
+	http::append(local, repo_watch::routes(database_, shared::read_env, is_stopping_, ledger_));
 	http::append(local, packet_monitor_.routes());
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
@@ -619,7 +619,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.latest_word_cloud = word_clouds::latest_of_bookmark,
 		.env = shared::read_env,
 	}));
-	http::append(table, trends::routes(database_, shared::read_env, is_stopping_));
+	http::append(table, trends::routes(database_, shared::read_env, is_stopping_, ledger_));
 	http::append(table, recommendations::routes(database_, recommendation_runs_, shared::read_env));
 	http::append(table, browsing::routes({
 		.database = database_,

@@ -466,6 +466,7 @@ add_library(memoria_server_core STATIC
 	src/release_watch/summary.cpp
 	src/release_watch/text.cpp
 	src/repo_watch/github_summary.cpp
+	src/repo_watch/refresher.cpp
 	src/repo_watch/repo_input.cpp
 	src/repo_watch/routes.cpp
 	src/repo_watch/store.cpp
@@ -974,7 +975,9 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/recommendation_runs_test.cpp
 		tests/regexp_test.cpp
 		tests/release_watch_test.cpp
+		tests/repo_watch_chain_test.cpp
 		tests/repo_watch_test.cpp
+		tests/trends_chain_test.cpp
 		tests/request_path_test.cpp
 		tests/request_values_test.cpp
 		tests/outside_chain_test.cpp

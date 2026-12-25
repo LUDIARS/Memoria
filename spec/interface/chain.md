@@ -106,6 +106,9 @@
 | `0x1805`、`0x1806` | [`rss.digest.make`](rss.md#rssdigestmake)、[`rss.discord.post`](rss.md#rssdiscordpost) |
 | `0x1810` | [`release.refresh`](release-watch.md#releaserefresh) |
 | `0x1818`、`0x1819` | [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh)、[`shopping.search`](shopping.md#shoppingsearch) |
+| `0x1820`、`0x1821` | [`repo.create`](repo.md#repocreate)、[`repo.refresh`](repo.md#reporefresh) |
+| `0x1822` | [`repo.refresh-all`](repo.md#reporefresh-all) |
+| `0x1828` | [`trend.github.read`](misc.md#trendgithubread) |
 
 ## テスト
 
