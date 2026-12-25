@@ -78,6 +78,10 @@
 | `0x1010` | [`dig.session.start`](dig.md#digsessionstart) |
 | `0x1011`、`0x1012` | [`wordcloud.create`](dig.md#wordcloudcreate)、[`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) |
 | `0x1013` | [`wordcloud.word.check`](dig.md#wordcloudwordcheck) |
+| `0x1020`、`0x1021` | [`ai.article.retag`](ai-hub.md#aiarticleretag)、[`ai.article.transcribe`](ai-hub.md#aiarticletranscribe) |
+| `0x1022` | [`ai.seed.write`](ai-hub.md#aiseedwrite) |
+| `0x1023` | [`ai.digest.generate`](ai-hub.md#aidigestgenerate) |
+| `0x1024` | [`ai.advice.generate`](ai-hub.md#aiadvicegenerate) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
 
 ## テスト

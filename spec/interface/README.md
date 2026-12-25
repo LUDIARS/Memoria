@@ -88,16 +88,16 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`ai.article.read`](ai-hub.md#aiarticleread) | `GET /api/ai/articles/{id}` | 単発 | 1000 / - | なし | - |
 | [`ai.article.export`](ai-hub.md#aiarticleexport) | `GET /api/ai/articles/{id}/export.md` | 単発 | 1000 / - | なし | `browser` |
 | [`ai.article.repair`](ai-hub.md#aiarticlerepair) | `POST /api/ai/articles/repair-bodies` | 単発 | 1000 / - | あり | - |
-| [`ai.article.retag`](ai-hub.md#aiarticleretag) | `POST /api/ai/articles/retag` | チェーン (運び方は未確定) | 1000 / 1850000 | あり | - |
-| [`ai.article.transcribe`](ai-hub.md#aiarticletranscribe) | `POST /api/ai/articles/{id}/transcribe` | チェーン (運び方は未確定) | 1000 / 26000 | あり | `browser` |
+| [`ai.article.retag`](ai-hub.md#aiarticleretag) | `POST /api/ai/articles/retag` | チェーン | 1000 / 1850000 | あり | - |
+| [`ai.article.transcribe`](ai-hub.md#aiarticletranscribe) | `POST /api/ai/articles/{id}/transcribe` | チェーン | 1000 / 26000 | あり | `browser` |
 | [`ai.tag.list`](ai-hub.md#aitaglist) | `GET /api/ai/tags` | 単発 | 1000 / - | なし | `browser` |
 | [`ai.seed.list`](ai-hub.md#aiseedlist) | `GET /api/ai/seeds` | 単発 | 1000 / - | なし | `browser` |
-| [`ai.seed.write`](ai-hub.md#aiseedwrite) | `POST /api/ai/seeds/{id}/request` | チェーン (運び方は未確定) | 1000 / 370000 | あり | `browser` |
+| [`ai.seed.write`](ai-hub.md#aiseedwrite) | `POST /api/ai/seeds/{id}/request` | チェーン | 1000 / 370000 | あり | `browser` |
 | [`ai.seed.dismiss`](ai-hub.md#aiseeddismiss) | `POST /api/ai/seeds/{id}/dismiss` | 単発 | 1000 / - | あり | `browser` |
 | [`ai.digest.candidates`](ai-hub.md#aidigestcandidates) | `GET /api/ai/digest/candidates` | 単発 | 1000 / - | なし | `browser` |
-| [`ai.digest.generate`](ai-hub.md#aidigestgenerate) | `POST /api/ai/digest/run-now` | チェーン (運び方は未確定) | 1000 / 560000 | あり | `browser` |
+| [`ai.digest.generate`](ai-hub.md#aidigestgenerate) | `POST /api/ai/digest/run-now` | チェーン | 1000 / 560000 | あり | `browser` |
 | [`ai.advice.read`](ai-hub.md#aiadviceread) | `GET /api/ai/advice/latest` | 単発 | 1000 / - | なし | `browser` |
-| [`ai.advice.generate`](ai-hub.md#aiadvicegenerate) | `POST /api/ai/advice/run-now` | チェーン (運び方は未確定) | 1000 / 220000 | あり | `browser` |
+| [`ai.advice.generate`](ai-hub.md#aiadvicegenerate) | `POST /api/ai/advice/run-now` | チェーン | 1000 / 220000 | あり | `browser` |
 
 ### 出席と、帰宅・出発
 

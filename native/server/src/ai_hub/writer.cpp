@@ -23,6 +23,9 @@ namespace {
 
 constexpr std::size_t kTaggedBodyUnits = 4000;
 
+const chains::Part kWrite{ .name = "write", .failure = "llm-failed" };
+const chains::Part kTags{ .name = "tags", .is_required = false, .failure = "llm-failed", .after = "write" };
+
 constexpr const char* kStyle = R"text(読者は企業の現役エンジニア。専門用語は噛み砕かずそのまま使ってよい (初学者向けの過度な平易化はしない)。与えられた作業内容(source)の事実を実例の起点にし、設計判断の背景・トレードオフ・代替案・落とし穴まで踏み込んで技術的に深く解釈する (長くなってよい)。断定的でややトゲのある (挑発的な) 文体は残すが、初学者向けの砕けた口調 (「〜だぜ」「〜じゃね?」調) は使わない。AI は道具・判断は人間、という視点は保つ。タイトルはカッコ無しのパンチ重視。Markdown の見出し (#, ##)・箇条書き・必要なら ```コードブロック``` を使う。Notion 独自記法は使わない。誇張や捏造をせず、source の事実だけを基に書く。)text";
 
 //`${value}`。項目が無ければ undefined
@@ -89,21 +92,30 @@ Json project_tags(const Json& sources) {
 
 }
 
-WrittenArticle Writer::write(const Topic& topic) const {
-	const std::string reply = llm_.run({ .task = llm::Task::article_write, .prompt = article_prompt(topic), .tools = {} });
-	ArticleText article = split_article(reply, topic.title);
-	if (article.body.empty()) throw std::runtime_error("LLM が本文を返しませんでした");
-	Json tags = merged_tags(project_tags(topic.source_refs), suggest_tags(article.title, article.body));
+void Writer::plan(chains::Step& step) {
+	step.plan(kWrite);
+	step.plan(kTags);
+}
+
+WrittenArticle Writer::write(const Topic& topic, chains::Step& step) const {
+	ArticleText article = step.run(kWrite, [&](chains::Step& unit) {
+		ArticleText out = split_article(llm_.run({ .task = llm::Task::article_write, .prompt = article_prompt(topic), .tools = {}, .stop = unit.stop() }), topic.title);
+		if (out.body.empty()) throw std::runtime_error("LLM が本文を返しませんでした");
+		unit.result(Json::object({ { "title", out.title }, { "chars", portus::utf16_length(out.body) } }));
+		return out;
+	});
+	Json suggested = Json::array();
+	const std::optional<std::string> problem = step.attempt(kTags, [&](chains::Step& unit) {
+		suggested = suggest_tags(article.title, article.body, unit.stop());
+		unit.result(Json::object({ { "count", suggested.items().size() } }));
+	});
+	if (problem) log_.warn("[ai-hub] could not tag an article: " + *problem);
+	Json tags = merged_tags(project_tags(topic.source_refs), suggested);
 	return { std::move(article.title), std::move(article.body), std::move(tags) };
 }
 
-Json Writer::suggest_tags(const std::string& title, const std::string& body) const {
-	try {
-		return suggested_tags(first_json_array(llm_.run({ .task = llm::Task::article_tags, .prompt = tags_prompt(title, body), .tools = {} })));
-	} catch (const std::exception& error) {
-		log_.warn(std::string("[ai-hub] could not tag an article: ") + error.what());
-		return Json::array();
-	}
+Json Writer::suggest_tags(const std::string& title, const std::string& body, const runtime::StopFlag& stop) const {
+	return suggested_tags(first_json_array(llm_.run({ .task = llm::Task::article_tags, .prompt = tags_prompt(title, body), .tools = {}, .stop = stop })));
 }
 
 }

@@ -126,7 +126,7 @@ private:
 	[[nodiscard]] tasks::JournalDeps task_journal(const tasks::ActioTasks& tasks);
 	[[nodiscard]] weather::WeatherDeps weather_deps() { return { database_, rule_engine_, llm_, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
-	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
+	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, ledger_, shared::read_env, log_ }; }
 	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
 	[[nodiscard]] tabula::NoteRouteDeps note_deps();

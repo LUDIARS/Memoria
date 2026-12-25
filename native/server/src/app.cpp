@@ -309,7 +309,7 @@ ai_hub::AdviceDeps App::advice_deps() {
 			.latest_recommendation = recommendations::latest_done, .latest_news_digest = rss::latest_digest,
 			.unfinished_tasks = [this](int limit) { return tasks_.unfinished(limit); },
 		},
-		.log = log_,
+		.chains = ledger_, .log = log_,
 	};
 }
 

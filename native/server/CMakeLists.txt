@@ -20,9 +20,11 @@ add_library(memoria_server_core STATIC
 	src/ai_hub/making_routes.cpp
 	src/ai_hub/markdown_export.cpp
 	src/ai_hub/reply_text.cpp
+	src/ai_hub/retag.cpp
 	src/ai_hub/schedule.cpp
 	src/ai_hub/seeds.cpp
 	src/ai_hub/tags.cpp
+	src/ai_hub/transcribe.cpp
 	src/ai_hub/writer.cpp
 	src/agents/assignment.cpp
 	src/agents/concordia_client.cpp
@@ -930,6 +932,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/diary_chain_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
+		tests/ai_hub_chain_test.cpp
 		tests/dig_chain_test.cpp
 		tests/dig_test.cpp
 		tests/discord_gateway_test.cpp
