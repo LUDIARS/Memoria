@@ -4,6 +4,7 @@
 //   requests: 送る要求の並び ({ method, path, headers, body, note })
 //     intended(json): わざと変えた所。Node 版の応答をこの関数で直してから比べる
 //     refused: C++ 版だけが断る要求。true は接続元の条件、数はその状態コード。Node 版には送らず、断ることだけを確かめる
+//     intendedReply(Node 版の応答, C++ 版の応答): わざと変えた所。Node 版の応答そのもの ({ status, headers, body }) を直してから比べる
 //     native(応答): 両方へ送るが、C++ 版の応答は Node 版と比べず、この関数が真になることを確かめる
 //     onlyNative(応答): C++ 版だけが答えられる要求。Node 版には送らず、最後に送って、応答が真になることを確かめる
 //     (limit と offset が 0 以上の整数でない、または数のはずのクエリが数でない GET は、C++ 版だけが 400 で断る。書かなくても、そう確かめる)
@@ -247,6 +248,7 @@ async function runSuite(name, suite) {
       expected.headers = withKnownReaders(expected.headers, item);
       if (item.intended && expected.headers['content-type']?.startsWith('application/json')) expected.body = JSON.stringify(item.intended(JSON.parse(expected.body)));
       if (item.intendedHeaders) expected.headers = item.intendedHeaders(expected.headers);
+      if (item.intendedReply) Object.assign(expected, item.intendedReply(expected, actual));
       const title = `${name}: ${item.method ?? 'GET'} ${item.path}${item.note ? ` (${item.note})` : ''}`;
       if (item.native ? !item.native(actual) : !isDeepStrictEqual(expected, actual)) {
         report(title, expected, actual);

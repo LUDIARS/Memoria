@@ -270,6 +270,7 @@ add_library(memoria_server_core STATIC
 	src/http/reply.cpp
 	src/http/request.cpp
 	src/http/request_path.cpp
+	src/http/retry_key.cpp
 	src/http/route_table.cpp
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp

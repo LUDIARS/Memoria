@@ -24,8 +24,20 @@ export function seed(db) {
   `);
 }
 
-/** 日記のメモに入る「何時何分」だけを伏せる。 */
-export const fixRow = (table, row) => (table === 'diary_entries' ? { ...row, notes: row.notes?.replace(/^\d\d:\d\d /gm, '<HH:MM> ') } : row);
+/** 日記のメモに入る「何時何分」だけを伏せる。Actio の失敗は、C++ 版だけが 502 */
+export const fixRow = (table, row) => {
+  if (table === 'app_http_errors' && row.path.startsWith('/api/tasks') && row.status === 502) return { ...row, status: 500 };
+  return table === 'diary_entries' ? { ...row, notes: row.notes?.replace(/^\d\d:\d\d /gm, '<HH:MM> ') } : row;
+};
+
+/** Actio が使えないとき、Node 版は理由の無い 500、C++ 版は 502 と短い理由 */
+const failsWithReason = (item) => ({
+  ...item,
+  intendedReply: (node, cpp) => {
+    if (node.status !== 500 || node.body !== 'Internal Server Error' || !/^\{"error":"(Actio|タスクの置き場所)[^"]+"\}$/.test(cpp.body)) return {};
+    return { status: 502, headers: { ...node.headers, 'content-type': 'application/json' }, body: cpp.body };
+  },
+});
 
 const list = (query = '') => ({ path: `/api/tasks${query}` });
 const post = (body, note) => ({ method: 'POST', path: '/api/tasks', body, note });
@@ -60,7 +72,8 @@ const edits = [
 
 const categories = [
   { path: '/api/tasks/categories' }, { method: 'POST', path: '/api/tasks/categories', body: { name: '  足す ' } }, { method: 'POST', path: '/api/tasks/categories', body: { name: ' ' } }, { method: 'POST', path: '/api/tasks/categories', body: { name: 5 } },
-  { method: 'POST', path: '/api/tasks/categories', body: '{' }, ...['%E5%AD%A6%E7%BF%92', 'a%2Fb%20%25', 'a%252Fb%2520%2525', '無い'].map((name) => ({ method: 'DELETE', path: `/api/tasks/categories/${name.includes('%') ? name : encodeURIComponent(name)}` })),
+  { method: 'POST', path: '/api/tasks/categories', body: '{' }, ...['学習', '無い'].map((name) => ({ method: 'DELETE', path: `/api/tasks/categories/${encodeURIComponent(name)}` })),
+  // 名前の「%」は、C++ 版は 1 度だけ戻す。Node 版は 2 度戻すので、見比べない (tests/tasks_test.cpp)
 ];
 
 const evaluations = ['?month=2025-12', '?month=', '?month=2026-01-03', '', '?month=%25'].map((query) => ({ path: `/api/goal-evals${query}` }));
@@ -90,7 +103,7 @@ export const setup = () => startActioPair({ tasks: TASKS }, { ACTIO_API_TOKEN: T
 
 const everyRoute = [
   list(), post({ title: 'x' }), post({ title: '' }), patch(3, { title: 'x' }), remove(3), share(3), categories[0], categories[1], categories[2], categories[5], { path: '/api/goal-evals?month=2026-01' }, { path: '/api/external-chat/messages' },
-];
+].map(failsWithReason);
 /** Actio がいつも同じ答えを返す場面。 */
 const always = (name, ...answer) => ({ name, seed, requests: everyRoute, setup: () => startActioPair({ answer: () => answer }) });
 const listed = (name, ...tasks) => ({ name, seed, requests: everyRoute, setup: () => startActioPair({ tasks }) });

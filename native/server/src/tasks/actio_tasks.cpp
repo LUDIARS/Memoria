@@ -52,7 +52,7 @@ std::string known_or_throw(const std::optional<std::string>& actio_id, double id
 
 Json ActioTasks::ask(const std::string& path, const std::string& method, const std::optional<Json>& body) const {
 	//手元の表を使っていた頃の設定のまま、黙って Actio を書き換えない
-	if (backend_name() != "actio") throw std::runtime_error("Unknown MEMORIA_TASK_BACKEND: " + backend_name());
+	if (backend_name() != "actio") throw ActioFailure("Unknown MEMORIA_TASK_BACKEND: " + backend_name(), "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません");
 	return actio_.request(path, method, body);
 }
 
@@ -62,14 +62,14 @@ std::vector<Json> ActioTasks::read_pages(const std::string& path) const {
 	std::string cursor;
 	for (int page = 0; page < kMaxPages; ++page) {
 		const Json answer = ask(path + kPageOptions + (cursor.empty() ? "" : "&cursor=" + portus::percent_encode_component(cursor)));
-		if (!answer.at("tasks").is_array()) throw std::runtime_error("Invalid Actio task list response");
+		if (!answer.at("tasks").is_array()) throw ActioFailure("Invalid Actio task list response", kUnreadable);
 		for (const Json& task : answer.at("tasks").items()) {
 			if (const std::string& id = task.at("id").as_string(); id.empty() || seen.insert(id).second) tasks.push_back(task);
 		}
 		cursor = answer.at("nextCursor").as_string();
 		if (cursor.empty()) return tasks;
 	}
-	throw std::runtime_error("Actio task list does not end");
+	throw ActioFailure("Actio task list does not end", kUnreadable);
 }
 
 std::vector<Json> ActioTasks::list(const ListOptions& options) const {
@@ -145,7 +145,7 @@ void ActioTasks::remove(double id) const {
 
 Json ActioTasks::categories() const {
 	Json answer = ask(kCategoriesPath);
-	if (!answer.at("items").is_array()) throw std::runtime_error("Invalid Actio category response");
+	if (!answer.at("items").is_array()) throw ActioFailure("Invalid Actio category response", kUnreadable);
 	return answer.at("items");
 }
 
