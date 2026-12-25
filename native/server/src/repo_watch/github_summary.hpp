@@ -10,6 +10,7 @@
 namespace memoria::server::repo_watch {
 
 struct Summary {
+	bool is_found = false;		//リポを読めた。読めなければ、columns は fetch_error だけ
 	portus::Json columns = portus::Json::object();		//repo_watch の列。無いものは null
 	portus::Json items = portus::Json::array();			//開いている PR と Issue (50 件ずつまで)。新しい順
 };

@@ -67,10 +67,17 @@ Reply add(const GiftAppDeps& deps, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "ok", true }, { "bookmark", deps.database.with([&](db::Database& db) { return insert_bookmark(db, *bookmark); }) } }));
 }
 
-Reply convert(db::Database& db, double id, const Json& body) {
+Reply convert(const GiftAppDeps& deps, db::Database& db, double id, const Json& body) {
 	const Json bookmark = find_bookmark(db, id);
 	if (bookmark.is_null()) return refusal("not found", 404);
+	//続けて押されても、返礼品を増やさない。作った返礼品を消したあとなら、作り直す
+	if (const Json& made = bookmark.at("converted_gift_id"); made.is_number()) {
+		if (const Json gift = find_gift(db, made.as_number()); !gift.is_null()) {
+			return http::json_reply(Json::object({ { "ok", true }, { "bookmark", update_bookmark(db, id, Json::object({ { "status", "donated" } })) }, { "gift", gift } }));
+		}
+	}
 	const Json gift = insert_gift(db, gift_from(bookmark, body));
+	if (const double amount = gift.at("amount_yen").as_number(); amount > 0) deps.record_donation(db, amount);
 	const Json converted = update_bookmark(db, id, Json::object({ { "status", "donated" }, { "converted_gift_id", gift.at("id") } }));
 	return http::json_reply(Json::object({ { "ok", true }, { "bookmark", converted }, { "gift", gift } }));
 }
@@ -79,7 +86,7 @@ Reply edit(const GiftAppDeps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
 	const Json body = read_body(ctx);
 	return deps.database.with([&](db::Database& db) {
-		if (body.at("status") == Json("donated") && rounded_or_null(body, "amount_yen").is_number()) return convert(db, id, body);
+		if (body.at("status") == Json("donated") && rounded_or_null(body, "amount_yen").is_number()) return convert(deps, db, id, body);
 		//書かれていない項目は変えない。Node 版は、書かれていない memo を消し、status を書かないと必ず失敗する
 		Json patch = Json::object();
 		if (is_status(body.at("status").as_string())) patch.set("status", body.at("status"));

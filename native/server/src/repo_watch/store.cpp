@@ -48,6 +48,10 @@ bool remove(db::Database& db, double id) {
 }
 
 void save_summary(db::Database& db, double id, const Summary& summary) {
+	if (!summary.is_found) {
+		db::execute(db, "UPDATE repo_watch SET fetch_error = ? WHERE id = ?", { summary.columns.at("fetch_error"), id });
+		return;
+	}
 	std::string assignments;
 	std::vector<Json> values;
 	for (const char* column : kSummaryColumns) {

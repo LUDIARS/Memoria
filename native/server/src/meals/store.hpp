@@ -43,7 +43,7 @@ void update(db::Database& db, double id, const portus::Json& changes);
 
 void remove(db::Database& db, double id);
 
-//解析の途中で終わった、写真のある食事。古い順に最大 50 件
-[[nodiscard]] std::vector<double> list_unanalyzed(db::Database& db);
+//解析か推定の途中で終わった食事の行。古い順に最大 50 件
+[[nodiscard]] portus::Json list_unanalyzed(db::Database& db);
 
 }

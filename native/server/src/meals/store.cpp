@@ -70,11 +70,8 @@ void remove(db::Database& db, double id) {
 	db::execute(db, "DELETE FROM meals WHERE id = ?", { id });
 }
 
-std::vector<double> list_unanalyzed(db::Database& db) {
-	std::vector<double> ids;
-	const Json rows = db::select_all(db, "SELECT id FROM meals WHERE ai_status = 'pending' AND photo_path <> '' ORDER BY id ASC LIMIT 50");
-	for (const Json& row : rows.items()) ids.push_back(row.at("id").as_number());
-	return ids;
+Json list_unanalyzed(db::Database& db) {
+	return db::select_all(db, "SELECT * FROM meals WHERE ai_status = 'pending' ORDER BY id ASC LIMIT 50");
 }
 
 }

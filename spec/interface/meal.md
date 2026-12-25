@@ -177,9 +177,9 @@ meal-manual
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | `201 { meal }`。推定は裏へ積む。推定が終わっても `ai_status` は `pending` のまま変わらない (`meal_jobs.cpp` の `changes_of_whole_meal`) |
+| 今の口 | `201 { meal }`。推定は裏へ積み、終わると `ai_status` が `done` か `error` になる。推定しない設定なら、初めから `done` |
 | 今の相手 | `/ui/meals`、`discord` |
-| 変わること | 推定の終わりと失敗が届く。`ai_status` を `done` か `error` に変える |
+| 変わること | 推定の終わりと失敗が届く |
 | 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## meal.list

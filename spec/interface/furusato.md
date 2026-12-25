@@ -268,14 +268,14 @@ furusato-suggest
 | 口 | `PATCH /plugins/furusato-nozei/api/gifts/{id}` |
 | 副作用 | 行を変える |
 
-`furusato.gift.create` と同じ項目のうち、変えたいものだけを送る。文字列の項目は null で消せる。
+`furusato.gift.create` と同じ項目のうち、変えたいものだけを送る。文字列の項目は null で消せる。ただし `municipality` と `product_name` は消せない。
 
 成功は `200 { ok: true, gift: Gift }`。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
 | 404 `not found` | 0 | その番号が無い | 一覧を読み直す |
-| 500 `Internal Server Error` | 0 | `municipality` か `product_name` を null にした | 400 で断るように直す |
+| 400 `municipality / product_name は空にできません` | 0 | `municipality` か `product_name` を null にした | 値を入れて送り直す |
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -358,7 +358,7 @@ furusato-suggest
 | `amount_yen` | 数 | 任意 | `donated` のとき、寄付した金額 |
 | `year`、`donated_at`、`municipality`、`expected_ship_start`、`expected_ship_end` | 数、文字列 | 任意 | `donated` のとき、返礼品に入れる |
 
-成功は `200 { ok: true, bookmark }`。返礼品にしたときは `gift` も返す。この道では、寄付の金額を系列に残さない (`furusato.gift.create` と違う)。直す。
+成功は `200 { ok: true, bookmark }`。返礼品にしたときは `gift` も返す。寄付の金額は、`furusato.gift.create` と同じ系列に残す。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -367,7 +367,8 @@ furusato-suggest
 | 入力・状況 | 期待結果 |
 |---|---|
 | `{ status: "donated", amount_yen: 10000 }` | `gift` ができ、`converted_gift_id` が入る |
-| 同じ要求を 2 回送る | 返礼品が 2 つできる。`converted_gift_id` があれば足さないように直す |
+| 同じ要求を 2 回送る | 返礼品は 1 つ。2 回目は、先に作った `gift` を返す |
+| 作った返礼品を消してから、もう一度送る | 新しい返礼品ができる |
 
 ## furusato.bookmark.delete
 
