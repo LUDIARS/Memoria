@@ -67,11 +67,16 @@ public:
 		return database.with([&](db::Database& db) { return scalar_text(db, sql); });
 	}
 
-	//今の口として頼む
+	//今の口として、この端末の画面から頼む
 	[[nodiscard]] portus::Reply call(std::string_view method, const std::string& path, const std::string& body = "") const {
 		const portus::Router router(table, { .strict_paths = true });
 		const auto match = router.match(method, path);
 		portus::RequestContext ctx;
+		ctx.method = method;
+		ctx.path = path;
+		ctx.remote_addr = "127.0.0.1";
+		ctx.headers.add("host", "127.0.0.1:1");
+		ctx.headers.add("content-type", "application/json");
 		ctx.params = match->params;
 		ctx.raw_query = match->raw_query;
 		ctx.body = body;

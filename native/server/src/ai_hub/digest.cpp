@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <future>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -15,6 +14,7 @@
 #include "ai_hub/day_material.hpp"
 #include "ai_hub/reply_text.hpp"
 #include "ai_hub/seeds.hpp"
+#include "chains/side_by_side.hpp"
 #include "js/coerce.hpp"
 #include "settings/store.hpp"
 
@@ -23,6 +23,8 @@ namespace memoria::server::ai_hub {
 using portus::Json;
 
 namespace {
+
+constexpr std::size_t kMostArticles = 10;
 
 const chains::Part kMaterial{ .name = "material", .failure = "storage-failed" };
 const chains::Part kTopics{ .name = "topics", .failure = "llm-failed", .after = "material" };
@@ -36,9 +38,8 @@ chains::Part article_part(std::size_t index) {
 
 std::size_t max_articles(db::Database& db) {
 	constexpr double kDefault = 3;
-	constexpr double kMost = 10;
 	const double written = settings::load(db).number("ai_digest.max_articles", kDefault);
-	return static_cast<std::size_t>(std::isfinite(written) && written > 0 ? std::min(kMost, std::floor(written)) : kDefault);
+	return static_cast<std::size_t>(std::isfinite(written) && written > 0 ? std::min<double>(kMostArticles, std::floor(written)) : kDefault);
 }
 
 std::string topics_prompt(const std::string& material) {
@@ -95,17 +96,13 @@ Json write_article(const DigestDeps& deps, const Topic& topic, const std::string
 }
 
 //題材ごとに 1 本。書けなかった所は null
-std::vector<Json> write_articles(const DigestDeps& deps, const std::vector<Topic>& topics, std::size_t count, const std::string& date, std::launch policy, chains::Step& step) {
+std::vector<Json> write_articles(const DigestDeps& deps, const std::vector<Topic>& topics, std::size_t count, const std::string& date, std::size_t at_once, chains::Step& step) {
 	std::vector<Json> out(count);
-	std::vector<std::future<void>> writing;
 	for (std::size_t i = 0; i < count; ++i) step.plan(article_part(i));
-	for (std::size_t i = 0; i < count; ++i) {
-		writing.push_back(std::async(policy, [&, i] {
-			const std::optional<std::string> problem = step.attempt(article_part(i), [&](chains::Step& unit) { out[i] = write_article(deps, topics[i], date, unit); });
-			if (problem) deps.log.warn("[ai-hub] could not write an article, keeping it as a seed: " + *problem);
-		}));
-	}
-	for (std::future<void>& one : writing) one.get();
+	chains::side_by_side(count, at_once, [&](std::size_t i) {
+		const std::optional<std::string> problem = step.attempt(article_part(i), [&](chains::Step& unit) { out[i] = write_article(deps, topics[i], date, unit); });
+		if (problem) deps.log.warn("[ai-hub] could not write an article, keeping it as a seed: " + *problem);
+	});
 	return out;
 }
 
@@ -128,7 +125,7 @@ struct Written {
 	std::vector<const Topic*> left;
 };
 
-Json digest(const DigestDeps& deps, const std::string& date, std::launch policy, chains::Step& step) {
+Json digest(const DigestDeps& deps, const std::string& date, std::size_t at_once, chains::Step& step) {
 	for (const chains::Part* const part : { &kMaterial, &kTopics, &kArticles, &kSeeds }) step.plan(*part);
 	const std::string material = step.run(kMaterial, [&](chains::Step& unit) {
 		DayMaterial day = day_material(deps.database, deps.env, date);
@@ -144,7 +141,7 @@ Json digest(const DigestDeps& deps, const std::string& date, std::launch policy,
 		Written out;
 		const std::size_t limit = std::min(topics.size(), deps.database.with(max_articles));
 		for (std::size_t i = limit; i < topics.size(); ++i) out.left.push_back(&topics[i]);
-		std::vector<Json> articles = write_articles(deps, topics, limit, date, policy, unit);
+		std::vector<Json> articles = write_articles(deps, topics, limit, date, at_once, unit);
 		for (std::size_t i = 0; i < limit; ++i) {
 			if (articles[i].is_null()) out.left.push_back(&topics[i]);
 			else out.articles.push_back(std::move(articles[i]));
@@ -197,11 +194,11 @@ Json seed_article(const DigestDeps& deps, const Json& seed, chains::Step& step) 
 }
 
 Json make_digest(const DigestDeps& deps, const std::string& date) {
-	return deps.chains.run_here(kDigestLane, date, [&](chains::Step& step) { return digest(deps, date, std::launch::deferred, step); });
+	return deps.chains.run_here(kDigestLane, date, [&](chains::Step& step) { return digest(deps, date, 1, step); });
 }
 
 void start_digest(const DigestDeps& deps, const std::string& date, const chains::WorkPtr& work) {
-	deps.chains.run_in_background(work, [deps, date](chains::Step& step) { return without_bodies(digest(deps, date, std::launch::async, step)); });
+	deps.chains.run_in_background(work, [deps, date](chains::Step& step) { return without_bodies(digest(deps, date, kMostArticles, step)); });
 }
 
 Json write_seed(const DigestDeps& deps, const Json& seed) {

@@ -8,6 +8,7 @@
 
 #include <portus/text.hpp>
 
+#include "chains/work.hpp"
 #include "html/page_parts.hpp"
 #include "js/coerce.hpp"
 #include "js/text.hpp"
@@ -31,13 +32,7 @@ constexpr std::size_t kMaxCanDo = 600;
 constexpr std::size_t kMaxKind = 40;
 constexpr std::string_view kTitleSeparators[] = { "|", "·", "–", "—", ":", "-" };
 
-struct Home {
-	std::string title;
-	std::string description;
-	std::string body_sample;
-};
-
-std::string prompt_for(const std::string& domain, const Home& home) {
+std::string prompt_for(const std::string& domain, const HomePage& home) {
 	return "あなたは Web サイトを辞書化する係です。次の情報からこのドメインを JSON 1 オブジェクトのみで出力してください (前置き不要、コードフェンス禁止)。\n"
 		"\n"
 		"**4 つのフィールドはすべて必須**。情報が乏しくても推測で埋めること (空文字列・null・\"unknown\" 禁止)。\n"
@@ -57,11 +52,12 @@ std::string prompt_for(const std::string& domain, const Home& home) {
 		"Body sample:\n" + home.body_sample;
 }
 
-Home read_home(const std::string& html) {
-	const html::Document page = html::Document::parse(html);
+HomePage read_home(const net::BrowserPage& response) {
+	const html::Document page = html::Document::parse(response.html);
 	std::string description = html::meta_content(page, { "name", "description" });
 	if (description.empty()) description = html::meta_content(page, { "property", "og:description" });
 	return {
+		.status = response.status,
 		.title = js::slice_units(html::title_text(page), kMaxTitle),
 		.description = js::slice_units(js::collapse_whitespace(description), kMaxDescription),
 		.body_sample = js::slice_units(js::collapse_whitespace(html::visible_text(page)), kMaxBodySample),
@@ -87,8 +83,23 @@ Json parse_reply(const std::string& reply) {
 	}
 }
 
-Patch classified(const std::string& domain, const Home& home, llm::Runner& llm) {
-	const Json answer = parse_reply(llm.run({ .task = llm::Task::domain_classify, .prompt = prompt_for(domain, home), .tools = {}, .timeout_ms = kReplyTimeoutMs }));
+}
+
+HomePage visit(const std::string& domain, const runtime::StopFlag& stop, const net::PublicNetwork& network) {
+	const net::BrowserPage page = [&] {
+		try {
+			return net::fetch_browser_page("https://" + domain + "/", kFetchTimeout, stop, network);
+		} catch (const std::exception& error) {
+			throw chains::Failure("page-unavailable", true, std::string("fetch: ") + error.what());
+		}
+	}();
+	if (!page.is_ok()) throw chains::Failure("page-unavailable", true, "HTTP " + std::to_string(page.status));
+	if (!page.is_html) throw chains::Failure("not-html", false, "non-html (" + page.content_type + ")");
+	return read_home(page);
+}
+
+Patch describe(const std::string& domain, const HomePage& home, llm::Runner& llm, const runtime::StopFlag& stop) {
+	const Json answer = parse_reply(llm.run({ .task = llm::Task::domain_classify, .prompt = prompt_for(domain, home), .tools = {}, .timeout_ms = kReplyTimeoutMs, .stop = stop }));
 	const auto field = [&](std::string_view key, std::size_t limit) { return js::slice_units(js::trimmed(answer.at(key)), limit); };
 	Patch patch;
 	patch.title = home.title;
@@ -98,35 +109,6 @@ Patch classified(const std::string& domain, const Home& home, llm::Runner& llm) 
 	patch.kind = text_or(field("kind", kMaxKind), "Webサイト");
 	patch.status = "done";
 	return patch;
-}
-
-Patch failed(std::string reason) {
-	Patch patch;
-	patch.status = "error";
-	patch.error = std::move(reason);
-	return patch;
-}
-
-}
-
-Patch classify(const std::string& domain, llm::Runner& llm, const net::CancelFlag& cancel, const net::PublicNetwork& network) {
-	std::optional<net::BrowserPage> page;
-	try {
-		page = net::fetch_browser_page("https://" + domain + "/", kFetchTimeout, cancel, network);
-	} catch (const std::exception& error) {
-		return failed(std::string("fetch: ") + error.what());
-	}
-	if (!page->is_ok()) return failed("HTTP " + std::to_string(page->status));
-	if (!page->is_html) return failed("non-html (" + page->content_type + ")");
-	const Home home = read_home(page->html);
-	try {
-		return classified(domain, home, llm);
-	} catch (const std::exception& error) {
-		Patch patch = failed(std::string("claude: ") + error.what());
-		patch.title = home.title;
-		patch.description = home.description;
-		return patch;
-	}
 }
 
 }

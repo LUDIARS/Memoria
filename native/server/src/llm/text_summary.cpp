@@ -117,7 +117,7 @@ void TextSummarizer::acquire(const std::string& prompt) {
 	const std::int64_t now = now_();
 	std::erase_if(starts_, [&](std::int64_t at) { return now - at >= kWindowMs; });
 	if (portus::utf16_length(prompt) > kMaxPromptUnits) throw std::runtime_error("summary input exceeds 40000 characters");
-	if (active_ >= kMaxActive || starts_.size() >= kMaxStartsPerWindow) throw std::runtime_error("summary budget exhausted; retry later");
+	if (active_ >= kMaxActive || starts_.size() >= kMaxStartsPerWindow) throw BudgetExhausted("summary budget exhausted; retry later");
 	++active_;
 	starts_.push_back(now);
 }
@@ -134,8 +134,9 @@ std::string TextSummarizer::run(const TextSummaryRequest& request, const EnvList
 		~Slot() { owner.release(); }
 	} const slot{ *this };
 	const int timeout_ms = std::min(request.timeout_ms, kMaxTimeoutMs);
-	if (request.provider == "openai" || request.provider == "gamma") return summarize_with_api(request, timeout_ms, env, stop_);
-	if (request.provider == "claude") return summarize_with_claude(request, timeout_ms, env, stop_);
+	const runtime::StopFlag& stop = request.stop ? request.stop : stop_;
+	if (request.provider == "openai" || request.provider == "gamma") return summarize_with_api(request, timeout_ms, env, stop);
+	if (request.provider == "claude") return summarize_with_claude(request, timeout_ms, env, stop);
 	throw std::runtime_error("tool-less summary provider unsupported: " + request.provider);
 }
 

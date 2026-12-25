@@ -26,9 +26,7 @@ constexpr const char* kWords = R"({"summary":"雲","words":[{"word":"設計","we
 //検索ページは、つながらない番地にする
 struct Desk : ChainBench {
 	explicit Desk(std::vector<std::string> replies) : ChainBench(std::move(replies), { "dig", "dig_preview", "cloud_extract", "cloud_validate" }) {
-		http::Routes routes = dig::routes({
-			{ database, llm, chains, queue, { "http://127.0.0.1:9", "http://127.0.0.1:9" }, [](const push::Notice&) {} }, [](const Json&) { return Json::array(); },
-		});
+		http::Routes routes = dig::routes({ database, llm, chains, queue, { "http://127.0.0.1:9", "http://127.0.0.1:9" }, [](const push::Notice&) {} });
 		http::append(routes, word_clouds::routes({
 			.clouds = { database, llm, chains, queue },
 			.sources = { .bookmarks = [](db::Database&, const std::optional<std::string>&, int) { return Json::array(); }, .bookmark = bookmarks::find, .dig_session = dig::find },

@@ -82,6 +82,11 @@
 | `0x1022` | [`ai.seed.write`](ai-hub.md#aiseedwrite) |
 | `0x1023` | [`ai.digest.generate`](ai-hub.md#aidigestgenerate) |
 | `0x1024` | [`ai.advice.generate`](ai-hub.md#aiadvicegenerate) |
+| `0x1030`、`0x1031` | [`bookmark.url.save`](bookmark.md#bookmarkurlsave)、[`bookmark.summary.generate`](bookmark.md#bookmarksummarygenerate) |
+| `0x1032`、`0x1033` | [`visit.bookmark`](visit.md#visitbookmark)、[`dig.sources.save`](dig.md#digsourcessave) |
+| `0x1034`、`0x1035` | [`domain.add`](domain.md#domainadd)、[`domain.classify`](domain.md#domainclassify) |
+| `0x1036` | [`domain.visited.classify`](domain.md#domainvisitedclassify) |
+| `0x1037` | [`application.classify`](activity.md#applicationclassify) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
 
 ## テスト

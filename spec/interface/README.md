@@ -57,7 +57,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`activity.settings.update`](activity.md#activitysettingsupdate) | `PATCH /api/activity/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`application.list`](activity.md#applicationlist) | `GET /api/activity/applications` | 単発 | 1000 / - | なし | `browser` |
 | [`application.update`](activity.md#applicationupdate) | `PATCH /api/activity/applications/{processName}` | 単発 | 1000 / - | あり | `browser` |
-| [`application.classify`](activity.md#applicationclassify) | `POST /api/activity/applications/{processName}/classify-now` | チェーン (運び方は未確定) | 1000 / 70000 | あり | `browser` |
+| [`application.classify`](activity.md#applicationclassify) | `POST /api/activity/applications/{processName}/classify-now` | チェーン | 1000 / 70000 | あり | `browser` |
 | [`steam.game.list`](activity.md#steamgamelist) | `GET /api/activity/steam/recent` | 単発 | 1000 / - | なし | `browser` |
 | [`steam.snapshot.take`](activity.md#steamsnapshottake) | `POST /api/activity/steam/sample-now` | チェーン (運び方は未確定) | 1000 / 20000 | あり | `browser` |
 | [`steam.name.resolve`](activity.md#steamnameresolve) | `POST /api/activity/steam/resolve-now` | チェーン (運び方は未確定) | 1000 / 340000 | あり | `browser` |
@@ -130,14 +130,14 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`bookmark.page.save`](bookmark.md#bookmarkpagesave) | `POST /api/bookmark` | 単発 | 1000 / - | あり | `chrome-extension` |
-| [`bookmark.url.save`](bookmark.md#bookmarkurlsave) | `POST /api/bookmarks/from-url` | チェーン (運び方は未確定) | 1000 / 35000 | あり | `browser`、`memoria` (Discord の Bot) |
+| [`bookmark.url.save`](bookmark.md#bookmarkurlsave) | `POST /api/bookmarks/from-url` | チェーン | 1000 / 35000 | あり | `browser`、`memoria` (Discord の Bot) |
 | [`bookmark.item.list`](bookmark.md#bookmarkitemlist) | `GET /api/bookmarks` | 単発 | 1000 / - | なし | `browser`、`memoria-mcp` |
 | [`bookmark.item.read`](bookmark.md#bookmarkitemread) | `GET /api/bookmarks/{id}` | 単発 | 1000 / - | なし | `browser`、`memoria-mcp` |
 | [`bookmark.item.update`](bookmark.md#bookmarkitemupdate) | `PATCH /api/bookmarks/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`bookmark.item.delete`](bookmark.md#bookmarkitemdelete) | `DELETE /api/bookmarks/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`bookmark.page.read`](bookmark.md#bookmarkpageread) | `GET /api/bookmarks/{id}/html` | 単発 | 1000 / - | なし | `browser`、`memoria-mcp` |
 | [`bookmark.access.list`](bookmark.md#bookmarkaccesslist) | `GET /api/bookmarks/{id}/accesses` | 単発 | 1000 / - | なし | `browser` |
-| [`bookmark.summary.generate`](bookmark.md#bookmarksummarygenerate) | `POST /api/bookmarks/{id}/resummarize` | チェーン (運び方は未確定) | 1000 / 760000 | あり | `browser` |
+| [`bookmark.summary.generate`](bookmark.md#bookmarksummarygenerate) | `POST /api/bookmarks/{id}/resummarize` | チェーン | 1000 / 760000 | あり | `browser` |
 | [`bookmark.bundle.export`](bookmark.md#bookmarkbundleexport) | `POST /api/export` | 単発 | 1000 / - | なし | `browser` |
 | [`bookmark.bundle.import`](bookmark.md#bookmarkbundleimport) | `POST /api/import` | 単発 | 1000 / - | あり | `browser` |
 | [`share.url.save`](bookmark.md#shareurlsave) | `GET /share` | 単発 | 1000 / - | あり | `browser` |
@@ -251,7 +251,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`dig.review.list`](dig.md#digreviewlist) | `GET /api/dig/by-review` | 単発 | 1000 / - | なし | - |
 | [`dig.engine.list`](dig.md#digenginelist) | `GET /api/dig/engines` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.theme.list`](dig.md#digthemelist) | `GET /api/dig/themes` | 単発 | 1000 / - | なし | `browser` |
-| [`dig.sources.save`](dig.md#digsourcessave) | `POST /api/dig/{id}/save` | チェーン (運び方は未確定) | 1000 / 770000 | あり | `browser` |
+| [`dig.sources.save`](dig.md#digsourcessave) | `POST /api/dig/{id}/save` | チェーン | 1000 / 770000 | あり | `browser` |
 | [`wordcloud.create`](dig.md#wordcloudcreate) | `POST /api/wordcloud` | チェーン | 1000 / 1250000 | あり | `browser` |
 | [`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) | `POST /api/bookmarks/{id}/wordcloud` | チェーン | 1000 / 1250000 | あり | `browser` |
 | [`wordcloud.bookmark.read`](dig.md#wordcloudbookmarkread) | `GET /api/bookmarks/{id}/wordcloud` | 単発 | 1000 / - | なし | - |
@@ -281,9 +281,9 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 |---|---|---|---|---|---|
 | [`domain.list`](domain.md#domainlist) | `GET /api/domains` | 単発 | 1000 / - | なし | `browser` |
 | [`domain.read`](domain.md#domainread) | `GET /api/domains/{domain}` | 単発 | 1000 / - | なし | - |
-| [`domain.add`](domain.md#domainadd) | `POST /api/domains/from-url` | チェーン (運び方は未確定) | 1000 / 620000 | あり | `browser` |
-| [`domain.classify`](domain.md#domainclassify) | `POST /api/domains/{domain}/regenerate` | チェーン (運び方は未確定) | 1000 / 620000 | あり | `browser` |
-| [`domain.visited.classify`](domain.md#domainvisitedclassify) | `POST /api/domains/recatalog-all` | チェーン (運び方は未確定) | 1000 / 7600000 | あり | `browser` |
+| [`domain.add`](domain.md#domainadd) | `POST /api/domains/from-url` | チェーン | 1000 / 620000 | あり | `browser` |
+| [`domain.classify`](domain.md#domainclassify) | `POST /api/domains/{domain}/regenerate` | チェーン | 1000 / 620000 | あり | `browser` |
+| [`domain.visited.classify`](domain.md#domainvisitedclassify) | `POST /api/domains/recatalog-all` | チェーン | 1000 / 7600000 | あり | `browser` |
 | [`domain.update`](domain.md#domainupdate) | `PATCH /api/domains/{domain}` | 単発 | 1000 / - | あり | `browser` |
 | [`domain.delete`](domain.md#domaindelete) | `DELETE /api/domains/{domain}` | 単発 | 1000 / - | あり | `browser` |
 
@@ -356,7 +356,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`visit.unsaved.count`](visit.md#visitunsavedcount) | `GET /api/visits/unsaved/count` | 単発 | 1000 / - | なし | - |
 | [`visit.suggested.list`](visit.md#visitsuggestedlist) | `GET /api/visits/suggested` | 単発 | 1000 / - | なし | `memoria-mcp` |
 | [`visit.delete`](visit.md#visitdelete) | `DELETE /api/visits` | 単発 | 1000 / - | あり | - |
-| [`visit.bookmark`](visit.md#visitbookmark) | `POST /api/visits/bookmark` | チェーン (運び方は未確定) | 1000 / 770000 | あり | `browser`、`memoria-mcp` |
+| [`visit.bookmark`](visit.md#visitbookmark) | `POST /api/visits/bookmark` | チェーン | 1000 / 770000 | あり | `browser`、`memoria-mcp` |
 | [`worklog.browsing.read`](visit.md#worklogbrowsingread) | `GET /api/worklog/browsing` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`worklog.server.read`](visit.md#worklogserverread) | `GET /api/worklog/server-events` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`location.ingest`](visit.md#locationingest) | `POST /api/locations/ingest` | 単発 | 1000 / - | あり | `owntracks` |

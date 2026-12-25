@@ -160,7 +160,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  ledger_(config_.data_dir, log_),
 	  queues_(log_),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) { recommendation_maker_.launch(runs, id, should_stop); }),
-	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), log_),
+	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), is_stopping_, log_),
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
 		  .database = database_, .editor = feed_editor_,
@@ -528,7 +528,7 @@ bookmarks::BulkSaveDeps App::bulk_save_deps() {
 		[this](std::int64_t bookmark_id) { requests_.summary(static_cast<double>(bookmark_id)); },
 		[this] { return queues_.summary.status().depth; },
 	};
-	return { database_, html_files_, std::move(summaries), [cancel = net::CancelFlag(is_stopping_)](const std::string& url) { return bookmarks::fetch_page(url, cancel); } };
+	return { database_, html_files_, std::move(summaries), [](const std::string& url, const runtime::StopFlag& stop) { return bookmarks::fetch_page(url, stop); } };
 }
 
 std::vector<portus::RouteDef> App::route_table() {
@@ -613,7 +613,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	const bookmarks::BulkSaveDeps saving = bulk_save_deps();
 	http::Routes table;		//ここへ先に足すもの (しおり・日記・タスクなど) は、それぞれが自分の条件を持つ
 	http::append(table, bookmarks::routes({
-		.database = database_, .files = html_files_, .summaries = saving.summaries, .fetch_page = saving.fetch_page,
+		.database = database_, .files = html_files_, .summaries = saving.summaries, .fetch_page = saving.fetch_page, .chains = ledger_,
+		.enqueue_summary = [deps = summary_deps()](double id, const chains::WorkPtr& work) { bookmarks::enqueue_summary(deps, id, work); },
 		.remember_page = [this](const std::string& url, const std::string& title, const std::string& html) {
 			page_metadata::remember_sent_page(database_, url, title, html);
 		},
@@ -629,14 +630,14 @@ std::vector<portus::RouteDef> App::route_table() {
 			if (id) bookmarks::record_access(db, *id);
 			return id;
 		},
-		.save_urls = [saving](const portus::Json& urls) { return bookmarks::save_urls(saving, urls); },
 		.look_up_domain = [this](const std::string& url) { requests_.domain(url); },
 		.look_up_page = [this](const std::string& url) { requests_.page_metadata(url); },
 	}));
+	http::append(table, bookmarks::bulk_save_routes(saving, ledger_));
 	http::append(table, external_sources::routes(database_, shared::read_env));
 	http::append(table, activity::event_routes(database_));
 	http::append(table, uptime::routes(database_, uptime_));
-	http::append(table, dig::routes({ { database_, llm_, ledger_, queues_.dig, dig::search_sites(shared::read_env), notifier() }, [saving](const portus::Json& urls) { return bookmarks::save_urls(saving, urls); } }));
+	http::append(table, dig::routes({ database_, llm_, ledger_, queues_.dig, dig::search_sites(shared::read_env), notifier() }));
 	http::append(table, word_clouds::routes({
 		.clouds = { database_, llm_, ledger_, queues_.word_cloud },
 		.sources = {

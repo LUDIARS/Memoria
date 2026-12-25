@@ -109,6 +109,7 @@ add_library(memoria_server_core STATIC
 	src/chains/operation.cpp
 	src/chains/record_store.cpp
 	src/chains/routes.cpp
+	src/chains/side_by_side.cpp
 	src/chains/view.cpp
 	src/chains/work.cpp
 	src/clever_search/query.cpp
@@ -230,6 +231,7 @@ add_library(memoria_server_core STATIC
 	src/domains/domain_jobs.cpp
 	src/domains/routes.cpp
 	src/domains/store.cpp
+	src/domains/sweep.cpp
 	src/error_log/routes.cpp
 	src/error_log/store.cpp
 	src/extension_rules/rules.cpp
@@ -919,10 +921,12 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/blackbox_engine_test.cpp
 		tests/blackbox_fingerprint_test.cpp
 		tests/briefing_test.cpp
+		tests/bookmark_chain_test.cpp
 		tests/bookmark_saving_test.cpp
 		tests/books_test.cpp
 		tests/browser_page_test.cpp
 		tests/browsing_test.cpp
+		tests/catalog_chain_test.cpp
 		tests/chains_test.cpp
 		tests/clever_search_schema_test.cpp
 		tests/clever_search_test.cpp

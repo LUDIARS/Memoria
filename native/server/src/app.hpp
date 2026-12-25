@@ -109,15 +109,15 @@ private:
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
 	[[nodiscard]] bookmarks::BulkSaveDeps bulk_save_deps();
-	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary, [this](const std::string& title) { summary_notices_.add(title); } }; }
-	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
+	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary, ledger_, [this](const std::string& title) { summary_notices_.add(title); } }; }
+	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application, ledger_ }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
 	[[nodiscard]] place_names::ResolverDeps place_name_deps();
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] page_metadata::PageDeps page_deps() { return { database_, llm_, queues_.page, is_stopping_, log_ }; }
-	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
+	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, ledger_ }; }
 	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, ledger_, queue, shared::read_env, notifier() }; }
 	[[nodiscard]] push::Notify notifier() { return [this](const push::Notice& notice) { push_.notify(notice); }; }
 	[[nodiscard]] line_relay::Actions line_relay_actions();

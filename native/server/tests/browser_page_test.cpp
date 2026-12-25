@@ -12,6 +12,7 @@
 #include "net/public_fetch.hpp"
 #include "page_metadata/describe_page.hpp"
 #include "runtime/stop.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -102,9 +103,11 @@ TEST(new_domain_skips, "ドメインの辞書: http(s) でない URL と、こ�
 	db::ensure_all_schemas(db);
 	db::SharedDatabase database(std::move(db));
 	llm::Runner llm(unused_llm());
+	const runtime::TempDir dir("memoria-domains");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
 	jobs::FifoQueue queue{ portus::Logger{} };
 	for (const char* url : { "chrome-extension://abc/x.html", "about:blank", "http://LOCALHOST:1/", "http://127.1/", "https://[::1]/", "x" }) {
-		domains::enqueue_new_domain({ database, llm, queue, stopped_flag() }, url);
+		domains::enqueue_new_domain({ database, llm, queue, ledger }, url);
 	}
 	CHECK_EQ(database.with([](db::Database& opened) { return testing_support::scalar_int(opened, "SELECT COUNT(*) FROM domain_catalog"); }), 0);
 	CHECK_EQ(queue.status().depth, std::size_t{ 0 });

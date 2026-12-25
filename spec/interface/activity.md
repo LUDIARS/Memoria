@@ -183,11 +183,11 @@ Steam の時間は、その日の最初と最後の控えの差で出す。そ�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、分類に失敗したアプリや、分類し直したいアプリを調べさせる |
-| 口 | `POST /api/activity/applications/{processName}/classify-now`。チェーン (運び方は未確定)。`{processName}` の書き方は [application.update](#applicationupdate) と同じ |
+| 口 | `POST /api/activity/applications/{processName}/classify-now`。[チェーン](chain.md)。`{processName}` の書き方は [application.update](#applicationupdate) と同じ |
 | 副作用 | 辞書の行を書く。行が無ければ作る。LLM を呼ぶ |
 | `timeoutMs` | 70000。LLM 60 秒に、保存の分を足した |
 | `durable` | `true` |
-| 同時に進める数 | 同じ名前は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 2 つまで。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 同じ名前は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 2 つまで。超えたら `CHAIN_BUSY`。初めて見たアプリの自動の分類は、別の列で動くので数えない |
 
 本文は読まない。
 
@@ -219,9 +219,9 @@ application-classify
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。LLM が終わるまで答えない。成功は 200、LLM の失敗は 502 で、どちらも `application` が入り、失敗には `error` が加わる |
+| 今の口 | `ctx` が無ければ、LLM が終わるまで答えない。成功は 200、LLM の失敗は 502 で、どちらも `application` が入り、失敗には `error` が加わる |
 | 今の相手 | 画面 (`ui/apps/screens.cpp`)。初めて見たアプリの自動の分類は、口を通らず列に積む |
-| 変わること | 待つ間、要求の糸を使わない。二重に頼んでも一つになる |
+| 変わったこと | チェーンでは、待つ間も画面が止まらず、二重に頼んでも一つになる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ### 辞書の形

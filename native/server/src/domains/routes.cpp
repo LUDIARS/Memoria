@@ -2,15 +2,17 @@
 #include "domains/routes.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
-#include <unordered_set>
-#include <vector>
 
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "domains/store.hpp"
+#include "domains/sweep.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
@@ -23,6 +25,13 @@ using portus::Reply;
 using portus::RequestContext;
 
 namespace {
+
+//1 つずつ動かし、待ちは 7 つまで
+chains::Operation classification_operation(std::uint16_t number, const char* root) {
+	return { .number = number, .root = root, .timeout_ms = 620'000, .lane = kDomainLane, .max_running = 8, .is_durable = true };
+}
+
+const chains::Operation kSweep{ .number = 0x1036, .root = "domain-sweep", .timeout_ms = 7'600'000, .lane = kSweepLane, .is_durable = true };
 
 bool is_ascii_letter(char c) {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
@@ -45,23 +54,43 @@ std::string domain_param(const RequestContext& ctx) {
 	return portus::to_lower(http::text_param(ctx, "domain"));
 }
 
-Reply add_from_url(const DomainDeps& deps, const RequestContext& ctx) {
-	const std::string url = js::trimmed(http::read_json_object(ctx).at("url"));
-	if (url.empty()) return http::error_reply("url required", 400);
+//本文の url が指すドメイン。断るときは chains::Refusal
+std::string wanted_domain(const Json& body) {
+	const std::string url = js::trimmed(body.at("url"));
+	if (url.empty()) throw chains::invalid_argument("url required");
 	const std::string lower = portus::to_lower(url);
 	std::string domain;
 	if (portus::starts_with(lower, "http://") || portus::starts_with(lower, "https://")) {
 		domain = domain_of(url);
-		if (domain.empty()) return http::error_reply("invalid url: Invalid URL", 400);
+		if (domain.empty()) throw chains::invalid_argument("invalid url: Invalid URL");
 	} else if (starts_with_host_name(url)) {
 		domain = lower.substr(0, lower.find('/'));
 	} else {
-		return http::error_reply("url or hostname required", 400);
+		throw chains::invalid_argument("url or hostname required");
 	}
-	if (net::is_own_host(domain)) return http::error_reply("localhost / loopback はスキップされます", 400);
-	const bool is_known = !deps.database.with([&](db::Database& db) { return find(db, domain); }).is_null();
-	enqueue_again(deps, domain);
-	return http::json_reply(Json::object({ { "domain", domain }, { "queued", true }, { "duplicate", is_known } }), 201);
+	if (net::is_own_host(domain)) throw chains::invalid_argument("localhost / loopback はスキップされます");
+	return domain;
+}
+
+std::string classifiable_param(const RequestContext& ctx) {
+	std::string domain = domain_param(ctx);
+	if (net::is_own_host(domain)) throw chains::invalid_argument("skipped domain");
+	return domain;
+}
+
+chains::Order classification(const DomainDeps& deps, const std::string& domain) {
+	return { domain, [deps, domain](const chains::WorkPtr& work) { enqueue_domain(deps, domain, work); } };
+}
+
+Reply add_from_url(const DomainDeps& deps, const RequestContext& ctx) {
+	try {
+		const std::string domain = wanted_domain(http::read_json_object(ctx));
+		const bool is_known = !deps.database.with([&](db::Database& db) { return find(db, domain); }).is_null();
+		enqueue_domain(deps, domain);
+		return http::json_reply(Json::object({ { "domain", domain }, { "queued", true }, { "duplicate", is_known } }), 201);
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
+	}
 }
 
 Reply list(const DomainDeps& deps, const RequestContext& ctx) {
@@ -86,10 +115,12 @@ Reply edit(const DomainDeps& deps, const RequestContext& ctx) {
 }
 
 Reply classify_again(const DomainDeps& deps, const RequestContext& ctx) {
-	const std::string domain = domain_param(ctx);
-	if (net::is_own_host(domain)) return http::error_reply("skipped domain", 400);
-	enqueue_again(deps, domain);
-	return http::json_reply(Json::object({ { "queued", true } }));
+	try {
+		enqueue_domain(deps, classifiable_param(ctx));
+		return http::json_reply(Json::object({ { "queued", true } }));
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
+	}
 }
 
 Reply erase(const DomainDeps& deps, const RequestContext& ctx) {
@@ -97,44 +128,13 @@ Reply erase(const DomainDeps& deps, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "ok", true } }));
 }
 
-//待ち行列に入っているドメイン
-std::unordered_set<std::string> queued_domains(const DomainDeps& deps) {
-	std::unordered_set<std::string> names;
-	const Json jobs = deps.queue.snapshot();
-	for (const Json& job : jobs.at("items").items()) names.insert(job.at("domain").as_string());
-	return names;
-}
-
-//閲覧の記録にあるドメインを、まとめて分類に回す。分類待ちのまま残ったものも拾う。force なら、もう分類したものもやり直す
 Reply classify_visited(const DomainDeps& deps, const RequestContext& ctx) {
 	const bool force = http::read_json_object(ctx).at("force").as_bool();
-	const std::vector<std::string> urls = deps.database.with(list_visited_urls);
-	const std::unordered_set<std::string> waiting = queued_domains(deps);
-	std::unordered_set<std::string> seen;
-	int queued = 0;
-	int known = 0;
-	int own = 0;
-	for (const std::string& url : urls) {
-		const std::string domain = domain_of(url);
-		if (domain.empty() || !seen.insert(domain).second) continue;
-		if (net::is_own_host(domain)) {
-			++own;
-			continue;
-		}
-		const Json row = deps.database.with([&](db::Database& db) { return find(db, domain); });
-		if (row.is_null()) {
-			enqueue_new_domain(deps, url);
-			++queued;
-		} else if (force || (row.at("status") == Json("pending") && !waiting.contains(domain))) {
-			enqueue_again(deps, domain);
-			++queued;
-		} else {
-			++known;
-		}
-	}
+	const VisitedDomains visited = visited_domains(deps, force);
+	for (const std::string& domain : visited.to_classify) enqueue_domain(deps, domain);
 	return http::json_reply(Json::object({
-		{ "scanned_urls", urls.size() }, { "unique_domains", seen.size() }, { "queued", queued }, { "skipped_existing", known }, { "skipped_host", own },
-		{ "queue_depth", deps.queue.status().depth }, { "force", force },
+		{ "scanned_urls", visited.urls }, { "unique_domains", visited.unique }, { "queued", visited.to_classify.size() }, { "skipped_existing", visited.known },
+		{ "skipped_host", visited.own }, { "queue_depth", deps.queue.status().depth }, { "force", force },
 	}));
 }
 
@@ -145,13 +145,17 @@ http::Routes routes(const DomainDeps& deps) {
 		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
 	};
 	return {
-		route("POST", "/api/domains/from-url", add_from_url),
+		chains::with_chain(route("POST", "/api/domains/from-url", add_from_url), classification_operation(0x1034, "domain-add"),
+			[deps](const RequestContext&, const Json& params) { return classification(deps, wanted_domain(params)); }, deps.chains),
 		route("GET", "/api/domains", list),
 		route("GET", "/api/domains/{domain}", show),
 		route("PATCH", "/api/domains/{domain}", edit),
-		route("POST", "/api/domains/{domain}/regenerate", classify_again),
+		chains::with_chain(route("POST", "/api/domains/{domain}/regenerate", classify_again), classification_operation(0x1035, "domain-classify"),
+			[deps](const RequestContext& ctx, const Json&) { return classification(deps, classifiable_param(ctx)); }, deps.chains),
 		route("DELETE", "/api/domains/{domain}", erase),
-		route("POST", "/api/domains/recatalog-all", classify_visited),
+		chains::with_chain(route("POST", "/api/domains/recatalog-all", classify_visited), kSweep, [deps](const RequestContext&, const Json& params) {
+			return chains::Order{ kSweepTarget, [deps, force = params.at("force").as_bool()](const chains::WorkPtr& work) { start_sweep(deps, force, work); } };
+		}, deps.chains),
 	};
 }
 

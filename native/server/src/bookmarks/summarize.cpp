@@ -34,7 +34,7 @@ std::string prompt_for(const SummarySource& page) {
 		"TITLE: " + page.title + "\n"
 		"URL: " + page.url + "\n"
 		"\n"
-		"CONTENT:\n" + js::slice_units(page_text(page.html), kMaxPageText);
+		"CONTENT:\n" + js::slice_units(page.text, kMaxPageText);
 }
 
 Json parse_reply(const std::string& reply) {
@@ -62,8 +62,8 @@ std::string page_text(std::string_view html) {
 	return std::string(portus::ecma_trim(out));
 }
 
-Summary summarize(llm::Runner& llm, const SummarySource& page) {
-	const Json reply = parse_reply(llm.run({ .task = llm::Task::summarize, .prompt = prompt_for(page), .tools = {} }));
+Summary summarize(llm::Runner& llm, const SummarySource& page, const runtime::StopFlag& stop) {
+	const Json reply = parse_reply(llm.run({ .task = llm::Task::summarize, .prompt = prompt_for(page), .tools = {}, .stop = stop }));
 	Summary summary;
 	summary.text = js::trimmed(reply.at("summary"));
 	for (const Json& item : reply.at("categories").items()) {

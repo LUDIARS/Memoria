@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <exception>
-#include <future>
 #include <limits>
 #include <numeric>
 #include <string>
@@ -13,6 +12,7 @@
 
 #include "ai_hub/articles.hpp"
 #include "ai_hub/tags.hpp"
+#include "chains/side_by_side.hpp"
 
 namespace memoria::server::ai_hub {
 
@@ -69,20 +69,16 @@ void tag_batch(const DigestDeps& deps, const std::vector<Json>& articles, std::s
 	unit.result(Json::object({ { "updated", updated }, { "failed", end - first - updated } }));
 }
 
-std::size_t tag_all(const DigestDeps& deps, const std::vector<Json>& articles, std::launch policy, chains::Step& unit) {
+std::size_t tag_all(const DigestDeps& deps, const std::vector<Json>& articles, std::size_t at_once, chains::Step& unit) {
 	std::vector<std::size_t> updated((articles.size() + kBatch - 1) / kBatch);
 	for (std::size_t i = 0; i < updated.size(); ++i) unit.plan(batch_part(i));
-	std::vector<std::future<void>> tagging;
-	for (std::size_t i = 0; i < updated.size(); ++i) {
-		tagging.push_back(std::async(policy, [&, i] {
-			(void)unit.attempt(batch_part(i), [&](chains::Step& batch) { tag_batch(deps, articles, i * kBatch, updated[i], batch); });
-		}));
-	}
-	for (std::future<void>& one : tagging) one.get();
+	chains::side_by_side(updated.size(), at_once, [&](std::size_t i) {
+		(void)unit.attempt(batch_part(i), [&](chains::Step& batch) { tag_batch(deps, articles, i * kBatch, updated[i], batch); });
+	});
 	return std::accumulate(updated.begin(), updated.end(), std::size_t{ 0 });
 }
 
-Json tag_again(const DigestDeps& deps, const Json& id, std::size_t most, std::launch policy, chains::Step& step) {
+Json tag_again(const DigestDeps& deps, const Json& id, std::size_t most, std::size_t at_once, chains::Step& step) {
 	step.plan(kSelect);
 	step.plan(kTagging);
 	std::size_t remaining = 0;
@@ -94,19 +90,19 @@ Json tag_again(const DigestDeps& deps, const Json& id, std::size_t most, std::la
 		unit.result(Json::object({ { "considered", taken }, { "remaining", remaining } }));
 		return out;
 	});
-	const std::size_t updated = step.run(kTagging, [&](chains::Step& unit) { return tag_all(deps, articles, policy, unit); });
+	const std::size_t updated = step.run(kTagging, [&](chains::Step& unit) { return tag_all(deps, articles, at_once, unit); });
 	return Json::object({ { "updated", updated }, { "considered", articles.size() }, { "remaining", remaining } });
 }
 
 }
 
 Json retag(const DigestDeps& deps, const Json& id) {
-	const Json done = deps.chains.run_here(kRetagLane, "", [&](chains::Step& step) { return tag_again(deps, id, kEverything, std::launch::deferred, step); });
+	const Json done = deps.chains.run_here(kRetagLane, "", [&](chains::Step& step) { return tag_again(deps, id, kEverything, 1, step); });
 	return Json::object({ { "updated", done.at("updated") }, { "considered", done.at("considered") } });
 }
 
 void start_retag(const DigestDeps& deps, const Json& id, const chains::WorkPtr& work) {
-	deps.chains.run_in_background(work, [deps, id](chains::Step& step) { return tag_again(deps, id, kMostAtOnce, std::launch::async, step); });
+	deps.chains.run_in_background(work, [deps, id](chains::Step& step) { return tag_again(deps, id, kMostAtOnce, kMostAtOnce / kBatch, step); });
 }
 
 }

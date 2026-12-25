@@ -22,6 +22,8 @@ struct Classification {
 };
 //利用者が手で直した行の値は変えない
 void save(db::Database& db, std::string_view process_name, const Classification& found);
+//分類待ちのままなら、取り消したことを残す
+void cancel_pending(db::Database& db, std::string_view process_name);
 void save_failure(db::Database& db, std::string_view process_name, std::string_view error);
 
 //ストアなどで中身が分かったもの。行が無ければ作る。null の項目は前の値を残す

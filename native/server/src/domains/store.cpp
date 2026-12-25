@@ -72,6 +72,10 @@ void update(db::Database& db, std::string_view domain, const Patch& patch) {
 		.run();
 }
 
+void cancel_pending(db::Database& db, std::string_view domain) {
+	db.prepare("UPDATE domain_catalog SET status = 'error', error = '分類を取り消しました' WHERE domain = ? AND status = 'pending'").bind_all(domain).run();
+}
+
 void update_by_user(db::Database& db, std::string_view domain, const Json& changes) {
 	std::string assignments;
 	std::vector<Json> values;

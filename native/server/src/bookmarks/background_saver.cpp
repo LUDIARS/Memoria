@@ -16,7 +16,8 @@ constexpr std::size_t kNoticeUrlUnits = 120;
 
 }
 
-BackgroundSaver::BackgroundSaver(BulkSaveDeps deps, push::Notify notify, portus::Logger log) : deps_(std::move(deps)), notify_(std::move(notify)), log_(std::move(log)), workers_(kWorkers, kMaxWaiting) {}
+BackgroundSaver::BackgroundSaver(BulkSaveDeps deps, push::Notify notify, runtime::StopFlag stop, portus::Logger log)
+	: deps_(std::move(deps)), notify_(std::move(notify)), stop_(std::move(stop)), log_(std::move(log)), workers_(kWorkers, kMaxWaiting) {}
 
 void BackgroundSaver::save(const std::string& url) {
 	if (workers_.submit([this, url] { save_now(url); })) return;
@@ -26,13 +27,13 @@ void BackgroundSaver::save(const std::string& url) {
 
 void BackgroundSaver::save_now(const std::string& url) {
 	try {
-		const portus::Json results = save_urls(deps_, portus::Json::array({ url }));
-		for (const portus::Json& result : results.items()) {
-			const portus::Json* error = result.find("error");
-			if (!error) continue;
-			log_.warn("[share] could not save the page: " + error->as_string());
-			report_failure(url, error->as_string());
-		}
+		const portus::Json result = save_url(deps_, url, stop_);
+		const portus::Json* const error = result.find("error");
+		if (!error) return;
+		log_.warn("[share] could not save the page: " + error->as_string());
+		report_failure(url, error->as_string());
+	} catch (const runtime::Stopped&) {
+		report_failure(url, "本体が終わったので、保存を途中でやめました");
 	} catch (const std::exception& error) {
 		log_.error(std::string("[share] could not save the page: ") + error.what());
 		report_failure(url, "保存の途中で失敗しました");

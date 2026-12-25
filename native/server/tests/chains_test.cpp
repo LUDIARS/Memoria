@@ -1,6 +1,7 @@
 // Domain: service-runtime
 //台帳・仕事・口・画面の相乗りを、本物の糸と記録のファイルで確かめる
 #include "chains/routes.hpp"
+#include "chains/side_by_side.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -495,4 +496,36 @@ TEST(chains_screen, "チェーン: 位置の配信と同じ WebSocket で続き�
 	thread.loop().dispatch_sync([&] { server.reset(); });
 	service.ledger.request_stop();
 	service.ledger.join();
+}
+
+TEST(chain_side_by_side, "チェーン: 並べて進める仕事は決めた本数までで、1 つが投げれば残りは始めない") {
+	std::atomic<int> running = 0;
+	std::atomic<int> most = 0;
+	std::atomic<int> sum = 0;
+	chains::side_by_side(20, 3, [&](std::size_t i) {
+		const int now = ++running;
+		int seen = most;
+		while (now > seen && !most.compare_exchange_weak(seen, now)) {}
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		sum += static_cast<int>(i);
+		--running;
+	});
+	CHECK_EQ(sum.load(), 190);
+	CHECK(most <= 3);
+
+	std::string order;
+	chains::side_by_side(3, 1, [&](std::size_t i) { order += std::to_string(i); });
+	CHECK_STR(order, "012");
+
+	std::atomic<int> begun = 0;
+	bool is_stopped = false;
+	try {
+		chains::side_by_side(100, 2, [&](std::size_t) {
+			++begun;
+			throw runtime::Stopped{};
+		});
+	} catch (const runtime::Stopped&) {
+		is_stopped = true;
+	}
+	CHECK(is_stopped && begun <= 2);
 }

@@ -79,9 +79,9 @@ URL の先のページを取り、保存する。
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面と Discord の Bot が、URL だけでブックマークを足す |
-| 口 | `POST /api/bookmarks/from-url`。チェーン (運び方は未確定) |
+| 口 | `POST /api/bookmarks/from-url`。[チェーン](chain.md) |
 | 認証と認可 | [`鍵 bookmark`](common.md#来てよい相手) |
-| 副作用 | 外のページを取り、HTML のファイルと行を作る。裏で要約を積む |
+| 副作用 | 外のページを取り、HTML のファイルと行を作る。自動の要約を切っていなければ、裏で要約を積む |
 | 使う相手 | `browser`、本体の中の Discord の Bot |
 | `timeoutMs` | 35000。取得 30 秒に、保存の分を足した |
 | `durable` | `true` |
@@ -106,7 +106,7 @@ bookmark-from-url
 
 - 深さは 2、単位は最大 3。取得の決まり (行き先の検査、転送 5 回、4 MiB) は [security-boundaries.md](security-boundaries.md#取得と表示) にある。
 - 同じ URL がもうあれば、単位を足さずに根だけで `succeeded` にする。アクセスの回数は変えない。
-- 要約は、この口が終わった後に列で動く。自動の要約を切っていても積む。
+- 要約は、この口が終わった後に列で動く。自動の要約を切っていれば積まない。
 
 ### 保存の応答とエラー
 
@@ -127,10 +127,10 @@ bookmark-from-url
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | 同じ path。終わるまで答えない。新しい行なら `201` と `id`、`title`、`queued`、`queueDepth`、もうあれば `200` と `duplicate`、`id` |
+| 今の口 | `ctx` が無ければ、終わるまで答えない。新しい行なら `201` と `id`、`title`、`queued`、`queueDepth`、もうあれば `200` と `duplicate`、`id` |
 | 今のエラー | `400 url (http/https) required`、`502 fetch / save failed: <理由>` |
 | 今の相手 | 画面 (`ui/bookmarks/screens.cpp`)、Discord の Bot (`discord/own_api.cpp`。300 秒待つ) |
-| 変わること | 遅いページでも、すぐに答えが返る。同時に頼んだ同じ URL を、2 回取りに行かない |
+| 変わったこと | チェーンでは、遅いページでもすぐに答えが返る。同時に頼んだ同じ URL を、2 回取りに行かない |
 | 並べて動かす間 | 両方が新しい口に替わるまで今の応答を残す |
 
 ## bookmark.item.list
@@ -217,7 +217,7 @@ bookmark-from-url
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、要約の失敗したものや古いものを作り直させる |
-| 口 | `POST /api/bookmarks/{id}/resummarize`。チェーン (運び方は未確定) |
+| 口 | `POST /api/bookmarks/{id}/resummarize`。[チェーン](chain.md) |
 | 認証と認可 | [`鍵 bookmark`](common.md#来てよい相手)。`Content-Type` は問わない |
 | 副作用 | 行を `pending` にし、できた要約と分類で置き換える。LLM を呼ぶ。5 件か 5 分ごとに、端末へ通知を送る |
 | `timeoutMs` | 760000。1 件 190 秒 (LLM の 180 秒と、読み書きの分) に、前の 3 件を待つ分を足した |
@@ -225,6 +225,7 @@ bookmark-from-url
 | 同時に進める数 | 同じ `id` は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 1 つずつ動かし、待ちは 3 つまで。超えたら `CHAIN_BUSY` |
 
 要求は path の `id` だけ。本文は読まない。
+取り消すと、前の要約があれば `status` を `done` に戻し、無ければ `error` (「要約を取り消しました」) にする。
 
 ### 要約のチェーンの形
 
@@ -261,9 +262,9 @@ bookmark-summary
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | 同じ path。`{ "ok": true, "queued": true, "queueDepth": n }` をすぐ返す。行が無ければ `404 not found`、ファイルが無ければ `404 html file missing` |
+| 今の口 | `ctx` が無ければ、`{ "ok": true, "queued": true, "queueDepth": n }` をすぐ返す。行が無ければ `404 not found`、ファイルが無ければ `404 html file missing` |
 | 今の相手 | 画面 (`ui/bookmarks/detail_view.cpp`)。4 秒ごとに読み直して `status` を見る |
-| 変わること | 終わりが push で届く。二重に頼んでも一つになる |
+| 変わったこと | チェーンでは、終わりが push で届き、二重に頼んでも一つになる。取り消せる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## bookmark.bundle.export

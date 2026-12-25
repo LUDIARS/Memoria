@@ -164,10 +164,10 @@ dig-session
 
 `POST /api/dig/{id}/save`。調査の出典などの URL を、まとめてブックマークにする。
 
-木、単位、上限、要求の `urls`、応答は [visit.bookmark](visit.md#visitbookmark) と同じで、チェーン (運び方は未確定) とする。
+木、単位、上限、要求の `urls`、応答は [visit.bookmark](visit.md#visitbookmark) と同じ[チェーン](chain.md)で、根の名前だけが `dig-page-save` になる。同時に進める数も合わせて数える。
 path の `id` は使わない。無い調査の番号でも、`urls` をそのまま保存する。`urls` が配列でなければ `400 urls[] required`。
 
-切り替え: 今は、全部のページを順に取り終わるまで答えない。相手は画面 (`ui/dig/screens.cpp`) だけ。
+切り替え: `ctx` が無ければ、全部のページを順に取り終わるまで答えない。相手は画面 (`ui/dig/screens.cpp`) だけ。
 
 ## wordcloud.create
 

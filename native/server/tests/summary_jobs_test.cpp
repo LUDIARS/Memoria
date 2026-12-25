@@ -12,6 +12,7 @@
 #include "bookmarks/summarize.hpp"
 #include "llm/reply_json.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -58,8 +59,11 @@ TEST(summary_interrupted, "要約: 本体が終わるときに途中だった分
 		options.config = [&] { return llm::load_config(database.with(settings::load), [](const char*) { return std::nullopt; }); };
 		options.stop = std::make_shared<const std::atomic<bool>>(true);
 		llm::Runner llm(std::move(options));
+		const runtime::TempDir records("memoria-summary-test");
+		chains::Ledger ledger(records.path(), portus::Logger{});
+		ledger.request_stop();
 		jobs::FifoQueue queue{ portus::Logger{} };
-		CHECK_EQ(bookmarks::enqueue_pending_summaries({ database, files, llm, queue }), std::size_t{ 1 });
+		CHECK_EQ(bookmarks::enqueue_pending_summaries({ database, files, llm, queue, ledger }), std::size_t{ 1 });
 		while (queue.status().depth > 0) std::this_thread::yield();
 		CHECK_STR(database.with([](db::Database& opened) { return testing_support::scalar_text(opened, "SELECT status || ':' || COALESCE(error, '-') FROM bookmarks"); }), "pending:-");
 	}
@@ -80,7 +84,7 @@ public:
 	SummaryBench(const SummaryBench&) = delete;
 	SummaryBench& operator=(const SummaryBench&) = delete;
 
-	[[nodiscard]] bookmarks::SummaryDeps deps() { return { database_, files_, llm_, queue_ }; }
+	[[nodiscard]] bookmarks::SummaryDeps deps() { return { database_, files_, llm_, queue_, chains_ }; }
 	void run(const char* sql) {
 		database_.with([&](db::Database& db) { db.exec(sql); });
 	}
@@ -115,6 +119,8 @@ private:
 	bookmarks::HtmlFiles files_;
 	db::SharedDatabase database_;
 	llm::Runner llm_;
+	runtime::TempDir records_{ "memoria-summary-test" };
+	chains::Ledger chains_{ records_.path(), portus::Logger{} };
 	jobs::FifoQueue queue_;
 };
 

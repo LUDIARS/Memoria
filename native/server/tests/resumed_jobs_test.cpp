@@ -107,8 +107,8 @@ TEST(resumed_catalogs, "分類: 待ちのまま残ったものを、新しい順
 		"INSERT INTO domain_catalog (domain, status) VALUES ('done.test', 'done');"
 		"INSERT INTO applications (process_name, status) VALUES ('a.exe', 'pending'), ('b.exe', 'done');"
 		"INSERT INTO page_metadata (url, status) VALUES ('https://a.test/', 'pending'), ('https://b.test/', 'error')");
-	CHECK_EQ(domains::enqueue_pending_domains({ bench.database, bench.llm, bench.queue, bench.stop }), std::size_t{ 20 });
-	CHECK_EQ(applications::enqueue_pending_applications({ bench.database, bench.llm, bench.queue }), std::size_t{ 1 });
+	CHECK_EQ(domains::enqueue_pending_domains({ bench.database, bench.llm, bench.queue, bench.chains }), std::size_t{ 20 });
+	CHECK_EQ(applications::enqueue_pending_applications({ bench.database, bench.llm, bench.queue, bench.chains }), std::size_t{ 1 });
 	CHECK_EQ(page_metadata::enqueue_pending_pages({ bench.database, bench.llm, bench.queue, bench.stop, {} }), std::size_t{ 1 });
 }
 
