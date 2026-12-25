@@ -256,7 +256,7 @@ Steam の遊んだ時間の控えを、今すぐ取る。
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、次の自動の控えを待たずに取らせる |
-| 口 | `POST /api/activity/steam/sample-now`。チェーン (運び方は未確定)。Steam の Web API を待つ |
+| 口 | `POST /api/activity/steam/sample-now`。チェーン。Steam の Web API を待つ |
 | 副作用 | 控えの行が、ゲームの数だけ増える。続けて、名前の分からないゲームを裏で調べる |
 | `timeoutMs` | 20000。Web API 10 秒に、ファイルの読み取りと保存の分を足した |
 | `durable` | `true` |
@@ -292,9 +292,9 @@ steam-snapshot
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。終わるまで答えない。`{ source, count, error? }` を、失敗も含めて 200 で返す。どちらも読めなければ `source` は `none`。Web API が失敗してファイルで済んだときは、`error` が無い |
+| `ctx` が無いとき | 終わるまで答えない。`{ source, count, error? }` を、失敗も含めて 200 で返す。どちらも読めなければ `source` は `none`。Web API が失敗してファイルで済んだときは、`error` が無い |
 | 今の相手 | 画面 (`ui/worklog/app_usage_view.cpp`)。決まった間隔の控えは、口を通らない |
-| 変わること | DB に書けなかったことが分かる。今は、`count` だけが返り、失敗はログにだけ残る |
+| 変わること | DB に書けなかったことが、`save` の失敗で分かる。`ctx` が無ければ、`count` が 0 になり、`error` に理由が入る |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## steam.name.resolve
@@ -304,7 +304,7 @@ steam-snapshot
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、`appid:…` と出ているゲームの名前を引かせる |
-| 口 | `POST /api/activity/steam/resolve-now`。チェーン (運び方は未確定)。1 回に 30 件まで |
+| 口 | `POST /api/activity/steam/resolve-now`。チェーン。1 回に 30 件まで |
 | 副作用 | 名前の控えと、控えの行の名前を書く。分かったゲームは、アプリの辞書にも載せる |
 | `timeoutMs` | 340000。1 件 10 秒と間の 0.6 秒を 30 件分に、保存の分を足した |
 | `durable` | `true` |
@@ -333,7 +333,7 @@ steam-names
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。全部終わるまで答えない。`{ resolved, notFound, errors }` を 200 で返す |
+| `ctx` が無いとき | 全部終わるまで答えない。`{ resolved, notFound, errors }` を 200 で返す |
 | 今の相手 | 画面 (`ui/worklog/app_usage_view.cpp`)。控えを取った後の分は、口を通らず裏で動く |
-| 変わること | 待つ間、要求の糸を使わない。裏のものと重ねて聞かなくなる |
+| 変わること | 待つ間、要求の糸を使わない。裏のものが動いていれば、そこへ相乗りする |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |

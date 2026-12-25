@@ -91,6 +91,14 @@
 | `0x1043`、`0x1044`、`0x1045` | [`book.release.check`](books.md#bookreleasecheck)、[`book.suggestion.refresh`](books.md#booksuggestionrefresh)、[`book.weekly.run`](books.md#bookweeklyrun) |
 | `0x1046`、`0x1047` | [`briefing.report.preview`](briefing.md#briefingreportpreview)、[`briefing.report.send`](briefing.md#briefingreportsend) |
 | `0x1048`、`0x1049` | [`discord.message.announce`](discord.md#discordmessageannounce)、[`discord.recommendation.post`](discord.md#discordrecommendationpost) |
+| `0x1060`、`0x1061` | [`steam.snapshot.take`](activity.md#steamsnapshottake)、[`steam.name.resolve`](activity.md#steamnameresolve) |
+| `0x1062`、`0x106a` | [`line.test.send`](line.md#linetestsend)、[`line.webhook.receive`](line.md#linewebhookreceive) |
+| `0x1063`、`0x1064` | [`llm.usage.remaining.read`](llm-usage.md#llmusageremainingread)、[`llm.usage.sync.start`](llm-usage.md#llmusagesyncstart) |
+| `0x1065` | [`throughput.day.collect`](dev-throughput.md#throughputdaycollect) |
+| `0x1066` | [`location.place.resolve`](visit.md#locationplaceresolve) |
+| `0x1067` | [`search.report.create`](clever-search.md#searchreportcreate) |
+| `0x1068` | [`goal.evaluation.list`](goal.md#goalevaluationlist) |
+| `0x1069` | [`presence.rule.test`](presence.md#presenceruletest) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
 
 ## テスト

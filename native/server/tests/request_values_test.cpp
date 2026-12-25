@@ -149,6 +149,8 @@ TEST(line_unreachable, "LINE の試し送り: つながらないときは 502 �
 		db.prepare("INSERT INTO app_settings (key, value) VALUES ('features.line.channel_access_token', 'fake'), ('features.line.to', 'U1')").run();
 	});
 	const line::Api api{ "http://127.0.0.1:1", {} };
-	const std::string reply = answer(line::routes(database, [](const std::string&) { return std::optional<std::string>(); }, api), "POST", "/api/line/test", "{}");
+	const runtime::TempDir ledger_dir("memoria-test");
+	chains::Ledger ledger(ledger_dir.path(), portus::Logger{});
+	const std::string reply = answer(line::routes(database, [](const std::string&) { return std::optional<std::string>(); }, api, ledger), "POST", "/api/line/test", "{}");
 	CHECK_STR(reply, R"(502 {"ok":false,"error":"LINE につながりませんでした","reason":"LINE につながりませんでした"})");
 }

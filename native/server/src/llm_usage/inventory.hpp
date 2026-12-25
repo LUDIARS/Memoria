@@ -7,10 +7,10 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "llm/llm_config.hpp"
-#include "runtime/stop.hpp"
 
 namespace memoria::server::llm_usage {
 
@@ -28,11 +28,10 @@ struct InventoryDeps {
 	db::SharedDatabase& database;
 	EnvLookup env;
 	llm::Config llm;
-	runtime::StopFlag stop;
 };
 
-//相手が答えなければ、その項目を「分からない」にして続ける。停止は runtime::Stopped
-[[nodiscard]] InventorySnapshot capture_inventory(const InventoryDeps& deps);
+//数えるものごとに step の下の単位にする。相手が答えなければ、その項目を「分からない」にして続ける。停止は runtime::Stopped
+[[nodiscard]] InventorySnapshot capture_inventory(const InventoryDeps& deps, chains::Step& step);
 
 void save_inventory(db::Database& db, const InventorySnapshot& snapshot);
 //新しい順に 90 日分。前の行との差も付ける

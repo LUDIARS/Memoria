@@ -116,7 +116,6 @@ namespace {
 constexpr std::size_t kWorkerThreads = 16;
 constexpr std::size_t kMaxWaitingRequests = 8;		//外や LLM を待つ要求が使える糸。残りは、死活の確認やすぐ答えられる経路のために空けておく
 constexpr std::int64_t kMsPerSecond = 1000;
-constexpr std::int64_t kMaxLineWaitMs = 4000;		//Concordia が LINE の中継を諦める 5 秒より短く
 constexpr double kMaxSharedTasks = 5000;		//性格の傾向の計算に使うタスク
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
 constexpr std::size_t kMaxOpenBodyBytes = 16 * 1024 * 1024;		//これより大きな本文は、同じ端末からと確かめてから読む
@@ -179,12 +178,12 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  }),
 	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
 	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
-	  dev_throughput_({ .database = database_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
+	  dev_throughput_({ .database = database_, .chains = ledger_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
 	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ }, ledger_ }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
 	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
 	  usage_sync_({
-		  .database = database_, .env = shared::read_env,
+		  .database = database_, .env = shared::read_env, .chains = ledger_,
 		  .llm_config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
 		  .stop = is_stopping_, .log = log_,
 	  }),
@@ -341,7 +340,7 @@ steam::CollectorDeps App::steam_deps() {
 		const bool is_game = app.type == "game" || app.type == "demo";
 		applications::save_known(db, "steam:" + js::to_string(appid), { app.name, is_game ? "game" : "other", app.short_description, app.header_image });
 	};
-	return { database_, shared::read_env, is_stopping_, register_application, log_ };
+	return { database_, ledger_, shared::read_env, is_stopping_, register_application, log_ };
 }
 
 activity::SamplerDeps App::sampler_deps() {
@@ -493,16 +492,16 @@ void App::resume_jobs() {
 
 line_relay::Actions App::line_relay_actions() {
 	return {
-		.create_task = [this](const std::string& title, const std::string& request_key, std::int64_t now_ms) {
+		.create_task = [this](const std::string& title, const std::string& request_key, const line_relay::Moment& at) {
 			const portus::Json input = portus::Json::object({ { "source_ref", "line:" + request_key }, { "title", title }, { "details", "" }, { "status", "todo" }, { "kind", "task" },
 				{ "creator_type", "human" }, { "due_at", nullptr }, { "category", nullptr } });
-			const tasks::ActioTasks hurried = tasks_until(now_ms + kMaxLineWaitMs);
+			const tasks::ActioTasks hurried = tasks_until(at.until_ms);
 			tasks::JournalDeps journal = task_journal(hurried);
-			return tasks::create_task(journal, input, now_ms).at("title").as_string();
+			return tasks::create_task(journal, input, at.now_ms).at("title").as_string();
 		},
-		.list_today_tasks = [this](std::int64_t now_ms) {
+		.list_today_tasks = [this](const line_relay::Moment& at) {
 			std::vector<std::string> titles;
-			for (const portus::Json& task : tasks::select_active(tasks_until(now_ms + kMaxLineWaitMs), {}, now_ms)) titles.push_back(task.at("title").as_string());
+			for (const portus::Json& task : tasks::select_active(tasks_until(at.until_ms), {}, at.now_ms)) titles.push_back(task.at("title").as_string());
 			return titles;
 		},
 		.append_diary = [this](const std::string& line, std::int64_t now_ms) {
@@ -535,7 +534,7 @@ bookmarks::BulkSaveDeps App::bulk_save_deps() {
 std::vector<portus::RouteDef> App::route_table() {
 	//並びは Node 版 (server/index.ts) の登録の順
 	http::Routes local;		//LLM 使用量の受け口と、それより後ろ。同じ端末からだけ通す
-	http::append(local, llm_usage::routes({ database_, usage_sync_, shared::read_env, is_stopping_ }));
+	http::append(local, llm_usage::routes({ database_, usage_sync_, ledger_, shared::read_env, is_stopping_ }));
 	http::append(local, health::routes(version_));
 	http::append(local, agents::routes({
 		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,
@@ -543,12 +542,12 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));
 	http::append(local, discord::routes(database_, bot_, shared::read_env, ledger_));
-	http::append(local, home_presence::routes(home_notice_deps(), shared::read_env));
-	http::append(local, line::routes(database_, shared::read_env, line_api_));
-	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env));
+	http::append(local, home_presence::routes(home_notice_deps(), shared::read_env, ledger_));
+	http::append(local, line::routes(database_, shared::read_env, line_api_, ledger_));
+	http::append(local, line_relay::routes({ database_, line_relay_actions(), log_ }, shared::read_env, ledger_));
 	http::append(local, activity::app_routes(database_, samplers_));
 	http::append(local, applications::routes(application_deps()));
-	http::append(local, steam::routes(database_, steam_));
+	http::append(local, steam::routes(database_, steam_, ledger_));
 	http::append(local, personality::routes({
 		.database = database_,
 		.tasks = [this] { return tasks_.list({ .kind = "all", .limit = kMaxSharedTasks }); },
@@ -573,10 +572,11 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, locations::routes({
 		.database = database_, .inbox = inbox_,
 		.place_names = {
-			.resolve_batch = [this](double limit, double step_ms) { return place_names_.resolve_batch(limit, step_ms); },
+			.unresolved = [this](double limit) { return place_names_.unresolved_fixes(limit); },
+			.resolve = [this](std::span<const place_names::Fix> fixes, double step_ms, const runtime::StopFlag& stop) { return place_names_.resolve_each(fixes, step_ms, stop); },
 			.recent_errors = [this] { return place_names_.recent_errors(); },
 		},
-		.env = shared::read_env,
+		.env = shared::read_env, .chains = ledger_,
 	}));
 	http::append(local, bookmarks::transfer_routes(database_, html_files_));
 	http::append(local, bookmarks::share_routes([this](const std::string& url) { background_saver_.save(url); }));
@@ -601,10 +601,10 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, release_watch::routes(database_, releases_));
 	http::append(local, books::routes(book_jobs_, ledger_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
-	http::append(local, dev_throughput::routes(database_, dev_throughput_));
+	http::append(local, dev_throughput::routes(database_, dev_throughput_, ledger_));
 	http::append(local, briefing::routes(briefing_materials(), briefing_to_discord(), ledger_));
 	http::append(local, rail_status::routes(rail_board_));
-	http::append(local, goals::routes(database_, goal_source()));
+	http::append(local, goals::routes(database_, goal_source(), ledger_));
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));
 	http::append(local, ai_hub::making_routes(ai_hub_deps()));
@@ -658,7 +658,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, meals::routes(meal_deps()));
 	http::append(table, tasks::routes(task_journal(tasks_)));
 	http::append(table, external_chat::routes(database_));
-	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
+	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }, ledger_, log_));
 	http::append(table, chains::routes(ledger_));
 	http::append(table, http::same_machine_or_extension(std::move(local), kExtensionRoutes, shared::read_env));
 	table = http::limit_waiting(std::move(table), waiting_routes(), kMaxWaitingRequests);

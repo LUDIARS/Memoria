@@ -1,8 +1,6 @@
 // Domain: line-integration
 #pragma once
 //LINE の 1 つの出来事への返事 (server/line-relay/conversation.ts)。本文と返事の鍵 (replyToken) は記録に出さない
-#include <cstdint>
-
 #include <portus/json.hpp>
 #include <portus/log.hpp>
 
@@ -22,10 +20,11 @@ struct Answer {
 	portus::Json messages = portus::Json::array();
 	bool is_linked = false;			//この出来事でつながった
 	bool is_unlinked = false;		//この出来事でつながりが消えた
+	//できなかったときの種類。actio-unavailable・storage-failed。messages は、そのことを伝える文になる
+	const char* failure = nullptr;
 };
 
 //失敗しても例外にせず、その出来事への返事にする (同じ要求の、ほかの出来事への返事を失わないため)
-//now_ms は要求が届いた時刻。相手を待てる時間も、ここから数える
-[[nodiscard]] Answer answer(const ConversationDeps& deps, const Event& event, std::int64_t now_ms);
+[[nodiscard]] Answer answer(const ConversationDeps& deps, const Event& event, const Moment& at);
 
 }

@@ -328,6 +328,7 @@ add_library(memoria_server_core STATIC
 	src/line_relay/pending.cpp
 	src/line_relay/relay.cpp
 	src/line_relay/routes.cpp
+	src/line_relay/talk_turns.cpp
 	src/line_relay/text.cpp
 	src/line_relay/token.cpp
 	src/llm/catalog.cpp
@@ -976,6 +977,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/repo_watch_test.cpp
 		tests/request_path_test.cpp
 		tests/request_values_test.cpp
+		tests/outside_chain_test.cpp
 		tests/resumed_jobs_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp

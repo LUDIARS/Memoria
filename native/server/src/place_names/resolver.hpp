@@ -1,8 +1,11 @@
 // Domain: location-and-presence
 #pragma once
 //GPS の点を、日本語の場所の名前にする (server/lib/place-resolver.ts)。近くの分かっている点 → 施設 → 住所の順
+#include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <span>
+#include <vector>
 
 #include <portus/json.hpp>
 #include <portus/log.hpp>
@@ -35,8 +38,10 @@ public:
 	void start();
 	//届いたばかりの点を、届けた端末を待たせずに調べる
 	void resolve_in_background(const Fix& fix);
-	//まだ調べていない点を新しい順に limit 件、1 件ごとに step_ms ずつ空けて調べる。{ processed, ok, failed }
-	portus::Json resolve_batch(double limit, double step_ms);
+	//まだ調べていない点。新しい順に limit 件
+	[[nodiscard]] std::vector<Fix> unresolved_fixes(double limit) const;
+	//渡した点を順に、1 件ごとに step_ms ずつ空けて調べる。戻り値は、名前の分からなかった数
+	std::size_t resolve_each(std::span<const Fix> fixes, double step_ms, const runtime::StopFlag& stop) const;
 	[[nodiscard]] portus::Json recent_errors() const { return errors_.list(); }
 
 	//起動のあとの分を待つ。App の停止の印を立ててから呼ぶ

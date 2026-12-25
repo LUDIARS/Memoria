@@ -5,6 +5,7 @@
 #include <memory>
 #include <mutex>
 
+#include "chains/ledger.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "http/route_table.hpp"
@@ -18,6 +19,7 @@ struct RouteDeps {
 	Inbox& inbox;
 	PlaceNames place_names;
 	EnvLookup env;
+	chains::Ledger& chains;
 	std::shared_ptr<std::mutex> resolving = nullptr;		//場所の名前をまとめて調べている間、持つ (routes が作る)
 };
 

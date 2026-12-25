@@ -2,11 +2,14 @@
 #include "home_presence/routes.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 #include <lapilli/js_math.hpp>
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "home_presence/place.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
@@ -23,6 +26,8 @@ namespace {
 constexpr double kMsPerMinute = 60'000;
 constexpr int kNotFound = 404;
 constexpr int kConflict = 409;
+constexpr const char* kNoDestination = "送り先がありません";
+const chains::Operation kTest{ .number = 0x1069, .root = "presence-test", .timeout_ms = 160'000, .lane = "presence-test", .max_running = 4, .is_same_machine_only = true, .is_durable = true };
 
 //画面で選べる分類。登録したものの控え
 Json registered_categories(const settings::Values& values) {
@@ -84,22 +89,44 @@ Reply update(db::Database& db, const Json& body) {
 	return http::json_reply(Json::object({ { "ok", true }, { "config", to_json(load_config(values)) }, { "rules", to_json(load_rules(values)) } }));
 }
 
-Reply send_test(const NoticeDeps& deps, const std::string& id) {
+//見つからなければ nullopt
+std::optional<Rule> find_rule(const NoticeDeps& deps, const std::string& id) {
 	const std::vector<Rule> rules = load_rules(deps.database.with(settings::load));
 	const auto rule = std::ranges::find(rules, id, &Rule::id);
-	if (rule == rules.end()) return http::json_reply(Json::object({ { "ok", false }, { "reason", "not_found" } }), kNotFound);
-	if (rule->destinations.empty()) return http::json_reply(Json::object({ { "ok", false }, { "reason", "送り先がありません" } }), kConflict);
-	const Outcome outcome = send_rule(deps, *rule, WhenEmpty::send, portus::now_ms());
+	return rule == rules.end() ? std::nullopt : std::optional(*rule);
+}
+
+Json results_view(const Outcome& outcome) {
 	Json results = Json::array();
 	for (const SendResult& result : outcome.results) {
 		results.push_back(Json::object({ { "kind", result.kind }, { "ok", result.is_ok }, { "reason", result.is_ok ? Json() : Json(result.reason) } }));
 	}
-	return http::json_reply(Json::object({ { "ok", outcome.is_sent() }, { "count", outcome.task_count }, { "results", std::move(results) } }), outcome.is_sent() ? 200 : kConflict);
+	return results;
+}
+
+Reply send_test(const NoticeDeps& deps, const std::string& id) {
+	const std::optional<Rule> rule = find_rule(deps, id);
+	if (!rule) return http::json_reply(Json::object({ { "ok", false }, { "reason", "not_found" } }), kNotFound);
+	if (rule->destinations.empty()) return http::json_reply(Json::object({ { "ok", false }, { "reason", kNoDestination } }), kConflict);
+	const Outcome outcome = send_rule(deps, *rule, WhenEmpty::send, portus::now_ms());
+	return http::json_reply(Json::object({ { "ok", outcome.is_sent() }, { "count", outcome.task_count }, { "results", results_view(outcome) } }), outcome.is_sent() ? 200 : kConflict);
+}
+
+chains::Order test_order(const NoticeDeps& deps, const std::string& id, chains::Ledger& ledger) {
+	const std::optional<Rule> rule = find_rule(deps, id);
+	if (!rule) throw chains::not_found("not_found");
+	if (rule->destinations.empty()) throw chains::not_configured(kNoDestination);
+	return { id, [&ledger, deps, rule = *rule](const chains::WorkPtr& work) {
+		ledger.run_in_background(work, [deps, rule](chains::Step& step) {
+			const Outcome outcome = send_rule(deps, rule, portus::now_ms(), step);
+			return Json::object({ { "count", outcome.task_count }, { "results", results_view(outcome) } });
+		});
+	} };
 }
 
 }
 
-http::Routes routes(NoticeDeps deps, const EnvLookup& env) {
+http::Routes routes(NoticeDeps deps, const EnvLookup& env, chains::Ledger& ledger) {
 	db::SharedDatabase& database = deps.database;
 	return http::require_scope(http::Scope::admin, env, {
 		portus::RouteDef("GET", "/api/home-presence", [&database](RequestContext&) { return database.with(show); }),
@@ -107,7 +134,8 @@ http::Routes routes(NoticeDeps deps, const EnvLookup& env) {
 			const Json body = http::read_json_object(ctx);
 			return database.with([&](db::Database& db) { return update(db, body); });
 		}),
-		portus::RouteDef("POST", "/api/home-presence/rules/{id}/test", [deps = std::move(deps)](RequestContext& ctx) { return send_test(deps, http::text_param(ctx, "id")); }),
+		chains::with_chain({ "POST", "/api/home-presence/rules/{id}/test", [deps](RequestContext& ctx) { return send_test(deps, http::text_param(ctx, "id")); } }, kTest,
+			[deps, &ledger](const RequestContext& ctx, const Json&) { return test_order(deps, http::text_param(ctx, "id"), ledger); }, ledger),
 	});
 }
 

@@ -43,22 +43,21 @@ bool can_send(const Senders& senders, const Destination& destination) {
 
 }
 
+SendResult send_one(const Destination& destination, const std::string& text, const Senders& senders) {
+	const char* kind = destination.kind();
+	const auto failed = [kind](const char* failure, std::string reason) { return SendResult{ .kind = kind, .is_ok = false, .reason = std::move(reason), .failure = failure }; };
+	if (!can_send(senders, destination)) return failed("not-connected", std::string(kind) + " は未起動");
+	try {
+		const bool is_sent = destination.is_line ? senders.line(text) : senders.discord(destination.channel, text);
+		return is_sent ? SendResult{ .kind = kind, .is_ok = true, .reason = {} } : failed("refused", std::string(kind) + " へ送れませんでした");
+	} catch (const std::exception& error) {
+		return failed("unreachable", error.what());
+	}
+}
+
 std::vector<SendResult> send_to(const std::vector<Destination>& destinations, const std::string& text, const Senders& senders) {
 	std::vector<SendResult> results;
-	for (const Destination& destination : destinations) {
-		SendResult result{ .kind = destination.kind(), .is_ok = false, .reason = {} };
-		if (!can_send(senders, destination)) {
-			result.reason = std::string(result.kind) + " は未起動";
-		} else {
-			try {
-				result.is_ok = destination.is_line ? senders.line(text) : senders.discord(destination.channel, text);
-				if (!result.is_ok) result.reason = std::string(result.kind) + " へ送れませんでした";
-			} catch (const std::exception& error) {
-				result.reason = error.what();
-			}
-		}
-		results.push_back(std::move(result));
-	}
+	for (const Destination& destination : destinations) results.push_back(send_one(destination, text, senders));
 	return results;
 }
 

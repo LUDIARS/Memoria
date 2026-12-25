@@ -292,7 +292,7 @@ page-save
 | 項目 | 内容 |
 |---|---|
 | 目的 | 利用者が、地図の鍵を入れた後などに、残った点の名前を調べ直す |
-| 口 | `POST /api/locations/resolve-all`。チェーン (運び方は未確定) |
+| 口 | `POST /api/locations/resolve-all`。チェーン |
 | 副作用 | 点の場所の名前を書く。緯度と経度を Google の地図へ送る |
 | `timeoutMs` | 5600000。500 点を、一点 11 秒 (問い合わせ 5 秒 × 2 と間の 1 秒) で順に調べる 5500 秒に、読み書きの分を足した |
 | `durable` | `true`。調べた分は残る |
@@ -301,7 +301,7 @@ page-save
 | 要求 | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `limit` | 数 | 任意 | 1〜500、既定 100 |
-| `step_ms` | 数 | 任意 | 一点ごとに空ける時間。既定 150。チェーンでは 1000 まで (今は 60000 まで) |
+| `step_ms` | 数 | 任意 | 一点ごとに空ける時間。既定 150。1000 まで |
 | `reset` | 真偽か 1 | 任意 | `true` なら、前に失敗した点も調べ直す |
 
 ```text
@@ -315,7 +315,7 @@ place-names
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `pick` | - | 必須 | `points:整数, reset:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
+| `pick` | - | 必須 | `points:整数, reset:整数` | `storage-failed` (再試行可、`none`)、`already-running` (再試行可、`partial`) | 自分 (DB) | 1 秒、上限 5 秒 |
 | `points` | `pick` | 必須 | なし。子をまとめるだけ | `unit-limit` | 自分 | 子による |
 | `point-batch` × 50 点ごと (10 まで) | 前の束 | 任意 | `ok:整数, failed:整数` | `storage-failed` (再試行可、`partial`) | Google の地図 | 上限 550 秒 |
 

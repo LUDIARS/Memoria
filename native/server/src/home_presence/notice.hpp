@@ -8,6 +8,7 @@
 
 #include <portus/log.hpp>
 
+#include "chains/work.hpp"
 #include "db/shared_database.hpp"
 #include "home_presence/destinations.hpp"
 #include "home_presence/settings.hpp"
@@ -34,6 +35,9 @@ struct Outcome {
 enum class WhenEmpty { follow_rule, send };		//当たるタスクが無いとき
 //DB の鍵を離して呼ぶ (Actio と送り先の返事を待つ)。タスクを読めなければ std::exception
 [[nodiscard]] Outcome send_rule(const NoticeDeps& deps, const Rule& rule, WhenEmpty when_empty, std::int64_t now_ms);
+
+//同じことを、step の下の単位に分け、送り先へ並べて送る。1 つも届かなければ chains::Failure
+[[nodiscard]] Outcome send_rule(const NoticeDeps& deps, const Rule& rule, std::int64_t now_ms, chains::Step& step);
 
 //event に当たる決まりを、すべて送る。1 つの失敗で、ほかを止めない
 void announce(const NoticeDeps& deps, Event event, std::int64_t now_ms);

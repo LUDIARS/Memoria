@@ -17,6 +17,7 @@
 #include "llm_usage/price.hpp"
 #include "llm_usage/store.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -145,7 +146,9 @@ TEST(usage_sync_runs_once, "使用量: 重ねて頼んでも 1 つしか動か�
 	db::ensure_all_schemas(db);
 	db::SharedDatabase shared(std::move(db));
 	const auto stop = std::make_shared<std::atomic<bool>>(false);
-	llm_usage::UsageSync sync({ shared, home.env(), [] { return llm::Config{}; }, stop, portus::Logger() });
+	const runtime::TempDir ledger_dir("memoria-test");
+	chains::Ledger ledger(ledger_dir.path(), portus::Logger{});
+	llm_usage::UsageSync sync({ shared, home.env(), ledger, [] { return llm::Config{}; }, stop, portus::Logger() });
 	CHECK_STR(sync.status().at("state").as_string(), "idle");
 	const Json first = sync.start();
 	CHECK_STR(first.at("state").as_string(), "running");
