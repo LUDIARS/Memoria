@@ -58,6 +58,19 @@ TEST(domain_chain_fails, "ドメインのチェーン: 開けなければ、前�
 	CHECK_EQ(desk.queue.snapshot().at("history").items().front().at("error").is_null(), true);
 }
 
+TEST(domain_llm_failure, "分類の失敗: 初めて見たドメインはページの題を残し、頼まれた分類は行の中身に触らない") {
+	Desk desk({ chat_reply("よめない") });
+	desk.run("INSERT INTO page_visits (url) VALUES ('https://seen.test/a')");
+	(void)desk.begin("/api/domains/recatalog-all");
+	CHECK_STR(desk.finish().at("data").at("failed").dump(), "1");
+	CHECK_STR(desk.text("SELECT title || '|' || description || '|' || status FROM domain_catalog WHERE domain = 'seen.test'"), "seen.test の題||error");
+
+	Desk asked({ chat_reply("よめない") });
+	(void)asked.begin("/api/domains/from-url", R"(,"url":"asked.test")");
+	CHECK_STR(status_of(asked.finish(), "describe"), "failed: llm-failed");
+	CHECK_STR(asked.text("SELECT (title IS NULL) || (description IS NULL) || status FROM domain_catalog WHERE domain = 'asked.test'"), "11error");
+}
+
 TEST(domain_chain_cancel, "ドメインのチェーン: 取り消すと、分類待ちのまま残らない") {
 	Desk desk({ "" });
 	(void)desk.begin("/api/domains/from-url", R"(,"url":"a.test")");
