@@ -2,6 +2,7 @@
 #include "weather/asked_location.hpp"
 
 #include <cmath>
+#include <limits>
 
 #include "http/reply.hpp"
 #include "http/request.hpp"
@@ -17,7 +18,8 @@ std::optional<portus::Reply> refuse_when_disabled(db::SharedDatabase& database) 
 }
 
 std::optional<geo::Point> location_query(const portus::RequestContext& ctx) {
-	const geo::Point at{ http::number_query(ctx, "lat", 0), http::number_query(ctx, "lon", 0) };
+	constexpr double kMissing = std::numeric_limits<double>::quiet_NaN();
+	const geo::Point at{ http::number_query(ctx, "lat", kMissing), http::number_query(ctx, "lon", kMissing) };
 	if (!std::isfinite(at.latitude) || !std::isfinite(at.longitude)) return std::nullopt;
 	return at;
 }
