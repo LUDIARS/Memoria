@@ -12,6 +12,7 @@
 #include <lapilli/url.hpp>
 #include <portus/util.hpp>
 
+#include "chains/fitting.hpp"
 #include "chains/side_by_side.hpp"
 #include "charset/decode.hpp"
 #include "js/text.hpp"
@@ -30,7 +31,6 @@ namespace {
 
 constexpr std::size_t kMaxConcurrent = 4;
 constexpr std::size_t kMaxFailureUnits = 240;
-constexpr std::size_t kMaxShownBytes = 200 * 1024;		//結果 1 つの上限 (256 KiB) に、ほかの項目の分を残す
 constexpr const char* kUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36 MemoriaShoppingCrawler/1.0";
 
 std::string page_address(const Source& source, const std::optional<std::string>& query) {
@@ -116,17 +116,6 @@ bool is_cheaper(const Offer& left, const Offer& right) {
 	return left_total ? *left_total < *right_total : left.price_yen < right.price_yen;
 }
 
-Json fitting(const Json& offers) {
-	Json out = Json::array();
-	std::size_t bytes = 0;
-	for (const Json& offer : offers.items()) {
-		bytes += offer.dump().size() + 1;
-		if (bytes > kMaxShownBytes) break;
-		out.push_back(offer);
-	}
-	return out;
-}
-
 Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, chains::Step& step, const net::PublicNetwork& network) {
 	const auto part_of = [](const Source& source) { return chains::Part{ .name = "shop", .key = source.id, .is_required = false, .failure = "shop-unreachable" }; };
 	for (const Source& source : sources) step.plan(part_of(source));
@@ -137,7 +126,7 @@ Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_so
 			if (query) std::ranges::stable_sort(offers, is_cheaper);
 			if (offers.size() > max_per_source) offers.erase(offers.begin() + static_cast<std::ptrdiff_t>(max_per_source), offers.end());
 			if (!query && offers.empty()) throw chains::Failure("no-offers", false, "商品を抽出できませんでした");
-			unit.result(Json::object({ { "count", offers.size() }, { "offers", fitting(to_json(offers)) } }));
+			unit.result(Json::object({ { "count", offers.size() }, { "offers", chains::fitting_items(to_json(offers)) } }));
 			outcomes[i].offers = std::move(offers);
 		});
 		if (problem) outcomes[i].failure = failure_message(*problem);

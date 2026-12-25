@@ -209,7 +209,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
 	  home_watcher_(home_notice_deps()),
 	  bot_(bot_deps()),
-	  packet_monitor_({ .data_dir = config_.data_dir, .env = shared::read_env, .llm = llm_, .analysis_queue = queues_.ai_analysis, .stop = is_stopping_, .log = log_ }),
+	  packet_monitor_({ .data_dir = config_.data_dir, .env = shared::read_env, .llm = llm_, .analysis_queue = queues_.ai_analysis, .chains = ledger_, .stop = is_stopping_, .log = log_ }),
 	  gift_app_(gift_app_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
@@ -449,7 +449,7 @@ wifi::LocatorDeps App::locator_deps() {
 
 furusato::GiftAppDeps App::gift_app_deps() {
 	return {
-		.database = database_, .llm = llm_,
+		.database = database_, .llm = llm_, .chains = ledger_,
 		.announce = [this](const std::string& text) { return bot_.announce(text); },
 		.record_donation = [](db::Database& db, double amount_yen) { user_apps::record_trend(db, furusato::kAppId, "furusato_donation_yen", amount_yen); },
 		.log = log_,
@@ -552,7 +552,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.diaries = diary::list_entries,
 		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
 	}));
-	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_ };
+	const spending_log::RouteDeps spending{ database_, shared::read_env, is_stopping_, ledger_ };
 	http::append(local, spending_log::insight_routes(spending));
 	http::append(local, spending_log::advice_routes(spending));
 	http::append(local, spending_log::sync_routes(spending));
@@ -566,7 +566,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, tabula::reader_routes(shared::read_env, is_stopping_));
 	http::append(local, tabula::note_routes(note_deps()));
 	http::append(local, error_log::routes(error_log_));
-	http::append(local, settings::routes(database_, config_, shared::read_env, is_stopping_, [this] { samplers_.configure(); }));
+	http::append(local, settings::routes(database_, config_, shared::read_env, ledger_, [this] { samplers_.configure(); }));
 	http::append(local, locations::routes({
 		.database = database_, .inbox = inbox_,
 		.place_names = {

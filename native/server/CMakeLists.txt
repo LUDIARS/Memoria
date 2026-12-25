@@ -105,6 +105,7 @@ add_library(memoria_server_core STATIC
 	src/charset/single_byte_tables.cpp
 	src/chains/connections.cpp
 	src/chains/desk.cpp
+	src/chains/fitting.cpp
 	src/chains/ledger.cpp
 	src/chains/number_text.cpp
 	src/chains/operation.cpp
@@ -949,6 +950,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/discord_test.cpp
 		tests/error_log_test.cpp
 		tests/fifo_queue_test.cpp
+		tests/furusato_chain_test.cpp
 		tests/furusato_test.cpp
 		tests/github_commits_test.cpp
 		tests/home_presence_test.cpp
@@ -965,6 +967,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/meals_test.cpp
 		tests/mqtt_test.cpp
 		tests/outbound_check_test.cpp
+		tests/packet_monitor_chain_test.cpp
 		tests/packet_monitor_test.cpp
 		tests/periodic_task_test.cpp
 		tests/photo_meta_test.cpp
@@ -993,6 +996,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/scoped_access_test.cpp
 		tests/shape_check_test.cpp
 		tests/shopping_test.cpp
+		tests/spending_chain_test.cpp
 		tests/spending_log_test.cpp
 		tests/steam_vdf_test.cpp
 		tests/summary_jobs_test.cpp

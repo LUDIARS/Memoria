@@ -111,6 +111,12 @@
 | `0x1828` | [`trend.github.read`](misc.md#trendgithubread) |
 | `0x1830`、`0x1831` | [`weather.ensemble.make`](weather.md#weatherensemblemake)、[`weather.target.resolve`](weather.md#weathertargetresolve) |
 | `0x1832` | [`weather.briefing.make`](weather.md#weatherbriefingmake) |
+| `0x1838` | [`packet.summary.read`](packet-monitor.md#packetsummaryread) |
+| `0x1839`、`0x183a` | [`packet.endpoint.identify`](packet-monitor.md#packetendpointidentify)、[`packet.process.identify`](packet-monitor.md#packetprocessidentify) |
+| `0x183b` | [`packet.capture.inspect`](packet-monitor.md#packetcaptureinspect) |
+| `0x1840` | [`config.maps.find`](config.md#configmapsfind) |
+| `0x1848`、`0x1849` | [`spending.sync`](spending-log.md#spendingsync)、[`spending.advice.make`](spending-log.md#spendingadvicemake) |
+| `0x1850` | [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) |
 
 ## テスト
 

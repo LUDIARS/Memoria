@@ -3,6 +3,8 @@
 
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "spending_log/advice.hpp"
 #include "spending_log/analytics.hpp"
@@ -19,6 +21,11 @@ using portus::Reply;
 using portus::RequestContext;
 
 namespace {
+
+constexpr const char* kAdviceLane = "spending-advice";
+constexpr const char* kAdviceTarget = "";		//期間が違えば別のものなので、相乗りしない
+
+const chains::Operation kMakeAdvice{ .number = 0x1849, .root = "spending-advice", .timeout_ms = 190'000, .lane = kAdviceLane, .is_same_machine_only = true, .is_durable = true };
 
 AdviceSettingsPatch read_patch(js::ShapeChecker& check, const js::Spot& at) {
 	if (!check.object(at)) return {};
@@ -59,18 +66,37 @@ std::string main_currency(db::Database& db, const DateRange& range) {
 	return currencies.empty() ? kDefaultCurrency : currencies.front();
 }
 
+//形が違えば chains::Refusal
+AdviceRequest read_request(db::SharedDatabase& database, const Json& body) {
+	js::ShapeChecker check;
+	const AskedRange asked = read_range(check, js::Spot(body));
+	if (!check.passed()) throw chains::invalid_argument(check.message());
+	const auto resolved = resolve_range(asked, portus::now_ms());
+	if (const auto* reason = std::get_if<std::string>(&resolved)) throw chains::invalid_argument(*reason);
+	const DateRange& range = std::get<DateRange>(resolved);
+	return { range, asked.currency ? *asked.currency : database.with([&](db::Database& db) { return main_currency(db, range); }) };
+}
+
+//チェーンの答え。集計と助言の文は金額や店の名前を含むので、チェーンの記録には残さない。助言の一覧で読む
+Json shown_report(const Json& report) {
+	Json shown = Json::object();
+	for (const auto& [name, value] : report.members()) if (name != "analytics" && name != "advice_markdown") shown.set(name, value);
+	return Json::object({ { "report", std::move(shown) } });
+}
+
 Reply create_advice(const RouteDeps& deps, const RequestContext& ctx) {
 	const std::optional<Json> body = read_body(ctx);
 	if (!body) return http::error_reply("invalid JSON body", 400);
-	js::ShapeChecker check;
-	const AskedRange asked = read_range(check, js::Spot(*body));
-	if (!check.passed()) return refusal(check);
-	const auto resolved = resolve_range(asked, portus::now_ms());
-	if (const auto* reason = std::get_if<std::string>(&resolved)) return http::error_reply(*reason, 400);
-	const DateRange& range = std::get<DateRange>(resolved);
-	const std::string currency = asked.currency ? *asked.currency : deps.database.with([&](db::Database& db) { return main_currency(db, range); });
+	std::optional<AdviceRequest> request;
 	try {
-		return http::json_reply(Json::object({ { "ok", true }, { "report", make_advice(deps.database, { range, currency }, deps.stop) } }));
+		request = read_request(deps.database, *body);
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
+	}
+	try {
+		Json report;
+		(void)deps.chains.run_here(kAdviceLane, kAdviceTarget, [&](chains::Step& step) { return shown_report(report = make_advice(deps.database, *request, step)); });
+		return http::json_reply(Json::object({ { "ok", true }, { "report", report } }));
 	} catch (const NoConsent& error) {
 		return http::error_reply(error.what(), 403);
 	} catch (const runtime::Stopped&) {
@@ -94,7 +120,11 @@ http::Routes advice_routes(const RouteDeps& deps) {
 				return http::json_reply(Json::object({ { "settings", settings_view(read_advice_settings(db)) }, { "reports", list_advice(db) } }));
 			});
 		}),
-		portus::RouteDef("POST", "/api/spending-logs/advice", [deps](RequestContext& ctx) { return create_advice(deps, ctx); }),
+		chains::with_chain(portus::RouteDef("POST", "/api/spending-logs/advice", [deps](RequestContext& ctx) { return create_advice(deps, ctx); }), kMakeAdvice, [deps](const RequestContext&, const Json& params) {
+			return chains::Order{ "", [deps, request = read_request(deps.database, params)](const chains::WorkPtr& work) {
+				deps.chains.run_in_background(work, [&database = deps.database, request](chains::Step& step) { return shown_report(make_advice(database, request, step)); });
+			} };
+		}, deps.chains),
 	};
 }
 

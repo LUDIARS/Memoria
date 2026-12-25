@@ -8,6 +8,7 @@
 
 #include <portus/util.hpp>
 
+#include "chains/fitting.hpp"
 #include "js/local_time.hpp"
 #include "js/sort_key.hpp"
 #include "shopping/crawl.hpp"
@@ -34,7 +35,7 @@ Json digest_counts(const Json& digest) {
 //検索の答え。1 通に入らない分の品は、高いほうから落とす (店ごとの単位にはある)
 Json shown_search(const Json& found) {
 	Json out = found;
-	out.set("offers", fitting(found.at("offers")));
+	out.set("offers", chains::fitting_items(found.at("offers")));
 	return out;
 }
 

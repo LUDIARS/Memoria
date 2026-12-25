@@ -174,7 +174,7 @@ Memoria の設定を読み書きする口。正本は `native/server/src/setting
 |---|---|
 | 目的 | この端末の `gcloud` から地図の鍵を探して設定する |
 | 口 | `POST /api/maps/config/auto-fetch` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 見つかった鍵を `app_settings` に残す。`gcloud` の側は変えない |
 | `timeoutMs` | 310000。60 秒の `gcloud` を 5 回、順番に待つ |
 | `retainMs` | 3600000 |
@@ -199,11 +199,11 @@ maps-key-find
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `tool-check` | - | 必須 | なし。次へ進む印だけ | `not_installed` (再試行不可) | 自分の子プロセス (`gcloud`) | 2 秒、上限 60 秒 |
-| `account` | `tool-check` | 必須 | なし。アカウントの名前は返さない | `not_authenticated` | 自分の子プロセス (`gcloud`) | 2 秒、上限 60 秒 |
-| `project` | `account` | 必須 | `project:文字列` | `no_project` | 自分の子プロセス (`gcloud`) | 2 秒、上限 60 秒 |
-| `key-list` | `project` | 必須 | `picked:文字列` (鍵の表示名) | `exec_failed` (再試行可)、`no_keys` | 自分の子プロセス (`gcloud`) | 5 秒、上限 60 秒 |
-| `key-read` | `key-list` | 必須 | なし。鍵の値は `trace` に入れず、`data` だけに入れる | `no_string` | 自分の子プロセス (`gcloud`) | 5 秒、上限 60 秒 |
+| `tool-check` | - | 必須 | なし。次へ進む印だけ | `not-installed` (再試行不可) | 自分の子プロセス (`gcloud`) | 2 秒、上限 60 秒 |
+| `account` | `tool-check` | 必須 | なし。アカウントの名前は返さない | `not-authenticated` | 自分の子プロセス (`gcloud`) | 2 秒、上限 60 秒 |
+| `project` | `account` | 必須 | `project:文字列` | `no-project` | 自分の子プロセス (`gcloud`) | 2 秒、上限 60 秒 |
+| `key-list` | `project` | 必須 | `picked:文字列` (鍵の表示名) | `exec-failed` (再試行可)、`no-keys` | 自分の子プロセス (`gcloud`) | 5 秒、上限 60 秒 |
+| `key-read` | `key-list` | 必須 | なし | `no-string` | 自分の子プロセス (`gcloud`) | 5 秒、上限 60 秒 |
 
 - 深さは 2。単位の数は 6。
 - どれかが失敗したら、後は `skipped` にする。
@@ -211,7 +211,7 @@ maps-key-find
 
 ### 応答とエラー
 
-成功の `data` は `apiKey, project, picked`。
+成功の `data` は `project, picked`。鍵の値は、チェーンの記録に残さないように入れない。終わってから [`config.maps.read`](#configmapsread) で読む。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -225,7 +225,7 @@ maps-key-find
 |---|---|
 | `gcloud` がすぐ答え、全体が 1 秒で終わる | `succeeded` の応答一つ |
 | 一覧に 5 秒かかる | 1 秒で `pending`。残りは push で届く |
-| `gcloud` にログインしていない | `account` が `not_authenticated` で `failed`、後は `skipped`、根は `failed` |
+| `gcloud` にログインしていない | `account` が `not-authenticated` で `failed`、後は `skipped`、根は `failed` |
 
 ### 切り替え
 
@@ -234,7 +234,7 @@ maps-key-find
 | 今の口 | `200` で、成功は `{ ok: true, apiKey, project, picked }`、失敗も `{ ok: false, reason, error, project?, picked? }`。終わるまで答えない |
 | 今の相手 | `/ui/settings` |
 | 変わること | どこで止まったかが、その場で分かる |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## config.tracks.read
 

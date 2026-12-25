@@ -6,6 +6,7 @@
 
 #include <portus/log.hpp>
 
+#include "chains/ledger.hpp"
 #include "db/shared_database.hpp"
 #include "furusato/arrival_notice.hpp"
 #include "http/route_table.hpp"
@@ -17,6 +18,7 @@ namespace memoria::server::furusato {
 struct GiftAppDeps {
 	db::SharedDatabase& database;
 	llm::Runner& llm;
+	chains::Ledger& chains;
 	Announce announce;						//空なら、届ける先がまだ無い
 	std::function<void(db::Database& db, double amount_yen)> record_donation;		//寄付を 1 つ足したときに、傾向へ残す
 	portus::Logger log;

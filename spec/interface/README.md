@@ -448,7 +448,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`config.llm.edit`](config.md#configllmedit) | `PATCH /api/llm/config` | 単発 | 1000 / - | あり | `browser` |
 | [`config.maps.read`](config.md#configmapsread) | `GET /api/maps/config` | 単発 | 1000 / - | なし | `browser` |
 | [`config.maps.edit`](config.md#configmapsedit) | `PATCH /api/maps/config` | 単発 | 1000 / - | あり | `browser` |
-| [`config.maps.find`](config.md#configmapsfind) | `POST /api/maps/config/auto-fetch` | チェーン (運び方は未確定) | 1000 / 310000 | あり | `browser` |
+| [`config.maps.find`](config.md#configmapsfind) | `POST /api/maps/config/auto-fetch` | チェーン | 1000 / 310000 | あり | `browser` |
 | [`config.tracks.read`](config.md#configtracksread) | `GET /api/tracks/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`config.tracks.edit`](config.md#configtracksedit) | `PATCH /api/tracks/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`config.setup-doc.list`](config.md#configsetup-doclist) | `GET /api/setup-docs` | 単発 | 1000 / - | なし | `browser` |
@@ -464,16 +464,16 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`packet.summary.read`](packet-monitor.md#packetsummaryread) | `GET /api/packet-monitor/summary` | チェーン (運び方は未確定) | 1000 / 100000 | なし | `browser` |
+| [`packet.summary.read`](packet-monitor.md#packetsummaryread) | `GET /api/packet-monitor/summary` | チェーン | 1000 / 100000 | なし | `browser` |
 | [`packet.service.list`](packet-monitor.md#packetservicelist) | `GET /api/packet-monitor/well-known` | 単発 | 1000 / - | なし | `browser` |
 | [`packet.process.list`](packet-monitor.md#packetprocesslist) | `GET /api/packet-monitor/processes` | 単発 | 10000 / - | なし | `browser` |
 | [`packet.registered.list`](packet-monitor.md#packetregisteredlist) | `GET /api/packet-monitor/registered` | 単発 | 1000 / - | なし | `browser` |
 | [`packet.registered.add`](packet-monitor.md#packetregisteredadd) | `POST /api/packet-monitor/registered` | 単発 | 1000 / - | あり | `browser` |
 | [`packet.registered.remove`](packet-monitor.md#packetregisteredremove) | `DELETE /api/packet-monitor/registered/{key}` | 単発 | 1000 / - | あり | `browser` |
 | [`packet.name.lookup`](packet-monitor.md#packetnamelookup) | `POST /api/packet-monitor/lookup-ptr` | 単発 | 5000 / - | なし | - |
-| [`packet.endpoint.identify`](packet-monitor.md#packetendpointidentify) | `POST /api/packet-monitor/identify-with-ai` | チェーン (運び方は未確定) | 1000 / 100000 | なし | `browser` |
-| [`packet.process.identify`](packet-monitor.md#packetprocessidentify) | `POST /api/packet-monitor/identify-process` | チェーン (運び方は未確定) | 1000 / 100000 | なし | `browser` |
-| [`packet.capture.inspect`](packet-monitor.md#packetcaptureinspect) | `POST /api/packet-monitor/inspect` | チェーン (運び方は未確定) | 1000 / 20000 | あり | `browser` |
+| [`packet.endpoint.identify`](packet-monitor.md#packetendpointidentify) | `POST /api/packet-monitor/identify-with-ai` | チェーン | 1000 / 190000 | なし | `browser` |
+| [`packet.process.identify`](packet-monitor.md#packetprocessidentify) | `POST /api/packet-monitor/identify-process` | チェーン | 1000 / 190000 | なし | `browser` |
+| [`packet.capture.inspect`](packet-monitor.md#packetcaptureinspect) | `POST /api/packet-monitor/inspect` | チェーン | 1000 / 20000 | あり | `browser` |
 
 ### 性格の傾向の共有
 
@@ -509,7 +509,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`furusato.settings.save`](furusato.md#furusatosettingssave) | `POST /plugins/furusato-nozei/api/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`furusato.limit.simulate`](furusato.md#furusatolimitsimulate) | `POST /plugins/furusato-nozei/api/simulate` | 単発 | 1000 / - | なし | `browser` |
 | [`furusato.summary.read`](furusato.md#furusatosummaryread) | `GET /plugins/furusato-nozei/api/summary` | 単発 | 1000 / - | なし | `browser` |
-| [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) | `POST /plugins/furusato-nozei/api/suggest` | チェーン (運び方は未確定) | 1000 / 190000 | あり | `browser` |
+| [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) | `POST /plugins/furusato-nozei/api/suggest` | チェーン | 1000 / 190000 | あり | `browser` |
 | [`furusato.suggestion.latest`](furusato.md#furusatosuggestionlatest) | `GET /plugins/furusato-nozei/api/suggestions/latest` | 単発 | 1000 / - | なし | `browser` |
 | [`furusato.gift.list`](furusato.md#furusatogiftlist) | `GET /plugins/furusato-nozei/api/gifts` | 単発 | 1000 / - | なし | `browser` |
 | [`furusato.gift.create`](furusato.md#furusatogiftcreate) | `POST /plugins/furusato-nozei/api/gifts` | 単発 | 1000 / - | あり | `browser` |
@@ -626,14 +626,14 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`spending.sync`](spending-log.md#spendingsync) | `POST /api/spending-logs/sync` | チェーン (運び方は未確定) | 1000 / 30000 | あり | `browser` |
+| [`spending.sync`](spending-log.md#spendingsync) | `POST /api/spending-logs/sync` | チェーン | 1000 / 30000 | あり | `browser` |
 | [`spending.record.list`](spending-log.md#spendingrecordlist) | `GET /api/spending-logs` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.stay.read`](spending-log.md#spendingstayread) | `GET /api/spending-logs/stays` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.analytics.read`](spending-log.md#spendinganalyticsread) | `GET /api/spending-logs/analytics` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.advice-settings.read`](spending-log.md#spendingadvice-settingsread) | `GET /api/spending-logs/advice/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.advice-settings.edit`](spending-log.md#spendingadvice-settingsedit) | `PUT /api/spending-logs/advice/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`spending.advice.list`](spending-log.md#spendingadvicelist) | `GET /api/spending-logs/advice` | 単発 | 1000 / - | なし | `browser` |
-| [`spending.advice.make`](spending-log.md#spendingadvicemake) | `POST /api/spending-logs/advice` | チェーン (運び方は未確定) | 1000 / 190000 | あり | `browser` |
+| [`spending.advice.make`](spending-log.md#spendingadvicemake) | `POST /api/spending-logs/advice` | チェーン | 1000 / 190000 | あり | `browser` |
 
 ### タスク
 
