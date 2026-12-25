@@ -15,6 +15,6 @@ namespace memoria::server::ui::dig_screen {
 [[nodiscard]] Html ask_form(const Visit& visit, const DigPlace& place, const portus::Json& session);
 
 //前の調べもの。history は /api/dig の応答の items
-[[nodiscard]] Html history_part(const portus::Json& history, const DigPlace& place);
+[[nodiscard]] Html history_part(const Visit& visit, const portus::Json& history, const DigPlace& place);
 
 }

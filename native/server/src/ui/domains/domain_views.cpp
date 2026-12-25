@@ -8,6 +8,7 @@
 #include "js/coerce.hpp"
 #include "js/text.hpp"
 #include "ui/address.hpp"
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/links.hpp"
 #include "ui/page_slice.hpp"
@@ -27,8 +28,8 @@ std::string place_address(const std::string& search, const std::string& opened, 
 	return address(kPath, { { "q", search }, { "offset", offset > 0 ? std::to_string(offset) : "" }, { "open", opened } });
 }
 
-std::string refresh_of(const Json& domain) {
-	return domain.at("status") == Json("pending") ? std::string(kPendingRefresh) : "";
+Following classification(const Visit& visit, const Json& domain) {
+	return follow(visit, domain.at("status") == Json("pending"), "domain-classify", domain.at("domain").as_string(), kPendingRefresh);
 }
 
 Html status_badge(const Json& domain) {
@@ -45,13 +46,14 @@ std::string snippet(const Json& domain) {
 	return js::slice_units(description + gap + (can_do.empty() ? "" : "できること:\n" + can_do), kSnippetUnits);
 }
 
-Html card(const Json& domain, const std::string& search) {
+Html card(const Visit& visit, const Json& domain, const std::string& search) {
+	const Following waiting = classification(visit, domain);
 	const std::string& name = domain.at("domain").as_string();
 	const std::string& site_name = domain.at("site_name").as_string();
 	const std::string& kind = domain.at("kind").as_string();
 	const Html labels = html(R"({}{}{})", status_badge(domain), kind.empty() ? Html() : badge(kind), js::truthy(domain.at("domain_private")) ? badge("日記では非表示") : Html());
-	return html(R"(<article id="domain-{}" class="card" data-refresh="{}"><h3><a class="cover" href="{}" data-part="detail">{}</a></h3><div class="url">{}</div><p class="summary">{}</p><div>{}</div><div class="foot"><span>本日 {} / 週 {}</span></div></article>)",
-		name, refresh_of(domain), Link(place_address(search, name)), site_name.empty() ? name : site_name, name, snippet(domain), labels, plain(domain.at("visits_today")), plain(domain.at("visits_week")));
+	return html(R"(<article id="domain-{}" class="card" data-refresh="{}" data-chain="{}"><h3><a class="cover" href="{}" data-part="detail">{}</a></h3><div class="url">{}</div><p class="summary">{}</p><div>{}</div><div class="foot"><span>本日 {} / 週 {}</span></div></article>)",
+		name, waiting.seconds, waiting.chains, Link(place_address(search, name)), site_name.empty() ? name : site_name, name, snippet(domain), labels, plain(domain.at("visits_today")), plain(domain.at("visits_week")));
 }
 
 Html stat(const std::string& value, std::string_view label) {
@@ -68,9 +70,10 @@ std::string status_name(const std::string& status) {
 }
 
 //分類を待つ間も、書きかけの欄を消さないよう、ここだけを取り直す
-Html stats_part(const Json& domain, const Json& row) {
+Html stats_part(const Visit& visit, const Json& domain, const Json& row) {
+	const Following waiting = classification(visit, domain);
 	const std::string& error = domain.at("error").as_string();
-	return html(R"(<section id="domain-stats" data-refresh="{}"><div class="stats">{}{}{}{}{}</div>{}</section>)", refresh_of(domain), stat(visits(row, "visits_today"), "本日"), stat(visits(row, "visits_week"), "過去7日"), stat(visits(row, "visits_total"), "累計"),
+	return html(R"(<section id="domain-stats" data-refresh="{}" data-chain="{}"><div class="stats">{}{}{}{}{}</div>{}</section>)", waiting.seconds, waiting.chains, stat(visits(row, "visits_today"), "本日"), stat(visits(row, "visits_week"), "過去7日"), stat(visits(row, "visits_total"), "累計"),
 		stat(js::truthy(domain.at("user_edited")) ? "✓" : "-", "編集済み"), stat(status_name(domain.at("status").as_string()), "状態"), error.empty() ? Html() : html(R"(<p class="failure">{}</p>)", error));
 }
 
@@ -95,7 +98,7 @@ Html list_view(const Visit& visit, const Json& found) {
 	const std::string search = visit.query("q");
 	const Slice slice = slice_of(found.at("items"), offset_of(visit.query("offset")), kPageSize);
 	Html cards;
-	for (const Json& domain : slice.items) cards += card(domain, search);
+	for (const Json& domain : slice.items) cards += card(visit, domain, search);
 	const Html nothing = slice.total > 0 ? Html() : empty_note(search.empty() ? "ドメインの辞書はまだ空です。アクセスの記録ができると、自動で追加されます。" : "当てはまるドメインはありません。");
 	return html(R"(<div class="bar"><form class="toolbar" method="get" action="{}" data-auto data-part="domain-list"><input type="search" name="q" value="{}" placeholder="ドメイン・サイト名・概要で検索" aria-label="検索"></form>
 <form class="toolbar" method="post" action="{}" data-part="domain-list"><input type="text" name="url" placeholder="URL かホスト名" aria-label="追加する URL かホスト名" required><button data-while="登録中…">+ 追加</button></form>{}</div>
@@ -116,7 +119,7 @@ Html detail_view(const Visit& visit, const Json& found, const std::string& opene
 		if (item.at("domain").as_string() == name) row = item;
 	}
 	const std::string question = "「" + name + "」をドメイン辞書から削除しますか？";
-	return detail_panel(name, place_address(visit.query("q"), ""), html(R"(<p>{}</p>{}{}{}<div class="actions">{}{}</div>)", outside_link("https://" + name + "/", "サイトを開く ↗"), stats_part(*domain, row), private_part(*domain, base), edit_form(*domain, base, name),
+	return detail_panel(name, place_address(visit.query("q"), ""), html(R"(<p>{}</p>{}{}{}<div class="actions">{}{}</div>)", outside_link("https://" + name + "/", "サイトを開く ↗"), stats_part(visit, *domain, row), private_part(*domain, base), edit_form(*domain, base, name),
 		action_button({ .action = base + "/classify", .label = "再分類", .part = "domain-stats domain-" + name + "?" }),
 		action_button({ .action = base + "/delete", .label = "削除", .style = "danger", .question = question, .part = "domain-list detail" })));
 }

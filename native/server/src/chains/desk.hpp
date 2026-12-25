@@ -56,6 +56,12 @@ public:
 	//終わりを知らせないまま捨てられた
 	void drop_work(std::uint64_t work, std::int64_t now_ms);
 
+	void set_record(std::uint64_t work, std::string record);
+
+	//今動いている仕事を見るチェーン。target は仕事の対象か、結果を書く行の番号。
+	//誰かが見ているものがあればそれを、無ければ operation の形で新しく作って返す。動いていなければ nullopt で、仕事は始めない
+	[[nodiscard]] std::optional<portus::ChainKey> watch(const Operation& operation, const std::string& target, std::int64_t now_ms);
+
 	//新しい仕事が要れば open を呼んで結び付ける (open は仕事の番号と印を返す)。断るときも答えは answer へ返す
 	using OpenWork = std::function<std::pair<std::uint64_t, std::shared_ptr<WorkSignals>>()>;
 	void start(const StartRequest& request, HttpAnswer answer, const OpenWork& open, std::int64_t now_ms);
@@ -75,6 +81,7 @@ private:
 	struct RunningWork {
 		WorkName name;
 		std::shared_ptr<WorkSignals> signals;
+		std::string record = {};
 		bool is_shared = false;
 		bool is_stopping = false;
 		std::vector<WorkEvent> events = {};		//あとから見る人へ写し直す

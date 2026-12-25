@@ -1,12 +1,49 @@
 // 本物のブラウザでしか分からない動き: Origin の付き方・部分の差し替え・確かめの窓・Service Worker・manifest・地図の CSP。browser.mjs が流す。
 // 種は shots/bookmarks.mjs と map-checks.mjs。1 つずつ新しいページで動き、書き換える行は互いに別
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { fakeGoogle } from './fake-google.mjs';
 import { seedMaps } from './map-checks.mjs';
 import { seed as seedBookmarks } from '../shots/bookmarks.mjs';
+
+/** 返事をするまで待たせておける、偽の LLM */
+async function startHeldLlm() {
+  const waiting = [];
+  let asks = 0;
+  const server = createServer(async (req, res) => {
+    await text(req);
+    asks += 1;
+    waiting.push(res);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return {
+    base: `http://127.0.0.1:${server.address().port}`,
+    async asked(count) {
+      for (const deadline = Date.now() + 10_000; asks < count;) {
+        assert(Date.now() < deadline, `LLM に ${count} 件目の頼みが届かない`);
+        await sleep(20);
+      }
+    },
+    answer(summary) {
+      const content = JSON.stringify({ summary, categories: ['x'] });
+      for (const res of waiting.splice(0)) res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] }));
+    },
+    close() { server.closeAllConnections(); server.close(); },
+  };
+}
+
+function useLlm(db, { base }, tasks) {
+  const add = db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)');
+  add.run('llm.gamma.base_url', `${base}/v1`);
+  for (const task of tasks) add.run(`llm.${task}.provider`, 'gamma');
+}
 
 const LIST = '/ui/database/bookmarks';
 const opened = (id) => `${LIST}?open=${id}`;
@@ -171,6 +208,69 @@ export const CHECKS = {
       return results.filter(Boolean);
     }, files);
     assert.deepEqual(broken, []);
+  },
+  '裏の仕事は、終わったら知らせが届いて札が替わる。待つ間は取り直さず、知らせがつながらなければ数秒ごとに取り直す': async ({ open, db, work }) => {
+    writeFileSync(join(work, 'data', 'html', 'held.html'), '<title>待つ記事</title><p>本文</p>');		// 種の sample.html は、上の「削除」で消えている
+    db.exec("UPDATE bookmarks SET html_path = 'held.html' WHERE id IN (6, 7)");
+    const llm = await startHeldLlm();
+    useLlm(db, llm, ['summarize']);
+    const seen = (page) => page.requests.filter(({ method, url }) => method === 'GET' && new URL(url).pathname === LIST).length;
+    const summarize = async (page, id) => {
+      await page.click(`${form(id, 'resummarize')} button`);
+      await page.until('要約中になる', (card) => document.querySelector(card).textContent.includes('要約中'), `#bookmark-${id}`);
+    };
+    const hasSummary = (page, id, text) => page.until('できた要約が出る', ([card, wanted]) => document.querySelector(card).textContent.includes(wanted), [`#bookmark-${id} .summary`, text]);
+    try {
+      const page = await open(opened(6));
+      await summarize(page, 6);
+      await llm.asked(1);
+      await sleep(1500);		// つないで、始めの答えで 1 度取り直すまで
+      const count = seen(page);
+      await sleep(5000);
+      assert.equal(seen(page), count, '待つ間は取り直さない');
+      llm.answer('知らせで届いた要約');
+      await hasSummary(page, 6, '知らせで届いた要約');
+      assert.equal(await page.evaluate(() => document.querySelector('#bookmark-6').dataset.refresh), '');
+
+      const alone = await open(opened(7));
+      await alone.evaluate(() => { window.WebSocket = class extends EventTarget { static OPEN = 1; readyState = 3; constructor() { super(); setTimeout(() => this.dispatchEvent(new Event('close'))); } }; });
+      await summarize(alone, 7);
+      await llm.asked(2);
+      const before = seen(alone);
+      await sleep(5000);
+      assert(seen(alone) > before, '数秒ごとに取り直す');
+      llm.answer('取り直して見つけた要約');
+      await hasSummary(alone, 7, '取り直して見つけた要約');
+    } finally {
+      llm.close();
+    }
+  },
+  '終わりを待つ場所には、どれも動いている仕事の番号が付く。終われば消える': async ({ open, base, db }) => {
+    const llm = await startHeldLlm();
+    useLlm(db, llm, ['dig', 'dig_preview', 'cloud_extract', 'diary_work', 'diary_highlights', 'diary_weekly']);
+    db.exec(`INSERT INTO visit_events (url, domain, title, visited_at, source) VALUES ('https://a.test/', 'a.test', 'x', '2026-03-02T03:00:00.000Z', 'browser');
+      INSERT INTO diary_entries (date, work_content, highlights, status) VALUES ('2026-03-03', '書いた', '書いた', 'done')`);
+    const post = async (path, fields = {}) => {
+      const response = await fetch(`${base}${path}`, { method: 'POST', redirect: 'manual', headers: { origin: base }, body: new URLSearchParams(fields) });
+      assert.equal(response.status, 303, path);
+      return response.headers.get('location');
+    };
+    try {
+      const dig = await post('/ui/dig/start', { query: '待たせる調べもの' });
+      const cloud = await post(`${LIST}/1/cloud`);
+      await post('/ui/diary/2026-03-02/generate');
+      await post('/ui/diary/weeks/2026-03-02/generate');
+      const waiting = [[dig, ['#dig-result', '#dig-history li[data-chain]']], [cloud, ['#bookmark-cloud']], ['/ui/diary?date=2026-03-02', ['#diary-writing', '#diary-calendar', '#diary-weeks']], ['/ui/diary?week=2026-03-02', ['#diary-week']]];
+      const page = await open(LIST);
+      for (const [path, places] of waiting) {
+        await page.goto(path);
+        for (const place of places) assert.match(await page.evaluate((id) => document.querySelector(id)?.dataset.chain ?? 'その場所が無い', place), /^[0-9a-f-]{36}\/1$/, `${path} ${place}`);
+      }
+    } finally {
+      llm.close();
+    }
+    const page = await open('/ui/diary?date=2026-03-02');
+    await page.until('日記が終わる', () => document.querySelector('#diary-writing')?.dataset.chain === '');
   },
   '初めての端末では案内に誘い、2 度目は誘わない': async ({ open }) => {
     const page = await open(LIST, { isFirstVisit: true });

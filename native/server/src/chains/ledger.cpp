@@ -72,6 +72,9 @@ Ledger::NewWork Ledger::make_work() {
 		.report = [this, id](WorkEvent event) {
 			post([this, id, event = std::move(event)](std::int64_t now_ms) { desk_.report(id, event, now_ms); });
 		},
+		.on_record = [this, id](const std::string& record) {
+			post([this, id, record](std::int64_t) { desk_.set_record(id, record); });
+		},
 		.on_dropped = [this, id] {
 			post([this, id](std::int64_t now_ms) { desk_.drop_work(id, now_ms); });
 		},
@@ -140,6 +143,20 @@ ChainHttpAnswer Ledger::cancel(bool is_same_machine, const portus::CancelChainRe
 	return wait_for(ask([this, subject = std::string(subject_of(is_same_machine)), request](HttpAnswer answer, std::int64_t now_ms) {
 		desk_.cancel(subject, request, std::move(answer), now_ms);
 	}));
+}
+
+std::optional<portus::ChainKey> Ledger::watch(bool is_same_machine, const std::string& root, const std::string& target) {
+	const auto known = std::ranges::find_if(operations_, [&](const auto& item) { return item.second.root == root; });
+	if (known == operations_.end() || (known->second.is_same_machine_only && !is_same_machine)) return std::nullopt;
+	auto promise = std::make_shared<std::promise<std::optional<portus::ChainKey>>>();
+	std::future<std::optional<portus::ChainKey>> found = promise->get_future();
+	post([this, &operation = known->second, target, promise = std::move(promise)](std::int64_t now_ms) { promise->set_value(desk_.watch(operation, target, now_ms)); });
+	if (found.wait_for(kAnswerLimit) != std::future_status::ready) return std::nullopt;
+	try {
+		return found.get();
+	} catch (const std::future_error&) {
+		return std::nullopt;	//本体が終わるので、答えずに手放した
+	}
 }
 
 //---- 画面

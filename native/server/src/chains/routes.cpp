@@ -31,6 +31,17 @@ ChainHttpAnswer bad_request(const std::string& problem) {
 	return portus::chain_http_refusal(400, { portus::to_string(portus::ChainError::invalid_argument), false, problem });
 }
 
+//動いていなければ、チェーンの番号は null
+Reply show_running(Ledger& ledger, const RequestContext& ctx) {
+	const std::optional<std::string> root = http::text_query(ctx, "operation");
+	const std::optional<std::string> target = http::text_query(ctx, "target");
+	if (!root || !target) return reply_of(bad_request("operation and target required"));
+	const std::optional<portus::ChainKey> key = ledger.watch(http::is_same_machine(ctx), *root, *target);
+	Reply reply = http::json_reply(Json::object({ { "chain", key ? Json(key->chain) : Json() }, { "call", key ? Json(key->call) : Json() } }));
+	http::set_header(reply, "cache-control", "no-store");
+	return reply;
+}
+
 ChainHttpAnswer begin(const RequestContext& ctx, const Operation& operation, const Prepare& prepare, Ledger& ledger) {
 	auto start = portus::parse_chain_start(ctx.body);
 	if (!start.value) return bad_request(start.problem);
@@ -60,6 +71,7 @@ portus::RouteDef chain_only(const char* path, Operation operation, Prepare prepa
 
 http::Routes routes(Ledger& ledger) {
 	return {
+		{ "GET", "/api/chains/running", [&ledger](RequestContext& ctx) { return show_running(ledger, ctx); } },
 		{ "GET", "/api/chains/{chain}/{call}", [&ledger](RequestContext& ctx) {
 			const auto request = portus::parse_chain_http_read(http::text_param(ctx, "chain"), http::text_param(ctx, "call"), ctx.raw_query);
 			return reply_of(request.value ? ledger.read(http::is_same_machine(ctx), *request.value) : bad_request(request.problem));

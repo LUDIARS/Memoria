@@ -86,6 +86,7 @@ public:
 		const auto match = router.match(method, path);
 		portus::RequestContext ctx;
 		ctx.params = match->params;
+		ctx.target = path;
 		ctx.raw_query = match->raw_query;
 		ctx.body = body;
 		return match->def->handler(ctx);
@@ -340,6 +341,42 @@ TEST(chains_same_machine, "チェーン: この端末だけの口で始めたも
 	CHECK_EQ(ledger.read(true, { kChainA, "1", 0 }).status, 200);
 	CHECK_EQ(ledger.read(false, { kChainA, "1", 0 }).status, 404);
 	CHECK_EQ(ledger.cancel(false, { kChainA, "1", "stop-1", "user" }).status, 404);
+}
+
+TEST(chains_running, "チェーン: 動いている仕事は、始めた人でなくても見られる。見に来ただけでは始めず、見る人が何人でも番号は 1 つ") {
+	const runtime::TempDir dir("memoria-chains");
+	std::latch finish(1);
+	Service service(dir.path(), report_operation(), [&](Step& step, chains::Work& work) {
+		work.writes_to("12");
+		step.run({ .name = "write" }, [&](Step&) { finish.wait(); });
+		return Json::object({ { "text", "done" } });
+	});
+	const auto running = [&](const std::string& target) { return Json::parse(service.call("GET", "/api/chains/running?operation=report&target=" + target).body).at("chain").as_string(); };
+	CHECK_STR(running("a"), "");
+	CHECK_EQ(service.launched.load(), 0);
+	service.launch(service.ledger.open("reports", "a"));
+	const std::string chain = running("a");
+	CHECK_EQ(chain.size(), std::string_view(kChainA).size());
+	CHECK_STR(running("a"), chain);
+	CHECK(eventually([&] { return running("12") == chain; }));
+	CHECK_STR(running("b"), "");
+	CHECK_EQ(service.call("GET", "/api/chains/running?operation=report").status, 400);
+	finish.count_down();
+	CHECK(service.ends_as(chain.c_str(), "succeeded"));
+	CHECK_STR(running("a"), "");
+	CHECK_EQ(service.launched.load(), 1);
+}
+
+TEST(chains_running_started, "チェーン: チェーンで始めた仕事は、その番号で見る。この端末だけの口のものは、ほかの端末に教えない") {
+	const runtime::TempDir dir("memoria-chains");
+	chains::Operation operation = report_operation();
+	operation.is_same_machine_only = true;
+	Service service(dir.path(), operation, [](Step&, chains::Work& work) { return run_until_stopped(work); });
+	(void)service.start(kChainA);
+	const auto seen = service.ledger.watch(true, "report", "a");
+	CHECK_STR(seen ? seen->chain : "", kChainA);
+	CHECK(!service.ledger.watch(false, "report", "a"));
+	CHECK(!service.ledger.watch(true, "unknown", "a"));
 }
 
 TEST(chains_stopping, "チェーン: 本体が終わるときは仕事に印を立てるが、取り消しとは区別する") {

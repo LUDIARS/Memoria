@@ -16,6 +16,7 @@
 #include "dig/theme.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
+#include "js/coerce.hpp"
 #include "js/text.hpp"
 
 namespace memoria::server::dig {
@@ -73,6 +74,7 @@ Wanted read_wanted(const Json& body) {
 //行を作って始める
 std::int64_t begin_dig(const Deps& deps, const Wanted& wanted, const chains::WorkPtr& work) {
 	const std::int64_t id = deps->database.with([&](db::Database& db) { return insert(db, wanted.query, wanted.theme, wanted.origin); });
+	work->writes_to(js::to_string(Json(id)));
 	start_dig(*deps, { static_cast<double>(id), wanted.query, wanted.engine, wanted.theme }, work);
 	return id;
 }

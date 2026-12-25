@@ -45,7 +45,7 @@ Reply show_place(const Visit& visit, const DigPlace& place, const Html& popup = 
 	return visit.show({
 		.tab = "dig",
 		.body = html(R"(<div class="with-side">{}<div class="main">{}{}{}{}</div></div>)", dig_screen::theme_side(visit, place), dig_screen::ask_form(visit, place, session),
-			dig_screen::history_part(items, place), dig_screen::cloud_part(visit, place), dig_screen::result_part(visit, place, session, items)),
+			dig_screen::history_part(visit, items, place), dig_screen::cloud_part(visit, place), dig_screen::result_part(visit, place, session, items)),
 		.popup = popup, .styles = { "dig.css" }, .scripts = { "dig.js" }, .help = dig_screen::help(),
 	});
 }

@@ -6,6 +6,7 @@
 
 #include "js/text.hpp"
 #include "ui/address.hpp"
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/parts.hpp"
 
@@ -48,14 +49,15 @@ std::string status_name(const std::string& status) {
 	return status == "pending" ? "調査中" : status == "error" ? "失敗" : "";
 }
 
-Html history_item(const Json& session, const DigPlace& place) {
+Html history_item(const Visit& visit, const Json& session, const DigPlace& place) {
 	const std::string id = plain(session.at("id"));
 	const std::string& query = session.at("query").as_string();
 	const std::string& theme = session.at("theme").as_string();
 	const std::string& status = session.at("status").as_string();
+	const Following research = follow(visit, status == "pending", "dig-session", id, kPendingRefresh);
 	const std::string question = "このディグを削除しますか？\n「" + js::slice_units(query, kNamedUnits) + "」";
-	return html(R"(<li id="dig-{}" class="{}" data-refresh="{}"><a class="query" href="{}" data-part="{}">{}</a>{}{}<span class="muted">{}</span>{}</li>)",
-		id, place.opened == id ? "active" : "", status == "pending" ? kPendingRefresh : "", Link(place.with_opened(id).address()), kPlaceParts, query,
+	return html(R"(<li id="dig-{}" class="{}" data-refresh="{}" data-chain="{}"><a class="query" href="{}" data-part="{}">{}</a>{}{}<span class="muted">{}</span>{}</li>)",
+		id, place.opened == id ? "active" : "", research.seconds, research.chains, Link(place.with_opened(id).address()), kPlaceParts, query,
 		status_name(status).empty() ? Html() : badge(status_name(status), status == "pending" ? "busy" : "bad"), theme.empty() || theme == place.theme ? Html() : badge(theme),
 		date_time(session.at("created_at")), action_button({ .action = place.address("/" + id + "/delete"), .label = "×", .style = "ghost small", .question = question, .part = kPlaceParts }));
 }
@@ -83,10 +85,10 @@ Html ask_form(const Visit& visit, const DigPlace& place, const Json& session) {
 		Link(std::string(kPath) + "/start"), chosen_theme(place), hint, kAutofocus(!word.empty()), word.empty() ? "" : word + " について ", engine_choices(visit, place));
 }
 
-Html history_part(const Json& history, const DigPlace& place) {
+Html history_part(const Visit& visit, const Json& history, const DigPlace& place) {
 	if (history.items().empty()) return html(R"(<section id="dig-history">{}</section>)", empty_note(place.theme.empty() ? "まだ何も調べていません" : "テーマ「" + place.theme + "」のディグはありません"));
 	Html items;
-	for (const Json& session : history.items()) items += history_item(session, place);
+	for (const Json& session : history.items()) items += history_item(visit, session, place);
 	return html(R"(<section id="dig-history" class="panel dig-history"><h3>前のディグ ({} 件)</h3><ul>{}</ul></section>)", history.items().size(), items);
 }
 

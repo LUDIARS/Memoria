@@ -3,6 +3,7 @@
 
 #include <array>
 
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/parts.hpp"
 
@@ -17,7 +18,7 @@ constexpr std::array kSorts = std::to_array<Choice>({
 	{ "accessed_asc", "最終アクセス (古い順)" }, { "title_asc", "タイトル (A→Z)" },
 });
 
-//要約を待っている札だけを、数秒ごとに取り直す
+//要約を待っている札だけを取り直す
 constexpr std::string_view kPendingRefresh = "3";
 
 Html search_form(const ListPlace& place) {
@@ -54,17 +55,18 @@ Html status_badge(const Json& bookmark) {
 	return {};
 }
 
-Html card(const ListPlace& place, const Json& bookmark) {
+Html card(const Visit& visit, const ListPlace& place, const Json& bookmark) {
 	const std::string id = plain(bookmark.at("id"));
+	const Following summary = follow(visit, bookmark.at("status") == Json("pending"), "bookmark-summary", id, kPendingRefresh);
 	Html categories;
 	for (const Json& name : bookmark.at("categories").items()) categories += badge(plain(name), "");
-	return html(R"(<article id="bookmark-{}" class="card" data-refresh="{}">
+	return html(R"(<article id="bookmark-{}" class="card" data-refresh="{}" data-chain="{}">
 <input class="pick" type="checkbox" name="ids" value="{}" form="picked" aria-label="選ぶ">
 <h3><a class="cover" href="{}" data-part="detail">{}</a></h3>
 <div class="url">{}</div><p class="summary">{}</p><div class="labels">{}</div>
 <div class="foot"><span>追加: {}</span><span>{} 回</span></div>
 <div class="foot"><span>最終: {}</span><span>{}</span></div></article>)",
-		id, bookmark.at("status") == Json("pending") ? kPendingRefresh : "", id, Link(place.with_opened(id).address()), bookmark.at("title").as_string(), bookmark.at("url").as_string(), bookmark.at("summary").as_string(), categories,
+		id, summary.seconds, summary.chains, id, Link(place.with_opened(id).address()), bookmark.at("title").as_string(), bookmark.at("url").as_string(), bookmark.at("summary").as_string(), categories,
 		date_time(bookmark.at("created_at")), plain(bookmark.at("access_count")), date_time(bookmark.at("last_accessed_at")), status_badge(bookmark));
 }
 
@@ -73,7 +75,7 @@ Html cards(const Visit& visit, const ListPlace& place) {
 	const auto& items = page.at("items").items();
 	const auto total = static_cast<std::size_t>(page.at("total").as_number());
 	Html out;
-	for (const Json& bookmark : items) out += card(place, bookmark);
+	for (const Json& bookmark : items) out += card(visit, place, bookmark);
 	const std::size_t shown = place.offset + items.size();
 	const Html nothing = total == 0 ? empty_note(place.search.empty() && place.category.empty() ? "ブックマークがありません。Chrome 拡張からページを保存してください。" : "当てはまるブックマークはありません。") : Html();
 	return html(R"(<div id="bookmark-list" class="main">{}<div id="bookmark-cards" class="cards">{}</div>{}</div>)",

@@ -100,6 +100,7 @@ Plan plan_from_one_bookmark(const Deps& deps, double bookmark_id) {
 //行を作って、列に積む
 std::int64_t carry_out(const Deps& deps, const Plan& plan, const chains::WorkPtr& work) {
 	const std::int64_t id = deps->clouds.database.with([&](db::Database& db) { return insert(db, plan.cloud); });
+	work->writes_to(js::to_string(Json(id)));
 	start_cloud(deps->clouds, { .id = static_cast<double>(id), .label = plan.cloud.label, .docs = plan.docs, .documents = plan.documents }, work);
 	return id;
 }

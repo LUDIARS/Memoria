@@ -35,9 +35,9 @@ Html week_view(const Visit& visit, const DiaryPlace& place, const WritingQueue& 
 	const WritingState state = WritingState::of(queue.weeks, report, start);
 	const std::string base = std::string(kPath) + "/weeks/" + path_part(place.week);
 	const Html remove = action_button({ .action = base + "/delete", .label = "削除", .style = "danger", .question = start + " の週報を削除しますか？", .part = "diary-weeks diary-opened" });
-	return html(R"(<div id="diary-week" data-refresh="{}" data-from="{}"><section class="panel"><h2>{} 〜 {}</h2><div class="toolbar">{}<span class="grow"></span>{}{}</div>{}</section>
+	return html(R"(<div id="diary-week" data-refresh="{}" data-chain="{}" data-from="{}"><section class="panel"><h2>{} 〜 {}</h2><div class="toolbar">{}<span class="grow"></span>{}{}</div>{}</section>
 <section class="panel"><h3>GitHub のコミット (リポごと)</h3>{}</section></div>)",
-		state.refresh_seconds(), place.address(kProgressPath), calendar_day(start), calendar_day(report.at("week_end").as_string()), state.badge(), state.make_button(base + "/generate", kWritingParts), remove, written_text(report, state),
+		state.writing.seconds, state.writing.chains, place.address(kProgressPath), calendar_day(start), calendar_day(report.at("week_end").as_string()), state.badge(), state.make_button(base + "/generate", kWritingParts), remove, written_text(report, state),
 		commit_rows(report.at("github_summary").at("repos")));
 }
 

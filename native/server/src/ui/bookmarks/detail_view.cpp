@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "ui/address.hpp"
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/links.hpp"
 #include "ui/parts.hpp"
@@ -32,11 +33,12 @@ std::string status_text(const Json& bookmark) {
 }
 
 //作り直しを待つ間も、書きかけのメモを消さないよう、ここだけを取り直す
-Html summary_part(const Json& bookmark) {
+Html summary_part(const Visit& visit, const Json& bookmark) {
+	const Following making = follow(visit, bookmark.at("status") == Json("pending"), "bookmark-summary", plain(bookmark.at("id")), kWaitingRefresh);
 	const std::string& summary = bookmark.at("summary").as_string();
-	return html(R"(<section id="bookmark-summary" data-refresh="{}"><dl class="facts"><dt>追加</dt><dd>{}</dd><dt>最終アクセス</dt><dd>{}</dd><dt>アクセス回数</dt><dd>{}</dd><dt>状態</dt><dd>{}</dd></dl>
+	return html(R"(<section id="bookmark-summary" data-refresh="{}" data-chain="{}"><dl class="facts"><dt>追加</dt><dd>{}</dd><dt>最終アクセス</dt><dd>{}</dd><dt>アクセス回数</dt><dd>{}</dd><dt>状態</dt><dd>{}</dd></dl>
 <h3>要約</h3><p class="written">{}</p></section>)",
-		bookmark.at("status") == Json("pending") ? kWaitingRefresh : "", date_time(bookmark.at("created_at")), date_time(bookmark.at("last_accessed_at")), plain(bookmark.at("access_count")), status_text(bookmark),
+		making.seconds, making.chains, date_time(bookmark.at("created_at")), date_time(bookmark.at("last_accessed_at")), plain(bookmark.at("access_count")), status_text(bookmark),
 		summary.empty() ? "(要約なし)" : summary);
 }
 
@@ -58,8 +60,9 @@ Html cloud_part(const Visit& visit, const Json& bookmark, const std::string& bas
 	const std::optional<Json> making = asked.empty() ? std::nullopt : visit.find("/api/wordcloud/" + path_part(asked));
 	const bool is_own = making && making->at("origin_bookmark_id") == bookmark.at("id");
 	const Json& cloud = is_own ? *making : bookmark.at("wordcloud");
-	return html(R"(<section id="bookmark-cloud" data-refresh="{}"><h3>ワードクラウド {}</h3>{}</section>)",
-		cloud.at("status") == Json("pending") ? kWaitingRefresh : "",
+	const Following waiting = follow(visit, cloud.at("status") == Json("pending"), "bookmark-word-cloud", asked, kWaitingRefresh);
+	return html(R"(<section id="bookmark-cloud" data-refresh="{}" data-chain="{}"><h3>ワードクラウド {}</h3>{}</section>)",
+		waiting.seconds, waiting.chains,
 		action_button({ .action = base + "/cloud", .label = "生成", .style = "ghost small", .part = "bookmark-cloud" }), cloud_words(visit, cloud, bookmark.at("title").as_string()));
 }
 
@@ -97,7 +100,7 @@ Html detail_view(const Visit& visit, const ListPlace& place, const Html& note) {
 	const std::string base = std::string(kPath) + "/" + id;
 	const std::string& url = bookmark->at("url").as_string();
 	return detail_panel(bookmark->at("title").as_string(), place.with_opened("").address(), html(R"(<p class="url">{}</p>{}{}{}{}<div id="bookmark-note">{}</div>{})",
-		outside_link(url, url), summary_part(*bookmark), cloud_part(visit, *bookmark, base), edit_form(*bookmark, base, id), other_actions(*bookmark, base, id), note, access_part(visit, id)));
+		outside_link(url, url), summary_part(visit, *bookmark), cloud_part(visit, *bookmark, base), edit_form(*bookmark, base, id), other_actions(*bookmark, base, id), note, access_part(visit, id)));
 }
 
 }
