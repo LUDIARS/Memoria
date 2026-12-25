@@ -54,9 +54,9 @@ Html written_text(const Json& entry, const WritingState& state) {
 
 Html writing_part(const DiaryPlace& place, const Json& entry, const WritingState& state) {
 	const std::string base = base_of(place.day);
-	return html(R"(<div id="diary-writing" data-refresh="{}" data-from="{}"><div class="toolbar">{}{}<span class="grow"></span>{}
+	return html(R"(<div id="diary-writing" data-refresh="{}" data-chain="{}" data-from="{}"><div class="toolbar">{}{}<span class="grow"></span>{}
 <form class="inline" method="post" action="{}" data-part="notices"><button class="ghost" title="この日の作業ログから、🤖 AI タブの記事を生成します" data-while="生成中…">📝 AIノートを書く</button></form>{}</div>{}</div>)",
-		state.refresh_seconds(), place.address(kProgressPath), state.badge(), work_minutes(entry), state.make_button(base + "/generate", kWritingParts), Link(base + "/ai-note"),
+		state.writing.seconds, state.writing.chains, place.address(kProgressPath), state.badge(), work_minutes(entry), state.make_button(base + "/generate", kWritingParts), Link(base + "/ai-note"),
 		action_button({ .action = base + "/delete", .label = "削除", .style = "danger", .question = place.day + " の日記を削除しますか？ (アクセスログ自体は消えません)", .part = "diary-calendar diary-opened" }), written_text(entry, state));
 }
 

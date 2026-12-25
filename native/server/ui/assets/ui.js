@@ -6,10 +6,13 @@
 //   <a data-append="cards">             続きのページの #cards の中身を後ろへ足し、#cards-more を差し替える
 //   <form method="get" data-auto>       欄を変えたらすぐ送る (検索・並び順・日付)
 //   <div id="x" data-refresh="4">       4 秒ごとに取り直す。空か、新しいほうに無ければ止まる。data-from は取り直す番地 (省けば今の画面)
+//       data-chain="<chain>/<call> …"   裏の仕事の番号。続きを WebSocket で受けている間は、秒数を待たずに、進むたびに取り直す
 //   <div id="x" data-load="/ui/…">      開いたあとに取りに行く (遅いもの)。返ってきた画面の同じ id の場所になる
 //   <input type="hidden" name="confirm" value="消しますか？">   送る前に確かめる (parts.hpp の confirm_field)
 //   <form data-plain>                   ふつうに送る (ファイルの書き出し)
 //   <button data-while="読み込み中…">    送っている間の文字
+
+import { follow, isFollowed } from './live.js';
 
 const enhancers = [];
 
@@ -282,7 +285,7 @@ enhance('form[data-auto]', (form) => {
   });
 });
 
-// ── 決まった間隔の取り直しと、あとからの読み込み ──────────────────────
+// ── 仕事が進んだときと決まった間隔の取り直し、あとからの読み込み ──────────────────────
 
 /** 書きかけの欄があるうちは、裏から差し替えない */
 function isBeingEdited(element) {
@@ -304,27 +307,62 @@ async function refresh(address, elements) {
   }
 }
 
-const dueAt = new WeakMap();
+const waitedFrom = new WeakMap();
 const refreshing = new Set();
 const TICK_MS = 1000;
+const GATHER_MS = 300;		// 続けて進んだ分は、1 度の取り直しにまとめる
+const CHECK_FOLLOWED_MS = 60_000;		// 接続が黙って切れていても、いつかは新しくなるように
 
-setInterval(() => {
+const chainsOf = (element) => (element.dataset.chain ?? '').split(' ').filter(Boolean);
+const shownChains = () => [...new Set([...document.querySelectorAll('[data-chain]:not([data-chain=""])')].flatMap(chainsOf))];
+let moved = new Set();		// 進んだのに、まだ取り直していない仕事
+
+/** 続きを受けているものは進んだとき、ほかは決めた秒数がたったとき */
+function isDue(element, now) {
+  const chains = chainsOf(element);
+  if (chains.some((name) => moved.has(name))) return true;
+  if (!waitedFrom.has(element)) waitedFrom.set(element, now);
+  const isTold = chains.length > 0 && chains.every(isFollowed);
+  return now - waitedFrom.get(element) >= (isTold ? CHECK_FOLLOWED_MS : Number(element.dataset.refresh) * 1000);
+}
+
+function refreshDue() {
   if (document.hidden) return;
   const now = Date.now();
   const due = new Map();
+  const left = new Set();
   for (const element of document.querySelectorAll('[data-refresh]:not([data-refresh=""])')) {
-    if (!dueAt.has(element)) dueAt.set(element, now + Number(element.dataset.refresh) * 1000);
-    if (dueAt.get(element) > now) continue;
+    if (!isDue(element, now)) continue;
     const address = new URL(element.dataset.from || location.href, location.href).href;
+    if (refreshing.has(address)) {
+      for (const name of chainsOf(element)) if (moved.has(name)) left.add(name);		// 取っている途中のものは、進む前の姿かもしれない
+      continue;
+    }
     due.set(address, [...due.get(address) ?? [], element]);
-    dueAt.delete(element);
+    waitedFrom.delete(element);
   }
+  moved = left;
   for (const [address, elements] of due) {
-    if (refreshing.has(address)) continue;
     refreshing.add(address);
     refresh(address, elements).finally(() => refreshing.delete(address));
   }
+}
+
+let gathering = null;
+function onProgress(name) {
+  moved.add(name);
+  gathering ??= setTimeout(() => {
+    gathering = null;
+    refreshDue();
+  }, GATHER_MS);
+}
+
+setInterval(() => {
+  follow(shownChains, onProgress);
+  refreshDue();
 }, TICK_MS);
+follow(shownChains, onProgress);
+enhance('[data-chain]:not([data-chain=""])', () => follow(shownChains, onProgress));
 
 enhance('[data-load]', async (element) => {
   try {

@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <map>
-#include <set>
 #include <string>
 #include <string_view>
 
@@ -34,8 +33,8 @@ void read_states(States& states, const Json& page, const char* key) {
 	}
 }
 
-void mark_writing(States& states, const std::set<std::string>& queued) {
-	for (const std::string& date : queued) states.insert_or_assign(date, "pending");
+void mark_writing(States& states, const Writings& writings) {
+	for (const auto& [date, chain] : writings) states.insert_or_assign(date, "pending");
 }
 
 std::string status_of(const States& states, const std::string& date) {
@@ -94,8 +93,9 @@ Html calendar_view(const Visit& visit, const DiaryPlace& place, const MonthDays&
 		cells += html(R"(<a class="day {} {} {}" href="{}" data-part="{}" title="{}: {}">{}<span class="mark">{}</span></a>)",
 			status, time_class(date, now), date == place.day ? "selected" : "", Link(place.with_day(date).address()), kOpenParts, date, label_of(status), day, mark_of(status));
 	}
-	return html(R"(<section id="diary-calendar" class="panel" data-refresh="{}" data-from="{}">{}<div class="days">{}</div></section>)",
-		!queue.days.empty() ? kWritingRefresh : "", place.address(kProgressPath), month_bar(place, month), cells);
+	const Following writing = follow_all(queue.days, kWritingRefresh);
+	return html(R"(<section id="diary-calendar" class="panel" data-refresh="{}" data-chain="{}" data-from="{}">{}<div class="days">{}</div></section>)",
+		writing.seconds, writing.chains, place.address(kProgressPath), month_bar(place, month), cells);
 }
 
 Html week_list_view(const Visit& visit, const DiaryPlace& place, const MonthDays& month, const WritingQueue& queue) {
@@ -114,8 +114,9 @@ Html week_list_view(const Visit& visit, const DiaryPlace& place, const MonthDays
 			monday == place.week ? "active" : "", time_class(monday, now), Link(place.with_week(monday).address()), kOpenParts, ++number, month_and_day(monday), month_and_day(shifted_day(monday, 6)),
 			status, label_of(status), status.empty() ? "+" : mark_of(status));
 	}
-	return html(R"(<details id="diary-weeks" class="panel side" data-refresh="{}" data-from="{}" open><summary>📆 週報</summary><ul class="side-list">{}</ul></details>)",
-		!queue.weeks.empty() ? kWritingRefresh : "", place.address(kProgressPath), items);
+	const Following writing = follow_all(queue.weeks, kWritingRefresh);
+	return html(R"(<details id="diary-weeks" class="panel side" data-refresh="{}" data-chain="{}" data-from="{}" open><summary>📆 週報</summary><ul class="side-list">{}</ul></details>)",
+		writing.seconds, writing.chains, place.address(kProgressPath), items);
 }
 
 }

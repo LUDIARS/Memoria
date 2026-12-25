@@ -12,6 +12,7 @@
 #include "js/coerce.hpp"
 #include "ui/address.hpp"
 #include "ui/dig/cloud_tree_view.hpp"
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/links.hpp"
 #include "ui/markdown.hpp"
@@ -93,8 +94,9 @@ Html cloud_part(const Visit& visit, const DigPlace& place) {
 	const Html body = status == "pending" ? html(R"(<p class="pulse muted">語を抜き出しています…</p>)")
 		: status == "error" ? html(R"(<p class="failure">失敗しました: {}</p>)", cloud->at("error").as_string())
 		: done_view(visit, place, *cloud);
-	return html(R"(<section id="dig-cloud" class="panel" data-refresh="{}"><div class="part-head"><h2>🌐 {}</h2><a class="close" href="{}" data-part="{}" aria-label="閉じる">×</a></div>{}</section>)",
-		status == "pending" ? kPendingRefresh : "", cloud->at("label").as_string(), Link(place.with_cloud("").address()), kPlaceParts, body);
+	const Following making = follow(visit, status == "pending", "word-cloud", place.cloud, kPendingRefresh);
+	return html(R"(<section id="dig-cloud" class="panel" data-refresh="{}" data-chain="{}"><div class="part-head"><h2>🌐 {}</h2><a class="close" href="{}" data-part="{}" aria-label="閉じる">×</a></div>{}</section>)",
+		making.seconds, making.chains, cloud->at("label").as_string(), Link(place.with_cloud("").address()), kPlaceParts, body);
 }
 
 }

@@ -175,6 +175,7 @@ Reply save(Visit& visit) {
 | `data-append="cards"` | 続きを `#cards` の後ろへ足す (`more_bar` が付ける) |
 | `data-auto` (GET のフォーム) | 欄を変えたらすぐ送る。検索・並び順・日付 |
 | `data-refresh="4"` | 4 秒ごとに取り直す。裏の仕事を待つ所に、待っている間だけ付ける。書きかけの欄のある所には付けず、小さく分ける。`data-from` で、軽い番地から取る |
+| `data-chain="<chain>/<call>"` | `data-refresh` と一緒に付ける、裏の仕事の番号 (`ui/following.hpp` の `follow`)。続きを WebSocket で受けている間は秒数を待たず、進んだときだけ取り直す ([chain.md](../interface/chain.md#chainrunning)) |
 | `data-load="/ui/…"` | 開いたあとに取りに行く。相手の返事に時間の掛かる所 (Tabula・Actio・地図のデータ) |
 | `data-while="保存中…"` (ボタン) | 送っている間の文字 |
 | `data-picked="ids"` | 選んだ数が 1 つでもある間だけ出す |

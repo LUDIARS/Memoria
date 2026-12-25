@@ -575,6 +575,7 @@ add_library(memoria_server_core STATIC
 	src/ui/chart.cpp
 	src/ui/entry_screens.cpp
 	src/ui/form.cpp
+	src/ui/following.cpp
 	src/ui/format.cpp
 	src/ui/frame.cpp
 	src/ui/links.cpp
@@ -828,6 +829,7 @@ set(memoria_ui_assets
 	nav.js
 	parts.css
 	pwa.js
+	live.js
 	ui.js
 	#G1
 	bookmarks.css

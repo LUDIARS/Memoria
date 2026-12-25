@@ -16,7 +16,7 @@ namespace memoria::server::chains {
 //今の口が GET のもの。チェーンは本文を送るので、同じ path の POST で始める。ctx が無ければ、口が無いときと同じ 404
 [[nodiscard]] portus::RouteDef chain_only(const char* path, Operation operation, Prepare prepare, Ledger& ledger);
 
-//GET /api/chains/{chain}/{call} と POST /api/chains/{chain}/{call}/cancel
+//GET /api/chains/running、GET /api/chains/{chain}/{call}、POST /api/chains/{chain}/{call}/cancel
 [[nodiscard]] http::Routes routes(Ledger& ledger);
 
 //画面の WebSocket に、チェーンの続きを相乗りさせる (待ち受けは path を 1 つしか持てない)

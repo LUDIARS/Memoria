@@ -101,8 +101,8 @@ Html commits_part(const DiaryPlace& place, const Json& entry, const WritingState
 	const std::string& error = found.at("error").as_string();
 	const Json repos = by_repo(found.at("commits"));
 	const Html body = repos.items().empty() && !error.empty() ? html(R"(<p class="failure">GitHub: {}</p>)", error) : commit_rows(repos);
-	return html(R"(<section id="diary-commits" class="panel" data-refresh="{}" data-from="{}"><h3>GitHub のコミット (リポごと)</h3>{}</section>)",
-		state.refresh_seconds(), place.address(kProgressPath), body);
+	return html(R"(<section id="diary-commits" class="panel" data-refresh="{}" data-chain="{}" data-from="{}"><h3>GitHub のコミット (リポごと)</h3>{}</section>)",
+		state.writing.seconds, state.writing.chains, place.address(kProgressPath), body);
 }
 
 Html activity_list(const std::string& date, const Json& items, std::size_t offset, std::size_t total) {

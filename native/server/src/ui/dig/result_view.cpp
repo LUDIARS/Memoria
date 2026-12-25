@@ -6,6 +6,7 @@
 
 #include "js/text.hpp"
 #include "ui/dig/word_graph_view.hpp"
+#include "ui/following.hpp"
 #include "ui/format.hpp"
 #include "ui/links.hpp"
 #include "ui/markdown.hpp"
@@ -103,8 +104,9 @@ Html session_view(const Visit& visit, const DigPlace& place, const Json& session
 
 Html result_part(const Visit& visit, const DigPlace& place, const Json& session, const Json& history) {
 	if (session.is_null()) return html(R"(<section id="dig-result"></section>)");
-	return html(R"(<section id="dig-result" data-refresh="{}"><div class="part-head"><h2>🔎 {}</h2><a class="close" href="{}" data-part="{}" aria-label="閉じる">×</a></div>{}</section>)",
-		session.at("status") == Json("pending") ? kPendingRefresh : "", session.at("query").as_string(), Link(place.with_opened("").address()), kPlaceParts, session_view(visit, place, session, history));
+	const Following research = follow(visit, session.at("status") == Json("pending"), "dig-session", plain(session.at("id")), kPendingRefresh);
+	return html(R"(<section id="dig-result" data-refresh="{}" data-chain="{}"><div class="part-head"><h2>🔎 {}</h2><a class="close" href="{}" data-part="{}" aria-label="閉じる">×</a></div>{}</section>)",
+		research.seconds, research.chains, session.at("query").as_string(), Link(place.with_opened("").address()), kPlaceParts, session_view(visit, place, session, history));
 }
 
 }

@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -55,6 +56,9 @@ public:
 	[[nodiscard]] portus::ChainHttpAnswer begin(const Operation& operation, const portus::ChainContext& context, const portus::Json& params, const Order& order);
 	[[nodiscard]] portus::ChainHttpAnswer read(bool is_same_machine, const portus::ReadChainRequest& request);
 	[[nodiscard]] portus::ChainHttpAnswer cancel(bool is_same_machine, const portus::CancelChainRequest& request);
+
+	//root の操作で今動いている仕事を見るチェーン (desk.hpp の watch)。この端末だけの口のものは、ほかの端末には無いものとして答える
+	[[nodiscard]] std::optional<portus::ChainKey> watch(bool is_same_machine, const std::string& root, const std::string& target);
 
 	//画面の WebSocket を加える。on_message を使い、on_close には足す。イベントループから、受け取り始める前に呼ぶ
 	void join_screen(const std::shared_ptr<portus::WebSocket>& socket, bool is_same_machine);

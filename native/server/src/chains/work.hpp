@@ -145,6 +145,7 @@ public:
 	//report は、動かしている糸 (何本かのことがある) から、起きた順に呼ばれる。on_dropped は、終わりを知らせないまま捨てられたとき
 	struct Observer {
 		std::function<void(WorkEvent)> report;
+		std::function<void(const std::string& record)> on_record;
 		std::function<void()> on_dropped;
 	};
 
@@ -157,6 +158,9 @@ public:
 	[[nodiscard]] runtime::StopFlag stop() const { return signals_->stop; }
 	//頼んだ人が取り消したのか。偽のまま Stopped で終わるのは、本体が終わるとき
 	[[nodiscard]] bool is_cancelled() const { return signals_->is_cancelled; }
+
+	//結果を書く行の番号。頼まれたときには決まっておらず、行を作ってから分かる仕事で知らせる。画面が探すときに使い、相乗りの相手は選ばない
+	void writes_to(const std::string& record) { observer_.on_record(record); }
 
 	//仕事の全体を動かす。body の戻り値が根の data。例外は根の失敗として知らせてから投げ直す。
 	//始める前に取り消されていれば、body を呼ばずに Stopped を投げる

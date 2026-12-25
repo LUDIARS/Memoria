@@ -22,7 +22,7 @@ constexpr const char* kApi = "/api/dev-throughput";
 constexpr const char* kShownDays = "30";
 
 Reply show(Visit& visit) {
-	return visit.show(worklog_screen::plain_page("throughput", throughput_screen::throughput_view(visit.get(address(kApi, { { "days", kShownDays } })), visit.query("after"))));
+	return visit.show(worklog_screen::plain_page("throughput", throughput_screen::throughput_view(visit, visit.get(address(kApi, { { "days", kShownDays } })), visit.query("after"))));
 }
 
 //集計は裏で始まるので、いまの集計の時刻を番地に入れ、それが変わるまで待つ

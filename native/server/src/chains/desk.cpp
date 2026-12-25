@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <exception>
 
+#include <portus/id.hpp>
+
 namespace memoria::server::chains {
 
 using portus::ChainDestination;
@@ -72,6 +74,10 @@ void Desk::report(std::uint64_t work, WorkEvent event, std::int64_t now_ms) {
 void Desk::drop_work(std::uint64_t work, std::int64_t now_ms) {
 	WorkEvent event{ .kind = WorkEvent::Kind::failed, .problem = { "interrupted", true, std::nullopt }, .effect = portus::UnitEffect::unknown };
 	report(work, std::move(event), now_ms);
+}
+
+void Desk::set_record(std::uint64_t work, std::string record) {
+	if (const auto found = works_.find(work); found != works_.end()) found->second.record = std::move(record);
 }
 
 Desk::RunningWork* Desk::joinable(const WorkName& name) {
@@ -162,6 +168,34 @@ void Desk::start(const StartRequest& request, HttpAnswer answer, const OpenWork&
 		host_.flush(key, now_ms, out);
 	}
 	settle(std::move(out), now_ms);
+}
+
+std::optional<ChainKey> Desk::watch(const Operation& operation, const std::string& target, std::int64_t now_ms) {
+	const auto found = std::find_if(works_.rbegin(), works_.rend(), [&](const auto& item) {
+		const RunningWork& work = item.second;
+		return !work.is_stopping && work.name.lane == operation.lane && (work.name.target == target || work.record == target);
+	});
+	if (target.empty() || found == works_.rend()) return std::nullopt;
+	RunningWork& work = found->second;
+	for (const View& view : work.views) {
+		const ChainTree* tree = host_.tree(view.key());
+		if (tree && !tree->finished() && !tree->cancel_requested()) return view.key();
+	}
+	const ChainKey key{ kBrowser, portus::uuidv4(), "1" };
+	const std::string digest = portus::chain_request_digest(operation.number, portus::kChainContractVersion, portus::Json::object({ { "target", target } }));
+	const std::uint64_t nobody = connections_.add_http(HttpAnswer());		//始める要求の答えは、誰も待っていない
+	const portus::ChainContext context{ .chain = key.chain, .wait_ms = 1, .deadline_ms = {} };
+	ChainHostOutput out;
+	const portus::ChainAdmission admission = host_.accept(browser_as(std::string(subject_of(operation.is_same_machine_only))), operation.declared(), context, digest, http_destination(nobody), now_ms, out);
+	const bool is_started = admission.kind == portus::ChainAdmission::Kind::started;
+	if (is_started) {
+		show_from_start(work, View(key, key.call), now_ms);
+		host_.flush(key, now_ms, out);
+	} else {
+		connections_.remove(nobody);
+	}
+	settle(std::move(out), now_ms);
+	return is_started ? std::optional(key) : std::nullopt;
 }
 
 void Desk::read(const std::string& subject, const portus::ReadChainRequest& request, HttpAnswer answer, std::int64_t now_ms) {

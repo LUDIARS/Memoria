@@ -73,6 +73,8 @@ TEST(dig_chain_waits_turn, "ディグのチェーン: 本調査だけが列の�
 		return status_of(envelope, "preview") == "succeeded";
 	}));
 	CHECK_STR(status_of(envelope, "research"), "accepted");
+	const auto seen = desk.chains.watch(true, "dig-session", "1");		//画面は、行の番号で探す
+	CHECK_STR(seen ? seen->chain : "", Desk::kChain);
 	desk.cancel();
 	CHECK_STR(state_of(desk.finish()), "cancelled");
 	finish.count_down();
