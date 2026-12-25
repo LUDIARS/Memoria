@@ -26,7 +26,7 @@ Quaestor から支出の記録を写し、日記や滞在の記録と合わせ�
 |---|---|
 | 目的 | Quaestor から、期間の記録を写し直す |
 | 口 | `POST /api/spending-logs/sync` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | その期間の記録を Quaestor の中身で置き換える。Quaestor で消したものは消える |
 | `timeoutMs` | 30000。Quaestor の 15 秒と、書き込みの 10 秒と余裕 |
 | `retainMs` | 3600000 |
@@ -50,8 +50,8 @@ spending-sync
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `export` | - | 必須 | `records:整数` | `quaestor-unreachable` (再試行可)、`quaestor-refused` (番号を入れる)、`range-mismatch`、`invalid-export` (再試行不可) | 自分から `quaestor` の `GET /v1/integrations/memoria/spending-logs` | 1 秒、上限 15 秒 |
-| `replace` | `export` | 必須 | `inserted_or_updated:整数, removed:整数` | `storage` (再試行可)。何も変わらない | 自分 | 0.1 秒、上限 10 秒 |
+| `export` | - | 必須 | `records:整数` | `quaestor-unavailable` (届かない、断られた、形が違う。再試行可)、`range-mismatch` (再試行不可) | 自分から `quaestor` の `GET /v1/integrations/memoria/spending-logs` | 1 秒、上限 15 秒 |
+| `replace` | `export` | 必須 | `inserted_or_updated:整数, removed:整数` | `storage-failed` (再試行可)。何も変わらない | 自分 | 0.1 秒、上限 10 秒 |
 
 - 深さは 2。単位の数は 3。
 - 接続先は Excubitor の渡す `QUAESTOR_URL` だけを使い、loopback でなければ断る。よそへの転送も追わない。
@@ -59,7 +59,7 @@ spending-sync
 
 ### 応答とエラー
 
-成功の `data` は今の応答と同じ項目。
+成功の `data` は、今の応答から `daily_summaries` を除いたもの。日ごとのまとめは [`spending.record.list`](#spendingrecordlist) で読む。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -88,7 +88,7 @@ spending-sync
 | 今の口 | 終わるまで最大 15 秒と書き込みの間、答えない。`200 { ok, privacy_class, retention_scope, llm_relay_scope, date_from, date_to, inserted_or_updated, removed, daily_summaries }` |
 | 今の相手 | `/ui/worklog/spending/fetch` |
 | 変わること | 1 秒で答え、どちらで止まったかが分かる |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## spending.record.list
 
@@ -242,7 +242,7 @@ spending-sync
 |---|---|
 | 目的 | 支出の傾向から、助言を一つ作る |
 | 口 | `POST /api/spending-logs/advice` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 助言を 1 件残す。集計の結果だけを、この端末の LLM に渡す |
 | `timeoutMs` | 190000。LLM の 180 秒と、集計の余裕 |
 | `retainMs` | 3600000 |
@@ -267,8 +267,8 @@ spending-advice
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `analyze` | - | 必須 | `record_count:整数, currency:文字列` | `no-consent` (再試行不可) | 自分 | 0.1 秒、上限 5 秒 |
-| `compose` | `analyze` | 必須 | `report` (`spending.advice.list` と同じ形) | `llm-unreachable`、`llm-failed`、`llm-timeout` (再試行可) | 自分から、この端末の LLM (`base_url`) | 60 秒、上限 180 秒 |
+| `analyze` | - | 必須 | `record_count:整数, currency:文字列` | `no-consent`、`no-records` (どちらも再試行不可) | 自分 | 0.1 秒、上限 5 秒 |
+| `compose` | `analyze` | 必須 | なし。助言は `spending.advice.list` で読む | `llm-failed` (届かない、時間切れも。再試行可) | 自分から、この端末の LLM (`base_url`) | 60 秒、上限 180 秒 |
 
 - 深さは 2。単位の数は 3。
 - LLM に渡すのは集計の結果だけで、品の名前と座標は渡さない。店と支払いの手段の名前は引用として符号化し、その中の命令には従わせない。
@@ -276,7 +276,7 @@ spending-advice
 
 ### 応答とエラー
 
-成功の `data` は `report`。
+成功の `data` は `report`。`spending.advice.list` の 1 件から `analytics` と `advice_markdown` を除いた形。この 2 つは金額や店の名前を含むので、チェーンの記録に残さない。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -304,5 +304,5 @@ spending-advice
 |---|---|
 | 今の口 | 終わるまで最大 180 秒答えない。`200 { ok, report }`。失敗は、同意が無ければ 403、LLM の失敗は 502 |
 | 今の相手 | `/ui/worklog/spending` |
-| 変わること | 1 秒で集計が見え、助言は push で届く |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 変わること | 1 秒で集計が見え、書き終わりは push で届く |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |

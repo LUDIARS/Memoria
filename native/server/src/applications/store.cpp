@@ -38,6 +38,10 @@ void save(db::Database& db, std::string_view process_name, const Classification&
 		.run();
 }
 
+void cancel_pending(db::Database& db, std::string_view process_name) {
+	db.prepare("UPDATE applications SET status = 'error', error = '分類を取り消しました' WHERE process_name = ? AND status = 'pending'").bind_all(process_name).run();
+}
+
 void save_failure(db::Database& db, std::string_view process_name, std::string_view error) {
 	db.prepare("UPDATE applications SET status = 'error', error = ?, classified_at = datetime('now') WHERE process_name = ?").bind_all(error, process_name).run();
 }

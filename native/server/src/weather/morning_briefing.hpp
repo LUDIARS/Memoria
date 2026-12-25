@@ -5,10 +5,11 @@
 
 #include <portus/log.hpp>
 
+#include "db/shared_database.hpp"
 #include "push/notice.hpp"
 #include "runtime/periodic_task.hpp"
 #include "settings/store.hpp"
-#include "weather/deps.hpp"
+#include "weather/briefing_maker.hpp"
 
 namespace memoria::server::weather {
 
@@ -17,7 +18,7 @@ namespace memoria::server::weather {
 
 class MorningBriefing {
 public:
-	MorningBriefing(WeatherDeps deps, push::Notify notify, portus::Logger log);
+	MorningBriefing(db::SharedDatabase& database, BriefingMaker& maker, push::Notify notify, portus::Logger log);
 
 	void start();
 	void stop() { task_.stop(); }
@@ -25,7 +26,8 @@ public:
 private:
 	void run();
 
-	WeatherDeps deps_;
+	db::SharedDatabase& database_;
+	BriefingMaker& maker_;
 	push::Notify notify_;
 	portus::Logger log_;
 	runtime::PeriodicTask task_;		//上のものを使うので最後に置く

@@ -35,8 +35,11 @@ struct SendResult {
 	const char* kind;
 	bool is_ok = false;
 	std::string reason;		//送れなかったときだけ
+	const char* failure = "";		//その種類。not-connected・refused・unreachable
 };
-//1 つの失敗で、ほかの送り先を止めない。停止は runtime::Stopped
+//失敗は結果に入れる。停止は runtime::Stopped
+[[nodiscard]] SendResult send_one(const Destination& destination, const std::string& text, const Senders& senders);
+//1 つの失敗で、ほかの送り先を止めない
 [[nodiscard]] std::vector<SendResult> send_to(const std::vector<Destination>& destinations, const std::string& text, const Senders& senders);
 
 }

@@ -25,7 +25,7 @@
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)。 |
 | C3 ディグ・ワードクラウド・辞書・おすすめ | **済**: ディグ (`dig/`。検索結果のページ → 下見 → 本調査の 3 段階)、ワードクラウド (`word_clouds/`)、用語の辞書と除外語 (`dictionary/`)、おすすめを作る中身 (`recommendations/{analysts,materials,synthesis,maker}`)|
 | C4 日記の材料 | **済**: 1 日の集計 (`diary/day_metrics` と、その下の `*_summary`)、しおり・ディグの一覧、日記の行と大きな列のファイル (`diary/entries`・`sidecars`)、外部節 (`diary/sections`)、GitHub の 1 日のコミット (`github/day_commits`) と鍵の確かめ (`github/token_check`)、`/api/diary*`・`/api/weekly*` のうち LLM を使わない経路 |
-| C5 日記と週報の生成 | **済**: 日記の 4 段の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
+| C5 日記と週報の生成 | **済**: 日記の仕事 (`diary/diary_jobs`)、依頼文 (`work_content`・`highlights`・`weekly_text` と、材料の文 `material_text`・`activity_text`)、週報 (`weekly_jobs`)、天気の節 (`weather_section`)、時刻の起動 (`diary/schedule`)、起動時の積み直し、`…/generate`。残りは、`lib/scheduler` のうち日記と週報のほかの予定 → それぞれの段 |
 | C6 食事 | **済**: `/api/meals*` の全経路・写真の受け取りと保存・後から足した品・写真の解析とカロリーの推定 (起動時の積み直しも) (`meals/`)、写真に書かれた日時と位置の読み取り (`photo_meta/`)。日記が使う「その日の食事」(`listMealsForDate`) は C4、Discord からの登録は E5 で移す |
 | C7 天気と判断ルール | **済**: 成長型の判断 (`blackbox/`。条件・ルール・判断の記録・育ち方・`/api/blackbox/*`)、天気のカードと取ってあった予報・いくつもの予報の突き合わせ・行きそうな場所・雨のまとめ・相手の設定 (`weather/`、`/api/weather/*` の全部)、雨の知らせ (起動の 15 秒後と 30 分ごと)、朝の雨のまとめ (毎分見て、設定した時の 0 分に 1 回)。ブリーフィング (C8) の天気の節は `weather/forecast.hpp`・`snapshots.hpp` を使う |
 | C8 ブリーフィング・運行情報・帰宅と出発 | **済**: 定期ブリーフィングの節 7 つ (鉄道・天気 2 つ・空気質・ニュース・タスク・防災)・Hora への送信・起動の 50 秒後から毎分見る予定・`/api/briefing/{preview,test}` (`briefing/`)、関東の運行情報の控え (起動時と 5 分ごと) と `/api/rail-status/kanto` (`rail_status/`)、帰宅と出発の判定 (起動の 20 秒後と 1 分ごと)・LINE への知らせ・`/api/home-presence*`・Discord の古い位置のきっかけの移し替え (`home_presence/`)。Discord へは E5 の Bot (`App::briefing_to_discord`・`App::home_notice_deps`) が送る。この 3 つの領域には、Alexa の読み上げも Legatus の経路も無かったので、落としたものは無い |
@@ -234,6 +234,11 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 | `llm/runner.hpp` | `App` の `llm_` を `llm::Runner&` で受け取り、`run({ .task = llm::Task::dig, .prompt = …, .tools = {} })`。返事が来るまで戻らないので、待ち行列の仕事かハンドラから、**DB の鍵を離して**呼ぶ。`.tools` は、無指定 = CLI の既定、空の並び = 使わせない |
 | `jobs/queues.hpp` | `queues_.dig.enqueue(見出しの JSON, 仕事)`。見出しは画面に出るので Node 版と同じキーにする。終わりを待つなら戻り値の `wait()` |
 | `jobs/requests.hpp` | 別の領域の仕事を頼む口 (`requests_.summary(id)` など)。全部が本物の関数になった (`app.cpp` が入れる)。起動時の積み直しは `App::resume_jobs` に Node 版の順で足す |
+| `chains/routes.hpp`・`chains/work.hpp` | 長い仕事の進み具合を画面へ返す。今の口を `chains::with_chain` で包み、仕事を `Work::run` の中で `Step` に分けて書く。今の口や時計からの仕事は `Ledger::open` で載せる。決まりは `spec/interface/chain.md`、手本は `tests/chains_test.cpp` |
+| `chains/side_by_side.hpp` | 同じ形の仕事を、決めた本数の糸で並べて進める (記事を書く、束ごとの保存と分類)。本数を 1 にすれば、呼んだ糸で順に進む |
+| `chains/number_text.hpp` | チェーンの封筒は小数を運べないので、`rating` や `score` を文字列にして載せる |
+| `chains::Step::run_unseen` | 段に分けて書いた仕事を、段を見せずに動かす (まとめ直しの 1 件ずつ) |
+| `jobs/queue_turn.hpp` | 列の順番だけを取っておき、待つ間にできることを先に進める仕事 (ディグ、ワードクラウド) |
 | `runtime/stop.hpp` | 本体が終わるときの印。`llm::Runner` は自分で見る。自分で通信や子プロセスを待つ仕事は `portus::FetchRequest::cancel`・`lapilli::process::run` に渡し、打ち切られたら `runtime::Stopped` を投げる。**`Stopped` は `std::exception` ではないので、失敗として DB に書かれず、次の起動で入れ直せる** (`catch (...)` で捕まえない) |
 | `runtime/periodic_task.hpp` | 決まった間隔で動く仕事 (`setInterval`) と、遅らせて 1 回だけの仕事 (`setTimeout`。`interval` を省く)。失敗はログに残して次の回へ進む。`schedule` で入れ直し、`pause` で休み、`stop` で終わりを待つ。1 つの仕事は重ねて動かない。予定を入れるのは `App::start_periodic_tasks` (待ち受けを始めた後)、止めるのは `App::stop` (停止の印を立てた後) |
 | `runtime/wait.hpp` | 相手を叩き続けないための間。停止の印が立てば `Stopped` |
@@ -386,6 +391,10 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 - 拡張機能: 5 つの口 (`app.cpp` の `kExtensionRoutes`) を、ブックマークの鍵 (`x-memoria-bookmark-token`) を付けた、この端末の拡張機能にも開ける。
   拡張の設定の「ブックマーク取込 token」に、サーバーの `MEMORIA_BOOKMARK_TOKEN` と同じものを一度入れる。preflight の答えに `PUT` を足した
 - 画面: 公開用の名前で開いて鍵が無いと断られたら、鍵を尋ねて送り直す (`ui.js`)。覚えるのは、そのタブを閉じるまで
+- 日記: 1 日分を 1 つの仕事として積む (Node 版は 4 つ)。`queue_depth` と `/api/queue/items` の行も 1 日 1 つになる。段ごとの様子は、チェーン (`spec/interface/chain.md`) で見せる
+- ディグ: 下見は、前のディグが終わるのを待たずに始める
+- AI アドバイス: Actio に届かなくても、タスクは読めなかったと断って書く (Node 版は 500)
+- 週報: GitHub に届かないときも、断り書きを付けて作る (Node 版は `error` で終わる)
 - 起動: 前の回が途中で残した行は、積み直すか、失敗として終わらせる。日記・週報・ドメイン・ページ情報・アプリの分類は積み直し (後ろの 3 つは 20 件まで)、
   ディグ・ワードクラウドは `error`、エージェントの実行は `failed` にする (Node 版は、日記とブックマークのほかは「作成中」のまま残る)
 - 要約: 失敗しても、前の要約と手で付けた分類を残す (Node 版は消す)。自動で作らない設定なら仕事を積まず、`queued` は `false`、行は「要約なし」のまま済みになる
@@ -695,3 +704,8 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 - デスクトップ版: 窓の大きさと位置を覚える (Electron 版は毎回 1440x900)。タスク マネージャーで自動起動を切ると、画面の印も外れる
 - デスクトップ版: WiFi のチェックインは窓が頼む (前は画面の JS。`window.memoria.getCurrentWifiInfo` はそのまま使える)。`/` が前の画面のうちは両方が頼むが、結果は同じ
 - デスクトップ版: 登録の名前とデータの置き場は Electron 版と別。切り替えるときは、Electron 版の自動起動を切ってから消すこと。画面が端末に覚えた印 (案内を見たなど) は引き継がない
+- RSS: 取るのは、どこから頼まれても 8 本ずつ。1 回の巡回は 128 本までで、前に取ったのが古いものから選ぶ。採点している途中の記事は、ほかの採点が飛ばす (Node 版は同じ記事を二度採点することがある)
+- 更新の監視: 一覧は、相手や要約が 1 つ済むごとに書く (Node 版は最後にまとめて書くので、途中で止まると済んだ要約も消える)。要約に失敗した版は次の巡回でもう一度頼む。1 つの相手の要約は 10 分、1 回の巡回の要約は 215 までで、残りは次に回す
+- リポの見張り: 最後のコミット・PR・Issue・CI は並べて聞く。取れなかった項目は、前の値と前の控えを残す (Node 版は空にする)。利用の制限に当たったら、残りのリポは聞かない
+- 朝の雨のまとめ: 予報を 1 つも取れなかった場所は、判断せずに外す。1 か所も確かめられなければ知らせない (Node 版は、予報の無いまま「心配なし」と知らせることがある)
+- 通信の記録の、登録した宛先を外す口: `{key}` を 1 回だけ復号する。Node 版は 2 回復号するので、`%` を含む宛先を外せない。画面も 1 回だけ符号化して送る

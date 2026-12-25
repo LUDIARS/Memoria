@@ -141,6 +141,11 @@ void fail_summary(db::Database& db, double id, std::string_view error) {
 	db.prepare("UPDATE bookmarks SET status = 'error', error = ?, updated_at = datetime('now') WHERE id = ?").bind_all(error, id).run();
 }
 
+void cancel_summary(db::Database& db, double id) {
+	db.prepare("UPDATE bookmarks SET status = CASE WHEN COALESCE(summary, '') = '' THEN 'error' ELSE 'done' END, "
+		"error = CASE WHEN COALESCE(summary, '') = '' THEN '要約を取り消しました' END, updated_at = datetime('now') WHERE id = ?").bind_all(id).run();
+}
+
 void skip_summary(db::Database& db, double id) {
 	db.prepare("UPDATE bookmarks SET status = 'done' WHERE id = ? AND status = 'pending'").bind_all(id).run();
 }

@@ -41,16 +41,16 @@ struct ArticleFilter {
 
 struct Score {
 	const char* status = "error";		//"done"・"skip" (関心のテーマが無い)・"error"
-	std::optional<double> value;
-	std::optional<std::string> reason;
-	std::optional<std::string> matched;
+	std::optional<double> value = {};
+	std::optional<std::string> reason = {};
+	std::optional<std::string> matched = {};
 };
 void save_score(db::Database& db, double id, const Score& score);
 void save_summary(db::Database& db, double id, const std::string& summary);
 void mark_read(db::Database& db, double id, bool is_read);
 void mark_starred(db::Database& db, double id, bool is_starred);
 void mark_notified(db::Database& db, double id);
-//採点の済んだ記事を、すべて採点し直す側へ戻す
-void reset_scores(db::Database& db);
+//採点の済んだ記事を、すべて採点し直す側へ戻す。戻り値はその数
+std::size_t reset_scores(db::Database& db);
 
 }

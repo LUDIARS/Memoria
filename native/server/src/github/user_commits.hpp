@@ -1,7 +1,9 @@
 // Domain: github-access
 #pragma once
 //GitHub の、ある人のコミットの一覧 (server/diary.ts の fetchGithubRange)
+#include <chrono>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,7 +35,9 @@ struct Commit {
 //GitHub の返す 1 件。repo は "owner/name"
 [[nodiscard]] Commit read_commit(const std::string& repo, const portus::Json& item);
 
-//リポごとに新しい 100 件まで。読めないリポは飛ばし、通信の失敗と時間切れは例外にする
+//1 つのリポの、新しい 100 件まで。断られれば nullopt、通信の失敗と時間切れは例外
+[[nodiscard]] std::optional<std::vector<Commit>> repo_commits(const CommitQuery& query, const std::string& repo, std::chrono::steady_clock::time_point deadline);
+//query.repos の全部。リポごとに新しい 100 件まで。読めないリポは飛ばし、通信の失敗と時間切れは例外にする
 [[nodiscard]] std::vector<Commit> user_commits(const CommitQuery& query);
 
 struct RepoCommits {

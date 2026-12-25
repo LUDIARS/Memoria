@@ -8,6 +8,8 @@
 
 #include <portus/text.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
@@ -31,6 +33,10 @@ namespace {
 
 constexpr std::size_t kMaxCategoryUnits = 40;
 constexpr std::size_t kMaxTitleUnits = 200;
+const chains::Operation kCreate{ .number = 0x1800, .root = "rss-feed-create", .timeout_ms = 340'000, .lane = kFeedLane, .max_running = 4, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kRefresh{ .number = 0x1801, .root = "rss-feed-refresh", .timeout_ms = 340'000, .lane = kFeedLane, .max_running = 4, .is_same_machine_only = true, .is_durable = true };
+const chains::Operation kRound{ .number = 0x1802, .root = "rss-round", .timeout_ms = 1'000'000, .lane = kRoundLane, .is_same_machine_only = true, .is_durable = true };
+
 constexpr std::chrono::milliseconds kDiscoverTimeout{ 9'000 };		//画面とほかのサービスは 10 秒で諦めるので、それより先に答える
 
 std::optional<net::WebUrl> read_web_url(const Json& value) {
@@ -39,14 +45,23 @@ std::optional<net::WebUrl> read_web_url(const Json& value) {
 	return url && net::is_http(*url) ? url : std::nullopt;
 }
 
+//本文の url。取りに行ってよいものでなければ chains::Refusal
+net::WebUrl public_url(const Json& body) {
+	std::optional<net::WebUrl> url = read_web_url(body.at("url"));
+	if (!url) throw chains::invalid_argument("valid http(s) url required");
+	if (!is_fetchable(*url)) throw chains::invalid_argument("url not allowed (internal/private address)");
+	return *std::move(url);
+}
+
 //本文の url を読み、取りに行ってよいものだけを action(URL, 本文) へ渡す
 template <class Action>
 Reply with_public_url(const RequestContext& ctx, Action action) {
 	const Json body = http::read_json_object(ctx);
-	const std::optional<net::WebUrl> url = read_web_url(body.at("url"));
-	if (!url) return http::error_reply("valid http(s) url required", 400);
-	if (!is_fetchable(*url)) return http::error_reply("url not allowed (internal/private address)", 400);
-	return action(*url, body);
+	try {
+		return action(public_url(body), body);
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
+	}
 }
 
 Json discover(const RouteDeps& deps, const net::WebUrl& site) {
@@ -68,10 +83,15 @@ Json discover(const RouteDeps& deps, const net::WebUrl& site) {
 	});
 }
 
-Reply register_feed(const RouteDeps& deps, const net::WebUrl& url, const Json& body) {
+NewFeed read_feed(const net::WebUrl& url, const Json& body) {
 	NewFeed feed{ .url = url.href(), .kind = body.at("kind").as_string(), .category = std::nullopt };
 	if (feed.kind != "hatena" && feed.kind != "google_trends" && feed.kind != "rss") feed.kind = feed_kind(feed.url);
 	if (const std::string category(portus::ecma_trim(body.at("category").as_string())); !category.empty()) feed.category = slice_units(category, kMaxCategoryUnits);
+	return feed;
+}
+
+Reply register_feed(const RouteDeps& deps, const net::WebUrl& url, const Json& body) {
+	const NewFeed feed = read_feed(url, body);
 	const std::optional<double> id = deps.database.with([&](db::Database& db) { return add_feed(db, feed); });
 	if (!id) return http::json_reply(Json::object({ { "error", "already registered" }, { "duplicate", true } }), 409);
 	deps.background.visit_soon(*id);
@@ -108,9 +128,7 @@ Reply delete_feed(const RouteDeps& deps, const RequestContext& ctx) {
 Reply refresh_feed(const RouteDeps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
 	if (find_row(deps, id).is_null()) return http::error_reply("not found", 404);
-	const FeedVisit visit = deps.collector.visit(id);
-	if (!visit.added.empty() && deps.database.with(feed_settings).auto_score) (void)deps.collector.score_waiting();
-	Json result = visit.to_json();
+	Json result = deps.collector.refresh(id).to_json();
 	result.set("feed", find_row(deps, id));
 	return http::json_reply(result);
 }
@@ -128,19 +146,30 @@ Reply change_settings(const RouteDeps& deps, const RequestContext& ctx) {
 }
 
 http::Routes feed_routes(const RouteDeps& deps) {
+	Collector& collector = deps.collector;
 	return {
 		RouteDef("GET", "/api/rss/presets", [](RequestContext&) { return http::json_reply(Json::object({ { "items", presets() } })); }),
 		RouteDef("POST", "/api/rss/discover", [deps](RequestContext& ctx) {
 			return with_public_url(ctx, [&](const net::WebUrl& url, const Json&) { return http::json_reply(Json::object({ { "items", discover(deps, url) } })); });
 		}),
 		RouteDef("GET", "/api/rss/feeds", [deps](RequestContext&) { return http::json_reply(Json::object({ { "items", deps.database.with(list_feeds) } })); }),
-		RouteDef("POST", "/api/rss/feeds", [deps](RequestContext& ctx) {
+		chains::with_chain(RouteDef("POST", "/api/rss/feeds", [deps](RequestContext& ctx) {
 			return with_public_url(ctx, [&](const net::WebUrl& url, const Json& body) { return register_feed(deps, url, body); });
-		}),
+		}), kCreate, [&collector](const RequestContext&, const Json& params) {
+			NewFeed feed = read_feed(public_url(params), params);
+			std::string target = feed.url;
+			return chains::Order{ std::move(target), [&collector, feed = std::move(feed)](const chains::WorkPtr& work) { collector.start_feed(feed, work); } };
+		}, deps.chains),
 		RouteDef("PATCH", "/api/rss/feeds/{id}", [deps](RequestContext& ctx) { return edit_feed(deps, ctx); }),
 		RouteDef("DELETE", "/api/rss/feeds/{id}", [deps](RequestContext& ctx) { return delete_feed(deps, ctx); }),
-		RouteDef("POST", "/api/rss/feeds/{id}/refresh", [deps](RequestContext& ctx) { return refresh_feed(deps, ctx); }),
-		RouteDef("POST", "/api/rss/refresh", [deps](RequestContext&) { return http::json_reply(deps.collector.visit_all().to_json()); }),
+		chains::with_chain(RouteDef("POST", "/api/rss/feeds/{id}/refresh", [deps](RequestContext& ctx) { return refresh_feed(deps, ctx); }), kRefresh, [deps](const RequestContext& ctx, const Json&) {
+			const double id = http::number_param(ctx, "id");
+			if (find_row(deps, id).is_null()) throw chains::not_found("not found");
+			return chains::Order{ js::to_string(id), [&collector = deps.collector, id](const chains::WorkPtr& work) { collector.start_refresh(id, work); } };
+		}, deps.chains),
+		chains::with_chain(RouteDef("POST", "/api/rss/refresh", [&collector](RequestContext&) { return http::json_reply(collector.visit_all().to_json()); }), kRound, [&collector](const RequestContext&, const Json&) {
+			return chains::Order{ kRoundTarget, [&collector](const chains::WorkPtr& work) { collector.start_round(work); } };
+		}, deps.chains),
 		RouteDef("GET", "/api/rss/settings", [deps](RequestContext&) { return http::json_reply(deps.database.with(feed_settings).to_json()); }),
 		RouteDef("PATCH", "/api/rss/settings", [deps](RequestContext& ctx) { return change_settings(deps, ctx); }),
 	};

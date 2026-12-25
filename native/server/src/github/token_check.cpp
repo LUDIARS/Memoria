@@ -4,7 +4,9 @@
 #include <chrono>
 #include <cstddef>
 #include <exception>
+#include <future>
 #include <optional>
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 
@@ -44,30 +46,21 @@ struct Probe {
 	[[nodiscard]] bool is_refused() const { return response && response->status == kUnauthorized; }
 };
 
-class Prober {
-public:
-	Prober(ApiClient client) : client_(std::move(client)), deadline_(std::chrono::steady_clock::now() + kTotalTimeout) {}
-
-	Probe ask(const char* name, const std::string& path) {
-		Json view = Json::object({ { "name", name }, { "url", client_.base + path } });
-		try {
-			portus::FetchResponse response = get(client_, path, deadline_);
-			view.set("status", response.status);
-			view.set("ok", response.ok());
-			view.set("body", response.ok() ? "" : js::slice_units(portus::utf8_decode_lossy(response.body), kBodyUnits));
-			return { std::move(view), std::move(response) };
-		} catch (const portus::FetchCancelled&) {
-			throw runtime::Stopped{};
-		} catch (const std::exception& error) {
-			view.set("error", error.what());
-			return { std::move(view), std::nullopt };
-		}
+Probe ask(const ApiClient& client, const char* name, const std::string& path, std::chrono::steady_clock::time_point deadline) {
+	Json view = Json::object({ { "name", name }, { "url", client.base + path } });
+	try {
+		portus::FetchResponse response = get(client, path, deadline);
+		view.set("status", response.status);
+		view.set("ok", response.ok());
+		view.set("body", response.ok() ? "" : js::slice_units(portus::utf8_decode_lossy(response.body), kBodyUnits));
+		return { std::move(view), std::move(response) };
+	} catch (const portus::FetchCancelled&) {
+		throw runtime::Stopped{};
+	} catch (const std::exception& error) {
+		view.set("error", error.what());
+		return { std::move(view), std::nullopt };
 	}
-
-private:
-	ApiClient client_;
-	std::chrono::steady_clock::time_point deadline_;
-};
+}
 
 ///users/<名前> は鍵が無くても読めるので、そこで 401 なら、鍵そのものが知られていない
 std::string guess_reason(const Probe& self, const Probe& rate_limit, const std::optional<Probe>& public_profile, const TokenFormat& format) {
@@ -89,13 +82,28 @@ std::string guess_reason(const Probe& self, const Probe& rate_limit, const std::
 
 }
 
-Json check_token(const std::string& api_base, const std::string& token, const std::string& user, runtime::StopFlag stop) {
+Json check_token(const std::string& api_base, const std::string& token, const std::string& user, chains::Step& step) {
 	const TokenFormat format = format_of(token);
-	Prober prober({ .base = api_base, .token = token, .user_agent = "Memoria-diary/0.1", .stop = std::move(stop) });
-	const Probe self = prober.ask("user", "/user");
-	const Probe rate_limit = prober.ask("rate_limit", "/rate_limit");
-	std::optional<Probe> public_profile;
-	if (!user.empty()) public_profile = prober.ask("user_public", "/users/" + portus::percent_encode_component(user));
+	const ApiClient client{ .base = api_base, .token = token, .user_agent = "Memoria-diary/0.1", .stop = step.stop() };
+	const auto deadline = std::chrono::steady_clock::now() + kTotalTimeout;
+	const auto start = [&](const char* unit_name, const char* name, std::string path) {
+		return std::async(std::launch::async, [&client, &step, deadline, unit_name, name, path = std::move(path)] {
+			Probe probe;
+			(void)step.attempt({ .name = unit_name, .failure = "github-unavailable" }, [&](chains::Step& unit) {
+				probe = ask(client, name, path, deadline);
+				if (!probe.response) throw std::runtime_error(probe.view.at("error").as_string());
+				unit.result(Json::object({ { "status", probe.response->status }, { "ok", probe.response->ok() } }));
+			});
+			return probe;
+		});
+	};
+	std::future<Probe> asking_self = start("self", "user", "/user");
+	std::future<Probe> asking_limit = start("rate-limit", "rate_limit", "/rate_limit");
+	std::optional<std::future<Probe>> asking_profile;
+	if (!user.empty()) asking_profile = start("public-profile", "user_public", "/users/" + portus::percent_encode_component(user));
+	const Probe self = asking_self.get();
+	const Probe rate_limit = asking_limit.get();
+	const std::optional<Probe> public_profile = asking_profile ? std::optional(asking_profile->get()) : std::nullopt;
 
 	Json out = Json::object({ { "ok", false } });
 	if (self.response && self.response->ok()) {

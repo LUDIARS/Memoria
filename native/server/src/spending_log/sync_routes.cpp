@@ -3,6 +3,8 @@
 
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "js/date_parse.hpp"
 #include "spending_log/contract.hpp"
@@ -19,6 +21,10 @@ using portus::Reply;
 using portus::RequestContext;
 
 namespace {
+
+constexpr const char* kSyncLane = "spending-sync";
+
+const chains::Operation kSync{ .number = 0x1848, .root = "spending-sync", .timeout_ms = 30'000, .lane = kSyncLane, .is_same_machine_only = true, .is_durable = true };
 
 Reply list_all(db::SharedDatabase& database, const RequestContext& ctx) {
 	const Json query = query_fields(ctx, { "date_from", "date_to", "source_kind" });
@@ -49,23 +55,59 @@ Json save_export(db::Database& db, const Json& exported, const DateRange& range)
 	});
 }
 
+struct SyncRequest {
+	std::string base_url;
+	DateRange range;
+};
+
+//形が違うか、相手が決まっていなければ chains::Refusal
+SyncRequest read_request(const RouteDeps& deps, const Json& body) {
+	js::ShapeChecker check;
+	const AskedRange asked = read_dates(check, js::Spot(body));
+	if (!check.passed()) throw chains::invalid_argument(check.message());
+	const auto resolved = resolve_range(asked, portus::now_ms());
+	if (const auto* reason = std::get_if<std::string>(&resolved)) throw chains::invalid_argument(*reason);
+	const std::string base_url = deps.env("QUAESTOR_URL").value_or("");
+	if (base_url.empty()) throw chains::Refusal(503, chains::not_configured("").code(), "QUAESTOR_URL is not configured by Excubitor");
+	return { base_url, std::get<DateRange>(resolved) };
+}
+
+Json sync_range(db::SharedDatabase& database, const SyncRequest& request, chains::Step& step) {
+	const chains::Part exporting{ .name = "export", .failure = "quaestor-unavailable" };
+	const chains::Part replacing{ .name = "replace", .failure = "storage-failed", .after = exporting.name, .effect = portus::UnitEffect::committed };
+	step.plan(exporting);
+	step.plan(replacing);
+	const DateRange& range = request.range;
+	const Json exported = step.run(exporting, [&](chains::Step& unit) {
+		Json found = fetch_export(request.base_url, range, unit.stop());
+		if (found.at("date_from").as_string() != range.from || found.at("date_to").as_string() != range.to) throw chains::Failure("range-mismatch", false, "Quaestor returned a different date range");
+		unit.result(Json::object({ { "records", found.at("records").items().size() } }));
+		return found;
+	});
+	return step.run(replacing, [&](chains::Step& unit) {
+		Json saved = database.with([&](db::Database& db) { return save_export(db, exported, range); });
+		unit.result(Json::object({ { "inserted_or_updated", saved.at("inserted_or_updated") }, { "removed", saved.at("removed") } }));
+		return saved;
+	});
+}
+
+//チェーンの答え。日ごとのまとめは長く、小数も入るので、記録の一覧で読む
+Json without_days(const Json& saved) {
+	Json out = Json::object();
+	for (const auto& [name, value] : saved.members()) if (name != "daily_summaries") out.set(name, value);
+	return out;
+}
+
 Reply sync(const RouteDeps& deps, const RequestContext& ctx) {
 	const std::optional<Json> body = read_body(ctx);
 	if (!body) return http::error_reply("invalid JSON body", 400);
-	js::ShapeChecker check;
-	const AskedRange asked = read_dates(check, js::Spot(*body));
-	if (!check.passed()) return refusal(check);
-	const auto resolved = resolve_range(asked, portus::now_ms());
-	if (const auto* reason = std::get_if<std::string>(&resolved)) return http::error_reply(*reason, 400);
-	const DateRange& range = std::get<DateRange>(resolved);
-	const std::string base_url = deps.env("QUAESTOR_URL").value_or("");
-	if (base_url.empty()) return http::error_reply("QUAESTOR_URL is not configured by Excubitor", 503);
 	try {
-		const Json exported = fetch_export(base_url, range, deps.stop);
-		if (exported.at("date_from").as_string() != range.from || exported.at("date_to").as_string() != range.to) {
-			return http::error_reply("Quaestor returned a different date range", 502);
-		}
-		return http::json_reply(deps.database.with([&](db::Database& db) { return save_export(db, exported, range); }));
+		const SyncRequest request = read_request(deps, *body);
+		Json saved;
+		(void)deps.chains.run_here(kSyncLane, "", [&](chains::Step& step) { return without_days(saved = sync_range(deps.database, request, step)); });
+		return http::json_reply(saved);
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
 	} catch (const runtime::Stopped&) {
 		return http::error_reply("stopping", 503);
 	} catch (const std::exception& error) {
@@ -78,7 +120,11 @@ Reply sync(const RouteDeps& deps, const RequestContext& ctx) {
 http::Routes sync_routes(const RouteDeps& deps) {
 	return {
 		portus::RouteDef("GET", "/api/spending-logs", [&database = deps.database](RequestContext& ctx) { return list_all(database, ctx); }),
-		portus::RouteDef("POST", "/api/spending-logs/sync", [deps](RequestContext& ctx) { return sync(deps, ctx); }),
+		chains::with_chain(portus::RouteDef("POST", "/api/spending-logs/sync", [deps](RequestContext& ctx) { return sync(deps, ctx); }), kSync, [deps](const RequestContext&, const Json& params) {
+			return chains::Order{ "", [deps, request = read_request(deps, params)](const chains::WorkPtr& work) {
+				deps.chains.run_in_background(work, [&database = deps.database, request](chains::Step& step) { return without_days(sync_range(database, request, step)); });
+			} };
+		}, deps.chains),
 	};
 }
 

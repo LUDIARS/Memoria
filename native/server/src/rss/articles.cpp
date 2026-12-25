@@ -110,8 +110,8 @@ void mark_notified(db::Database& db, double id) {
 	db::execute(db, "UPDATE rss_articles SET notified_at = datetime('now') WHERE id = ?", { id });
 }
 
-void reset_scores(db::Database& db) {
-	db::execute(db, "UPDATE rss_articles SET ai_status = 'pending' WHERE ai_status IN ('done', 'skip')");
+std::size_t reset_scores(db::Database& db) {
+	return static_cast<std::size_t>(db::execute(db, "UPDATE rss_articles SET ai_status = 'pending' WHERE ai_status IN ('done', 'skip')").changes);
 }
 
 }

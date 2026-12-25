@@ -100,7 +100,7 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | タグの付かなかった記事を、まとめて直す |
-| 口 | `POST /api/ai/articles/retag`。チェーン (運び方は未確定)。1 回に 100 件まで |
+| 口 | `POST /api/ai/articles/retag`。[チェーン](chain.md)。1 回に 100 件まで |
 | 使う相手 | リポの中と、手元にあるほかのサービスの写しには、呼ぶ所が無い |
 | 副作用 | 記事の `tags` を替える。`プロジェクト` のタグは残す。LLM を呼ぶ |
 | `timeoutMs` | 1850000。1 件 180 秒の LLM を 10 件続ける束に、保存の分を足した |
@@ -122,7 +122,7 @@ article-retag
 |---|---|---|---|---|---|---|
 | `select` | - | 必須 | `considered:整数, remaining:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
 | `tagging` | `select` | 必須 | なし。子をまとめるだけ | `child-failed` | 自分 | 子による |
-| `batch` (`key` は束の番号) | - | 任意 | `updated:整数, failed:整数` | `llm-failed` (再試行可、`none`)。束の全部が失敗したとき | LLM (`article_tags`) | 上限 1800 秒 |
+| `batch` (`key` は束の番号) | - | 任意 | `updated:整数, failed:整数`。`failed` には、LLM がタグを選ばなかった記事も入る | `llm-failed` (再試行可、`none`)。束の全部で LLM が失敗したとき | LLM (`article_tags`) | 上限 1800 秒 |
 
 深さは 3、単位は最大 13。成功の `data` は `updated`、`considered`、`remaining` (次の回に残した数)。
 
@@ -138,9 +138,9 @@ article-retag
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。最大 500 件を 1 件ずつ順に直し、全部終わるまで答えない。`{ updated, considered }` を 200 で返す。無い `id` は、どちらも 0 になる |
+| 今の口 | `ctx` が無ければ、最大 500 件を 1 件ずつ順に直し、全部終わるまで答えない。`{ updated, considered }` を 200 で返す。無い `id` は、どちらも 0 になる |
 | 今の相手 | 無い |
-| 変わること | 途中の数が分かる。1 回が 100 件までになり、残りの数が返る。LLM に届かないことが分かる。今は `updated` が 0 になるだけ |
+| 変わったこと | チェーンでは、途中の数と、LLM に届かないことが分かる。1 回が 100 件までになり、残りの数が返る |
 | 並べて動かす間 | 呼ぶ所が無いので、並べない |
 
 ## ai.article.transcribe
@@ -150,12 +150,12 @@ article-retag
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、気に入った記事をノートへ移す |
-| 口 | `POST /api/ai/articles/{id}/transcribe`。チェーン (運び方は未確定)。Tabula の返事を待つ |
+| 口 | `POST /api/ai/articles/{id}/transcribe`。[チェーン](chain.md)。Tabula の返事を待つ |
 | 認証と認可 | [`手元の Tabula`](common.md#来てよい相手) |
 | 副作用 | Tabula に文書ができ、記事の `note_id` に番号が入る |
 | `timeoutMs` | 26000。Tabula の 20 秒に、保存の分を足した |
 | `durable` | `true` |
-| 同時に進める数 | 同じ記事は 1 つで、二つ目は[相乗り](common.md#相乗り)する |
+| 同時に進める数 | 同じ記事は 1 つで、二つ目は[相乗り](common.md#相乗り)する。全体では 4 つまで。超えたら `CHAIN_BUSY` |
 
 要求は path の `id` だけ。本文は読まない。
 
@@ -170,7 +170,7 @@ article-transcribe
 | `import` | - | 必須 | `noteId:文字列` | `tabula-unavailable` (再試行可、`unknown`) | Tabula の取り込みの口 | 1 秒、上限 20 秒 |
 | `remember` | `import` | 必須 | なし。番号は `import` の結果と同じ | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
 
-深さは 2、単位は 3。成功の `data` は `note` (`id` を持つ) と `url` (開く番地)。
+深さは 2、単位は 3。成功の `data` は `note` (`id` だけを持つ) と `url` (開く番地)。Tabula の返事のほかの項目は入れない。
 
 中身が同じなら、Tabula に渡す鍵も同じになる。根の失敗は `child-failed`。
 
@@ -182,9 +182,9 @@ article-transcribe
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。終わるまで答えない。成功は 201。Tabula の失敗は `500 Internal Server Error` で、理由は応答に出ない |
+| 今の口 | `ctx` が無ければ、終わるまで答えない。成功は 201 と Tabula の返事、Tabula の失敗は 502 と `error` (理由) |
 | 今の相手 | 画面 (`ui/ai/article_screens.cpp`) |
-| 変わること | 届かなかったことが分かる |
+| 変わったこと | チェーンでは、届かなかったことと、文書ができたかもしれないこと (`unknown`) が分かる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ### 記事の形
@@ -221,7 +221,7 @@ article-transcribe
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、選んだネタを記事にさせる |
-| 口 | `POST /api/ai/seeds/{id}/request`。チェーン (運び方は未確定) |
+| 口 | `POST /api/ai/seeds/{id}/request`。[チェーン](chain.md) |
 | 副作用 | 記事を 1 本足し、ネタを `done` にする。LLM を呼ぶ |
 | `timeoutMs` | 370000。記事とタグの LLM の 180 秒ずつに、保存の分を足した |
 | `durable` | `true` |
@@ -259,9 +259,9 @@ seed-article
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。書き終わるまで答えない。成功は 201 と `article`、LLM の失敗は 500 と `error` (理由) |
+| 今の口 | `ctx` が無ければ、書き終わるまで答えない。成功は 201 と `article`、LLM の失敗は 500 と `error` (理由) |
 | 今の相手 | 画面 (`ui/ai/seed_screens.cpp`) |
-| 変わること | 二重に頼んでも一つになる |
+| 変わったこと | チェーンでは、二重に頼んでも一つになる。記事とネタは、どちらも一度に保存する |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## ai.seed.dismiss
@@ -285,7 +285,7 @@ seed-article
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、選んだ日の作業から記事を作らせる |
-| 口 | `POST /api/ai/digest/run-now`。チェーン (運び方は未確定) |
+| 口 | `POST /api/ai/digest/run-now`。[チェーン](chain.md) |
 | 副作用 | 記事を最大 10 本、ネタを足す。LLM を呼ぶ。前に作った記事とネタは残るので、同じ日に重ねると増える |
 | `timeoutMs` | 560000。題材を選ぶ 180 秒と、記事とタグの 180 秒ずつに、材料と保存の分を足した |
 | `durable` | `true` |
@@ -314,12 +314,12 @@ ai-digest
 | `article` (`key` は題材の番号) | - | 任意 | `articleId:整数` | `child-failed` | 自分 | 子による |
 | `write` | - | 必須 | `title:文字列, chars:整数` | `llm-failed` (再試行可、`none`) | LLM (`article_write`) | 上限 180 秒 |
 | `tags` | `write` | 任意 | `count:整数` | `llm-failed` (再試行可、`none`) | LLM (`article_tags`) | 上限 180 秒 |
-| `seeds` | `articles` | 必須 | `count:整数` | `storage-failed` (再試行可、`partial`) | 自分 (DB) | 1 秒、上限 5 秒 |
+| `seeds` | `articles` | 必須 | `count:整数` | `storage-failed` (再試行可、`none`) | 自分 (DB) | 1 秒、上限 5 秒 |
 
 - 深さは 4、単位は最大 35。記事の数は設定 `ai_digest.max_articles` で決め、既定は 3、最大 10。
 - `article` の結果は、終わった時点で記事として保存されている。続きが失敗しても残る。
 
-成功の `data` は `articles[]` ([記事の形](#記事の形)) と `seeds[]` ([ai.seed.list](#aiseedlist) の一件)。根の失敗は `child-failed`。
+成功の `data` は `articles[]` ([記事の形](#記事の形)。`body_md` は除く。長い記事が 10 本あると、結果の上限を超えるため) と `seeds[]` ([ai.seed.list](#aiseedlist) の一件)。根の失敗は `child-failed`。
 
 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -335,9 +335,9 @@ ai-digest
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。全部書き終わるまで答えない。記事は 1 本ずつ順に書く。成功は 200 と `articles`、`seeds`、失敗は 500 と `error` (理由)。`date` の形は確かめない |
-| 今の相手 | 画面 (`ui/diary/screens.cpp`)。毎朝の分は、口を通らない |
-| 変わること | 書けた記事から見える。並列になる |
+| 今の口 | `ctx` が無ければ、全部書き終わるまで答えない。記事は 1 本ずつ順に書く。成功は 200 と `articles` (`body_md` もある)、`seeds`、失敗は 500 と `error` (理由)。`date` の形は確かめない |
+| 今の相手 | 画面 (`ui/diary/screens.cpp`)。毎朝の分は、口を通らず、記事を 1 本ずつ順に書く |
+| 変わったこと | チェーンでは、書けた記事から見え、並列になる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## ai.advice.read
@@ -359,7 +359,7 @@ ai-digest
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、助言を今すぐ書き直させる |
-| 口 | `POST /api/ai/advice/run-now`。チェーン (運び方は未確定) |
+| 口 | `POST /api/ai/advice/run-now`。[チェーン](chain.md) |
 | 副作用 | 助言を 1 つ足す。前のものは残る。Actio と LLM を呼ぶ |
 | `timeoutMs` | 220000。Actio の 15 秒を 2 回と LLM 180 秒に、材料と保存の分を足した |
 | `durable` | `true` |
@@ -399,9 +399,9 @@ ai-advice
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。書き終わるまで答えない。成功は 200 と `advice`、失敗は 500 と `error` (理由) |
+| 今の口 | `ctx` が無ければ、書き終わるまで答えない。成功は 200 と `advice`、失敗は 500 と `error` (理由) |
 | 今の相手 | 画面 (`ui/ai/advice_screens.cpp`)。毎朝の分は、口を通らない |
-| 変わること | Actio に届かなくても書ける |
+| 変わったこと | どの頼み方でも、Actio に届かなければ、「タスクは読めなかった」と LLM に断って書く。前は 500 |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## C++ の版に無い口

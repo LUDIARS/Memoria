@@ -24,7 +24,7 @@ Memoria に溜まった記録と Actio のタスクを言葉で探し、決ま�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、記録とタスクをまとめて探す |
-| 口 | `POST /api/clever-search`。チェーン (運び方は未確定) |
+| 口 | `POST /api/clever-search`。チェーン |
 | 副作用 | 作った報告を一つ覚える。覚えたものを返すときは無い |
 | `timeoutMs` | 25000。Actio の 15 秒に、集計と保存の分を足した |
 | `durable` | `true` |
@@ -65,7 +65,7 @@ clever-search
 | `reportId` | 整数 | 覚えた番号 |
 | `cached` | 真偽 | 覚えたものを返したか |
 | `retrievalElapsedMs` | 整数 | この要求に掛かった時間 |
-| `report` | オブジェクト | [報告の形](#報告の形) |
+| `report` | オブジェクト | [報告の形](#報告の形)。当たった記録の全部が入って大きいので、`ctx` を付けたときは入れない。`reportId` で [search.report.read](#searchreportread) から読む |
 
 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|

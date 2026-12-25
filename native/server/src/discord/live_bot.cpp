@@ -47,7 +47,7 @@ Bot::Live::Live(const BotDeps& deps, const std::string& token, std::atomic<bool>
 	  }, deps.log),
 	  news_("discord news", [this] { post_news_at(desk_, deps_.find_digest, portus::now_ms()); }, deps.log),
 	  diary_("discord diary", [this] { post_diary_at(desk_, deps_.find_diary, portus::now_ms()); }, deps.log),
-	  morning_recommendations_("discord recommend", [this] { post_recommendations_at(desk_, deps_.recommendations, portus::now_ms()); }, deps.log),
+	  morning_recommendations_("discord recommend", [this] { post_recommendations_at(desk_, deps_.recommendations, deps_.chains, portus::now_ms()); }, deps.log),
 	  books_("discord books", [this] { deps_.announce_books([this](const std::string& text) { return discord::announce(desk_, text); }); }, deps.log),
 	  talks_(std::make_unique<portus::ThreadPool>(kTalkWorkers, kMaxWaitingWork)),
 	  answers_(std::make_unique<portus::ThreadPool>(kAnswerWorkers, kMaxWaitingWork)),

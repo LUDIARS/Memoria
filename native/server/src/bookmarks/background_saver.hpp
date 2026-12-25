@@ -13,7 +13,7 @@ namespace memoria::server::bookmarks {
 
 class BackgroundSaver {
 public:
-	BackgroundSaver(BulkSaveDeps deps, push::Notify notify, portus::Logger log);
+	BackgroundSaver(BulkSaveDeps deps, push::Notify notify, runtime::StopFlag stop, portus::Logger log);
 
 	//すぐ戻る。保存できなければ (待ちが溜まりすぎて捨てたときも)、端末へ知らせる
 	void save(const std::string& url);
@@ -24,6 +24,7 @@ private:
 
 	BulkSaveDeps deps_;
 	push::Notify notify_;
+	runtime::StopFlag stop_;
 	portus::Logger log_;
 	portus::ThreadPool workers_;		//最後に置く (破棄のときに、動いている仕事が終わるのを待つ)
 };

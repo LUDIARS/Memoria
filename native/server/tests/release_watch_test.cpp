@@ -2,8 +2,6 @@
 //応答と巡回は native/parity/cases/release-watch.mjs で Node 版と比べる。ここは、時刻の決まりと、停止と、わざと変えた所
 #include "release_watch/collector.hpp"
 
-#include <atomic>
-#include <memory>
 #include <string>
 
 #include "js/date_parse.hpp"
@@ -12,6 +10,7 @@
 #include "release_watch/config_check.hpp"
 #include "release_watch/settings.hpp"
 #include "release_watch/text.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -64,7 +63,9 @@ TEST(release_one_source, "更新の監視: 1 つだけの更新では日付を�
 	release_watch::save_config(db, config_with("http://127.0.0.1:9/"));
 	db::SharedDatabase database(std::move(db));
 	llm::Runner runner = idle_llm();
-	release_watch::Collector collector(database, { .env = [](const char*) { return std::nullopt; }, .llm = runner, .stop = {} });
+	const runtime::TempDir dir("memoria-release-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
+	release_watch::Collector collector(database, ledger, { .env = [](const char*) { return std::nullopt; }, .llm = runner, .stop = {} });
 	CHECK(collector.refresh("a")->at("date").is_null());
 	const Json digest = collector.refresh().value();
 	CHECK(digest.at("date").is_string());
@@ -78,7 +79,10 @@ TEST(release_stop, "更新の監視: 本体が終わるときは、一覧を書�
 	release_watch::save_config(db, config_with("http://no-such-host.invalid/"));
 	db::SharedDatabase database(std::move(db));
 	llm::Runner runner = idle_llm();
-	release_watch::Collector collector(database, { .env = [](const char*) { return std::nullopt; }, .llm = runner, .stop = std::make_shared<std::atomic<bool>>(true) });
+	const runtime::TempDir dir("memoria-release-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
+	release_watch::Collector collector(database, ledger, { .env = [](const char*) { return std::nullopt; }, .llm = runner, .stop = {} });
+	ledger.request_stop();
 	bool is_stopped = false;
 	try {
 		(void)collector.refresh();

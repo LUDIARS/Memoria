@@ -29,7 +29,6 @@ using portus::RequestContext;
 namespace {
 
 constexpr double kDefaultSuggestionDays = 30;
-constexpr std::size_t kMaxSavedUrls = 50;		//1 件ずつ取りに行くので、多いほど長く待たせる
 constexpr std::int64_t kActiveMs = 5 * 60'000;				//この間に知らせがあれば、拡張はいま動いている
 constexpr std::int64_t kConfiguredMs = 24 * 60 * 60'000;	//この間に知らせがあれば、拡張は入っている
 
@@ -154,14 +153,6 @@ Reply forget(const Deps& deps, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "ok", true }, { "removed", removed } }));
 }
 
-Reply bookmark_visits(const Deps& deps, const RequestContext& ctx) {
-	const Json body = http::read_json_object(ctx);
-	const Json* urls = url_list(body);
-	if (!urls) return http::error_reply("urls[] required", 400);
-	if (urls->items().size() > kMaxSavedUrls) return http::error_reply("urls must be " + std::to_string(kMaxSavedUrls) + " or fewer", 400);
-	return http::json_reply(Json::object({ { "results", deps->save_urls(*urls) } }));
-}
-
 //Math.max(1, Math.min(max, Number(c.req.query(name)) || fallback))
 double limit_query(const RequestContext& ctx, const char* name, double fallback, double max) {
 	return std::clamp(http::number_query_or(ctx, name, fallback), 1.0, max);
@@ -230,7 +221,6 @@ http::Routes routes(RouteDeps route_deps) {
 		route("GET", "/api/visits/suggested", list_suggested),
 		route("GET", "/api/visits/unsaved/count", count_unsaved),
 		route("DELETE", "/api/visits", forget),
-		route("POST", "/api/visits/bookmark", bookmark_visits),
 		route("GET", "/api/worklog/browsing", browsing_on_day),
 	};
 }

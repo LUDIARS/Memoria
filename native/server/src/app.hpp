@@ -23,6 +23,7 @@
 #include "books/jobs.hpp"
 #include "books/weekly.hpp"
 #include "briefing/schedule.hpp"
+#include "chains/ledger.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "dev_throughput/collector.hpp"
@@ -69,6 +70,7 @@
 #include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
 #include "uptime/tracker.hpp"
+#include "weather/briefing_maker.hpp"
 #include "weather/morning_briefing.hpp"
 #include "weather/rain_alert.hpp"
 #include "wifi/locator.hpp"
@@ -108,16 +110,16 @@ private:
 	void resume_jobs();
 	[[nodiscard]] std::vector<portus::RouteDef> route_table();
 	[[nodiscard]] bookmarks::BulkSaveDeps bulk_save_deps();
-	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary, [this](const std::string& title) { summary_notices_.add(title); } }; }
-	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application }; }
+	[[nodiscard]] bookmarks::SummaryDeps summary_deps() { return { database_, html_files_, llm_, queues_.summary, ledger_, [this](const std::string& title) { summary_notices_.add(title); } }; }
+	[[nodiscard]] applications::ApplicationDeps application_deps() { return { database_, llm_, queues_.application, ledger_ }; }
 	[[nodiscard]] steam::CollectorDeps steam_deps();
 	[[nodiscard]] activity::SamplerDeps sampler_deps();
 	[[nodiscard]] place_names::ResolverDeps place_name_deps();
 	[[nodiscard]] wifi::LocatorDeps locator_deps();
 	[[nodiscard]] rss::EditorDeps feed_editor_deps();
 	[[nodiscard]] page_metadata::PageDeps page_deps() { return { database_, llm_, queues_.page, is_stopping_, log_ }; }
-	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, is_stopping_ }; }
-	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, queue, shared::read_env, is_stopping_, notifier() }; }
+	[[nodiscard]] domains::DomainDeps domain_deps() { return { database_, llm_, queues_.domain, ledger_ }; }
+	[[nodiscard]] diary::DiaryDeps diary_deps(jobs::FifoQueue& queue) { return { database_, diary_entries_, llm_, ledger_, queue, shared::read_env, notifier() }; }
 	[[nodiscard]] push::Notify notifier() { return [this](const push::Notice& notice) { push_.notify(notice); }; }
 	[[nodiscard]] line_relay::Actions line_relay_actions();
 	//until_ms (UNIX の時刻) を過ぎたら、Actio を待つのをやめる
@@ -125,7 +127,7 @@ private:
 	[[nodiscard]] tasks::JournalDeps task_journal(const tasks::ActioTasks& tasks);
 	[[nodiscard]] weather::WeatherDeps weather_deps() { return { database_, rule_engine_, llm_, shared::read_env, is_stopping_ }; }
 	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
-	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, shared::read_env, log_ }; }
+	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, ledger_, shared::read_env, log_ }; }
 	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
 	[[nodiscard]] tabula::NoteRouteDeps note_deps();
@@ -154,9 +156,9 @@ private:
 	push::Sender push_;		//仕事が終わったことを知らせるので、下の待ち行列や定期の仕事より先に置く
 	bookmarks::SummaryNotices summary_notices_;
 	const line::Api line_api_;
+	chains::Ledger ledger_;		//仕事が終わりを知らせてくるので、仕事を持つものより先に置く
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
-	dig::DigJobs dig_jobs_;
 	recommendations::Runs recommendation_runs_;
 	recommendations::Maker recommendation_maker_;		//作っている途中の回が上の Runs を使うので、その後に置く
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く
@@ -188,6 +190,7 @@ private:
 	ai_hub::Schedule article_schedule_;
 	blackbox::Engine rule_engine_;
 	weather::RainAlert rain_alert_;			//上の判断を使うので後に置く
+	weather::BriefingMaker briefings_;
 	weather::MorningBriefing morning_briefing_;
 	briefing::Schedule briefing_schedule_;
 	rail_status::Board rail_board_;

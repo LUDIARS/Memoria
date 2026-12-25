@@ -13,6 +13,7 @@ namespace memoria::server::http {
 namespace {
 
 constexpr std::size_t kMaxJsonDepth = 256;
+constexpr double kMaxDays = 20'000;
 constexpr double kMaxLimit = 10'000;
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
@@ -31,6 +32,11 @@ std::optional<portus::Json> read_json(const portus::RequestContext& ctx) {
 portus::Json read_json_object(const portus::RequestContext& ctx) {
 	std::optional<portus::Json> body = read_json(ctx);
 	return body && body->is_object() ? std::move(*body) : portus::Json::object();
+}
+
+bool asks_for_chain(const portus::RequestContext& ctx) {
+	if (ctx.body.find("\"ctx\"") == std::string::npos) return false;	//ふつうの要求で、本文を二度読まない
+	return read_json_object(ctx).at("ctx").is_object();
 }
 
 double number_param(const portus::RequestContext& ctx, std::string_view name) {
@@ -63,8 +69,13 @@ double number_query_or(const portus::RequestContext& ctx, std::string_view name,
 }
 
 double days_query(const portus::RequestContext& ctx, double fallback) {
-	constexpr double kMaxDays = 20'000;
 	return std::clamp(number_query_or(ctx, "days", fallback), -kMaxDays, kMaxDays);
+}
+
+double days_param(const portus::Json& params, double fallback) {
+	const portus::Json& written = params.at("days");
+	const double days = written.is_string() ? portus::js_number(written.as_string()).value_or(kNaN) : written.is_number() ? written.as_number() : kNaN;
+	return std::isfinite(days) && days != 0 ? std::clamp(days, -kMaxDays, kMaxDays) : fallback;
 }
 
 bool looks_like_date(std::string_view text) {

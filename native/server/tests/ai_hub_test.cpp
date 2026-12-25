@@ -90,7 +90,7 @@ TEST(ai_hub_session_log, "AI ハブ: 日付の形でない文字からは、作�
 	db::Database database = testing_support::memory_db();
 	db::ensure_all_schemas(database);
 	db::SharedDatabase shared(std::move(database));
-	CHECK_STR(ai_hub::day_material(shared, env_of({ { "MEMORIA_SESSION_LOG_DIR", "/" } }), "../x"), "# ../x の作業ログ\n\n## 活動イベント (activity_events, 0 件)\n(イベントなし)");
+	CHECK_STR(ai_hub::day_material(shared, env_of({ { "MEMORIA_SESSION_LOG_DIR", "/" } }), "../x").text, "# ../x の作業ログ\n\n## 活動イベント (activity_events, 0 件)\n(イベントなし)");
 }
 
 TEST(tabula_connection, "Tabula: 同じ端末の相手と、暗号化した外の相手だけを使う") {

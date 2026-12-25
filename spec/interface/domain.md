@@ -63,11 +63,11 @@ path の `domain` は、小文字に直して使う。ドメインの形かは�
 
 | 項目 | 内容 |
 |---|---|
-| 口 | `POST /api/domains/from-url`。チェーン (運び方は未確定) |
+| 口 | `POST /api/domains/from-url`。[チェーン](chain.md) |
 | 副作用 | 行を作り、分類の結果を書く。そのドメインの先頭のページを取り、LLM を呼ぶ |
 | 要求 | `url` (文字列、必須)。`http://` か `https://` で始まる URL か、`example.com` のような名前 |
 
-木、単位、期限、応答は [domain.classify](#domainclassify) と同じ。
+木、単位、期限、応答は [domain.classify](#domainclassify) と同じで、根の名前だけが `domain-add` になる。
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -76,9 +76,9 @@ path の `domain` は、小文字に直して使う。ドメインの形かは�
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。`201` で `domain`、`queued: true`、もうあったかの `duplicate` をすぐ返す。断るときは `400 url required`、`400 url or hostname required`、`400 invalid url: Invalid URL`、`400 localhost / loopback はスキップされます` |
+| 今の口 | `ctx` が無ければ、`201` で `domain`、`queued: true`、もうあったかの `duplicate` をすぐ返す。断るときは `400 url required`、`400 url or hostname required`、`400 invalid url: Invalid URL`、`400 localhost / loopback はスキップされます` |
 | 今の相手 | 画面 (`ui/domains/screens.cpp`) |
-| 変わること | 分類の結果と失敗が届く |
+| 変わったこと | チェーンでは、分類の結果と失敗が届く |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## domain.classify
@@ -88,7 +88,7 @@ path の `domain` は、小文字に直して使う。ドメインの形かは�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、一つのドメインの分類をやり直させ、結果を見せる |
-| 口 | `POST /api/domains/{domain}/regenerate`。チェーン (運び方は未確定) |
+| 口 | `POST /api/domains/{domain}/regenerate`。[チェーン](chain.md) |
 | 副作用 | 行の分類を書き替える。行が無ければ作る。先頭のページを取り、LLM を呼ぶ |
 | `timeoutMs` | 620000。一件の 75 秒 × 8 (前の 7 つを待つ分を含む) に、保存の分を足した |
 | `durable` | `true` |
@@ -108,6 +108,7 @@ domain-classify
 | `describe` | `home-page` | 必須 | `siteName:文字列, kind:文字列` | `llm-failed` (再試行可、`none`) | LLM (`domain_classify`) | 上限 60 秒 |
 
 - 深さは 2、単位は 3。
+- 自動で積んだ分も、同じ列で 1 つに数える。取り消したときに分類待ちの行なら、`error` (「分類を取り消しました」) にする。
 - 失敗したときは、`status` と `error` と `fetched_at` だけを書き、前の分類を残す。
 - 利用者が直した行では、`title`、`status`、`error`、`fetched_at` だけが変わる。
 - 成功の `data` は、書いた後の[ドメインの形](#ドメインの形)。`pending` の間は入れない。根の失敗は `child-failed`。
@@ -125,9 +126,9 @@ domain-classify
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。`{ "queued": true }` をすぐ返す。この端末のドメインは `400 skipped domain` |
+| 今の口 | `ctx` が無ければ、`{ "queued": true }` をすぐ返す。この端末のドメインは `400 skipped domain` |
 | 今の相手 | 画面 (`ui/domains/screens.cpp`、`ui/worklog/browsing_view.cpp`) |
-| 変わること | 終わりと失敗が届く。再起動の後も続く |
+| 変わったこと | チェーンでは、終わりと失敗が届く。取り消せる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## domain.visited.classify
@@ -137,7 +138,7 @@ domain-classify
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面が、まだ辞書に無いドメインを一度に足す |
-| 口 | `POST /api/domains/recatalog-all`。チェーン (運び方は未確定) |
+| 口 | `POST /api/domains/recatalog-all`。[チェーン](chain.md) |
 | 副作用 | [domain.classify](#domainclassify) を、ドメインの数だけ行う |
 | `timeoutMs` | 7600000。10 件の束 (750 秒) を 2 つずつ、10 回動かす 7500 秒に、読み書きの分を足した |
 | `durable` | `true` |
@@ -173,9 +174,9 @@ domain-sweep
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 同じ path。`scanned_urls`、`unique_domains`、`queued`、`skipped_existing`、`skipped_host`、`queue_depth`、`force` をすぐ返す。件数の上限は無い |
+| 今の口 | `ctx` が無ければ、列に積んで `scanned_urls`、`unique_domains`、`queued`、`skipped_existing`、`skipped_host`、`queue_depth`、`force` をすぐ返す。件数の上限は無い |
 | 今の相手 | 画面 (`ui/domains/screens.cpp`)。`force: false` だけを送り、件数を見せて終わる |
-| 変わること | 進み具合と失敗の数が届く。一度に 200 件までになる |
+| 変わったこと | チェーンでは、進み具合と失敗の数が届く。一度に 200 件までになる |
 | 並べて動かす間 | 画面が新しい口に替わるまで今の応答を残す |
 
 ## domain.update

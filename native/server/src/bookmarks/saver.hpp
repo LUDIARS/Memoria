@@ -8,6 +8,7 @@
 
 #include "bookmarks/html_files.hpp"
 #include "db/shared_database.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -34,7 +35,7 @@ struct FetchedPage {
 	std::string html;
 	std::string title;		//<title>。無ければ空
 };
-//URL の先を取る。取れなければ例外 (文面は利用者に見せる)
-using PageFetcher = std::function<FetchedPage(const std::string& url)>;
+//URL の先を取る。取れなければ例外 (文面は利用者に見せる)、stop で打ち切れば runtime::Stopped
+using PageFetcher = std::function<FetchedPage(const std::string& url, const runtime::StopFlag& stop)>;
 
 }

@@ -122,9 +122,9 @@ async function startServices() {
 }
 
 /** 印の無い依頼にも返事をする (空の返事は、C++ 版だけが失敗にする)。isPaired: 両方が同じ依頼を LLM に出すか。C++ 版だけに送る要求の組では false */
-function scenario({ name, seed = () => {}, settings = {}, requests, log, env = () => ({}), isPaired = true }) {
+function scenario({ name, seed = () => {}, settings = {}, requests, log, env = () => ({}), isPaired = true, fixRow }) {
   return {
-    name,
+    name, fixRow,
     setup: async () => {
       const [api, services] = [await startFakeApi({ unmarked: '印の無い依頼への返事' }), await startServices()];
       const logs = mkdtempSync(join(tmpdir(), 'memoria-session-logs-'));
@@ -180,5 +180,7 @@ export const variants = [
     .map(([name, env]) => scenario({ name: `transcribe-${name}`, seed: seedTranscribed, requests: [refusedAs(502, transcribe(1, host()))], env: () => env })),
   scenario({ name: 'advice', seed: adviceRows(' 助言の本文 '), requests: [advise(DAY), get('/api/ai/advice/latest'), advise('きょう'), advise('2026-03-01'), post('/api/ai/advice/run-now')], env: actio }),
   scenario({ name: 'advice-empty', seed: adviceRows('', true), requests: [advise(DAY)], env: actio }), scenario({ name: 'advice-echo', seed: adviceRows('x'), settings: { ...failing('ai_advice'), ...ECHO_CLAUDE }, requests: [advise(DAY)], env: actio }),
-  scenario({ name: 'advice-fails', seed: adviceRows('x'), settings: failing('ai_advice'), requests: [advise(DAY), get('/api/ai/advice/latest')], env: actio }), scenario({ name: 'advice-no-actio', seed: adviceRows('x'), requests: [advise(DAY)] }),
+  scenario({ name: 'advice-fails', seed: adviceRows('x'), settings: failing('ai_advice'), requests: [advise(DAY), get('/api/ai/advice/latest')], env: actio }),
+  // タスクの置き場に届かないとき。Node 版は 500、C++ 版は読めなかったと断って書く
+  scenario({ name: 'advice-no-actio', seed: adviceRows('x'), isPaired: false, requests: [{ ...advise(DAY), onlyNative: ({ status }) => status === 200 }], fixRow: (table, row) => (table === 'ai_advice' ? null : row) }),
 ];

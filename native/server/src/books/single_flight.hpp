@@ -17,7 +17,7 @@ public:
 
 	//もう動いていれば、何もせず nullopt
 	[[nodiscard]] std::optional<portus::Json> run_if_idle(const Work& work);
-	//もう動いていれば、その結果を待って返す
+	//もう動いていれば、その結果を待って返す。待っていた仕事が取り消されたら std::runtime_error
 	[[nodiscard]] portus::Json run_or_join(const Work& work);
 
 private:

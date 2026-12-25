@@ -20,6 +20,14 @@ constexpr std::chrono::seconds kTimeout{ 60 };
 constexpr std::size_t kMaxOutputBytes = std::size_t{ 8 } << 20;
 constexpr std::string_view kMapsServices[] = { "maps", "geocoding", "geolocation", "places" };
 
+constexpr const char* kExecFailed = "exec_failed";
+
+//単位の失敗の種類に使える字にする
+std::string kind_of(std::string reason) {
+	std::ranges::replace(reason, '_', '-');
+	return reason;
+}
+
 std::string trimmed(std::string_view text) {
 	return std::string(portus::ecma_trim(text));
 }
@@ -82,37 +90,61 @@ std::vector<std::string> gcloud_argv(const std::vector<std::string>& args) {
 
 }
 
-FoundMapsKey find_maps_key(const GcloudCommand& gcloud) {
-	if (gcloud({ "--version" }).code != 0) return failed("not_installed", "gcloud CLI が PATH に見つかりません");
+MapsKeyMissing::MapsKeyMissing(FoundMapsKey found)
+	: chains::Failure(kind_of(found.reply.at("reason").as_string()), found.reply.at("reason").as_string() == kExecFailed, found.reply.at("error").as_string()), found_(std::move(found)) {}
 
-	const CommandResult account = gcloud({ "auth", "list", "--filter=status:ACTIVE", "--format=value(account)" });
-	if (account.code != 0 || trimmed(account.out).empty()) return failed("not_authenticated", "gcloud auth login が必要です");
-	const std::string project = trimmed(gcloud({ "config", "get-value", "project" }).out);
-	if (project.empty() || project == "(unset)") {
-		return failed("no_project", "`gcloud config set project <PROJECT_ID>` で active project を設定してください");
-	}
+FoundMapsKey find_maps_key(const GcloudCommand& gcloud, const std::function<void(const std::string& key)>& keep, chains::Step& step) {
+	const chains::Part tool{ .name = "tool-check" };
+	const chains::Part account{ .name = "account", .after = tool.name };
+	const chains::Part selection{ .name = "project", .after = account.name };
+	const chains::Part listing{ .name = "key-list", .after = selection.name };
+	const chains::Part reading{ .name = "key-read", .after = listing.name, .effect = portus::UnitEffect::committed };
+	for (const chains::Part& part : { tool, account, selection, listing, reading }) step.plan(part);
 
-	const CommandResult list = gcloud({ "services", "api-keys", "list", "--format=json" });
-	if (list.code != 0) {
-		const std::string error = trimmed(list.err);
-		return failed("exec_failed", error.empty() ? "list failed" : error);
-	}
-	const std::vector<Json> keys = parse_keys(list.out);
-	if (keys.empty()) return failed("no_keys", "project にまだ API key がありません", project);
-	const Json& picked = pick_key(keys);
-	const std::string& name = picked.at("name").as_string();
-	if (!is_resource_name(name)) return failed("no_keys", "使える key を抽出できませんでした", project);
-
-	const Json shown_name = picked.at("displayName").is_null() ? Json(name) : picked.at("displayName");
-	const CommandResult secret = gcloud({ "services", "api-keys", "get-key-string", name, "--format=value(keyString)" });
-	const std::string key = trimmed(secret.out);
-	if (secret.code != 0 || key.empty()) {
-		const std::string error = trimmed(secret.err);
-		FoundMapsKey found = failed("no_string", error.empty() ? "keyString を取得できませんでした" : error, project);
-		found.reply.set("picked", shown_name);
-		return found;
-	}
-	return { Json::object({ { "ok", true }, { "apiKey", key }, { "project", project }, { "picked", shown_name } }), key };
+	step.run(tool, [&](chains::Step&) {
+		if (gcloud({ "--version" }).code != 0) throw MapsKeyMissing(failed("not_installed", "gcloud CLI が PATH に見つかりません"));
+	});
+	step.run(account, [&](chains::Step&) {
+		const CommandResult found = gcloud({ "auth", "list", "--filter=status:ACTIVE", "--format=value(account)" });
+		if (found.code != 0 || trimmed(found.out).empty()) throw MapsKeyMissing(failed("not_authenticated", "gcloud auth login が必要です"));
+	});
+	const std::string project = step.run(selection, [&](chains::Step& unit) {
+		std::string name = trimmed(gcloud({ "config", "get-value", "project" }).out);
+		if (name.empty() || name == "(unset)") throw MapsKeyMissing(failed("no_project", "`gcloud config set project <PROJECT_ID>` で active project を設定してください"));
+		unit.result(Json::object({ { "project", name } }));
+		return name;
+	});
+	struct Picked {
+		std::string name;
+		Json shown;
+	};
+	const Picked picked = step.run(listing, [&](chains::Step& unit) {
+		const CommandResult list = gcloud({ "services", "api-keys", "list", "--format=json" });
+		if (list.code != 0) {
+			const std::string error = trimmed(list.err);
+			throw MapsKeyMissing(failed(kExecFailed, error.empty() ? "list failed" : error));
+		}
+		const std::vector<Json> keys = parse_keys(list.out);
+		if (keys.empty()) throw MapsKeyMissing(failed("no_keys", "project にまだ API key がありません", project));
+		const Json& key = pick_key(keys);
+		const std::string& name = key.at("name").as_string();
+		if (!is_resource_name(name)) throw MapsKeyMissing(failed("no_keys", "使える key を抽出できませんでした", project));
+		Json shown = key.at("displayName").is_null() ? Json(name) : key.at("displayName");
+		unit.result(Json::object({ { "picked", shown } }));
+		return Picked{ name, std::move(shown) };
+	});
+	return step.run(reading, [&](chains::Step&) {
+		const CommandResult secret = gcloud({ "services", "api-keys", "get-key-string", picked.name, "--format=value(keyString)" });
+		const std::string key = trimmed(secret.out);
+		if (secret.code != 0 || key.empty()) {
+			const std::string error = trimmed(secret.err);
+			FoundMapsKey found = failed("no_string", error.empty() ? "keyString を取得できませんでした" : error, project);
+			found.reply.set("picked", picked.shown);
+			throw MapsKeyMissing(std::move(found));
+		}
+		keep(key);
+		return FoundMapsKey{ Json::object({ { "ok", true }, { "apiKey", key }, { "project", project }, { "picked", picked.shown } }), key };
+	});
 }
 
 CommandResult run_gcloud(const std::vector<std::string>& args, const runtime::StopFlag& stop) {

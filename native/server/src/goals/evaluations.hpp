@@ -9,6 +9,7 @@
 #include <portus/json.hpp>
 #include <portus/log.hpp>
 
+#include "chains/ledger.hpp"
 #include "db/shared_database.hpp"
 #include "http/route_table.hpp"
 #include "runtime/periodic_task.hpp"
@@ -21,8 +22,8 @@ struct GoalSource {
 	std::function<std::vector<portus::Json>()> everything;	//題名を引くため。目標でなくなったタスクも含む
 };
 
-//GET /api/goal-evals?month=2026-01
-[[nodiscard]] http::Routes routes(db::SharedDatabase& database, GoalSource source);
+//GET /api/goal-evals?month=2026-01。チェーンで読むのは、同じ path の POST
+[[nodiscard]] http::Routes routes(db::SharedDatabase& database, GoalSource source, chains::Ledger& ledger);
 
 class DailyEvaluation {
 public:

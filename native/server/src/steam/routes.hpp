@@ -7,6 +7,6 @@
 
 namespace memoria::server::steam {
 
-[[nodiscard]] http::Routes routes(db::SharedDatabase& database, Collector& collector);
+[[nodiscard]] http::Routes routes(db::SharedDatabase& database, Collector& collector, chains::Ledger& ledger);
 
 }

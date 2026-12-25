@@ -22,5 +22,8 @@ struct AskedLocation {
 };
 //?lat= と ?lon=、設定で決めた場所、いちばん新しい位置の記録の順
 [[nodiscard]] std::optional<AskedLocation> asked_location(db::SharedDatabase& database, const portus::RequestContext& ctx);
+//要求に書いてあった場所が分かっているとき
+[[nodiscard]] std::optional<AskedLocation> asked_location(db::SharedDatabase& database, const std::optional<geo::Point>& wanted);
+[[nodiscard]] bool is_enabled(db::SharedDatabase& database);
 
 }

@@ -65,6 +65,8 @@ struct Summary {
 void save_summary(db::Database& db, double id, const Summary& summary);
 //前の要約と分類は残す
 void fail_summary(db::Database& db, double id, std::string_view error);
+//作り直しを取り消した。前の要約があれば「済み」に戻し、無ければ、取り消したことを残す
+void cancel_summary(db::Database& db, double id);
 //要約を頼まなかった印を付ける (待っていたものだけ)。あとから「再要約」で作れる
 void skip_summary(db::Database& db, double id);
 void skip_pending_summaries(db::Database& db);

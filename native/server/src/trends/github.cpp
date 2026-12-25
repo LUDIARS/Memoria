@@ -1,6 +1,9 @@
 // Domain: usage-trends
 #include "trends/github.hpp"
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <exception>
 #include <unordered_map>
 #include <utility>
@@ -8,8 +11,8 @@
 
 #include <portus/util.hpp>
 
+#include "chains/side_by_side.hpp"
 #include "github/api_client.hpp"
-#include "github/user_commits.hpp"
 #include "github/watched_repos.hpp"
 #include "js/local_time.hpp"
 #include "settings/store.hpp"
@@ -25,9 +28,17 @@ constexpr std::int64_t kRememberMs = 5 * 60'000;
 constexpr std::size_t kMaxRemembered = 32;
 constexpr double kDayMs = 86'400'000;
 constexpr std::size_t kDateLength = 10;		//"2026-01-02"
+constexpr std::size_t kReposAtOnce = 8;
+constexpr std::size_t kMostRepos = 200;		//1 つのチェーンに入る単位の数に収める
+constexpr std::chrono::seconds kRepoTimeout{ 10 };
+constexpr std::chrono::seconds kTotalTimeout{ 80 };
 
 std::string either(std::string text, const std::optional<std::string>& fallback) {
 	return text.empty() ? fallback.value_or("") : std::move(text);
+}
+
+Json not_configured() {
+	return Json::object({ { "enabled", false }, { "reason", "github_not_configured" } });
 }
 
 Json repo_view(const github::RepoCommits& repo) {
@@ -55,9 +66,7 @@ Json view_of(const std::vector<github::Commit>& commits, double days, std::int64
 
 GithubTrend::GithubTrend(db::SharedDatabase& database, EnvLookup env, runtime::StopFlag stop) : database_(database), env_(std::move(env)), stop_(std::move(stop)) {}
 
-Json GithubTrend::read(double days) {
-	if (std::optional<Json> view = recall(days)) return std::move(*view);
-	const std::int64_t now = portus::now_ms();
+std::optional<github::CommitQuery> GithubTrend::query_for(double days, std::int64_t now_ms, runtime::StopFlag stop) const {
 	github::CommitQuery query;
 	database_.with([&](db::Database& db) {
 		const settings::Values values = settings::load(db);
@@ -65,18 +74,66 @@ Json GithubTrend::read(double days) {
 		query.user = either(values.text("diary.github_user"), env_("MEMORIA_GH_USER"));
 		query.repos = github::watched_repos(db);
 	});
-	if (query.user.empty() || query.repos.empty()) return Json::object({ { "enabled", false }, { "reason", "github_not_configured" } });
+	if (query.user.empty() || query.repos.empty()) return std::nullopt;
 	query.api_base = github::api_base(env_);
-	query.since = portus::iso_time(now - static_cast<std::int64_t>(days * kDayMs));
-	query.until = portus::iso_time(now);
-	query.stop = stop_;
+	query.since = portus::iso_time(now_ms - static_cast<std::int64_t>(days * kDayMs));
+	query.until = portus::iso_time(now_ms);
+	query.stop = std::move(stop);
+	return query;
+}
+
+Json GithubTrend::read(double days) {
+	if (std::optional<Json> view = recall(days)) return std::move(*view);
+	const std::int64_t now = portus::now_ms();
+	const std::optional<github::CommitQuery> query = query_for(days, now, stop_);
+	if (!query) return not_configured();
 	try {
-		Json view = view_of(github::user_commits(query), days, now);
+		Json view = view_of(github::user_commits(*query), days, now);
 		remember(days, view);
 		return view;
 	} catch (const std::exception& error) {
 		return Json::object({ { "enabled", true }, { "error", error.what() }, { "total", 0 }, { "repos", Json::array() }, { "series", Json::array() } });
 	}
+}
+
+Json GithubTrend::read_in_units(double days, chains::Step& step) {
+	if (std::optional<Json> view = recall(days)) {
+		view->set("failed", 0);
+		return std::move(*view);
+	}
+	const std::int64_t now = portus::now_ms();
+	std::optional<github::CommitQuery> query = query_for(days, now, step.stop());
+	if (!query) return not_configured();
+	if (query->repos.size() > kMostRepos) query->repos.resize(kMostRepos);
+	const std::vector<std::string>& repos = query->repos;
+	const auto part_of = [](const std::string& repo) { return chains::Part{ .name = "repo", .key = repo, .is_required = false, .failure = "github-unreachable" }; };
+	for (const std::string& repo : repos) step.plan(part_of(repo));
+
+	const auto give_up_at = std::chrono::steady_clock::now() + kTotalTimeout;
+	std::vector<std::vector<github::Commit>> found(repos.size());
+	std::atomic<std::size_t> failed = 0;
+	chains::side_by_side(repos.size(), kReposAtOnce, [&](std::size_t i) {
+		const auto count_one = [&](chains::Step& unit) {
+			try {
+				std::optional<std::vector<github::Commit>> commits = github::repo_commits(*query, repos[i], std::min(give_up_at, std::chrono::steady_clock::now() + kRepoTimeout));
+				if (!commits) throw chains::Failure("github-refused", false, "GitHub に断られました");
+				found[i] = std::move(*commits);
+			} catch (const portus::FetchCancelled&) {
+				throw runtime::Stopped{};
+			}
+			const std::vector<github::RepoCommits> counted = github::by_repo(found[i]);
+			unit.result(repo_view(counted.empty() ? github::RepoCommits{ .repo = repos[i], .count = 0, .samples = {} } : counted.front()));
+		};
+		if (step.attempt(part_of(repos[i]), count_one)) ++failed;
+	});
+	const std::size_t problems = failed;
+	if (problems == repos.size()) throw chains::Failure("github-unavailable", true, "GitHub のどのリポも読めませんでした");
+	std::vector<github::Commit> commits;
+	for (const std::vector<github::Commit>& some : found) commits.insert(commits.end(), some.begin(), some.end());
+	Json view = view_of(commits, days, now);
+	if (problems == 0) remember(days, view);
+	view.set("failed", problems);
+	return view;
 }
 
 std::optional<Json> GithubTrend::recall(double days) {

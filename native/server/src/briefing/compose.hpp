@@ -8,6 +8,7 @@
 
 #include "briefing/sections.hpp"
 #include "briefing/settings.hpp"
+#include "chains/work.hpp"
 #include "db/shared_database.hpp"
 
 namespace memoria::server::briefing {
@@ -24,8 +25,8 @@ struct Briefing {
 	std::vector<Section> sections;		//入れない節は、始めから無い
 };
 
-//外へ聞く節は同時に集める。停止は runtime::Stopped
-[[nodiscard]] Briefing compose(const Materials& materials, const Settings& settings);
+//step の下に節ごとの単位を足し、同時に集める。取れなかった節も、理由の行を持って残る。停止は runtime::Stopped
+[[nodiscard]] Briefing compose(const Materials& materials, const Settings& settings, chains::Step& step);
 
 [[nodiscard]] portus::Json to_json(const std::vector<Section>& sections);
 //Discord の Markdown。1 通の上限に収まるよう、行の境目で分ける

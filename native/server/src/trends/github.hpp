@@ -9,8 +9,10 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
+#include "github/user_commits.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::trends {
@@ -22,6 +24,8 @@ public:
 
 	//GitHub の返事を待つことがある
 	[[nodiscard]] portus::Json read(double days);
+	//リポごとの単位にして、8 つずつ聞く。取れないリポは飛ばして数える。1 つも取れなければ chains::Failure
+	[[nodiscard]] portus::Json read_in_units(double days, chains::Step& step);
 
 private:
 	struct Remembered {
@@ -29,6 +33,8 @@ private:
 		portus::Json view;
 	};
 
+	//人かリポが決まっていなければ nullopt
+	[[nodiscard]] std::optional<github::CommitQuery> query_for(double days, std::int64_t now_ms, runtime::StopFlag stop) const;
 	[[nodiscard]] std::optional<portus::Json> recall(double days);
 	void remember(double days, const portus::Json& view);
 

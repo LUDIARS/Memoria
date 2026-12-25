@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "http/reply.hpp"
+#include "http/request.hpp"
 
 namespace memoria::server::http {
 
@@ -38,7 +39,8 @@ Routes limit_waiting(Routes routes, std::span<const RouteName> names, std::size_
 	const auto running = std::make_shared<std::atomic<std::size_t>>(0);
 	for (const RouteName& name : names) {
 		portus::RouteDef& route = route_named(routes, name);
-		route.handler = [inner = std::move(route.handler), running, limit](portus::RequestContext& ctx) {
+		route.handler = [inner = std::move(route.handler), running, limit, is_chain = route.meta.at(kChainMeta).as_bool()](portus::RequestContext& ctx) {
+			if (is_chain && asks_for_chain(ctx)) return inner(ctx);
 			const Waiting waiting(*running, limit);
 			return waiting.is_allowed() ? inner(ctx) : too_many_waiting_reply();
 		};

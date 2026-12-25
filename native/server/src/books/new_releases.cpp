@@ -16,6 +16,7 @@
 #include "books/sources/ndl.hpp"
 #include "books/sources/openbd.hpp"
 #include "books/sources/rakuten.hpp"
+#include "chains/side_by_side.hpp"
 #include "js/local_time.hpp"
 #include "js/utf8.hpp"
 
@@ -24,6 +25,12 @@ namespace memoria::server::books {
 using portus::Json;
 
 namespace {
+
+constexpr std::size_t kBatch = 10;
+
+chains::Part batch_part(std::size_t index) {
+	return { .name = "targets", .key = std::to_string(index + 1), .is_required = false, .failure = "source-unavailable", .effect = portus::UnitEffect::committed };
+}
 
 using Search = std::function<std::vector<Candidate>()>;
 
@@ -67,28 +74,53 @@ std::vector<std::pair<const char*, Search>> searches_for(const WatchTarget& targ
 	return searches;
 }
 
+//追いかける相手 1 つを調べた結果
+struct Checked {
+	std::vector<Json> found;
+	std::vector<std::string> errors;
+	bool is_answered = false;		//書誌の相手が 1 つでも答えた
+};
+
 //使える相手の全部に、並べて聞く
-std::vector<Candidate> ask_all(const WatchTarget& target, const Access& access, const Config& config, std::int64_t now_ms, std::vector<std::string>& errors) {
+std::vector<Candidate> ask_all(const WatchTarget& target, const Access& access, const Config& config, std::int64_t now_ms, Checked& checked) {
 	std::vector<std::future<Collected<Candidate>>> answers;
 	for (auto& [label, search] : searches_for(target, access, config, now_ms)) {
 		answers.push_back(std::async(std::launch::async, [&access, label = label, search = std::move(search)] { return collect<Candidate>(access.log, label, search); }));
 	}
+	checked.is_answered = answers.empty();		//使う相手が無いのは、答えなかったのとは違う
 	std::vector<Candidate> all;
 	for (std::future<Collected<Candidate>>& answer : answers) {
 		Collected<Candidate> found = answer.get();
 		std::ranges::move(found.items, std::back_inserter(all));
-		if (found.error) errors.push_back(std::move(*found.error));
+		if (found.error) checked.errors.push_back(std::move(*found.error));
+		else checked.is_answered = true;
 	}
 	return all;
 }
 
-std::vector<Candidate> find_candidates(const WatchTarget& target, const Access& access, const Config& config, std::int64_t now_ms, std::vector<std::string>& errors) {
-	std::vector<Candidate> books = ask_all(target, access, config, now_ms, errors);
+std::vector<Candidate> find_candidates(const WatchTarget& target, const Access& access, const Config& config, std::int64_t now_ms, Checked& checked) {
+	std::vector<Candidate> books = ask_all(target, access, config, now_ms, checked);
 	if (!config.usable_sources().openbd || books.empty()) return books;
 	Collected<Candidate> filled = collect<Candidate>(access.log, "openbd", [&] { return with_openbd(access, books); });
 	if (!filled.error) return std::move(filled.items);
-	errors.push_back(std::move(*filled.error));
+	checked.errors.push_back(std::move(*filled.error));
 	return books;
+}
+
+Checked check_target(db::SharedDatabase& database, const WatchTarget& target, const Access& access, const Config& config, const std::set<std::string>& owned, std::int64_t now_ms) {
+	Checked checked;
+	try {
+		const std::vector<Candidate> books = only_new(find_candidates(target, access, config, now_ms, checked), target, config, owned, now_ms);
+		database.with([&](db::Database& db) {
+			for (const Candidate& book : books) {
+				if (std::optional<Json> saved = record_release(db, target, book, now_ms)) checked.found.push_back(std::move(*saved));
+			}
+		});
+	} catch (const std::exception& error) {
+		checked.errors.emplace_back(error.what());
+	}
+	for (std::string& error : checked.errors) error = std::string(name_of(target.kind)) + " target — " + error;
+	return checked;
 }
 
 }
@@ -112,24 +144,34 @@ std::vector<Candidate> only_new(std::vector<Candidate> candidates, const WatchTa
 	return out;
 }
 
-Json check_new_releases(db::SharedDatabase& database, const Access& access, const Config& config, std::int64_t now_ms) {
+Json check_new_releases(db::SharedDatabase& database, const Access& given, const Config& config, std::int64_t now_ms, std::size_t at_once, chains::Step& step) {
+	const Access access{ given.env, step.stop(), given.log };
 	const auto [targets, owned] = database.with([&](db::Database& db) { return std::pair(watch_targets(db, config), owned_title_keys(db)); });
+	std::vector<Checked> checked(targets.size());
+	const auto check_batch = [&, &targets = targets, &owned = owned](std::size_t first, chains::Step& unit) {
+		const std::size_t end = std::min(first + kBatch, targets.size());
+		Json errors = Json::array();
+		std::size_t found = 0;
+		std::size_t silent = 0;
+		for (std::size_t i = first; i < end; ++i) {
+			if (runtime::is_stopped(access.stop)) throw runtime::Stopped{};
+			checked[i] = check_target(database, targets[i], access, config, owned, now_ms);
+			for (const std::string& error : checked[i].errors) errors.push_back(error);
+			found += checked[i].found.size();
+			if (!checked[i].is_answered) ++silent;
+		}
+		if (silent == end - first) throw chains::Failure("source-unavailable", true, "どの相手も答えませんでした");
+		unit.result(Json::object({ { "checked", end - first }, { "found", found }, { "errors", std::move(errors) } }));
+	};
+	const std::size_t batches = (targets.size() + kBatch - 1) / kBatch;
+	for (std::size_t i = 0; i < batches; ++i) step.plan(batch_part(i));
+	chains::side_by_side(batches, at_once, [&](std::size_t i) { (void)step.attempt(batch_part(i), [&](chains::Step& unit) { check_batch(i * kBatch, unit); }); });
+
 	Json found = Json::array();
 	Json errors = Json::array();
-	for (const WatchTarget& target : targets) {
-		const std::string place = std::string(name_of(target.kind)) + " target — ";
-		std::vector<std::string> failures;
-		try {
-			const std::vector<Candidate> books = only_new(find_candidates(target, access, config, now_ms, failures), target, config, owned, now_ms);
-			for (const std::string& failure : failures) errors.push_back(place + failure);
-			database.with([&](db::Database& db) {
-				for (const Candidate& book : books) {
-					if (std::optional<Json> saved = record_release(db, target, book, now_ms)) found.push_back(std::move(*saved));
-				}
-			});
-		} catch (const std::exception& error) {
-			errors.push_back(place + error.what());
-		}
+	for (Checked& one : checked) {
+		for (Json& release : one.found) found.push_back(std::move(release));
+		for (std::string& error : one.errors) errors.push_back(std::move(error));
 	}
 	return Json::object({ { "checkedTargets", targets.size() }, { "found", std::move(found) }, { "errors", std::move(errors) }, { "ranAt", portus::iso_time(now_ms) } });
 }

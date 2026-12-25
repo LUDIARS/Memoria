@@ -119,7 +119,7 @@
 |---|---|
 | 目的 | 残りの枠の使い方を LLM に提案させる |
 | 口 | `POST /plugins/furusato-nozei/api/suggest` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 提案を 1 行足す |
 | `timeoutMs` | 190000。LLM の 180 秒に、読み書きの 10 秒を足した |
 | `retainMs` | 3600000 |
@@ -143,8 +143,8 @@ furusato-suggest
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `material` | - | 必須 | `limitYen, donatedYen, gifts:整数, bookmarks:整数` | `storage` (再試行可) | 自分 | 0.05 秒、上限 5 秒 |
-| `compose` | `material` | 必須 | `suggestion:{ id, year, body_md, created_at }` | `llm-failed`、`llm-timeout` (再試行可) | 自分から LLM (`plugin_llm`) | 20 秒、上限 180 秒 |
+| `material` | - | 必須 | `limitYen, donatedYen, gifts:整数, bookmarks:整数` | `storage-failed` (再試行可) | 自分 | 0.05 秒、上限 5 秒 |
+| `compose` | `material` | 必須 | なし。提案は `data` にある | `llm-failed` (時間切れも)、`empty-answer` (どちらも再試行可) | 自分から LLM (`plugin_llm`) | 20 秒、上限 180 秒 |
 
 - 深さは 2。単位の数は 3。
 - LLM に渡すのは、品と気になる品をそれぞれ 40 件までと、上限と合計の金額。
@@ -174,8 +174,8 @@ furusato-suggest
 |---|---|
 | 今の口 | LLM が終わるまで最大 180 秒答えない。`200 { ok: true, suggestion }`、失敗は `502 { ok: false, error }`。LLM が空を返すと「(提案の生成に失敗しました)」を成功として残す |
 | 今の相手 | `/ui/userapps/furusato` |
-| 変わること | 1 秒で枠の数字が見え、提案は push で届く。空の返事は `llm-failed` にする |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 変わること | 1 秒で枠の数字が見え、提案は push で届く。空の返事は `empty-answer` で失敗にし、残さない |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## furusato.suggestion.latest
 

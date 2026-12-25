@@ -13,9 +13,19 @@
 
 namespace memoria::server::books {
 
+using portus::Json;
+
 namespace {
 
 constexpr int kMaxCandidates = 10;
+constexpr const char* kUnavailable = "source-unavailable";
+
+const chains::Part kSearch{ .name = "search" };
+const chains::Part kCovers{ .name = "covers", .is_required = false, .failure = kUnavailable, .after = "search" };
+
+std::size_t count_covers(const std::vector<Candidate>& books) {
+	return static_cast<std::size_t>(std::ranges::count_if(books, [](const Candidate& book) { return book.cover_url.has_value(); }));
+}
 
 //同じ本はいくつもの相手から来るので、先に来たものだけを残す
 std::vector<Candidate> without_repeats(std::vector<Candidate> books) {
@@ -41,34 +51,48 @@ bool is_digit(char c) {
 
 }
 
-Lookup look_up(const LookupDeps& deps, const Config& config, const std::string& title, const std::string& author) {
+void plan_lookup(chains::Step& step) {
+	step.plan(kSearch);
+	step.plan(kCovers);
+}
+
+Lookup look_up(const LookupDeps& given, const Config& config, const std::string& title, const std::string& author, chains::Step& step) {
+	const LookupDeps deps = given.until(step.stop());
 	const Sources sources = config.usable_sources();
 	std::vector<const char*> failed;
 	std::vector<Candidate> books;
-	//失敗の理由は画面へ出さない。応えなかった相手の名前だけを知らせる
-	const auto ask = [&](const char* name, const std::function<std::vector<Candidate>()>& search) {
-		try {
-			books = search();
-		} catch (const std::exception&) {
-			failed.push_back(name);
+	step.run(kSearch, [&](chains::Step& search) {
+		std::string last_unit;
+		//失敗の理由は画面へ出さない。応えなかった相手の名前だけを知らせる
+		const auto ask = [&](const char* name, const char* unit_name, const char* failure, const std::function<std::vector<Candidate>()>& find_books) {
+			const auto problem = search.attempt({ .name = unit_name, .failure = failure, .after = last_unit }, [&](chains::Step& unit) {
+				books = find_books();
+				unit.result(Json::object({ { "candidates", books.size() } }));
+			});
+			if (problem) failed.push_back(name);
+			last_unit = unit_name;
+		};
+		if (sources.google_books) {
+			ask("Google Books", "google", kUnavailable, [&] { return search_google_books(deps.access, { .author = {}, .title = {}, .words = author.empty() ? title : title + " " + author, .limit = kMaxCandidates }); });
 		}
-	};
-	if (sources.google_books) {
-		ask("Google Books", [&] { return search_google_books(deps.access, { .author = {}, .title = {}, .words = author.empty() ? title : title + " " + author, .limit = kMaxCandidates }); });
-	}
-	if (sources.ndl && books.empty()) {
-		ask("NDL サーチ", [&] { return search_ndl(deps.access, { .creator = author, .title = title, .from = {}, .limit = kMaxCandidates }); });
-	}
-	if (books.empty()) {
-		ask("AI 補完", [&] {
-			std::optional<Candidate> guessed = guess_bibliography(deps, title, author);
-			return guessed ? std::vector<Candidate>{ std::move(*guessed) } : std::vector<Candidate>{};
-		});
-	}
-	books = without_repeats(std::move(books));
-	if (sources.openbd && !books.empty()) {
-		ask("openBD", [&] { return with_openbd(deps.access, books); });
-	}
+		if (sources.ndl && books.empty()) {
+			ask("NDL サーチ", "ndl", kUnavailable, [&] { return search_ndl(deps.access, { .creator = author, .title = title, .from = {}, .limit = kMaxCandidates }); });
+		}
+		if (books.empty()) {
+			ask("AI 補完", "guess", "llm-failed", [&] {
+				std::optional<Candidate> guessed = guess_bibliography(deps, title, author);
+				return guessed ? std::vector<Candidate>{ std::move(*guessed) } : std::vector<Candidate>{};
+			});
+		}
+		books = without_repeats(std::move(books));
+		search.result(Json::object({ { "candidates", books.size() } }));
+	});
+	const auto problem = step.attempt(kCovers, [&](chains::Step& unit) {
+		const std::size_t before = count_covers(books);
+		if (sources.openbd && !books.empty()) books = with_openbd(deps.access, books);
+		unit.result(Json::object({ { "filled", count_covers(books) - before } }));
+	});
+	if (problem) failed.push_back("openBD");
 	return { std::move(books), warning_of(failed) };
 }
 

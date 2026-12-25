@@ -5,7 +5,9 @@
 #include <cstddef>
 #include <exception>
 #include <stdexcept>
+#include <string_view>
 
+#include "chains/side_by_side.hpp"
 #include "js/text.hpp"
 
 namespace memoria::server::home_presence {
@@ -55,6 +57,37 @@ Outcome send_rule(const NoticeDeps& deps, const Rule& rule, WhenEmpty when_empty
 	const bool has_something = !rule.has_tasks || !tasks.empty() || rule.is_sent_when_empty || when_empty == WhenEmpty::send;
 	if (!has_something) return { tasks.size(), {} };
 	return { tasks.size(), send_to(rule.destinations, notice_text(rule, tasks), deps.senders) };
+}
+
+Outcome send_rule(const NoticeDeps& deps, const Rule& rule, std::int64_t now_ms, chains::Step& step) {
+	const chains::Part selecting{ .name = "tasks", .failure = "actio-unavailable" };
+	const chains::Part sending{ .name = "sends", .after = rule.has_tasks ? "tasks" : "", .effect = portus::UnitEffect::committed };
+	if (rule.has_tasks) step.plan(selecting);
+	step.plan(sending);
+	std::vector<Json> tasks;
+	if (rule.has_tasks) {
+		step.run(selecting, [&](chains::Step& unit) {
+			tasks = deps.select_tasks(rule.filter, now_ms);
+			unit.result(Json::object({ { "count", tasks.size() } }));
+		});
+	}
+	const std::string text = notice_text(rule, tasks);
+	Outcome outcome{ tasks.size(), std::vector<SendResult>(rule.destinations.size()) };
+	step.run(sending, [&](chains::Step& sends) {
+		chains::side_by_side(rule.destinations.size(), rule.destinations.size(), [&](std::size_t i) {
+			const Destination& to = rule.destinations[i];
+			(void)sends.attempt({ .name = "destination", .key = to.is_line ? "line" : "discord." + to.channel, .effect = portus::UnitEffect::committed }, [&](chains::Step&) {
+				const SendResult& result = outcome.results[i] = send_one(to, text, deps.senders);
+				//届いたか分からないのは、返事を待てなかったときだけ
+				const bool is_unknown = std::string_view(result.failure) == "unreachable";
+				if (!result.is_ok) throw chains::Failure(result.failure, true, result.reason, is_unknown ? portus::UnitEffect::unknown : portus::UnitEffect::none);
+			});
+		});
+		const auto sent = std::ranges::count_if(outcome.results, &SendResult::is_ok);
+		if (sent == 0) throw chains::Failure("undelivered", true, "どこにも届きませんでした");
+		sends.result(Json::object({ { "sent", sent } }));
+	});
+	return outcome;
 }
 
 void announce(const NoticeDeps& deps, Event event, std::int64_t now_ms) {

@@ -3,7 +3,9 @@
 //テスト用の相手: 決めた文字列を順に返すだけの HTTP サーバ (127.0.0.1)。届いた要求を覚えておく
 #include <atomic>
 #include <chrono>
+#include <concepts>
 #include <cstddef>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -22,9 +24,17 @@ class CannedServer {
 public:
 	//responses は、来た接続へ順に返す。空文字列は「何も返さずに待たせる」
 	explicit CannedServer(std::vector<std::string> responses) : responses_(std::move(responses)) {
-		portus::net_init();
-		listener_ = portus::listen_tcp("127.0.0.1", 0);
+		listen();
 		thread_ = std::thread([this] { serve(); });
+	}
+	//届いた要求の全文から返事を決める。何本かが並んで聞きに来る相手の代わり
+	template <std::invocable<const std::string&> F>
+	explicit CannedServer(F answer) : answer_(std::move(answer)) {
+		listen();
+		thread_ = std::thread([this] {
+			while (serve_one([this](const std::string& request) { return answer_(request); })) {}
+			close_silent();
+		});
 	}
 	~CannedServer() {
 		stopping_ = true;
@@ -43,21 +53,35 @@ public:
 private:
 	static constexpr int kPollMs = 20;
 
+	void listen() {
+		portus::net_init();
+		listener_ = portus::listen_tcp("127.0.0.1", 0);
+	}
+
 	void serve() {
-		std::vector<portus::socket_t> open;
 		for (const std::string& response : responses_) {
-			portus::socket_t peer = portus::kInvalidSocket;
-			while (!stopping_ && peer == portus::kInvalidSocket) {
-				if (portus::wait_socket(listener_.fd, portus::kRead, kPollMs) != 0) peer = portus::accept_tcp(listener_.fd, nullptr);
-			}
-			if (stopping_) break;
-			receive(peer);
-			send(peer, response);
-			if (response.empty()) open.push_back(peer);
-			else portus::close_socket(peer);
+			if (!serve_one([&](const std::string&) { return response; })) break;
 		}
 		while (!stopping_) std::this_thread::sleep_for(std::chrono::milliseconds(kPollMs));
-		for (const portus::socket_t peer : open) portus::close_socket(peer);
+		close_silent();
+	}
+
+	//接続 1 つに返す。終わるときは false
+	bool serve_one(const std::function<std::string(const std::string& request)>& answer) {
+		portus::socket_t peer = portus::kInvalidSocket;
+		while (!stopping_ && peer == portus::kInvalidSocket) {
+			if (portus::wait_socket(listener_.fd, portus::kRead, kPollMs) != 0) peer = portus::accept_tcp(listener_.fd, nullptr);
+		}
+		if (stopping_) return false;
+		const std::string response = answer(receive(peer));
+		send(peer, response);
+		if (response.empty()) silent_.push_back(peer);
+		else portus::close_socket(peer);
+		return true;
+	}
+
+	void close_silent() {
+		for (const portus::socket_t peer : silent_) portus::close_socket(peer);
 	}
 
 	//本文まで届いたか。読み残したまま閉じると、返した文が相手に届く前に捨てられることがある (Windows でまれに起きる)
@@ -73,7 +97,7 @@ private:
 		return body && request.size() >= head + kBlank.size() + *body;
 	}
 
-	void receive(portus::socket_t peer) {
+	std::string receive(portus::socket_t peer) {
 		std::string request;
 		char buffer[4096];
 		while (!stopping_ && !is_whole(request)) {
@@ -83,7 +107,8 @@ private:
 			request.append(buffer, static_cast<std::size_t>(received));
 		}
 		const std::lock_guard lock(mutex_);
-		requests_.push_back(std::move(request));
+		requests_.push_back(request);
+		return request;
 	}
 
 	void send(portus::socket_t peer, const std::string& response) {
@@ -97,6 +122,8 @@ private:
 	}
 
 	std::vector<std::string> responses_;
+	std::function<std::string(const std::string& request)> answer_;
+	std::vector<portus::socket_t> silent_;			//返事をしないまま待たせている相手
 	portus::Listener listener_;
 	std::atomic<bool> stopping_{ false };
 	std::mutex mutex_;

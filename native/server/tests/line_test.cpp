@@ -97,8 +97,8 @@ TEST(line_tasks, "LINE: タスクは「はい」で 1 度だけ足し、今日�
 	db::SharedDatabase database(std::move(db));
 	std::vector<std::string> created;
 	const line_relay::ConversationDeps deps{ database, {
-		.create_task = [&](const std::string& title, const std::string& key, std::int64_t) { created.push_back(key); return title + "!"; },
-		.list_today_tasks = [](std::int64_t) { return std::vector<std::string>(12, "長い\n題名" + repeated("あ", 60)); },
+		.create_task = [&](const std::string& title, const std::string& key, const line_relay::Moment&) { created.push_back(key); return title + "!"; },
+		.list_today_tasks = [](const line_relay::Moment&) { return std::vector<std::string>(12, "長い\n題名" + repeated("あ", 60)); },
 		.append_diary = {},
 	}, {} };
 	const auto say = [&](line_relay::EventType type, const std::string& content) {
@@ -123,12 +123,12 @@ TEST(line_task_unknown_outcome, "LINE: タスクが足せたか分からない�
 	const std::string id = database.with([](db::Database& own) { return line_relay::add_pending(own, "user:a", line_relay::PendingAction::task, "牛乳", portus::now_ms()); });
 	std::vector<std::string> keys;
 	const line_relay::ConversationDeps deps{ database, {
-		.create_task = [&](const std::string& title, const std::string& key, std::int64_t) {
+		.create_task = [&](const std::string& title, const std::string& key, const line_relay::Moment&) {
 			keys.push_back(key);
 			if (keys.size() == 1) throw std::runtime_error("timeout");		//Actio は受け取ったが、答えが間に合わなかった
 			return title;
 		},
-		.list_today_tasks = [](std::int64_t) -> std::vector<std::string> { throw std::runtime_error("no answer"); },
+		.list_today_tasks = [](const line_relay::Moment&) -> std::vector<std::string> { throw std::runtime_error("no answer"); },
 		.append_diary = {},
 	}, {} };
 	const auto press = [&] { return line_relay::reply_to(deps, { { line_relay::EventType::postback, "user:a", "r1", "mm:yes:" + id } }).at("replies").items().at(0).at("messages").items().at(0); };

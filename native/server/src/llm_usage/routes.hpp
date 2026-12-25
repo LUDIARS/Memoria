@@ -12,11 +12,12 @@ namespace memoria::server::llm_usage {
 struct RouteDeps {
 	db::SharedDatabase& database;
 	UsageSync& sync;
+	chains::Ledger& chains;
 	EnvLookup env;
 	runtime::StopFlag stop;
 };
 
-//GET /api/llm-usage・/remaining、GET・POST /api/llm-usage/sync
+//GET /api/llm-usage・/remaining、GET・POST /api/llm-usage/sync。チェーンで残量を読むのは POST /api/llm-usage/remaining
 [[nodiscard]] http::Routes routes(const RouteDeps& deps);
 
 }

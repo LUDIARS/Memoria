@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <future>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -33,6 +34,12 @@ constexpr std::size_t kCommitUnits = 120;
 constexpr std::size_t kTitleUnits = 100;
 constexpr std::size_t kLongTextUnits = 2000;
 
+const chains::Part kMaterials{ .name = "materials" };
+const chains::Part kRecords{ .name = "records", .failure = "storage-failed" };
+const chains::Part kTasks{ .name = "tasks", .is_required = false, .failure = "actio-unavailable" };
+const chains::Part kWrite{ .name = "write", .failure = "llm-failed", .after = "materials" };
+const chains::Part kSave{ .name = "save", .failure = "storage-failed", .after = "write", .effect = portus::UnitEffect::committed };
+
 struct Material {
 	std::string start;
 	Json diaries;
@@ -40,6 +47,7 @@ struct Material {
 	Json recommendation;
 	Json news;
 	Json tasks = Json::array();
+	bool has_tasks = true;		//タスクの置き場から読めた
 };
 
 std::string first_day(const std::string& date) {
@@ -47,17 +55,28 @@ std::string first_day(const std::string& date) {
 	return midnight ? js::local_date_shifted(*midnight, 1 - kWindowDays) : "NaN-NaN-NaN";		//日付でない文字は、どの日記にも当たらない
 }
 
-Material collect(const AdviceDeps& deps, const std::string& date) {
+Material collect(const AdviceDeps& deps, const std::string& date, chains::Step& step) {
 	Material material;
 	material.start = first_day(date);
-	deps.database.with([&](db::Database& db) {
-		material.diaries = deps.sources.diaries(db, material.start, date);
-		material.commits = deps.sources.commits(db);
-		material.recommendation = deps.sources.latest_recommendation(db);
-		material.news = deps.sources.latest_news_digest(db);
+	std::future<void> tasks = std::async(std::launch::async, [&] {
+		const std::optional<std::string> problem = step.attempt(kTasks, [&](chains::Step& unit) {
+			for (Json& task : deps.sources.unfinished_tasks(kMaxTasksPerStatus)) material.tasks.push_back(std::move(task));
+			unit.result(Json::object({ { "count", material.tasks.items().size() } }));
+		});
+		if (!problem) return;
+		material.has_tasks = false;
+		deps.log.warn("[ai-hub] writing an advice without the tasks: " + *problem);
 	});
-	const std::vector<Json> tasks = deps.sources.unfinished_tasks(kMaxTasksPerStatus);
-	for (const Json& task : tasks) material.tasks.push_back(task);
+	step.run(kRecords, [&](chains::Step& unit) {
+		deps.database.with([&](db::Database& db) {
+			material.diaries = deps.sources.diaries(db, material.start, date);
+			material.commits = deps.sources.commits(db);
+			material.recommendation = deps.sources.latest_recommendation(db);
+			material.news = deps.sources.latest_news_digest(db);
+		});
+		unit.result(Json::object({ { "diaries", material.diaries.items().size() }, { "commits", material.commits.items().size() } }));
+	});
+	tasks.get();
 	return material;
 }
 
@@ -102,7 +121,7 @@ std::string advice_prompt(const Material& material, const std::string& date) {
 		"\n"
 		"## ニュースダイジェスト\n" + long_text(material.news.at("content"), "(ニュースダイジェストなし)") + "\n"
 		"\n"
-		"## 未完了タスク\n" + lines(material.tasks, kShownTasks, "\n", "(タスクなし)", task_line) + "\n"
+		"## 未完了タスク\n" + lines(material.tasks, kShownTasks, "\n", material.has_tasks ? "(タスクなし)" : "(タスクは読めなかった)", task_line) + "\n"
 		"\n"
 		"## 出力\n"
 		"Markdown の助言本文だけを返せ (前後の説明・コードフェンス不要)。";
@@ -113,6 +132,28 @@ Json summary_of(const Material& material) {
 	return Json::object({
 		{ "diaries", material.diaries.items().size() }, { "commits", material.commits.items().size() }, { "tasks", material.tasks.items().size() },
 		{ "has_recommendation", material.recommendation.is_null() ? 0 : 1 }, { "has_rss_digest", material.news.is_null() ? 0 : 1 },
+	});
+}
+
+Json advise(const AdviceDeps& deps, const std::string& date, chains::Step& step) {
+	for (const chains::Part* const part : { &kMaterials, &kWrite, &kSave }) step.plan(*part);
+	Material material;
+	step.run(kMaterials, [&](chains::Step& unit) { material = collect(deps, date, unit); });
+	const std::string body = step.run(kWrite, [&](chains::Step& unit) {
+		std::string out(portus::ecma_trim(deps.llm.run({ .task = llm::Task::ai_advice, .prompt = advice_prompt(material, date), .tools = {}, .stop = unit.stop() })));
+		if (out.empty()) throw std::runtime_error("LLM が助言を返しませんでした");		//失敗の文を、最新の助言として残さない
+		unit.result(Json::object({ { "chars", portus::utf16_length(out) } }));
+		return out;
+	});
+	return step.run(kSave, [&](chains::Step& unit) {
+		const std::string summary = summary_of(material).dump();
+		deps.log.info("[ai-hub] advice of " + date + ": " + summary);
+		Json advice = deps.database.with([&](db::Database& db) {
+			db::execute(db, "INSERT INTO ai_advice (for_date, body_md, data_summary) VALUES (?, ?, ?)", { date, body, summary });
+			return latest_advice(db);
+		});
+		unit.result(Json::object({ { "adviceId", advice.at("id") } }));
+		return advice;
 	});
 }
 
@@ -127,16 +168,11 @@ Json latest_advice(db::Database& db) {
 }
 
 Json make_advice(const AdviceDeps& deps, const std::string& date) {
-	const Material material = collect(deps, date);
-	const std::string reply = deps.llm.run({ .task = llm::Task::ai_advice, .prompt = advice_prompt(material, date), .tools = {} });
-	const std::string_view body = portus::ecma_trim(reply);
-	if (body.empty()) throw std::runtime_error("LLM が助言を返しませんでした");		//失敗の文を、最新の助言として残さない
-	const std::string summary = summary_of(material).dump();
-	deps.log.info("[ai-hub] advice of " + date + ": " + summary);
-	return deps.database.with([&](db::Database& db) {
-		db::execute(db, "INSERT INTO ai_advice (for_date, body_md, data_summary) VALUES (?, ?, ?)", { date, body, summary });
-		return latest_advice(db);
-	});
+	return deps.chains.run_here(kAdviceLane, kAdviceTarget, [&](chains::Step& step) { return advise(deps, date, step); });
+}
+
+void start_advice(const AdviceDeps& deps, const std::string& date, const chains::WorkPtr& work) {
+	deps.chains.run_in_background(work, [deps, date](chains::Step& step) { return Json::object({ { "advice", advise(deps, date, step) } }); });
 }
 
 }

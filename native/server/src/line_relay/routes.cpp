@@ -5,15 +5,22 @@
 #include <exception>
 #include <memory>
 #include <optional>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "http/scoped_access.hpp"
 #include "line_relay/links.hpp"
 #include "line_relay/relay.hpp"
+#include "line_relay/talk_turns.hpp"
 #include "line_relay/token.hpp"
 
 namespace memoria::server::line_relay {
@@ -25,6 +32,14 @@ using portus::RequestContext;
 namespace {
 
 constexpr std::size_t kMaxRequestBytes = 256 * 1024;
+
+const chains::Operation kRelay{ .number = 0x106a, .root = "line-relay", .timeout_ms = 620'000, .lane = "line-relay", .max_running = 4, .is_same_machine_only = true, .is_durable = true };
+
+struct Relaying {
+	ConversationDeps deps;
+	chains::Ledger& chains;
+	TalkTurns turns;
+};
 
 //つながっているトークは数だけを見せる
 Json status_view(db::Database& db) {
@@ -47,6 +62,25 @@ Reply receive(const ConversationDeps& deps, const RequestContext& ctx) {
 		deps.log.error("[line-relay] request handling failed");		//理由の文には本文が入りうるので出さない
 		return http::error_reply("line_relay_failed", 500);
 	}
+}
+
+chains::Order relay_order(const std::shared_ptr<Relaying>& relaying, const RequestContext& ctx, const Json& params) {
+	switch (relaying->deps.database.with([&](db::Database& db) { return check_token(db, ctx.headers.combined("authorization")); })) {
+		case TokenCheck::not_configured: throw chains::not_configured("integration_not_configured");
+		case TokenCheck::rejected: throw chains::Refusal(401, "MEMORIA_UNAUTHENTICATED", "relay_token_rejected");
+		case TokenCheck::ok: break;
+	}
+	std::optional<std::vector<Event>> events = ctx.body.size() > kMaxRequestBytes ? std::nullopt : parse_events(params);
+	if (!events) throw chains::invalid_argument("bad_request");
+	//中身の違う要求なので、相乗りさせない
+	return { "", [relaying, events = std::move(*events)](const chains::WorkPtr& work) {
+		std::set<std::string> talks;
+		for (const Event& event : events) talks.insert(event.talk);
+		relaying->chains.run_in_background(work, [relaying, events, turn = relaying->turns.take(std::move(talks))](chains::Step& step) {
+			turn->wait(step.stop());
+			return reply_to(relaying->deps, events, step);
+		});
+	} };
 }
 
 Reply issue(db::SharedDatabase& database) {
@@ -72,10 +106,12 @@ Reply issue_code(db::SharedDatabase& database) {
 
 }
 
-http::Routes routes(const ConversationDeps& deps, const EnvLookup& env) {
+http::Routes routes(const ConversationDeps& deps, const EnvLookup& env, chains::Ledger& ledger) {
 	db::SharedDatabase& database = deps.database;
+	const auto relaying = std::make_shared<Relaying>(deps, ledger);
 	http::Routes out = {
-		portus::RouteDef("POST", "/api/integrations/line/webhook", [shared = std::make_shared<const ConversationDeps>(deps)](RequestContext& ctx) { return receive(*shared, ctx); }),
+		chains::with_chain({ "POST", "/api/integrations/line/webhook", [relaying](RequestContext& ctx) { return receive(relaying->deps, ctx); } }, kRelay,
+			[relaying](const RequestContext& ctx, const Json& params) { return relay_order(relaying, ctx, params); }, ledger),
 	};
 	http::append(out, http::require_scope(http::Scope::admin, env, {
 		portus::RouteDef("GET", "/api/line/relay", [&database](RequestContext&) { return http::json_reply(database.with(status_view)); }),

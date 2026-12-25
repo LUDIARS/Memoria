@@ -27,9 +27,12 @@ struct InspectionRequest {
 //MEMORIA_TSHARK_BIN → Wireshark の決まった置き場 → PATH から探す名前
 [[nodiscard]] std::string find_tshark(const EnvLookup& env);
 
-//tshark が出したものを、終わるまで待って返す。動かせなかった・何も取れなかったときは "error" に理由が入る。
-//request.target は is_inspectable なこと。本体が終わるときは runtime::Stopped
-[[nodiscard]] portus::Json inspect(const std::string& tshark, const InspectionRequest& request, const runtime::StopFlag& stop);
+struct Inspection {
+	portus::Json item;				//画面の形。何も取れなかったときも "error" に理由が入る
+	const char* failure = "";		//tshark を動かせなかったか、失敗で終わったときの種類。無ければ空
+};
+//tshark が出したものを、終わるまで待って返す。request.target は is_inspectable なこと。本体が終わるときは runtime::Stopped
+[[nodiscard]] Inspection inspect(const std::string& tshark, const InspectionRequest& request, const runtime::StopFlag& stop);
 
 //見た中身の控え。通信の中身なので、ファイルには残さず、次のまとめで捨てる
 //Thread-safety: thread-safe

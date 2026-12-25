@@ -5,12 +5,14 @@
 #include <utility>
 
 #include "activity/event_routes.hpp"
+#include "bookmarks/bulk_save.hpp"
 #include "bookmarks/store.hpp"
 #include "books/shelf.hpp"
 #include "browsing/routes.hpp"
 #include "db/json_row.hpp"
 #include "db/shared_database.hpp"
 #include "dictionary/routes.hpp"
+#include "chain_bench.hpp"
 #include "dig/routes.hpp"
 #include "http/request.hpp"
 #include "js/local_time.hpp"
@@ -105,15 +107,17 @@ TEST(bookmark_text_search, "ブックマークの検索: % と _ はただの文
 }
 
 TEST(bulk_save_limit, "まとめて保存: 50 件まで。閲覧の削除は、消えた数を返す") {
-	db::SharedDatabase database(opened());
-	const auto saved = [](const Json& urls) { return urls; };
+	testing_support::ChainBench bench({}, {});
+	db::SharedDatabase& database = bench.database;
 	const browsing::RouteDeps deps{
 		.database = database, .open_bookmark = [](db::Database&, const std::string&) { return std::optional<std::int64_t>(); },
-		.save_urls = saved, .look_up_domain = [](const std::string&) {}, .look_up_page = [](const std::string&) {},
+		.look_up_domain = [](const std::string&) {}, .look_up_page = [](const std::string&) {},
 	};
 	constexpr const char* kTooMany = R"(400 {"error":"urls must be 50 or fewer"})";
-	CHECK_STR(answer(browsing::routes(deps), "POST", "/api/visits/bookmark", fifty_one_urls()), kTooMany);
-	CHECK_STR(answer(dig::routes({ database, [](double, const std::string&, const std::string&, const std::optional<std::string>&) {}, saved }), "POST", "/api/dig/1/save", fifty_one_urls()), kTooMany);
+	const bookmarks::HtmlFiles files(bench.dir.path());
+	const http::Routes saving = bookmarks::bulk_save_routes({ database, files, {}, {} }, bench.chains);
+	CHECK_STR(answer(saving, "POST", "/api/visits/bookmark", fifty_one_urls()), kTooMany);
+	CHECK_STR(answer(saving, "POST", "/api/dig/1/save", fifty_one_urls()), kTooMany);
 
 	database.with([](db::Database& db) { db.prepare("INSERT INTO page_visits (url) VALUES ('https://a.test/')").run(); });
 	CHECK_STR(answer(browsing::routes(deps), "DELETE", "/api/visits", R"({"urls":["https://a.test/","https://none.test/"]})"), R"(200 {"ok":true,"removed":1})");
@@ -145,6 +149,8 @@ TEST(line_unreachable, "LINE の試し送り: つながらないときは 502 �
 		db.prepare("INSERT INTO app_settings (key, value) VALUES ('features.line.channel_access_token', 'fake'), ('features.line.to', 'U1')").run();
 	});
 	const line::Api api{ "http://127.0.0.1:1", {} };
-	const std::string reply = answer(line::routes(database, [](const std::string&) { return std::optional<std::string>(); }, api), "POST", "/api/line/test", "{}");
+	const runtime::TempDir ledger_dir("memoria-test");
+	chains::Ledger ledger(ledger_dir.path(), portus::Logger{});
+	const std::string reply = answer(line::routes(database, [](const std::string&) { return std::optional<std::string>(); }, api, ledger), "POST", "/api/line/test", "{}");
 	CHECK_STR(reply, R"(502 {"ok":false,"error":"LINE につながりませんでした","reason":"LINE につながりませんでした"})");
 }

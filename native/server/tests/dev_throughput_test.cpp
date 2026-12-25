@@ -11,6 +11,7 @@
 #include "github/code_files.hpp"
 #include "js/date_parse.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -62,11 +63,14 @@ TEST(dev_stop, "開発量: 本体が終わるときは、間を待たずに止�
 	db::ensure_all_schemas(db);
 	db::SharedDatabase database(std::move(db));
 	const auto stop = std::make_shared<std::atomic<bool>>(false);
-	dev_throughput::Collector collector({ .database = database, .env = env_of("MEMORIA_GITHUB_API_BASE", "http://127.0.0.1:9"), .stop = stop, .log = {}, .search_gap = std::chrono::hours(1) });
+	const runtime::TempDir ledger_dir("memoria-test");
+	chains::Ledger ledger(ledger_dir.path(), portus::Logger{});
+	dev_throughput::Collector collector({ .database = database, .chains = ledger, .env = env_of("MEMORIA_GITHUB_API_BASE", "http://127.0.0.1:9"), .stop = stop, .log = {}, .search_gap = std::chrono::hours(1) });
 	collector.request();
 	CHECK(collector.status().at("running").as_bool());
 	collector.request();		//重ねて頼んでも、もう 1 つは動かない
 	*stop = true;
+	ledger.request_stop();
 	collector.stop();
 	CHECK_EQ(database.with([](db::Database& one) { return testing_support::scalar_int(one, "SELECT count(*) FROM dev_throughput_daily"); }), 0);
 }

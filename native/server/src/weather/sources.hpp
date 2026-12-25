@@ -8,9 +8,9 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "config.hpp"
 #include "geo/distance.hpp"
-#include "runtime/stop.hpp"
 
 namespace memoria::server::weather {
 
@@ -47,7 +47,7 @@ struct SourceInfo {
 [[nodiscard]] std::vector<std::string> default_source_ids();
 [[nodiscard]] bool is_available(const SourceInfo& source, const SourceKeys& keys);
 
-//ids のうち使える相手へ、並べて聞く。1 つが失敗しても、ほかは止めない
-[[nodiscard]] std::vector<SourceForecast> ask_sources(const geo::Point& at, const SourceKeys& keys, const std::vector<std::string>& ids, const EnvLookup& env, const runtime::StopFlag& stop);
+//ids のうち使える相手へ、並べて聞く。1 つが失敗しても、ほかは止めない。step の下に、相手ごとの単位を足す
+[[nodiscard]] std::vector<SourceForecast> ask_sources(const geo::Point& at, const SourceKeys& keys, const std::vector<std::string>& ids, const EnvLookup& env, chains::Step& step);
 
 }

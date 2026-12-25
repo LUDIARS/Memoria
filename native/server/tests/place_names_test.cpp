@@ -89,7 +89,7 @@ TEST(place_names_order, "場所の名前: 施設 → 住所の順に聞き、す
 TEST(place_names_errors, "場所の名前: 失敗は新しい 20 件だけが、鍵を伏せて残る") {
 	World world(std::vector<std::string>(24, "HTTP/1.1 403 X\r\nContent-Length: 2\r\n\r\nno"));
 	for (int i = 0; i < 8; ++i) world.add(i);
-	CHECK_STR(world.resolver_.resolve_batch(100, 0).dump(), R"({"processed":8,"ok":0,"failed":8})");
+	CHECK_EQ(world.resolver_.resolve_each(world.resolver_.unresolved_fixes(100), 0, {}), std::size_t{ 8 });
 	const Json errors = world.resolver_.recent_errors().at("recent_errors");
 	CHECK_EQ(errors.items().size(), 20u);
 	CHECK(errors.dump().find("secret") == std::string::npos);

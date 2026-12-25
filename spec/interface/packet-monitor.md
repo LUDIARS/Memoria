@@ -19,8 +19,8 @@ PacketMonitor (別の仕組み) が書いた記録と、この端末の接続の
 | 項目 | 内容 |
 |---|---|
 | 目的 | アダプタごとに、どこと通信したかをまとめて見る |
-| 口 | `GET /api/packet-monitor/summary` |
-| 答え方 | チェーン (運び方は未確定) |
+| 口 | `GET /api/packet-monitor/summary`。チェーンは、同じ path の `POST` で始める |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | なし。ただし、中身の読み取り ([packet.capture.inspect](#packetcaptureinspect)) の控えを捨てる |
 | `timeoutMs` | 100000。接続の一覧 10 秒と、アダプタ 32 個を 4 個ずつ 10 秒で 80 秒と余裕 |
 | `retainMs` | 3600000 |
@@ -41,15 +41,15 @@ PacketMonitor (別の仕組み) が書いた記録と、この端末の接続の
 ```text
 packet-summary
 ├─ processes                                          接続とプロセスを集める
-└─ adapter × アダプタの数 (上限 32、並列 4)   after processes   記録を読んでまとめる
+└─ adapter × アダプタの数 (上限 200、並列 4)   after processes   記録を読んでまとめる
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `processes` | - | 任意 | `processCount:整数, hasSysmon:真偽` | `sysmon-unavailable` (再試行不可) | 自分 (Windows の接続の表と Sysmon の記録) | 0.5 秒、上限 10 秒 |
-| `adapter`。`key` は `adapter_index` | `processes` | 任意 | `Adapter` (下) | `log-unreadable` (再試行可) | 自分。ファイルの終わりの 32 MiB と、逆引き 1 件 350 ms まで | 1 秒、上限 10 秒 |
+| `processes` | - | 必須 | `processCount:整数, hasSysmon:真偽` | `connections-unreadable` (再試行可)。Sysmon が無いだけなら `hasSysmon: false` | 自分 (Windows の接続の表と Sysmon の記録) | 0.5 秒、上限 10 秒 |
+| `adapter`。`key` は記録のフォルダの名前 | - | 任意 | `Adapter` (下)。相手の一覧は、1 通に入る所まで | `log-unreadable` (再試行可) | 自分。ファイルの終わりの 32 MiB と、逆引き 1 件 350 ms まで | 1 秒、上限 10 秒 |
 
-- 深さは 2。単位の数は最大 34。
+- 深さは 2。単位の数は最大 202。アダプタの単位は、`processes` が終わってから現れる。
 - 一つのアダプタが失敗しても、ほかは止めない。
 - `adapter` の結果は確定した値で、届いた所から見せてよい。
 
@@ -83,7 +83,7 @@ packet-summary
 | 今の口 | 全部のアダプタを読み終えてから `200 { log_root, available, reason, adapters, generated_at }`。記録の場所が無いときも 200 で、`available: false` と理由を返す |
 | 今の相手 | `/ui/userapps/packets` |
 | 変わること | 1 秒で最初のアダプタが見える |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## packet.service.list
 
@@ -171,11 +171,7 @@ packet-summary
 
 要求の項目は無い。
 
-成功は `200 { ok }`。無い `key` なら `ok: false` で、404 にはしない。`key` は 2 回復号される。画面は 2 回符号化して送り、これに合わせている。ほかの相手は `%` を含む `key` を消せないか、500 になる。
-
-| `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
-|---|---|---|---|
-| 500 `Internal Server Error` | 0 | 2 回目の復号ができない `key` | 1 回だけ復号するように、画面と一緒に直す |
+成功は `200 { ok }`。無い `key` なら `ok: false` で、404 にはしない。`key` は URL の決まりどおり 1 回だけ符号化して送る。Node 版は 2 回復号するので、`%` を含む `key` を消せないか、500 になる。
 
 | 入力・状況 | 期待結果 |
 |---|---|
@@ -213,9 +209,9 @@ packet-summary
 |---|---|
 | 目的 | 通信の相手が何のサービスかを推定する |
 | 口 | `POST /api/packet-monitor/identify-with-ai` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | なし。通信の相手とプロセスの名前を LLM に渡す |
-| `timeoutMs` | 100000。LLM の 90 秒に、要求を作る時間と余裕を足した。前の仕事を待つ時間は含めず、待ちが要るなら `CHAIN_BUSY` で断る |
+| `timeoutMs` | 190000。LLM の 90 秒と、列で前の 1 件を待つ 90 秒と余裕 |
 | `retainMs` | 3600000 |
 | `durable` | `false` |
 | `cancel` | `cooperative` |
@@ -238,7 +234,7 @@ endpoint-identify
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `judge` | - | 必須 | `name:文字列, confidence:0〜1, reasoning:文字列, raw:文字列` (`raw` は 1000 文字まで) | `llm-failed`、`llm-timeout`、`unreadable-answer` (どれも再試行可) | 自分から LLM (`endpoint_identify`) | 15 秒、上限 90 秒 |
+| `judge` | - | 必須 | `name:文字列, confidence:0〜1 の数の文字列, reasoning:文字列, raw:文字列` (`raw` は 1000 文字まで) | `llm-failed` (時間切れも)、`unreadable-answer` (どちらも再試行可) | 自分から LLM (`endpoint_identify`) | 15 秒、上限 90 秒 |
 
 - 深さは 2。単位の数は 2。
 - 結果は推定で、画面は `confidence` を必ず一緒に見せる。
@@ -269,7 +265,7 @@ endpoint-identify
 | 今の口 | 分析の行列 (`ai_analysis`、一件ずつ) に積み、順番が来て終わるまで答えない。待ちに上限が無い。LLM が失敗しても 200 で「Unknown」を返すので、失敗と「分からない」が見分けられない |
 | 今の相手 | `/ui/userapps/packets` |
 | 変わること | 1 秒で受け付けが分かり、失敗は `failed` で届く |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## packet.process.identify
 
@@ -277,9 +273,9 @@ endpoint-identify
 |---|---|
 | 目的 | 通信しているプロセスが何のアプリかを推定する |
 | 口 | `POST /api/packet-monitor/identify-process` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | なし。通信の相手とプロセスの名前を LLM に渡す |
-| `timeoutMs` | 100000。LLM の 90 秒に、要求を作る時間と余裕を足した。前の仕事を待つ時間は含めず、待ちが要るなら `CHAIN_BUSY` で断る |
+| `timeoutMs` | 190000。LLM の 90 秒と、列で前の 1 件を待つ 90 秒と余裕 |
 | `retainMs` | 3600000 |
 | `durable` | `false` |
 | `cancel` | `cooperative` |
@@ -303,7 +299,7 @@ process-identify
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `judge` | - | 必須 | `vendor, product, category, description, expected_behavior, confidence` | `llm-failed`、`llm-timeout`、`unreadable-answer` (どれも再試行可) | 自分から LLM (`endpoint_identify`) | 15 秒、上限 90 秒 |
+| `judge` | - | 必須 | `vendor, product, category, description, expected_behavior, confidence`。`confidence` は 0〜1 の数の文字列 | `llm-failed` (時間切れも)、`unreadable-answer` (どちらも再試行可) | 自分から LLM (`endpoint_identify`) | 15 秒、上限 90 秒 |
 
 - 深さは 2。単位の数は 2。
 - 結果は推定で、画面は `confidence` を必ず一緒に見せる。
@@ -334,7 +330,7 @@ process-identify
 | 今の口 | 分析の行列 (`ai_analysis`、一件ずつ) に積み、順番が来て終わるまで答えない。待ちに上限が無い。LLM が失敗しても 200 で「Unknown」を返すので、失敗と「分からない」が見分けられない |
 | 今の相手 | `/ui/userapps/packets` |
 | 変わること | 1 秒で受け付けが分かり、失敗は `failed` で届く |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## packet.capture.inspect
 
@@ -342,12 +338,12 @@ process-identify
 |---|---|
 | 目的 | ある相手との通信の中身を、短い間だけ読む |
 | 口 | `POST /api/packet-monitor/inspect` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | `tshark` を起動して通信を読む。結果はメモリに控え、`packet.summary.read` を呼ぶまで残る |
 | `timeoutMs` | 20000。読む時間の最大 15 秒に、`tshark` の後始末の 2 秒と余裕を足した |
-| `retainMs` | 600000 |
+| `retainMs` | 3600000。メモリの中だけ |
 | `durable` | `false` |
-| `cancel` | `cooperative`。`tshark` を止め、読めた所までを返す |
+| `cancel` | `cooperative`。`tshark` を止める。読めた所は返さない |
 | 同時に進める数 | 1。超えたら `CHAIN_BUSY`。今は上限が無く、呼ばれた数だけ `tshark` が動く |
 
 ### 要求
@@ -368,14 +364,15 @@ packet-inspect
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `capture` | - | 必須 | `item` (下) | `tshark-missing` (再試行不可)、`tshark-failed` (再試行可) | 自分の子プロセス (`tshark`) | `max_seconds`、上限 17 秒 |
+| `capture` | - | 必須 | なし。中身は `data` にある | `tshark-missing` (再試行不可)、`tshark-failed` (再試行可) | 自分の子プロセス (`tshark`) | `max_seconds`、上限 17 秒 |
 
 - 深さは 2。単位の数は 2。
-- 通信の中身が入るので、結果はどこにも保存しない。`trace` に残す間も `retainMs` を 600000 に縮める。
+- 通信の中身が入るので、`durable` にせず、ファイルには残さない。結果は `data` だけに入れ、`capture` の単位には入れない。
+- 相手のパケットが 1 つも無かったときは失敗にせず、`item.error` に理由を入れて `succeeded` にする。
 
 ### 応答とエラー
 
-成功の `data` は `item, cached:真偽`。`item` は `target, adapter_index, bpf_filter, display_filter, max_packets, max_seconds, finished_at, packets, text, error`。`text` は 256 KiB (UTF-16 の文字数) で切る。
+成功の `data` は `item, cached:真偽`。`item` は `target, adapter_index, bpf_filter, display_filter, max_packets, max_seconds, finished_at, packets, text, error`。`text` は、チェーンでは 200 KiB (UTF-8) で切り、切ったら `textCut` が真。`max_packets` と `max_seconds` は数の文字列。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -400,4 +397,4 @@ packet-inspect
 | 今の口 | 読み終わるまで (最大 17 秒) 答えない。`200 { item, cached }`。`tshark` が無くても 200 で、`item.error` に理由を入れる |
 | 今の相手 | `/ui/userapps/packets` |
 | 変わること | 1 秒で始まったことが分かり、失敗は `failed` で届く |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |

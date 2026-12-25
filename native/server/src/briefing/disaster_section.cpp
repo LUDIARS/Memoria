@@ -71,7 +71,7 @@ const Json::Array& entries(const Json& holder, const char* name) {
 	return values.items();
 }
 
-std::string warning_line(const std::string& area, const OpenData& outside) {
+void add_warnings(Section& section, const std::string& area, const OpenData& outside) {
 	try {
 		const std::string address = net::service_base(outside.env, "MEMORIA_JMA_BASE", "https://www.jma.go.jp") + "/bosai/warning/data/warning/" + area + ".json";
 		//設定に空白や日本語が書かれていても、送れる形にする
@@ -89,12 +89,16 @@ std::string warning_line(const std::string& area, const OpenData& outside) {
 				}
 			}
 		}
-		if (active.empty()) return "☀️ 発表中の警報・注意報はありません";
+		if (active.empty()) {
+			section.lines.emplace_back("☀️ 発表中の警報・注意報はありません");
+			return;
+		}
 		std::string names;
 		for (const std::string& name : active) names += (names.empty() ? "" : "・") + name;
-		return "⚠️ 発表中: " + names;
+		section.lines.push_back("⚠️ 発表中: " + names);
 	} catch (const std::exception& error) {
-		return std::string("⚠️ 気象警報の取得失敗（") + error.what() + "）";
+		section.lines.push_back(std::string("⚠️ 気象警報の取得失敗（") + error.what() + "）");
+		section.is_failed = true;
 	}
 }
 
@@ -134,7 +138,7 @@ std::optional<std::string> quake_line(double min_scale, const OpenData& outside)
 
 Section disaster_section(const std::string& warning_area, double min_quake_scale, const OpenData& outside) {
 	Section section{ "disaster", "🚨 防災情報", {} };
-	if (!warning_area.empty()) section.lines.push_back(warning_line(warning_area, outside));
+	if (!warning_area.empty()) add_warnings(section, warning_area, outside);
 	if (std::optional<std::string> quake = quake_line(min_quake_scale, outside)) section.lines.push_back(*std::move(quake));
 	else if (warning_area.empty()) section.lines.push_back("直近" + std::to_string(kRecentHours) + "時間に震度" + scale_name(min_quake_scale) + "以上の地震はありません");
 	return section;

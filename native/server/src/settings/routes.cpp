@@ -10,6 +10,7 @@
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "settings/ingest_key.hpp"
@@ -28,9 +29,18 @@ using portus::RouteDef;
 namespace {
 
 constexpr const char* kMapsKey = "maps.api_key";
+constexpr const char* kMapsLane = "maps-key";
+constexpr const char* kMapsTarget = "find";
 constexpr const char* kIngestKey = "locations.ingest_key";
 constexpr const char* kTutorialKey = "tutorial.completed_at";
 constexpr std::size_t kIngestKeyBytes = 20;		//40 文字の 16 進。端末へ手で打てる長さ
+
+const chains::Operation kFindMapsKey{ .number = 0x1840, .root = "maps-key-find", .timeout_ms = 310'000, .lane = kMapsLane, .is_same_machine_only = true, .is_durable = true };
+
+//チェーンの記録に鍵を残さない。画面は、終わってから GET /api/maps/config で読む
+Json without_key(const Json& reply) {
+	return Json::object({ { "project", reply.at("project") }, { "picked", reply.at("picked") } });
+}
 
 Reply ok_reply() {
 	return http::json_reply(Json::object({ { "ok", true } }));
@@ -74,7 +84,11 @@ http::Routes privacy_routes(db::SharedDatabase& database, std::function<void()> 
 	};
 }
 
-http::Routes maps_routes(db::SharedDatabase& database, runtime::StopFlag stop) {
+http::Routes maps_routes(db::SharedDatabase& database, chains::Ledger& ledger) {
+	const auto find = [&database](chains::Step& step) {
+		return find_maps_key([stop = step.stop()](const std::vector<std::string>& args) { return run_gcloud(args, stop); },
+			[&](const std::string& key) { database.with([&](db::Database& db) { save(db, { { kMapsKey, key } }); }); }, step);
+	};
 	return {
 		//地図は画面 (ブラウザ) が直接読み込むので、鍵そのものを返す
 		RouteDef("GET", "/api/maps/config", [&database](RequestContext&) {
@@ -88,11 +102,22 @@ http::Routes maps_routes(db::SharedDatabase& database, runtime::StopFlag stop) {
 			return ok_reply();
 		}),
 		//gcloud は数秒かかるので、DB の鍵は持たずに待つ
-		RouteDef("POST", "/api/maps/config/auto-fetch", [&database, stop = std::move(stop)](RequestContext&) {
-			const FoundMapsKey found = find_maps_key([&](const std::vector<std::string>& args) { return run_gcloud(args, stop); });
-			if (found.key) database.with([&](db::Database& db) { save(db, { { kMapsKey, *found.key } }); });
-			return http::json_reply(found.reply);
-		}),
+		chains::with_chain(RouteDef("POST", "/api/maps/config/auto-fetch", [find, &ledger](RequestContext&) {
+			Json reply;
+			try {
+				(void)ledger.run_here(kMapsLane, kMapsTarget, [&](chains::Step& step) {
+					reply = find(step).reply;
+					return without_key(reply);
+				});
+			} catch (const MapsKeyMissing& missing) {
+				reply = missing.found().reply;
+			}
+			return http::json_reply(reply);
+		}), kFindMapsKey, [find, &ledger](const RequestContext&, const Json&) {
+			return chains::Order{ kMapsTarget, [find, &ledger](const chains::WorkPtr& work) {
+				ledger.run_in_background(work, [find](chains::Step& step) { return without_key(find(step).reply); });
+			} };
+		}, ledger),
 	};
 }
 
@@ -145,10 +170,10 @@ http::Routes server_info_routes(const ServerConfig& config) {
 
 }
 
-http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env, runtime::StopFlag stop, std::function<void()> on_activity_flags) {
+http::Routes routes(db::SharedDatabase& database, const ServerConfig& config, EnvLookup env, chains::Ledger& ledger, std::function<void()> on_activity_flags) {
 	http::Routes table = doc_routes();
 	http::append(table, privacy_routes(database, std::move(on_activity_flags)));
-	http::append(table, maps_routes(database, std::move(stop)));
+	http::append(table, maps_routes(database, ledger));
 	http::append(table, server_info_routes(config));
 	http::append(table, tutorial_routes(database));
 	http::append(table, ingest_key_routes(database, std::move(env)));

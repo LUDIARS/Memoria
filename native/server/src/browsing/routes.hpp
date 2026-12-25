@@ -18,8 +18,6 @@ struct RouteDeps {
 	db::SharedDatabase& database;
 	//その URL のブックマークがあれば、開いた回数に数えて番号を返す
 	std::function<std::optional<std::int64_t>(db::Database&, const std::string& url)> open_bookmark;
-	//URL の並びをまとめて保存した結果
-	std::function<portus::Json(const portus::Json& urls)> save_urls;
 	//まだ知らないドメイン・ページなら、調べる仕事を積む
 	std::function<void(const std::string& url)> look_up_domain;
 	std::function<void(const std::string& url)> look_up_page;

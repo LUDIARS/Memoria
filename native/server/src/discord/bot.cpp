@@ -42,12 +42,31 @@ bool Bot::post_briefing(const std::vector<std::string>& parts) {
 	return is_ready_ && discord::post_briefing(live_->desk(), parts);
 }
 
-PostedNews Bot::post_news() {
-	return is_ready_ ? discord::post_news(live_->desk(), deps_.find_digest) : PostedNews{ false, "not_ready" };
+PostedNews Bot::post_news(const FindDigest& find_digest) {
+	return is_ready_ ? discord::post_news(live_->desk(), find_digest) : PostedNews{ false, "not_ready" };
 }
 
 PostedRecommendations Bot::post_recommendations() {
-	return is_ready_ ? discord::post_recommendations(live_->desk(), deps_.recommendations) : PostedRecommendations{};
+	return is_ready_ ? discord::post_recommendations(live_->desk(), deps_.recommendations, deps_.chains) : PostedRecommendations{};
+}
+
+void Bot::start_announcement(const std::string& text, const chains::WorkPtr& work) {
+	deps_.chains.run_in_background(work, [this, text](chains::Step& step) {
+		return step.run({ .name = "message", .effect = portus::UnitEffect::committed }, [&](chains::Step& unit) {
+			if (!is_ready_) throw chains::Failure("not-ready", true, "Bot がつながっていません");
+			portus::Json sent = portus::Json::object({ { "messageId", send_announcement(live_->desk(), text) } });
+			unit.result(sent);
+			return sent;
+		});
+	});
+}
+
+void Bot::start_recommendations(const chains::WorkPtr& work) {
+	deps_.chains.run_in_background(work, [this](chains::Step& step) { return recommend_and_post(live_->desk(), deps_.recommendations, step); });
+}
+
+std::optional<std::string> Bot::why_no_recommendations() const {
+	return is_ready_ ? deps_.recommendations.why_unavailable() : std::optional<std::string>("Bot がつながっていません");
 }
 
 }

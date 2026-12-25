@@ -4,6 +4,7 @@
 #include <functional>
 #include <string>
 
+#include "chains/ledger.hpp"
 #include "db/shared_database.hpp"
 #include "http/route_table.hpp"
 #include "rss/background.hpp"
@@ -16,7 +17,7 @@ namespace memoria::server::rss {
 //今日のまとめを Discord へ投稿した結果
 struct DiscordPost {
 	bool is_ok = false;
-	std::string reason;		//空なら、理由は分からない
+	std::string reason;		//"not_ready" (Bot がつながっていない) か、設定で切ってあること。空なら、理由は分からない
 };
 
 struct RouteDeps {
@@ -24,8 +25,10 @@ struct RouteDeps {
 	Collector& collector;
 	const Editor& editor;
 	Background& background;
+	chains::Ledger& chains;
 	runtime::StopFlag stop;
-	std::function<DiscordPost()> post_to_discord;
+	//find_digest が返すまとめを投稿する。投稿できない設定なら、find_digest を呼ばない
+	std::function<DiscordPost(const std::function<portus::Json()>& find_digest)> post_to_discord;
 };
 
 //フィード・設定・取り直し

@@ -5,12 +5,14 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <portus/json.hpp>
 #include <portus/log.hpp>
 
+#include "chains/ledger.hpp"
 #include "config.hpp"
 #include "db/shared_database.hpp"
 #include "discord/activity_capture.hpp"
@@ -26,6 +28,7 @@ namespace memoria::server::discord {
 struct BotDeps {
 	db::SharedDatabase& database;
 	llm::Runner& llm;
+	chains::Ledger& chains;
 	EnvLookup env;
 	runtime::StopFlag stop;
 	portus::Logger log;
@@ -59,8 +62,15 @@ public:
 	bool post(const std::string& kind, const std::string& text);
 	bool announce(const std::string& text);
 	bool post_briefing(const std::vector<std::string>& parts);
-	[[nodiscard]] PostedNews post_news();
+	[[nodiscard]] PostedNews post_news(const FindDigest& find_digest);
 	[[nodiscard]] PostedRecommendations post_recommendations();
+
+	//チェーンで頼まれた分を、裏で送る。結果は { messageId } と { items, posted }。
+	//つないでいなければ、始めた後の単位が not-ready で失敗する
+	void start_announcement(const std::string& text, const chains::WorkPtr& work);
+	void start_recommendations(const chains::WorkPtr& work);
+	//おすすめを作って投稿できない理由。できるなら nullopt
+	[[nodiscard]] std::optional<std::string> why_no_recommendations() const;
 
 private:
 	class Live;		//つないでいる間だけ要るもの

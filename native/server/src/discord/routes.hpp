@@ -8,6 +8,6 @@
 
 namespace memoria::server::discord {
 
-[[nodiscard]] http::Routes routes(db::SharedDatabase& database, Bot& bot, const EnvLookup& env);
+[[nodiscard]] http::Routes routes(db::SharedDatabase& database, Bot& bot, const EnvLookup& env, chains::Ledger& ledger);
 
 }

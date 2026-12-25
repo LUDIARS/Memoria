@@ -55,9 +55,9 @@
 | 項目 | 内容 |
 |---|---|
 | 目的 | 画面の「今すぐ集計」が、1 時間ごとの集計を待たずに動かす |
-| 口 | `POST /api/dev-throughput/sync`。チェーン (運び方は未確定) |
+| 口 | `POST /api/dev-throughput/sync`。チェーン |
 | 副作用 | 日ごとの行を書き替える。数えたコミットの行数を覚える。Revisor と GitHub を呼ぶ |
-| `timeoutMs` | 3500000。コミット 700 秒と、コードの 3 束の 900 秒ずつに、まとめる分を足した。1 時間ごとの集計より短い |
+| `timeoutMs` | 3500000。コミット 700 秒と、コードの 3 束の 900 秒ずつに、まとめる分を足した |
 | `durable` | `true`。覚えた行数があるので、次は続きから数える |
 | 同時に進める数 | 1 つ。1 時間ごとの集計と合わせて数える。二つ目は[相乗り](common.md#相乗り)する |
 
@@ -67,26 +67,26 @@
 
 ```text
 dev-throughput
-├─ merges                          マージした PR          ┐
-└─ github                                                 │ 並列
-   ├─ commits                      日ごとのコミットの数   │
-   └─ code-lines × 束の数 (3)      足したコードの行数     ┘  after commits、束は順に
+├─ merges                          マージした PR
+└─ github                          merges の後に始める。merges が失敗しても進む
+   ├─ commits                      日ごとのコミットの数
+   └─ code-lines × 束の数 (3)      足したコードの行数。after commits、束は順に
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
 | `merges` | - | 任意 | `merged:整数` | `revisor-unavailable` (再試行可、`none`) | `revisor` の `GET /v1/local-prs` | 1 秒、上限 30 秒 |
 | `github` | - | 任意 | なし。子をまとめるだけ | `child-failed` | 自分 | 子による |
-| `commits` | - | 必須 | `days:整数, failedDays:文字列[]` | `github-limited` (再試行可、`partial`)、`github-unavailable` (再試行可、`partial`) | GitHub の検索 | 1 日 2.5 秒の間を置く。上限 700 秒 |
-| `code-lines` (`key` は束の番号、1 束 10 日まで) | 前の束か `commits` | 任意 | `days:整数, failedDays:文字列[]` | 同上 | GitHub の検索と、コミットの詳細 | 上限 900 秒 |
+| `commits` | - | 必須 | `days:整数, failedDays:文字列[]` | `github-limited` (再試行可、`partial`)。数えられない日があっても、`failedDays` に入れて進む | GitHub の検索 | 1 日 2.5 秒の間を置く。上限 700 秒 |
+| `code-lines` (`key` は束の番号、1 束 10 日まで) | 前の束か `commits` | 任意 | `days:整数, failedDays:文字列[]` | `github-limited` (再試行可、`partial`)、`github-unavailable` (再試行可、`none`)。束のどの日も数えられないとき | GitHub の検索と、コミットの詳細 | 上限 900 秒 |
 
 - 深さは 3、単位は最大 7。GitHub の検索は 1 分に 30 回までなので、束は順に動かす。
-- 聞き直すのは、今日と昨日、まだ数えていない日だけ。GitHub の制限に当たったら、残りの束は足さない。
+- 聞き直すのは、今日と昨日、まだ数えていない日だけ。GitHub の制限に当たったら、`github` は `failed` で終わり、残りの束は足さない。根は `succeeded` で、理由が `errors[]` に入る。
 - 1 日の途中で時間切れになっても、数え終わったコミットの行数は残る。
 
 ### 応答とエラー
 
-成功の `data` は `days` (数えた日の数) と `errors[]`。拒否の `code` は無い。
+成功の `data` は `days` (コミットを数えた日の数) と `errors[]`。拒否の `code` は無い。
 
 | 入力・状況 | 期待結果 |
 |---|---|
