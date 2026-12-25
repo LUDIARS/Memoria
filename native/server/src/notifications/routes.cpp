@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -26,6 +27,7 @@ constexpr std::size_t kMaxTitle = 200;
 constexpr std::size_t kMaxBody = 2000;
 constexpr std::size_t kMaxTag = 128;
 constexpr std::size_t kMaxLabel = 128;
+constexpr std::size_t kKeptRequests = 1000;
 constexpr const char* kIcon = "/icon-192.svg";
 
 bool is_label(const Json& value) {
@@ -73,13 +75,24 @@ std::string tag_of(const Json& input) {
 	return tag;
 }
 
-Reply receive(const Deliver& deliver, const RequestContext& ctx) {
-	const std::variant<Json, Rejection> payload = payload_of(http::read_json(ctx).value_or(Json()));
+//alexa は、C++ 版へ移さなかった Alexa の結果。Node 版で設定していないときと同じ値にする
+Reply accepted(Json push) {
+	return http::json_reply(Json::object({ { "ok", true }, { "push", std::move(push) }, { "alexa", Json::object({ { "status", "disabled" } }) } }), 202);
+}
+
+Reply receive(const Deliver& deliver, SeenRequests& seen, const RequestContext& ctx) {
+	const Json input = http::read_json(ctx).value_or(Json());
+	const std::variant<Json, Rejection> payload = payload_of(input);
 	if (const auto* rejection = std::get_if<Rejection>(&payload)) return http::error_reply(rejection->reason, 400);
-	//alexa は、C++ 版へ移さなかった Alexa の結果。Node 版で設定していないときと同じ値にする
-	return http::json_reply(Json::object({
-		{ "ok", true }, { "push", deliver(std::get<Json>(payload)) }, { "alexa", Json::object({ { "status", "disabled" } }) },
-	}), 202);
+	const Json& request_id = input.at("request_id");
+	if (request_id.is_null()) return accepted(deliver(std::get<Json>(payload)));
+	if (!seen.add(request_id.as_string())) return http::json_reply(Json::object({ { "ok", true }, { "duplicate", true } }), 202);
+	try {
+		return accepted(deliver(std::get<Json>(payload)));
+	} catch (...) {
+		seen.forget(request_id.as_string());
+		throw;
+	}
 }
 
 }
@@ -87,7 +100,7 @@ Reply receive(const Deliver& deliver, const RequestContext& ctx) {
 std::variant<Json, Rejection> payload_of(const Json& input) {
 	if (!input.is_object()) return Rejection{ "body must be a JSON object" };
 	if (auto problem = problem_with_text(input)) return Rejection{ std::move(*problem) };
-	for (const char* field : { "source", "event", "task_id" }) {
+	for (const char* field : { "source", "event", "task_id", "request_id" }) {
 		if (auto problem = problem_with_label(input, field, std::string_view(field) == "source")) return Rejection{ std::move(*problem) };
 	}
 	return Json::object({
@@ -97,9 +110,24 @@ std::variant<Json, Rejection> payload_of(const Json& input) {
 	});
 }
 
+bool SeenRequests::add(const std::string& id) {
+	const std::lock_guard lock(mutex_);
+	if (std::ranges::contains(ids_, id)) return false;
+	ids_.push_back(id);
+	if (ids_.size() > limit_) ids_.pop_front();
+	return true;
+}
+
+void SeenRequests::forget(const std::string& id) {
+	const std::lock_guard lock(mutex_);
+	std::erase(ids_, id);
+}
+
 http::Routes routes(Deliver deliver) {
 	return {
-		portus::RouteDef("POST", "/api/notifications", [deliver = std::move(deliver)](RequestContext& ctx) { return receive(deliver, ctx); }),
+		portus::RouteDef("POST", "/api/notifications", [deliver = std::move(deliver), seen = std::make_shared<SeenRequests>(kKeptRequests)](RequestContext& ctx) {
+			return receive(deliver, *seen, ctx);
+		}),
 	};
 }
 

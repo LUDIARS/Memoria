@@ -188,6 +188,18 @@ TEST(notification_payload, "ほかのサービスからの知らせ: 端末へ�
 		R"({"title":"x","body":" b ","url":"/tasks","tag":"custom","icon":"/icon-192.svg","source":"actio","event":null,"task_id":null})");
 }
 
+TEST(notification_once, "ほかのサービスからの知らせ: 同じ request_id の出し直しは、送れなかったときだけ受け付ける") {
+	notifications::SeenRequests seen(2);
+	CHECK(seen.add("a"));
+	CHECK(!seen.add("a"));
+	seen.forget("a");
+	CHECK(seen.add("a"));
+	CHECK(seen.add("b"));
+	CHECK(seen.add("c"));
+	CHECK(!seen.add("b"));
+	CHECK(seen.add("a"));		//古いものから忘れる
+}
+
 TEST(js_last_units, "slice(-n): 絵文字の途中に当たれば、その絵文字ごと落とす") {
 	CHECK_STR(js::last_units("あ😀い", 3), "😀い");
 	CHECK_STR(js::last_units("あ😀い", 2), "い");
