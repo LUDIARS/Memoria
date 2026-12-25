@@ -23,20 +23,20 @@ constexpr std::size_t kMaxRuns = 4;
 constexpr const char* kDefaultAgentModel = "sonnet";
 constexpr const char* kDefaultSynthesisModel = "opus[1m]";
 
-Finding ask(llm::Runner& llm, const Assignment& assignment) {
+Finding ask(llm::Runner& llm, const Assignment& assignment, const runtime::StopFlag& should_stop) {
 	Finding finding = { .kind = assignment.kind, .input_summary = assignment.input_summary, .output = {}, .error = {} };
 	try {
-		finding.output = llm.run({ .task = llm::Task::recommendation_agent, .prompt = assignment.prompt, .tools = {}, .timeout_ms = kTimeoutMs });
+		finding.output = llm.run({ .task = llm::Task::recommendation_agent, .prompt = assignment.prompt, .tools = {}, .timeout_ms = kTimeoutMs, .stop = should_stop });
 	} catch (const std::exception& error) {
 		finding.error = error.what();
 	}
 	return finding;
 }
 
-//本体が終わるときの打ち切り (runtime::Stopped) は、そのまま外へ出る
-std::vector<Finding> ask_all(llm::Runner& llm, const std::vector<Assignment>& assignments) {
+//should_stop での打ち切り (runtime::Stopped) は、そのまま外へ出る
+std::vector<Finding> ask_all(llm::Runner& llm, const std::vector<Assignment>& assignments, const runtime::StopFlag& should_stop) {
 	std::vector<std::future<Finding>> replies;
-	for (const Assignment& assignment : assignments) replies.push_back(std::async(std::launch::async, [&llm, &assignment] { return ask(llm, assignment); }));
+	for (const Assignment& assignment : assignments) replies.push_back(std::async(std::launch::async, [&llm, &assignment, &should_stop] { return ask(llm, assignment, should_stop); }));
 	std::vector<Finding> findings;
 	for (std::future<Finding>& reply : replies) findings.push_back(reply.get());
 	return findings;
@@ -61,17 +61,17 @@ std::string model_of(const llm::Config& config, llm::Task task, const char* fall
 
 Maker::Maker(MakerDeps deps) : deps_(std::move(deps)), workers_(kMaxRuns, kMaxRuns) {}
 
-void Maker::launch(Runs& runs, std::int64_t id) {
-	if (!workers_.submit([this, &runs, id] { make(runs, id); })) runs.fail(id, "取り消した回がまだ動いているので、始められません");
+void Maker::launch(Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) {
+	if (!workers_.submit([this, &runs, id, should_stop] { make(runs, id, should_stop); })) runs.fail(id, "取り消した回がまだ動いているので、始められません");
 }
 
-void Maker::make(Runs& runs, std::int64_t id) {
+void Maker::make(Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) {
 	try {
 		const llm::Config config = deps_.config();
-		const std::vector<Finding> findings = ask_all(deps_.llm, deps_.database.with(assignments));
+		const std::vector<Finding> findings = ask_all(deps_.llm, deps_.database.with(assignments), should_stop);
 		const Json not_useful = deps_.database.with(list_not_useful);
 		const std::string reply = deps_.llm.run({
-			.task = llm::Task::recommendation_synthesize, .prompt = synthesis_prompt(findings, not_useful), .tools = {}, .timeout_ms = kTimeoutMs,
+			.task = llm::Task::recommendation_synthesize, .prompt = synthesis_prompt(findings, not_useful), .tools = {}, .timeout_ms = kTimeoutMs, .stop = should_stop,
 		});
 		const Outcome outcome = {
 			.items = read_recommendations(reply, not_useful), .log = log_of(findings, reply),
@@ -83,7 +83,7 @@ void Maker::make(Runs& runs, std::int64_t id) {
 	} catch (const std::exception& error) {
 		runs.fail(id, error.what());
 	} catch (const runtime::Stopped&) {
-		//行は「作っている途中」のまま残る。次に始めるとき、画面から取り消せる (Node 版と同じ)
+		//取り消した回の行は、取り消した側が書いた。本体が終わるときの行は途中のまま残り、次の起動で失敗にする
 	}
 }
 

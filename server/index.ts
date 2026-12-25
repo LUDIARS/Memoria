@@ -21,7 +21,7 @@ import { SERVER_DIR } from './runtime-paths.js';
 import {
   openDb, ensureUserStopwordsTable,
   getAppSettings, setDiaryDataDir, migrateDiariesToSidecar,
-  insertGpsLocation, listPendingMeals,
+  insertGpsLocation, listPendingMeals, failInterruptedRecommendationRuns,
 } from './db.js';
 import { resolveUnresolvedBatch } from './lib/place-resolver.js';
 import { loadLlmConfigFromSettings } from './llm.js';
@@ -140,6 +140,8 @@ console.log('[startup] queues and local services ready');
     for (const { id } of pending) queues.enqueueSummary(id);
   }
 }
+
+failInterruptedRecommendationRuns(db);
 
 // 起動時に pending 食事があれば解析を再投入 (前回終了時の中断分)
 for (const m of listPendingMeals(db, { limit: 50 })) {

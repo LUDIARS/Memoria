@@ -4947,6 +4947,17 @@ export function cancelRunningRecommendationRuns(db: Db, reason = 'user_cancelled
   return r.changes;
 }
 
+/** 前の起動が途中で終わって残した run を失敗にする。 残すと、次の開始が「動いている」で断られ続ける。 */
+export function failInterruptedRecommendationRuns(db: Db): void {
+  db.prepare(`
+    UPDATE recommendation_runs
+       SET status = 'error',
+           error = 'interrupted by restart',
+           finished_at = datetime('now')
+     WHERE status = 'running'
+  `).run();
+}
+
 export function completeRecommendationRun(
   db: Db,
   id: number,

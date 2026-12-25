@@ -135,6 +135,7 @@ std::string Runner::summarize(const Request& request, const Config& config, cons
 }
 
 std::string Runner::dispatch(const Request& request, const Config& config, Provider provider, const std::string& model, EnvList env) const {
+	const runtime::StopFlag& stop = request.stop ? request.stop : options_.stop;
 	if (provider == Provider::openai || provider == Provider::gamma) {
 		const bool is_gamma = provider == Provider::gamma;
 		return call_chat_api({
@@ -145,7 +146,7 @@ std::string Runner::dispatch(const Request& request, const Config& config, Provi
 			.prompt = request.prompt,
 			.max_tokens = is_gamma ? std::optional<int>(kGammaMaxTokens) : std::nullopt,
 			.timeout_ms = request.timeout_ms,
-			.stop = options_.stop,
+			.stop = stop,
 		});
 	}
 	if (provider == Provider::claude && !config.git_bash_path.empty()) set_env(env, kGitBashEnv, config.git_bash_path);
@@ -158,7 +159,7 @@ std::string Runner::dispatch(const Request& request, const Config& config, Provi
 		.env = std::move(env),
 		.cwd = std::nullopt,
 		.max_output_bytes = std::nullopt,
-		.stop = options_.stop,
+		.stop = stop,
 	});
 }
 
