@@ -163,7 +163,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
 		  .database = database_, .editor = feed_editor_,
-		  .notify = notifier(),
+		  .chains = ledger_, .notify = notifier(), .fetch_feed = {},
 		  .stop = is_stopping_, .log = log_,
 	  }),
 	  feed_rounds_({ database_, feed_collector_, is_stopping_, log_ }),
@@ -293,9 +293,9 @@ void App::start_periodic_tasks() {
 
 rss::EditorDeps App::feed_editor_deps() {
 	return {
-		.database = database_, .llm = llm_,
-		.fetch_page = [cancel = net::CancelFlag(is_stopping_)](const std::string& url, std::chrono::milliseconds timeout) { return bookmarks::fetch_page(url, cancel, {}, timeout).html; },
-		.stop = is_stopping_, .log = log_,
+		.database = database_, .llm = llm_, .chains = ledger_,
+		.fetch_page = [](const std::string& url, std::chrono::milliseconds timeout, const runtime::StopFlag& stop) { return bookmarks::fetch_page(url, stop, {}, timeout).html; },
+		.log = log_,
 	};
 }
 
@@ -403,10 +403,7 @@ discord::BotDeps App::bot_deps() {
 		},
 		.books = books,
 		.announce_books = [this](const std::function<bool(const std::string&)>& announce) { books::announce_news(database_, announce, portus::now_ms()); },
-		.find_digest = [this] {
-			const portus::Json latest = database_.with(rss::latest_digest);
-			return latest.at("date").as_string() == js::local_date(portus::now_ms()) ? latest : feed_editor_.make_digest();
-		},
+		.find_digest = [this] { return feed_editor_.todays_digest(); },
 		.find_diary = [this](const std::string& date) { return database_.with([&](db::Database& db) { return diary_entries_.find(db, date); }); },
 	};
 }
@@ -590,8 +587,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));
 	const rss::RouteDeps feeds{
-		database_, feed_collector_, feed_editor_, feed_rounds_, is_stopping_, [this] {
-			const discord::PostedNews posted = bot_.post_news();
+		database_, feed_collector_, feed_editor_, feed_rounds_, ledger_, is_stopping_, [this](const std::function<portus::Json()>& find_digest) {
+			const discord::PostedNews posted = bot_.post_news(find_digest);
 			return rss::DiscordPost{ posted.is_ok, posted.reason };
 		},
 	};

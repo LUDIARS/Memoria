@@ -979,6 +979,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/request_values_test.cpp
 		tests/outside_chain_test.cpp
 		tests/resumed_jobs_test.cpp
+		tests/rss_chain_test.cpp
 		tests/rss_test.cpp
 		tests/same_machine_test.cpp
 		tests/waiting_limit_test.cpp

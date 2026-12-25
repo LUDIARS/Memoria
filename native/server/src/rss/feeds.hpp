@@ -17,7 +17,8 @@ namespace memoria::server::rss {
 //無ければ null
 [[nodiscard]] portus::Json find_feed(db::Database& db, double id);
 [[nodiscard]] bool is_registered(db::Database& db, const std::string& url);
-[[nodiscard]] std::vector<double> enabled_feed_ids(db::Database& db);
+//有効なフィードの番号。limit より多ければ、長く取っていないものから選ぶ。番号の順
+[[nodiscard]] std::vector<double> enabled_feed_ids(db::Database& db, double limit);
 
 struct NewFeed {
 	std::string url;

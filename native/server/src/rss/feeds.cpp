@@ -48,9 +48,9 @@ bool is_registered(db::Database& db, const std::string& url) {
 	return !db::select_one(db, "SELECT id FROM rss_feeds WHERE url = ?", { url }).is_null();
 }
 
-std::vector<double> enabled_feed_ids(db::Database& db) {
+std::vector<double> enabled_feed_ids(db::Database& db, double limit) {
 	std::vector<double> ids;
-	const Json rows = db::select_all(db, "SELECT id FROM rss_feeds WHERE enabled = 1 ORDER BY id");
+	const Json rows = db::select_all(db, "SELECT id FROM (SELECT id FROM rss_feeds WHERE enabled = 1 ORDER BY last_fetched_at, id LIMIT ?) ORDER BY id", { limit });
 	for (const Json& row : rows.items()) ids.push_back(row.at("id").as_number());
 	return ids;
 }

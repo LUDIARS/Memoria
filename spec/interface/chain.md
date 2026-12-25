@@ -100,6 +100,10 @@
 | `0x1068` | [`goal.evaluation.list`](goal.md#goalevaluationlist) |
 | `0x1069` | [`presence.rule.test`](presence.md#presenceruletest) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
+| `0x1800`、`0x1801` | [`rss.feed.create`](rss.md#rssfeedcreate)、[`rss.feed.refresh`](rss.md#rssfeedrefresh) |
+| `0x1802`、`0x1807` | [`rss.round.run`](rss.md#rssroundrun)、[`rss.rescore`](rss.md#rssrescore) |
+| `0x1803`、`0x1804` | [`rss.article.score`](rss.md#rssarticlescore)、[`rss.article.summarize`](rss.md#rssarticlesummarize) |
+| `0x1805`、`0x1806` | [`rss.digest.make`](rss.md#rssdigestmake)、[`rss.discord.post`](rss.md#rssdiscordpost) |
 
 ## テスト
 

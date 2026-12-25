@@ -562,26 +562,26 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`rss.preset.list`](rss.md#rsspresetlist) | `GET /api/rss/presets` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.feed.discover`](rss.md#rssfeeddiscover) | `POST /api/rss/discover` | 単発 | 10000 / - | なし | `browser` |
 | [`rss.feed.list`](rss.md#rssfeedlist) | `GET /api/rss/feeds` | 単発 | 1000 / - | なし | `browser` |
-| [`rss.feed.create`](rss.md#rssfeedcreate) | `POST /api/rss/feeds` | チェーン (運び方は未確定) | 1000 / 340000 | あり | `browser` |
+| [`rss.feed.create`](rss.md#rssfeedcreate) | `POST /api/rss/feeds` | チェーン | 1000 / 340000 | あり | `browser` |
 | [`rss.feed.edit`](rss.md#rssfeededit) | `PATCH /api/rss/feeds/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.feed.delete`](rss.md#rssfeeddelete) | `DELETE /api/rss/feeds/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`rss.feed.refresh`](rss.md#rssfeedrefresh) | `POST /api/rss/feeds/{id}/refresh` | チェーン (運び方は未確定) | 1000 / 340000 | あり | `browser` |
-| [`rss.round.run`](rss.md#rssroundrun) | `POST /api/rss/refresh` | チェーン (運び方は未確定) | 1000 / 1000000 | あり | `browser` |
+| [`rss.feed.refresh`](rss.md#rssfeedrefresh) | `POST /api/rss/feeds/{id}/refresh` | チェーン | 1000 / 340000 | あり | `browser` |
+| [`rss.round.run`](rss.md#rssroundrun) | `POST /api/rss/refresh` | チェーン | 1000 / 1000000 | あり | `browser` |
 | [`rss.settings.read`](rss.md#rsssettingsread) | `GET /api/rss/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.settings.edit`](rss.md#rsssettingsedit) | `PATCH /api/rss/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.article.list`](rss.md#rssarticlelist) | `GET /api/rss/articles` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.article.mark-read`](rss.md#rssarticlemark-read) | `POST /api/rss/articles/{id}/read` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.article.star`](rss.md#rssarticlestar) | `POST /api/rss/articles/{id}/star` | 単発 | 1000 / - | あり | `browser` |
-| [`rss.article.score`](rss.md#rssarticlescore) | `POST /api/rss/articles/{id}/score` | チェーン (運び方は未確定) | 1000 / 35000 | あり | - |
-| [`rss.article.summarize`](rss.md#rssarticlesummarize) | `POST /api/rss/articles/{id}/summarize` | チェーン (運び方は未確定) | 1000 / 60000 | あり | `browser` |
+| [`rss.article.score`](rss.md#rssarticlescore) | `POST /api/rss/articles/{id}/score` | チェーン | 1000 / 35000 | あり | - |
+| [`rss.article.summarize`](rss.md#rssarticlesummarize) | `POST /api/rss/articles/{id}/summarize` | チェーン | 1000 / 60000 | あり | `browser` |
 | [`rss.digest.read`](rss.md#rssdigestread) | `GET /api/rss/digest` | 単発 | 1000 / - | なし | `browser`、`concordia` (画面の部品。4 秒で諦める) |
-| [`rss.digest.make`](rss.md#rssdigestmake) | `POST /api/rss/digest` | チェーン (運び方は未確定) | 1000 / 95000 | あり | `browser` |
-| [`rss.discord.post`](rss.md#rssdiscordpost) | `POST /api/rss/discord-post` | チェーン (運び方は未確定) | 1000 / 130000 | あり | `browser` |
+| [`rss.digest.make`](rss.md#rssdigestmake) | `POST /api/rss/digest` | チェーン | 1000 / 95000 | あり | `browser` |
+| [`rss.discord.post`](rss.md#rssdiscordpost) | `POST /api/rss/discord-post` | チェーン | 1000 / 130000 | あり | `browser` |
 | [`rss.interest.list`](rss.md#rssinterestlist) | `GET /api/rss/interests` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.interest.create`](rss.md#rssinterestcreate) | `POST /api/rss/interests` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.interest.edit`](rss.md#rssinterestedit) | `PATCH /api/rss/interests/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.interest.delete`](rss.md#rssinterestdelete) | `DELETE /api/rss/interests/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`rss.rescore`](rss.md#rssrescore) | `POST /api/rss/rescore` | チェーン (運び方は未確定) | 1000 / 1560000 | あり | `browser` |
+| [`rss.rescore`](rss.md#rssrescore) | `POST /api/rss/rescore` | チェーン | 1000 / 1560000 | あり | `browser` |
 
 ### 更新の見張り
 
