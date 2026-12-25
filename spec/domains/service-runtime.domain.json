@@ -41,7 +41,7 @@
       "pathPattern": "^native/server/src/(?:chains|jobs|notifications|push|runtime|uptime)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:chains_test|config_test|fifo_queue_test|live_process_test|periodic_task_test|push_test|uptime_tracker_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:chains_test|config_test|fifo_queue_test|live_process_test|periodic_task_test|push_test|resumed_jobs_test|uptime_tracker_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

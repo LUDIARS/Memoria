@@ -20,7 +20,7 @@
       "pathPattern": "^native/server/src/(?:discord)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:discord_(?:gateway_)?test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:discord_(?:chain_|gateway_)?test)\\.[^/]+$"
     }
   ]
 }

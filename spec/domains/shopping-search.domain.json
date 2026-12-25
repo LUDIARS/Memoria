@@ -21,7 +21,7 @@
       "pathPattern": "^native/server/src/(?:shopping)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:shopping_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:shopping_chain_test|shopping_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

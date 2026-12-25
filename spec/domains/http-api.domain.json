@@ -14,7 +14,7 @@
       "pathPattern": "^native/server/src/(?:http|health|input_check|settings|external_sources)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:maps_key_test|request_path_test|same_machine_test|scoped_access_test|shape_check_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:maps_key_test|request_path_test|request_values_test|same_machine_test|scoped_access_test|shape_check_test|waiting_limit_test)\\.[^/]+$"
     }
   ]
 }

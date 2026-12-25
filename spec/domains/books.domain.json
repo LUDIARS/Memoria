@@ -27,7 +27,7 @@
       "pathPattern": "^native/server/src/(?:books)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:books_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:books_chain_test|books_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

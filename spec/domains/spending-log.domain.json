@@ -14,7 +14,7 @@
       "pathPattern": "^native/server/src/(?:spending_log)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:spending_log_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:spending_chain_test|spending_log_test)\\.[^/]+$"
     }
   ]
 }

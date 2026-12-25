@@ -17,7 +17,7 @@
       "pathPattern": "^native/server/src/(?:blackbox|repo_watch)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:blackbox_(?:engine|fingerprint)_test|repo_watch_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:blackbox_(?:engine|fingerprint)_test|repo_watch_chain_test|repo_watch_test)\\.[^/]+$"
     }
   ]
 }

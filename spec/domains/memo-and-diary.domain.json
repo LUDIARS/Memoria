@@ -26,7 +26,7 @@
       "pathPattern": "^native/server/src/(?:bookmarks|diary|dictionary|external_chat|implementation_notes)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:bookmark_saving_test|summary_jobs_test|diary_(?:schedule_)?test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:bookmark_chain_test|bookmark_saving_test|diary_(?:chain_|schedule_)?test|summary_jobs_test)\\.[^/]+$"
     }
   ]
 }
