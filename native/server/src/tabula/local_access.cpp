@@ -11,6 +11,7 @@
 
 #include "http/reply.hpp"
 #include "http/same_machine.hpp"
+#include "http/scoped_access.hpp"
 #include "net/web_url.hpp"
 #include "tabula/connection.hpp"
 
@@ -58,7 +59,7 @@ http::Routes guarded(const EnvLookup& env, http::Routes routes, bool has_links) 
 	for (portus::RouteDef& route : routes) {
 		route.handler = [env, has_links, inner = std::move(route.handler)](RequestContext& ctx) {
 			const bool is_local = is_local_mode(env);
-			if (is_local && !is_same_page(ctx)) return http::error_reply("local_tabula_only", 403);
+			if (is_local && !is_same_page(ctx) && !http::is_extension_with_key(ctx, env)) return http::error_reply("local_tabula_only", 403);
 			Reply reply = inner(ctx);
 			if (is_local && has_links) make_link_absolute(ctx, reply);
 			return reply;

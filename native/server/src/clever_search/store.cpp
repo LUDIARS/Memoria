@@ -7,6 +7,7 @@
 
 #include "clever_search/query.hpp"
 #include "db/json_row.hpp"
+#include "db/like_pattern.hpp"
 
 namespace memoria::server::clever_search {
 
@@ -27,15 +28,6 @@ std::string quoted_for_match(const std::string& term) {
 	return out + "\"";
 }
 
-std::string pattern_for_like(const std::string& term) {
-	std::string out = "%";
-	for (const char c : term) {
-		if (c == '%' || c == '_' || c == '\\') out += '\\';
-		out += c;
-	}
-	return out + "%";
-}
-
 Json match_documents(db::Database& db, const std::vector<std::string>& terms) {
 	std::string expression;
 	for (const std::string& term : terms) expression += (expression.empty() ? "" : " AND ") + quoted_for_match(term);
@@ -54,7 +46,7 @@ Json scan_documents(db::Database& db, const std::vector<std::string>& terms) {
 	std::vector<Json> values;
 	for (const std::string& term : terms) {
 		conditions += std::string(conditions.empty() ? "" : " AND ") + "(title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')";
-		values.insert(values.end(), 2, pattern_for_like(term));
+		values.insert(values.end(), 2, db::containing(term));
 	}
 	return db::select_all(db, (R"sql(
 		SELECT id, source_type, source_id, report_category,

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "db/json_row.hpp"
+#include "db/local_time.hpp"
 
 namespace memoria::server::locations {
 
@@ -34,6 +35,11 @@ std::vector<RecentFix> last_two(db::Database& db, const Fix& fix) {
 	return out;
 }
 
+//last にまとめた点の、どれよりも前か。あとから届いた古い点で、last の時刻を戻さないため
+bool is_before(const Fix& fix, const RecentFix& last) {
+	return fix.recorded_at < (last.samples_first_at.empty() ? last.recorded_at : last.samples_first_at);
+}
+
 bool is_stationary(const geo::Point& anchor, const geo::Point& last, const geo::Point& now) {
 	return geo::meters_between(anchor, last) < kStationaryM && geo::meters_between(anchor, now) < kStationaryM && geo::meters_between(last, now) < kStationaryM;
 }
@@ -50,8 +56,11 @@ Stored insert(db::Database& db, const Fix& fix) {
 	if (same) return { Outcome::duplicate, *same };
 
 	const std::vector<RecentFix> recent = last_two(db, fix);
-	if (recent.size() == 2 && is_stationary(recent[1].at, recent[0].at, fix.at)) {
+	if (recent.size() == 2 && is_stationary(recent[1].at, recent[0].at, fix.at) && !is_before(fix, recent[0])) {
 		const RecentFix& last = recent[0];
+		const std::string& first_at = last.samples_first_at.empty() ? last.recorded_at : last.samples_first_at;
+		//まとめた行の時刻は、終わりの点のもの。その間に入る点は、もう数えた点の送り直し
+		if (fix.recorded_at >= first_at && fix.recorded_at < last.recorded_at) return { Outcome::duplicate, last.id };
 		db.prepare(R"sql(
 			UPDATE gps_locations
 			SET recorded_at = ?, lat = ?, lon = ?,
@@ -61,7 +70,7 @@ Stored insert(db::Database& db, const Fix& fix) {
 			    samples_first_at = COALESCE(samples_first_at, ?)
 			WHERE id = ?)sql")
 			.bind_all(fix.recorded_at, fix.at.latitude, fix.at.longitude, fix.accuracy_m, fix.altitude_m, fix.velocity_kmh, fix.course_deg,
-				fix.battery_pct, fix.conn, fix.raw_json, last.samples_first_at.empty() ? last.recorded_at : last.samples_first_at, last.id)
+				fix.battery_pct, fix.conn, fix.raw_json, first_at, last.id)
 			.run();
 		tx.commit();
 		return { Outcome::merged, last.id };
@@ -112,13 +121,13 @@ Json list_for_date(db::Database& db, const std::string& date) {
 }
 
 Json transit_rides_for_date(db::Database& db, const std::string& date) {
-	return db::select_all(db, R"sql(
+	const std::string time = db::local_time_of_ride();
+	return db::select_all(db, (R"sql(
 		SELECT id, from_station, to_station, line_name, train_type,
 		       departure_at, arrival_at, duration_min, fare_yen,
 		       from_lat, from_lon, arrival_lat, arrival_lon
 		FROM transit_rides
-		WHERE date(coalesce(departure_at, recorded_at)) = ?
-		ORDER BY coalesce(departure_at, recorded_at) ASC)sql", { date });
+		WHERE date()sql" + time + ") = ? ORDER BY " + time + " ASC").c_str(), { date });
 }
 
 Json list_days(db::Database& db, double limit) {

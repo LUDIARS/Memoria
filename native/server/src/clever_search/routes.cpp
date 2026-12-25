@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <iterator>
 #include <optional>
 #include <random>
@@ -44,13 +45,23 @@ std::size_t random_below(std::size_t count) {
 	return std::uniform_int_distribution<std::size_t>(0, count - 1)(engine);
 }
 
-std::vector<Json> search(db::SharedDatabase& database, const ReadTasks& read_tasks, const std::string& normalized_query) {
-	const Json documents = database.with([&](db::Database& db) { return search_documents(db, normalized_query); });
+struct Found {
 	std::vector<Json> hits;
+	Json unavailable = Json::array();		//読めなかった情報源 (source_type)
+};
+
+Found search(db::SharedDatabase& database, const ReadTasks& read_tasks, const std::string& normalized_query, const portus::Logger& log) {
+	const Json documents = database.with([&](db::Database& db) { return search_documents(db, normalized_query); });
+	Found found;
 	//手元の表に残っている古いタスクは使わない
-	std::ranges::copy_if(documents.items(), std::back_inserter(hits), [](const Json& hit) { return hit.at("source_type").as_string() != "task"; });
-	std::ranges::move(matching_tasks(read_tasks(), normalized_query), std::back_inserter(hits));
-	return hits;
+	std::ranges::copy_if(documents.items(), std::back_inserter(found.hits), [](const Json& hit) { return hit.at("source_type").as_string() != "task"; });
+	try {
+		std::ranges::move(matching_tasks(read_tasks(), normalized_query), std::back_inserter(found.hits));
+	} catch (const std::exception& error) {
+		log.warn(std::string("[clever-search] could not read the tasks: ") + error.what());		//手元の索引で見つかったものは返す
+		found.unavailable.push_back("task");
+	}
+	return found;
 }
 
 Reply report_reply(const Json& id, bool is_cached, Clock::time_point started, Json report) {
@@ -70,12 +81,15 @@ Reply answer(db::SharedDatabase& database, const ReadTasks& read_tasks, const Re
 	if (refresh && !refresh->is_bool()) return http::error_reply("refresh must be a boolean", 400);
 	if (!refresh || !refresh->as_bool()) {
 		const Json known = database.with([&](db::Database& db) { return latest_report(db, normalized); });
-		if (!known.is_null()) return report_reply(known.at("id"), true, started, parse_report(known));
+		Json saved = known.is_null() ? Json() : parse_report(known);
+		//足りない所のあるレポートは使い回さず、読めるようになっていれば作り直す
+		if (!known.is_null() && saved.at("unavailable").items().empty()) return report_reply(known.at("id"), true, started, std::move(saved));
 	}
 	const Clock::time_point search_started = Clock::now();
-	std::vector<Json> hits = search(database, read_tasks, normalized);
+	Found found = search(database, read_tasks, normalized, ctx.log);
 	const std::string query(portus::ecma_trim(body.at("query").as_string()));
-	Json report = build_report(query, normalized, std::move(hits), { .now_ms = portus::now_ms(), .elapsed_ms = elapsed_ms(search_started), .pick = random_below });
+	Json report = build_report(query, normalized, std::move(found.hits), { .now_ms = portus::now_ms(), .elapsed_ms = elapsed_ms(search_started), .pick = random_below });
+	if (!found.unavailable.items().empty()) report.set("unavailable", std::move(found.unavailable));
 	const std::int64_t id = database.with([&](db::Database& db) { return save_report(db, report); });
 	return report_reply(id, false, started, std::move(report));
 }

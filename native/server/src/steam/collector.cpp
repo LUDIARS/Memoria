@@ -41,7 +41,7 @@ Collector::Sample Collector::read_games() const {
 		api_error = std::move(played.error);
 	}
 	PlayedGames played = played_on_this_machine(find_steam_dir(deps_.env));
-	if (!played.error) return { "vdf", std::move(played) };
+	if (!played.error) return { "vdf", std::move(played), std::move(api_error) };
 	if (api_error) played.error = std::move(api_error);
 	return { "none", std::move(played) };
 }
@@ -54,11 +54,14 @@ Json Collector::sample() {
 		deps_.log.debug("[activity] steam sample skipped: " + *taken.played.error);
 		result.set("error", *taken.played.error);
 	}
+	if (taken.api_error) result.set("apiError", *taken.api_error);
 	if (games.empty()) return result;
 	try {
 		deps_.database.with([&](db::Database& db) { add_snapshot(db, games); });
 	} catch (const std::exception& error) {
 		deps_.log.warn(std::string("[activity] steam snapshot insert failed: ") + error.what());
+		result.set("count", 0);
+		result.set("error", "記録を書けませんでした");
 	}
 	resolve_names_in_background();
 	return result;

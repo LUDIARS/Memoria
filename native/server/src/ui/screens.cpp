@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "error_log/routes.hpp"
+#include "http/scoped_access.hpp"
 #include "ui/parts.hpp"
 #include "ui/tab_list.hpp"
 
@@ -17,6 +18,7 @@ using portus::RequestContext;
 namespace {
 
 constexpr int kBadRequest = 400;
+constexpr Flag needs_key{ "data-needs-key" };
 
 //"/ui/dig/3" → "dig"
 const Tab* tab_of(const RequestContext& ctx) {
@@ -31,8 +33,9 @@ Reply failure_page(const Visit& visit, int status, const std::string& reason) {
 	const std::string address = visit.opened_from(tab ? home_of(*tab) : "/ui/");
 	return visit.show({
 		.tab = tab ? tab->id : "", .title = "できませんでした",
-		//ui.js は id で理由を拾い、画面はそのままにして帯に出す
-		.body = html(R"(<section class="panel"><h2>できませんでした</h2><p id="failure" class="failure">{}</p><p><a href="{}">戻る</a></p></section>)", reason, Link(address)),
+		//ui.js は id で理由を拾い、画面はそのままにして帯に出す。data-needs-key があれば、鍵を尋ねて送り直す
+		.body = html(R"(<section class="panel"><h2>できませんでした</h2><p {} id="failure" class="failure">{}</p><p><a href="{}">戻る</a></p></section>)",
+			needs_key(reason == http::refusal_of(http::Scope::bookmark)), reason, Link(address)),
 		.status = status,
 	});
 }

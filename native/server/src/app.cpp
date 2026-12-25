@@ -11,6 +11,7 @@
 #include "activity/app_routes.hpp"
 #include "activity/event_routes.hpp"
 #include "agents/routes.hpp"
+#include "agents/store.hpp"
 #include "applications/routes.hpp"
 #include "applications/store.hpp"
 #include "attendance/routes.hpp"
@@ -62,7 +63,6 @@
 #include "locations/routes.hpp"
 #include "meals/routes.hpp"
 #include "notifications/routes.hpp"
-#include "page_metadata/page_jobs.hpp"
 #include "page_metadata/sent_page.hpp"
 #include "personality/routes.hpp"
 #include "push/routes.hpp"
@@ -78,6 +78,7 @@
 #include "roadmap/routes.hpp"
 #include "rss/articles.hpp"
 #include "rss/routes.hpp"
+#include "settings/privacy.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "shopping/routes.hpp"
@@ -114,9 +115,19 @@ namespace {
 constexpr std::size_t kWorkerThreads = 16;
 constexpr std::size_t kMaxWaitingRequests = 8;		//外や LLM を待つ要求が使える糸。残りは、死活の確認やすぐ答えられる経路のために空けておく
 constexpr std::int64_t kMsPerSecond = 1000;
+constexpr std::int64_t kMaxLineWaitMs = 4000;		//Concordia が LINE の中継を諦める 5 秒より短く
 constexpr double kMaxSharedTasks = 5000;		//性格の傾向の計算に使うタスク
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
 constexpr std::size_t kMaxOpenBodyBytes = 16 * 1024 * 1024;		//これより大きな本文は、同じ端末からと確かめてから読む
+
+//Chrome の拡張機能が書き込む経路 (extension/background.js・options.js)。ほかに拡張機能が呼ぶものは、それぞれの条件で通る
+constexpr http::RouteName kExtensionRoutes[] = {
+	{ "PUT", "/api/extension/rules" },
+	{ "POST", "/api/implementation-notes" },
+	{ "POST", "/api/notes/from-chat" },
+	{ "POST", "/api/notes/from-notion" },
+	{ "POST", "/plugins/furusato-nozei/api/bookmarks" },
+};
 
 db::Database open_current(const ServerConfig& config) {
 	db::Database database = db::open_database(config.data_dir);
@@ -148,7 +159,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  queues_(log_),
 	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_, notifier() }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
-	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), log_),
+	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), log_),
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
 		  .database = database_, .editor = feed_editor_,
@@ -206,7 +217,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	};
 	requests_.dig = [this](double id, const std::string& query, const std::string& engine, const std::optional<std::string>& theme) { dig_jobs_.enqueue(id, query, engine, theme); };
 	requests_.domain = [deps = domain_deps()](const std::string& url) { domains::enqueue_new_domain(deps, url); };
-	requests_.page_metadata = [deps = page_metadata::PageDeps{ database_, llm_, queues_.page, is_stopping_, log_ }](const std::string& url) {
+	requests_.page_metadata = [deps = page_deps()](const std::string& url) {
 		page_metadata::enqueue_new_page(deps, url);
 	};
 	requests_.application = [deps = application_deps()](const std::string& name, const std::vector<std::string>& titles) {
@@ -463,6 +474,20 @@ void App::resume_jobs() {
 		log_.info("[startup] re-queuing " + std::to_string(dates.size()) + " pending diary job(s): " + dates.front() + (dates.size() > 1 ? " …" : ""));
 	}
 	meals::enqueue_unanalyzed(meal_deps());
+	const auto report = [this](const char* what, std::size_t count) {
+		if (count > 0) log_.info("[startup] " + std::to_string(count) + " " + what);
+	};
+	report("weekly report(s) re-queued", diary::enqueue_pending_weeklies(diary_deps(queues_.weekly)).size());
+	report("interrupted dig session(s) marked as failed", database_.with(dig::fail_interrupted));
+	report("interrupted word cloud(s) marked as failed", database_.with(word_clouds::fail_interrupted));
+	report("interrupted agent run(s) marked as failed", database_.with([](db::Database& db) {
+		return agents::settle_interrupted_runs(db, js::iso_string(static_cast<double>(portus::now_ms())));
+	}));
+	//切ってある自動の仕事は、積み直しもしない
+	const settings::Values settings = database_.with(settings::load);
+	if (settings::feature_enabled(settings, "domain_catalog_auto_classify")) report("domain(s) re-queued", domains::enqueue_pending_domains(domain_deps()));
+	if (settings::feature_enabled(settings, "page_metadata_auto_fetch")) report("page(s) re-queued", page_metadata::enqueue_pending_pages(page_deps()));
+	if (settings::feature_enabled(settings, "activity_app_sampling_enabled")) report("application(s) re-queued", applications::enqueue_pending_applications(application_deps()));
 }
 
 line_relay::Actions App::line_relay_actions() {
@@ -470,11 +495,13 @@ line_relay::Actions App::line_relay_actions() {
 		.create_task = [this](const std::string& title, const std::string& request_key, std::int64_t now_ms) {
 			const portus::Json input = portus::Json::object({ { "source_ref", "line:" + request_key }, { "title", title }, { "details", "" }, { "status", "todo" }, { "kind", "task" },
 				{ "creator_type", "human" }, { "due_at", nullptr }, { "category", nullptr } });
-			return tasks::create_task(task_journal(), input, now_ms).at("title").as_string();
+			const tasks::ActioTasks hurried = tasks_until(now_ms + kMaxLineWaitMs);
+			tasks::JournalDeps journal = task_journal(hurried);
+			return tasks::create_task(journal, input, now_ms).at("title").as_string();
 		},
 		.list_today_tasks = [this](std::int64_t now_ms) {
 			std::vector<std::string> titles;
-			for (const portus::Json& task : tasks::select_active(tasks_, {}, now_ms)) titles.push_back(task.at("title").as_string());
+			for (const portus::Json& task : tasks::select_active(tasks_until(now_ms + kMaxLineWaitMs), {}, now_ms)) titles.push_back(task.at("title").as_string());
 			return titles;
 		},
 		.append_diary = [this](const std::string& line, std::int64_t now_ms) {
@@ -483,9 +510,14 @@ line_relay::Actions App::line_relay_actions() {
 	};
 }
 
-tasks::JournalDeps App::task_journal() {
+tasks::ActioTasks App::tasks_until(std::int64_t until_ms) {
+	const tasks::WaitUntil deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(until_ms - portus::now_ms());
+	return { database_, shared::read_env, is_stopping_, deadline };
+}
+
+tasks::JournalDeps App::task_journal(const tasks::ActioTasks& tasks) {
 	return {
-		.database = database_, .tasks = tasks_,
+		.database = database_, .tasks = tasks,
 		.note_in_diary = [this](db::Database& db, const std::string& line, std::int64_t now_ms) { diary::append_note(db, diary_entries_, line, now_ms); },
 		.record = activity::record,
 	};
@@ -575,7 +607,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, roadmap::routes(shared::read_env));
 	http::append(local, ai_hub::article_routes(ai_hub_deps()));
 	http::append(local, ai_hub::making_routes(ai_hub_deps()));
-	http::append(local, health::corpus_manifest_routes());
+	http::append(local, health::corpus_manifest_routes(version_));
 	http::append(local, unknown_address_routes());
 
 	const bookmarks::BulkSaveDeps saving = bulk_save_deps();
@@ -626,10 +658,10 @@ std::vector<portus::RouteDef> App::route_table() {
 		.enqueue_diary = requests_.diary, .enqueue_weekly = requests_.weekly, .queued_diary_jobs = [this] { return queues_.diary.status().depth; },
 	}));
 	http::append(table, meals::routes(meal_deps()));
-	http::append(table, tasks::routes(task_journal()));
+	http::append(table, tasks::routes(task_journal(tasks_)));
 	http::append(table, external_chat::routes(database_));
 	http::append(table, clever_search::routes(database_, [this] { return tasks_.list({ .kind = "all", .limit = tasks::kNoLimit }); }));
-	http::append(table, http::same_machine_only(std::move(local)));
+	http::append(table, http::same_machine_or_extension(std::move(local), kExtensionRoutes, shared::read_env));
 	table = http::limit_waiting(std::move(table), waiting_routes(), kMaxWaitingRequests);
 
 	//画面は、ここまでの API を同じプロセスの中で呼ぶ。何でも受ける上の最後の行 (404) より先に並べる

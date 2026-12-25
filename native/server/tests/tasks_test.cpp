@@ -162,17 +162,18 @@ TEST(tasks_reminder_unreachable, "タスクの知らせ: Actio に届かなけ�
 	CHECK_STR(fixture.setting("tasks.reminder.last_sent_date"), "(no row)");
 }
 
-TEST(goals_daily, "目標の記録: 7 時ちょうどの 1 分に、1 日 1 行ずつ残す") {
+TEST(goals_daily, "目標の記録: 7 時からの 10 分のうちに、1 日 1 行ずつ残す") {
 	db::SharedDatabase database(new_db());
 	int asked = 0;
-	const goals::GoalSource source{ .goals = [&] { ++asked; return std::vector<Json>{ Json::object({ { "id", 5 }, { "status", "doing" } }) }; }, .everything = {} };
+	const goals::GoalSource source{ .goals = [&] { if (++asked == 1) throw std::runtime_error("no answer"); return std::vector<Json>{ Json::object({ { "id", 5 }, { "status", "doing" } }) }; }, .everything = {} };
 	goals::DailyEvaluation evaluation(database, source, {});
 	evaluation.run_at(at("2026-01-02T06:59:59"));
-	evaluation.run_at(at("2026-01-02T07:01:00"));
+	evaluation.run_at(at("2026-01-02T07:10:00"));
 	CHECK_EQ(asked, 0);
-	evaluation.run_at(at("2026-01-02T07:00:00"));
-	evaluation.run_at(at("2026-01-02T07:00:59"));
-	CHECK_EQ(asked, 1);
+	CHECK_THROWS(evaluation.run_at(at("2026-01-02T07:00:00")));		//Actio に届かない間は、次の分にやり直す
+	evaluation.run_at(at("2026-01-02T07:01:00"));
+	evaluation.run_at(at("2026-01-02T07:02:00"));
+	CHECK_EQ(asked, 2);
 	database.with([](db::Database& db) {
 		CHECK_STR(scalar_text(db, "SELECT group_concat(goal_id || ' ' || date || ' ' || status) FROM goal_eval_logs"), "5 2026-01-02 doing");
 		CHECK_STR(scalar_text(db, "SELECT value FROM app_settings WHERE key = 'goals.eval.last_date'"), "2026-01-02");

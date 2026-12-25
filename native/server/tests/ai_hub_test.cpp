@@ -1,10 +1,13 @@
 // Domain: ai-hub
 //応答・依頼文・DB の行は native/parity/cases/ai-hub.mjs で Node 版と比べる。ここは、時刻の起動と、わざと変えた所
 #include <map>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "ai_hub/day_material.hpp"
 #include "ai_hub/markdown_export.hpp"
+#include "ai_hub/reply_text.hpp"
 #include "ai_hub/schedule.hpp"
 #include "db/shared_database.hpp"
 #include "js/date_parse.hpp"
@@ -41,6 +44,39 @@ TEST(ai_hub_due, "AI ハブ: 決めた時刻 (既定は 6 時) の 1 分間に�
 	CHECK(!is_due_at("2026-01-02T06:00:00", { { "ai_digest.last_date", "2026-01-02" } }));
 	CHECK(!is_due_at("2026-01-02T06:00:00", { { "ai_digest.enabled", "0" } }));
 	CHECK(!is_due_at("2026-01-02T06:00:00", { { "ai_digest.enabled", "" } }));
+}
+
+TEST(ai_hub_retry, "AI ハブ: 失敗した回は、10 分おきに、合わせて 3 度まで試す") {
+	db::Database db = testing_support::memory_db();
+	db::ensure_all_schemas(db);
+	db::SharedDatabase database(std::move(db));
+	std::vector<std::int64_t> started;
+	std::size_t failures = 2;
+	ai_hub::DailyMaking making(database, "ai_digest", [&](std::int64_t started_ms) {
+		started.push_back(started_ms);
+		if (started.size() <= failures) throw std::runtime_error("no answer");
+	});
+	const std::int64_t six = js::parse_date("2026-01-02T06:00:00").value();
+	const auto run_hour = [&](std::int64_t from) {
+		for (int minute = 0; minute < 60; ++minute) {
+			try {
+				making.run_at(from + minute * std::int64_t{ 60'000 });
+			} catch (const std::runtime_error&) {}
+		}
+	};
+	run_hour(six);
+	CHECK_EQ(started, (std::vector<std::int64_t>{ six, six, six }));
+	failures = 100;
+	started.clear();
+	run_hour(six + 24 * std::int64_t{ 3'600'000 });
+	CHECK_EQ(started.size(), std::size_t{ 3 });
+}
+
+TEST(ai_hub_unreadable_reply, "AI ハブ: 題材の無い日 ([]) と、読めない返事を分ける") {
+	CHECK(ai_hub::find_json_array("```json\n[]\n```").has_value());
+	CHECK(!ai_hub::find_json_array("").has_value());
+	CHECK(!ai_hub::find_json_array("すみません、作れませんでした").has_value());
+	CHECK(!ai_hub::find_json_array("[{\"title\": ").has_value());
 }
 
 TEST(ai_hub_file_name, "AI ハブ: 書き出すファイルの名前を、絵文字の途中で切らない") {

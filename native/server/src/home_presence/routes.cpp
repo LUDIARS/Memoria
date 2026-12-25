@@ -66,14 +66,19 @@ Reply show(db::Database& db) {
 
 //config と rules のうち、書いてあるほうだけを置き換える
 Reply update(db::Database& db, const Json& body) {
+	const Json* rules = body.find("rules");
+	const Json* written_config = body.find("config");
+	//形の違うものを空として読むと、決まりを全部消してしまう
+	if (rules && !rules->is_array()) return http::error_reply("rules must be an array", 400);
+	if (written_config && !written_config->is_object()) return http::error_reply("config must be an object", 400);
 	settings::Patch patch;
-	if (const Json* given = body.find("config")) {
-		const Config config = config_from(*given);
+	if (written_config) {
+		const Config config = config_from(*written_config);
 		//切っていた間の古い状態と比べて知らせないように、入れたときは取り直す
 		if (config.is_enabled && !load_config(settings::load(db)).is_enabled) patch[kStateKey] = "";
 		patch[kConfigKey] = to_json(config).dump();
 	}
-	if (const Json* given = body.find("rules")) patch[kRulesKey] = to_json(rules_from(*given)).dump();
+	if (rules) patch[kRulesKey] = to_json(rules_from(*rules)).dump();
 	settings::save(db, patch);
 	const settings::Values values = settings::load(db);
 	return http::json_reply(Json::object({ { "ok", true }, { "config", to_json(load_config(values)) }, { "rules", to_json(load_rules(values)) } }));

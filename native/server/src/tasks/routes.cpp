@@ -54,6 +54,8 @@ Reply list(const JournalDeps& deps, const RequestContext& ctx) {
 	Reply reply;
 	try {
 		reply = http::json_reply(listed(deps, ctx));
+	} catch (const http::BadQuery&) {
+		throw;
 	} catch (const std::exception& error) {
 		//下の見出しを、失敗の応答にも付けるために、ここで受ける
 		ctx.log.error(std::string("handler failed: ") + error.what());

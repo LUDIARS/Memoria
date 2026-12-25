@@ -24,11 +24,14 @@ async function fetchRules() {
 
 async function pushRules(next) {
   const server = await getServer();
+  const token = bookmarkTokenInput.value.trim();
   const res = await fetch(`${server}/api/extension/rules`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    redirect: 'error',
+    headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Memoria-Bookmark-Token': token } : {}) },
     body: JSON.stringify(next),
   });
+  if (res.status === 403) throw new Error('決まりを保存できません。ブックマークの鍵を確かめてください (ほかの設定は保存しました)');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }

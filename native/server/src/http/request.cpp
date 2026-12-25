@@ -13,6 +13,7 @@ namespace memoria::server::http {
 namespace {
 
 constexpr std::size_t kMaxJsonDepth = 256;
+constexpr double kMaxLimit = 10'000;
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
 }
@@ -42,7 +43,12 @@ std::string text_param(const portus::RequestContext& ctx, std::string_view name)
 
 double number_query(const portus::RequestContext& ctx, std::string_view name, double fallback) {
 	const std::optional<std::string> text = text_query(ctx, name);
-	return text ? portus::js_number(*text).value_or(kNaN) : fallback;
+	if (!text) return fallback;
+	const std::optional<double> value = portus::js_number(*text);
+	if (!value || !std::isfinite(*value)) throw BadQuery(std::string(name) + " must be a number");
+	if (name != "limit" && name != "offset") return *value;
+	if (*value < 0 || *value != std::floor(*value)) throw BadQuery(std::string(name) + " must be a non-negative integer");
+	return name == "limit" ? std::min(*value, kMaxLimit) : *value;
 }
 
 std::optional<std::string> text_query(const portus::RequestContext& ctx, std::string_view name) {
@@ -53,7 +59,7 @@ std::optional<std::string> text_query(const portus::RequestContext& ctx, std::st
 
 double number_query_or(const portus::RequestContext& ctx, std::string_view name, double fallback) {
 	const double value = number_query(ctx, name, fallback);
-	return std::isnan(value) || value == 0 ? fallback : value;
+	return value == 0 ? fallback : value;
 }
 
 double days_query(const portus::RequestContext& ctx, double fallback) {

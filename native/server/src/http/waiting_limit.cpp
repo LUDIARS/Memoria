@@ -1,11 +1,8 @@
 // Domain: http-api
 #include "http/waiting_limit.hpp"
 
-#include <algorithm>
 #include <atomic>
 #include <memory>
-#include <stdexcept>
-#include <string>
 #include <utility>
 
 #include "http/reply.hpp"
@@ -40,9 +37,8 @@ portus::Reply too_many_waiting_reply() {
 Routes limit_waiting(Routes routes, std::span<const RouteName> names, std::size_t limit) {
 	const auto running = std::make_shared<std::atomic<std::size_t>>(0);
 	for (const RouteName& name : names) {
-		const auto route = std::ranges::find_if(routes, [&](const portus::RouteDef& row) { return row.method == name.method && row.path == name.path; });
-		if (route == routes.end()) throw std::logic_error("no such route: " + std::string(name.method) + " " + std::string(name.path));
-		route->handler = [inner = std::move(route->handler), running, limit](portus::RequestContext& ctx) {
+		portus::RouteDef& route = route_named(routes, name);
+		route.handler = [inner = std::move(route.handler), running, limit](portus::RequestContext& ctx) {
 			const Waiting waiting(*running, limit);
 			return waiting.is_allowed() ? inner(ctx) : too_many_waiting_reply();
 		};

@@ -15,7 +15,7 @@ namespace memoria::server::bookmarks {
 
 struct Filter {
 	std::optional<std::string> category;
-	std::optional<std::string> search;		//題名・URL・要約の部分一致
+	std::optional<std::string> search;		//題名・URL・要約・メモの部分一致。% と _ も、ただの文字として探す
 };
 
 struct Page {

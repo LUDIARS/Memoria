@@ -13,6 +13,7 @@
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
+#include "js/date_parse.hpp"
 #include "js/text.hpp"
 
 namespace memoria::server::activity {
@@ -42,11 +43,14 @@ Reply record_sent(db::SharedDatabase& database, const RequestContext& ctx) {
 	const std::string kind = body->at("kind").is_null() ? "" : js::to_string(body->at("kind"));
 	if (kind.empty()) return http::error_reply("kind required", 400);
 	if (std::ranges::find(kSentKinds, kind) == kSentKinds.end()) return http::error_reply("unknown kind: " + kind, 400);
-	const std::string& occurred_at = body->at("occurred_at").as_string();
+	//コミットは +09:00、AI への指示は Z で来る。文字のまま並べるので、書く前に UTC に揃える
+	const std::string& sent_time = body->at("occurred_at").as_string();
+	const std::optional<std::string> occurred_at = js::as_iso_time(sent_time.empty() ? portus::iso_time(portus::now_ms()) : sent_time);
+	if (!occurred_at) return http::error_reply("occurred_at must be a time", 400);
 	const Json& metadata = body->at("metadata");
 	const NewEvent event = {
 		.kind = kind,
-		.occurred_at = occurred_at.empty() ? portus::iso_time(portus::now_ms()) : occurred_at,
+		.occurred_at = *occurred_at,
 		.source = short_text(body->at("source"), kMaxSourceUnits),
 		.ref_id = short_text(body->at("ref_id"), kMaxRefUnits),
 		.content = short_text(body->at("content"), kMaxContentUnits),

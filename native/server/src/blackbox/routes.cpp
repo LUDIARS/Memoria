@@ -38,6 +38,7 @@ Reply give_verdict(Engine& engine, const RequestContext& ctx) {
 	if (verdict != "ok" && verdict != "ng") return http::error_reply("verdict must be 'ok' or 'ng'", 400);
 	const Engine::VerdictResult result = engine.record_verdict(id, verdict == "ok");
 	if (!result.is_found) return http::error_reply("decision not found", 404);
+	if (result.is_conflicting) return http::error_reply("the opposite verdict is already given", 409);
 	return http::json_reply(Json::object({ { "ok", true }, { "rule", result.updated_rule ? to_json(*result.updated_rule) : Json() } }));
 }
 

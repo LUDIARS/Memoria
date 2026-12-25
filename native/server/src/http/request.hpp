@@ -2,6 +2,7 @@
 #pragma once
 //要求の中身を読む近道
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -19,9 +20,16 @@ namespace memoria::server::http {
 [[nodiscard]] double number_param(const portus::RequestContext& ctx, std::string_view name);
 [[nodiscard]] std::string text_param(const portus::RequestContext& ctx, std::string_view name);
 
-//Number(c.req.query(name) || fallback)。数でなければ NaN
+//クエリの値が数として使えない。http::exceptions_to_500 が 400 にする
+class BadQuery : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
+};
+
+//クエリの数。無いか空なら fallback、数でなければ BadQuery。
+//limit と offset は 0 以上の整数だけを通し、limit は 10000 で止める (SQLite は負の LIMIT を「全部」と読む)
 [[nodiscard]] double number_query(const portus::RequestContext& ctx, std::string_view name, double fallback);
-//Number(c.req.query(name)) || fallback。0 と、数でないものも fallback になる
+//number_query と同じ。0 も fallback になる
 [[nodiscard]] double number_query_or(const portus::RequestContext& ctx, std::string_view name, double fallback);
 //「直近何日か」(days)。1970 年より前へ出ないように、前後 20000 日で止める
 [[nodiscard]] double days_query(const portus::RequestContext& ctx, double fallback);

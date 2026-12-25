@@ -62,7 +62,10 @@ std::optional<Json> enrich_book(db::SharedDatabase& database, const LookupDeps& 
 		//聞いている間に手で直されたものを、上書きしない
 		const std::optional<Book> current = find(db, id);
 		if (!current) return std::nullopt;
-		const Filling filling = match && current->title == asked->title ? filling_of(*current, *match) : Filling{};
+		std::optional<Candidate> usable = match;
+		//ほかの本がもう持つ ISBN は入れない (同じ ISBN は 2 冊持てない)
+		if (usable && usable->isbn13 && is_isbn_taken(db, *usable->isbn13, id)) usable->isbn13.reset();
+		const Filling filling = usable && current->title == asked->title ? filling_of(*current, *usable) : Filling{};
 		if (!filling.names.empty()) (void)update(db, id, filling.patch, portus::now_ms());
 		else if (lacks_bibliography(*current)) touch(db, id, portus::now_ms());
 		return result_of(id, current->title, filling.names, lookup.warning);

@@ -64,11 +64,12 @@ PostedRecommendations post_recommendations(const Desk& desk, const Recommendatio
 		const std::vector<const Json*> stuck = first_of_axis(items, kStuck);
 		const std::vector<const Json*> missing = first_of_axis(items, kMissing);
 		std::size_t number = 0;
+		std::size_t posted = 0;
 		for (std::size_t i = 0; i < std::max(stuck.size(), missing.size()); ++i) {
-			if (i < stuck.size()) post(desk, "recommend", shown(*stuck[i], ++number));
-			if (i < missing.size()) post(desk, "recommend", shown(*missing[i], ++number));
+			if (i < stuck.size()) posted += post(desk, "recommend", shown(*stuck[i], ++number)) ? 1 : 0;
+			if (i < missing.size()) posted += post(desk, "recommend", shown(*missing[i], ++number)) ? 1 : 0;
 		}
-		return { true, items.items().size() };
+		return { posted > 0 || number == 0, posted };
 	} catch (const std::exception& error) {
 		desk.log.warn(std::string("[discord recommend] generation failed: ") + error.what());
 		return {};

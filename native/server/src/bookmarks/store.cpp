@@ -7,6 +7,7 @@
 #include <portus/text.hpp>
 
 #include "db/json_row.hpp"
+#include "db/like_pattern.hpp"
 
 namespace memoria::server::bookmarks {
 
@@ -37,8 +38,8 @@ std::string from_clause(const Filter& filter, std::vector<Json>& values) {
 	}
 	if (filter.search) {
 		conditions += conditions.empty() ? " WHERE " : " AND ";
-		conditions += "(b.title LIKE ? OR b.url LIKE ? OR COALESCE(b.summary, '') LIKE ?)";
-		values.insert(values.end(), 3, Json("%" + *filter.search + "%"));
+		conditions += "(b.title LIKE ? ESCAPE '\\' OR b.url LIKE ? ESCAPE '\\' OR COALESCE(b.summary, '') LIKE ? ESCAPE '\\' OR b.memo LIKE ? ESCAPE '\\')";
+		values.insert(values.end(), 4, Json(db::containing(*filter.search)));
 	}
 	return " FROM bookmarks b" + joins + conditions;
 }

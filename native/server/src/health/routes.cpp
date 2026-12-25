@@ -18,13 +18,13 @@ Json corpus_data(const char* id, const char* title, const char* path, const char
 }
 
 //横断の窓口 (Corpus) が読む自己紹介。scope が「人に見せてよい (multi) / 手元だけ (local)」の境目になる
-Json corpus_manifest() {
+Json corpus_manifest(const std::string& version) {
 	return Json::object({
 		{ "service", "memoria" },
 		{ "displayName", "Memoria" },
-		{ "version", "0.1.0" },
+		{ "version", version },
 		{ "corpusApi", 1 },
-		{ "health", "/api/server/info" },
+		{ "health", "/api/health" },
 		{ "data", Json::array({
 			corpus_data("bookmarks", "ブックマーク", "/api/bookmarks", "multi"),
 			corpus_data("dictionary", "辞書", "/api/dictionary", "multi"),
@@ -55,8 +55,8 @@ http::Routes routes(const std::string& version) {
 	};
 }
 
-http::Routes corpus_manifest_routes() {
-	return { portus::RouteDef("GET", "/.well-known/corpus-service.json", [manifest = corpus_manifest()](RequestContext&) { return http::json_reply(manifest); }) };
+http::Routes corpus_manifest_routes(const std::string& version) {
+	return { portus::RouteDef("GET", "/.well-known/corpus-service.json", [manifest = corpus_manifest(version)](RequestContext&) { return http::json_reply(manifest); }) };
 }
 
 }

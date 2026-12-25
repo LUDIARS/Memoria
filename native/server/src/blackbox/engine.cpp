@@ -104,9 +104,14 @@ Engine::VerdictResult Engine::record_verdict(double decision_id, bool is_ok) {
 	return database_.with([&](db::Database& db) -> VerdictResult {
 		const Json decision = find_decision(db, decision_id);
 		if (decision.is_null()) return {};
+		VerdictResult result{ .is_found = true };
+		if (const std::string& given = decision.at("verdict").as_string(); !given.empty()) {
+			result.is_conflicting = (given == "ok") != is_ok;
+			if (decision.at("source") == Json("rule")) result.updated_rule = find_rule(db, decision.at("ruleId").as_string());
+			return result;
+		}
 		Transaction tx(db);
 		set_verdict(db, decision_id, is_ok);
-		VerdictResult result{ .is_found = true };
 		if (decision.at("source") == Json("rule")) {
 			if (std::optional<Rule> rule = find_rule(db, decision.at("ruleId").as_string())) {
 				count_verdict(*rule, is_ok);

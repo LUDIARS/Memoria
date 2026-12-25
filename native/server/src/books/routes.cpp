@@ -72,11 +72,15 @@ Reply show_books(db::SharedDatabase& database, const RequestContext& ctx) {
 	}));
 }
 
+constexpr const char* kSameIsbn = "同じ ISBN の本がもうあります";
+
 Reply add_book(db::SharedDatabase& database, const RequestContext& ctx) {
 	const CheckedBook checked = check_new_book(body_of(ctx));
 	if (!checked.issues.items().empty()) return refusal("invalid book", checked.issues);
-	const Book book = database.with([&](db::Database& db) { return insert(db, checked.book, portus::now_ms()); });
-	return http::json_reply(Json::object({ { "book", to_json(book) } }), 201);
+	return database.with([&](db::Database& db) {
+		if (is_isbn_taken(db, checked.book.at("isbn13"), std::nullopt)) return http::error_reply(kSameIsbn, 409);
+		return http::json_reply(Json::object({ { "book", to_json(insert(db, checked.book, portus::now_ms())) } }), 201);
+	});
 }
 
 Reply change_book(db::SharedDatabase& database, const RequestContext& ctx) {
@@ -84,8 +88,11 @@ Reply change_book(db::SharedDatabase& database, const RequestContext& ctx) {
 	if (!id) return http::error_reply("invalid book id", 400);
 	const CheckedBook checked = check_book_patch(body_of(ctx));
 	if (!checked.issues.items().empty()) return refusal("invalid patch", checked.issues);
-	const std::optional<Book> book = database.with([&](db::Database& db) { return update(db, *id, checked.book, portus::now_ms()); });
-	return book ? http::json_reply(Json::object({ { "book", to_json(*book) } })) : http::error_reply("book not found", 404);
+	return database.with([&](db::Database& db) {
+		if (is_isbn_taken(db, checked.book.at("isbn13"), id)) return http::error_reply(kSameIsbn, 409);
+		const std::optional<Book> book = update(db, *id, checked.book, portus::now_ms());
+		return book ? http::json_reply(Json::object({ { "book", to_json(*book) } })) : http::error_reply("book not found", 404);
+	});
 }
 
 Reply find_bibliography(Jobs& jobs, const RequestContext& ctx) {

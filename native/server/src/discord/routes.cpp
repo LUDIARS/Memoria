@@ -71,16 +71,20 @@ Reply change_config(db::SharedDatabase& database, const EnvLookup& env, const Re
 	return http::json_reply(Json::object({ { "ok", true }, { "config", shown(values) }, { "token_set", !token_from(values, env).empty() } }));
 }
 
+Reply refused(const char* reason) {
+	return http::json_reply(Json::object({ { "ok", false }, { "error", reason }, { "reason", reason } }), 409);
+}
+
 Reply announce_text(Bot& bot, const RequestContext& ctx) {
 	const std::string text = js::trimmed(http::read_json_object(ctx).at("text"));
 	if (text.empty()) return http::error_reply("text required", 400);
-	(void)bot.announce(text);
+	if (!bot.announce(text)) return refused("Discord に投稿できませんでした (Bot か、この投稿が切ってあるか、断られました)");
 	return http::json_reply(Json::object({ { "ok", true } }));
 }
 
 Reply post_recommendations_now(Bot& bot) {
 	const PostedRecommendations posted = bot.post_recommendations();
-	if (!posted.is_ok) return http::json_reply(Json::object({ { "ok", false }, { "reason", "bot not ready or generation failed" } }), 409);
+	if (!posted.is_ok) return refused("bot not ready or generation failed");
 	return http::json_reply(Json::object({ { "ok", true }, { "count", posted.count } }));
 }
 

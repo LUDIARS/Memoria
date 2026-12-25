@@ -28,7 +28,8 @@ struct Sent {
 	double longitude;
 };
 
-//止まる・同じ時刻・飛ぶ・戻る・止まる・遅れて届く。期待値は、同じ点を Node 版 (db.ts) に渡した結果
+//止まる・同じ時刻・飛ぶ・戻る・止まる・遅れて届く。期待値は、同じ点を Node 版 (db.ts) に渡した結果。
+//遅れて届いた点だけは違う (Node 版は、最後の行の時刻を戻す)
 constexpr Sent kTrack[] = {
 	{ 0, 35, 139 }, { 60, 35.0001, 139 }, { 120, 35.0002, 139 }, { 120, 35.0002, 139 }, { 180, 35.0003, 139 }, { 240, 36.5, 139 },
 	{ 300, 35.0003, 139 }, { 360, 35.0003, 139.0001 }, { 420, 35.0003, 139.0002 }, { 30, 35.0001, 139 },
@@ -63,8 +64,16 @@ TEST(gps_insert, "位置: 止まっている間は最後の行を動かし、同
 		const locations::Stored stored = locations::insert(db, fix_of(sent));
 		outcomes += (stored.outcome == Outcome::inserted ? 'i' : stored.outcome == Outcome::merged ? 'm' : 'd') + std::to_string(stored.id) + " ";
 	}
-	CHECK_STR(outcomes, "i1 i2 m2 d2 m2 i3 i4 i5 m5 m5 ");
-	CHECK_STR(rows_text(db), "1 10:53:20 1 - | 5 10:53:50 3 10:59:20 | 2 10:56:20 3 10:54:20 | 3 10:57:20 1 - | 4 10:58:20 1 -");
+	CHECK_STR(outcomes, "i1 i2 m2 d2 m2 i3 i4 i5 m5 i6 ");
+	CHECK_STR(rows_text(db), "1 10:53:20 1 - | 6 10:53:50 1 - | 2 10:56:20 3 10:54:20 | 3 10:57:20 1 - | 4 10:58:20 1 - | 5 11:00:20 2 10:59:20");
+}
+
+TEST(gps_resent, "位置: まとめた点を送り直しても、増やさず、時刻も戻さない") {
+	db::Database db = location_db();
+	for (const double seconds : { 0, 60, 120, 180 }) (void)locations::insert(db, fix_of({ seconds, 35, 139 }));
+	const std::string before = rows_text(db);
+	CHECK(locations::insert(db, fix_of({ 120, 35, 139 })).outcome == Outcome::duplicate);
+	CHECK_STR(rows_text(db), before);
 }
 
 TEST(gps_compress, "位置: 後からの圧縮で残る点と、届いた数の合計 (Node 版と同じ)") {
@@ -88,12 +97,14 @@ TEST(gps_decimate, "位置: 近い点を間引く。上限は 2 点目から見�
 	CHECK_EQ(locations::decimate(Json::array(), 100, 1).items().size(), std::size_t{ 0 });
 }
 
-TEST(sent_fix_time, "位置: 時刻は recorded_at・tst・受け取ったときの順。Date に収まらない tst は例外") {
+TEST(sent_fix_time, "位置: 時刻は recorded_at・tst・受け取ったときの順。UTC に揃え、時刻でないものは断る") {
 	const auto time_of = [](const char* body) { return std::get<locations::Fix>(locations::read_sent_fix(Json::parse(body), std::nullopt, 0)).recorded_at; };
-	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":1.0019,"recorded_at":"いつか"})"), "いつか");
+	const auto is_refused = [](const char* body) { return std::holds_alternative<std::string>(locations::read_sent_fix(Json::parse(body), std::nullopt, 0)); };
+	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":1.0019,"recorded_at":"2026-01-02T03:04:05+09:00"})"), "2026-01-01T18:04:05.000Z");
+	CHECK(is_refused(R"({"lat":1,"lon":2,"tst":1.0019,"recorded_at":"いつか"})"));
 	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":1.0019,"recorded_at":""})"), "1970-01-01T00:00:01.001Z");
 	CHECK_STR(time_of(R"({"lat":1,"lon":2,"tst":"5"})"), "1970-01-01T00:00:00.000Z");
-	CHECK_THROWS(time_of(R"({"lat":1,"lon":2,"tst":1e300})"));
+	CHECK(is_refused(R"({"lat":1,"lon":2,"tst":1e300})"));
 }
 
 TEST(inbox_followers, "位置: 書いた点だけを続きの処理へ渡し、1 つが失敗しても次へ進む") {
@@ -107,7 +118,7 @@ TEST(inbox_followers, "位置: 書いた点だけを続きの処理へ渡し、1
 		if (fix.device_id == "p") seen.push_back(id);
 	});
 	for (const Sent& sent : kTrack) (void)inbox.accept(fix_of(sent));
-	CHECK(seen == (std::vector<std::int64_t>{ 1, 2, 2, 2, 3, 4, 5, 5, 5 }));
+	CHECK(seen == (std::vector<std::int64_t>{ 1, 2, 2, 2, 3, 4, 5, 5, 6 }));
 }
 
 TEST(date_parse, "Date.parse: 時差の無い日時はこの PC の時間帯、日付だけは UTC") {

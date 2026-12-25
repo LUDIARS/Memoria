@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -28,6 +29,7 @@ using portus::RequestContext;
 namespace {
 
 constexpr double kDefaultSuggestionDays = 30;
+constexpr std::size_t kMaxSavedUrls = 50;		//1 件ずつ取りに行くので、多いほど長く待たせる
 constexpr std::int64_t kActiveMs = 5 * 60'000;				//この間に知らせがあれば、拡張はいま動いている
 constexpr std::int64_t kConfiguredMs = 24 * 60 * 60'000;	//この間に知らせがあれば、拡張は入っている
 
@@ -148,14 +150,15 @@ Reply forget(const Deps& deps, const RequestContext& ctx) {
 	for (const Json& url : urls->items()) {
 		if (url.is_string()) known.push_back(url.as_string());
 	}
-	deps->database.with([&](db::Database& db) { remove(db, known); });
-	return http::json_reply(Json::object({ { "ok", true }, { "removed", urls->items().size() } }));
+	const std::int64_t removed = deps->database.with([&](db::Database& db) { return remove(db, known); });
+	return http::json_reply(Json::object({ { "ok", true }, { "removed", removed } }));
 }
 
 Reply bookmark_visits(const Deps& deps, const RequestContext& ctx) {
 	const Json body = http::read_json_object(ctx);
 	const Json* urls = url_list(body);
 	if (!urls) return http::error_reply("urls[] required", 400);
+	if (urls->items().size() > kMaxSavedUrls) return http::error_reply("urls must be " + std::to_string(kMaxSavedUrls) + " or fewer", 400);
 	return http::json_reply(Json::object({ { "results", deps->save_urls(*urls) } }));
 }
 

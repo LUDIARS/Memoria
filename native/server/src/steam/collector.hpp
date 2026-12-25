@@ -44,6 +44,7 @@ private:
 	struct Sample {
 		const char* source = "none";
 		PlayedGames played;
+		std::optional<std::string> api_error = std::nullopt;		//Web API に断られ、手元の記録で済ませたときの理由
 	};
 	[[nodiscard]] Sample read_games() const;
 

@@ -22,7 +22,7 @@ constexpr int kNotFound = 404;
 std::string share_notice(const Visit& visit) {
 	const std::string result = visit.query("share");
 	if (result.empty()) return "";
-	return result == "ok" ? "📌 「" + visit.query("u") + "」を保存しました" : "⚠ 共有された URL を解釈できませんでした";
+	return result == "ok" ? "📌 「" + visit.query("u") + "」を受け付けました。取り込みに失敗したら通知します" : "⚠ 共有された URL を解釈できませんでした";
 }
 
 Reply open_entry(Visit& visit) {

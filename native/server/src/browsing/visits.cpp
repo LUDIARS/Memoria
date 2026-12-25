@@ -68,11 +68,13 @@ std::vector<std::string> bookmarked_urls(db::Database& db) {
 	return urls;
 }
 
-void remove(db::Database& db, const std::vector<std::string>& urls) {
+std::int64_t remove(db::Database& db, const std::vector<std::string>& urls) {
+	std::int64_t removed = 0;
 	lapilli::sqlite::Transaction transaction(db);
 	db::Statement erase = db.prepare("DELETE FROM page_visits WHERE url = ?");
-	for (const std::string& url : urls) erase.bind_all(url).run();
+	for (const std::string& url : urls) removed += erase.bind_all(url).run().changes;
 	transaction.commit();
+	return removed;
 }
 
 std::optional<std::string> last_event_time(db::Database& db) {

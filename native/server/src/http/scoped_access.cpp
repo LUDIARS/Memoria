@@ -64,12 +64,21 @@ bool has_scoped_access(const RequestOrigin& request, const std::optional<std::st
 	return is_acceptable_origin(request) && (is_direct_loopback(request) || has_valid_token(offered_token, names_of(scope), env));
 }
 
+bool is_extension_with_key(const portus::RequestContext& ctx, const EnvLookup& env) {
+	const ScopeNames names = names_of(Scope::bookmark);
+	return extension_origin(request_origin(ctx)).has_value() && has_valid_token(ctx.headers.combined(names.header), names, env);
+}
+
+std::string refusal_of(Scope scope) {
+	return std::string(names_of(scope).label) + " authorization required";
+}
+
 Routes require_scope(Scope scope, const EnvLookup& env, Routes routes) {
 	for (portus::RouteDef& route : routes) {
 		route.handler = [scope, env, inner = std::move(route.handler)](portus::RequestContext& ctx) {
 			const ScopeNames names = names_of(scope);
 			if (!has_scoped_access(request_origin(ctx), ctx.headers.combined(names.header), scope, env)) {
-				return error_reply(std::string(names.label) + " authorization required", 403);
+				return error_reply(refusal_of(scope), 403);
 			}
 			if (needs_json(ctx) && !is_json_content(ctx.headers)) return error_reply("application/json required", 415);
 			return inner(ctx);

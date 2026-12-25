@@ -49,11 +49,14 @@ TEST(blackbox_growth, "判断ルール: 一致 3 回で使い始め、OK 3 回�
 	const blackbox::Decision tried = engine.decide(question(60), must_not_ask);
 	CHECK(tried.is_by_rule && tried.needs_review);
 	CHECK_STR(tried.rationale, "ルール「五割」で先に判定しました — OK/NG をお願いします (承認 0/3)");
-	for (int i = 0; i < 3; ++i) (void)engine.record_verdict(static_cast<double>(tried.id), true);
+	for (int i = 0; i < 3; ++i) CHECK(!engine.record_verdict(static_cast<double>(tried.id), true).is_conflicting);
+	CHECK(engine.record_verdict(static_cast<double>(tried.id), false).is_conflicting);
+	CHECK_STR(state(), "trial");		//同じ判断への OK は、何度送っても 1 度だけ数える
+	for (int i = 0; i < 2; ++i) (void)engine.record_verdict(static_cast<double>(engine.decide(question(60), must_not_ask).id), true);
 	const blackbox::Decision trusted = engine.decide(question(60), must_not_ask);
 	CHECK(!trusted.needs_review);
 	CHECK_STR(trusted.rationale, "ルール「五割」で判定 (chance >= 50)");
-	for (int i = 0; i < 3; ++i) (void)engine.record_verdict(static_cast<double>(trusted.id), false);
+	for (int i = 0; i < 3; ++i) (void)engine.record_verdict(static_cast<double>(engine.decide(question(60), must_not_ask).id), false);
 	CHECK_STR(state(), "retired");
 	(void)engine.decide(question(60), [] { return proposing(true); });
 	CHECK_STR(state(), "retired");		//撤回したものと同じ中身は、また出されても入らない
