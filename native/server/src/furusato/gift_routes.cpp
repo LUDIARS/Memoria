@@ -39,8 +39,11 @@ std::optional<Json> read_gift(const Json& body) {
 	return gift;
 }
 
-//文字列か null の項目と、数の項目だけを直す
-Json read_gift_patch(const Json& body) {
+//文字列か null の項目と、数の項目だけを直す。無くせない項目が null なら nullopt
+std::optional<Json> read_gift_patch(const Json& body) {
+	for (const char* key : { "municipality", "product_name" }) {
+		if (const Json* value = body.find(key); value && value->is_null()) return std::nullopt;
+	}
 	Json patch = Json::object();
 	for (const char* key : { "municipality", "product_name", "category", "donated_at", "expected_ship_start", "expected_ship_end", "arrived_at", "source_url", "image_url", "memo" }) {
 		const Json* value = body.find(key);
@@ -72,8 +75,9 @@ Reply show(const GiftAppDeps& deps, const RequestContext& ctx) {
 }
 
 Reply edit(const GiftAppDeps& deps, const RequestContext& ctx) {
-	const Json patch = read_gift_patch(read_body(ctx));
-	const Json gift = deps.database.with([&, id = http::number_param(ctx, "id")](db::Database& db) { return update_gift(db, id, patch); });
+	const std::optional<Json> patch = read_gift_patch(read_body(ctx));
+	if (!patch) return refusal("municipality / product_name は空にできません", 400);
+	const Json gift = deps.database.with([&, id = http::number_param(ctx, "id")](db::Database& db) { return update_gift(db, id, *patch); });
 	return gift.is_null() ? refusal("not found", 404) : http::json_reply(Json::object({ { "ok", true }, { "gift", gift } }));
 }
 

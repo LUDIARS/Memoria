@@ -19,7 +19,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SERVER_DIR } from './runtime-paths.js';
 import {
-  openDb, ensureUserStopwordsTable,
+  openDb, ensureUserStopwordsTable, updateMeal,
   getAppSettings, setDiaryDataDir, migrateDiariesToSidecar,
   insertGpsLocation, listPendingMeals, failInterruptedRecommendationRuns,
 } from './db.js';
@@ -37,7 +37,7 @@ import { startMqttBroker } from './mqtt/broker.js';
 import { startDiscordBot } from './discord/index.js';
 import { startWifiLocation } from './wifi-location.js';
 import { fetchPageHtml } from './lib/fetch-page.js';
-import { privacySettings } from './lib/privacy.js';
+import { featureEnabled, privacySettings } from './lib/privacy.js';
 
 import { makeBookmarkRouter } from './routes/bookmark.js';
 import { makeDigRouter } from './routes/dig.js';
@@ -145,7 +145,11 @@ failInterruptedRecommendationRuns(db);
 
 // 起動時に pending 食事があれば解析を再投入 (前回終了時の中断分)
 for (const m of listPendingMeals(db, { limit: 50 })) {
-  queues.enqueueMealVision(m.id);
+  const name = m.user_corrected_description || m.description;
+  if (m.photo_path) queues.enqueueMealVision(m.id);
+  else if (m.calories != null || m.user_corrected_calories != null || !featureEnabled(db, 'meals_auto_vision')) updateMeal(db, m.id, { ai_status: 'done', ai_error: null });
+  else if (name) queues.enqueueCalorieEstimate(m.id, -1, name);
+  else queues.enqueueMealVision(m.id);
 }
 
 // 起動時に pending 日記があれば再投入。 diaryQueue は in-memory なので、

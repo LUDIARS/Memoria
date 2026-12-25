@@ -16,7 +16,7 @@ import { Hono, type Context } from 'hono';
 import type BetterSqlite3 from 'better-sqlite3';
 import {
   listRepoWatch, getRepoWatch, insertRepoWatch, deleteRepoWatch,
-  updateRepoWatchStats, replaceRepoWatchItems, listRepoWatchItems,
+  updateRepoWatchStats, setRepoWatchError, replaceRepoWatchItems, listRepoWatchItems,
   getDiarySettings, type RepoWatchRow, type RepoWatchItemRow,
 } from '../db.js';
 import { parseRepoInput, fetchRepoStats, fetchRepoRecentCommits, REPO_PROVIDERS } from '../lib/repo-watch.js';
@@ -31,9 +31,13 @@ function githubToken(db: Db): string | null {
   return s.github_token || process.env.MEMORIA_GH_TOKEN || null;
 }
 
-/** 1 件フェッチ → repo_watch のキャッシュ列を更新 → items も差し替え → 最新行を返す。 */
+/** 1 件フェッチ → repo_watch のキャッシュ列を更新 → items も差し替え → 最新行を返す。 リポを読めなければ、理由だけを書いて前の中身を残す。 */
 async function refreshOne(db: Db, row: RepoWatchRow): Promise<RepoWatchRow> {
   const stats = await fetchRepoStats(row, githubToken(db));
+  if (!stats.is_found) {
+    setRepoWatchError(db, row.id, stats.fetch_error);
+    return getRepoWatch(db, row.id) ?? row;
+  }
   updateRepoWatchStats(db, row.id, {
     default_branch:      stats.default_branch,
     open_pr_count:       stats.open_pr_count,

@@ -62,10 +62,10 @@ Reply add_by_hand(const MealDeps& deps, const RequestContext& ctx) {
 		meal.eaten_at_source = eaten_at ? "manual" : "post";
 		meal.location = locate(db, is_finite_number(lat) && is_finite_number(lon) ? std::optional(Point{ lat.as_number(), lon.as_number() }) : std::nullopt, std::nullopt, at_ms);
 		meal.calories = read_calories(body->at("calories"));
-		meal.ai_status = meal.calories ? "done" : "pending";
+		wants_estimate = !meal.calories && is_on(db, "meals_auto_vision");
+		meal.ai_status = wants_estimate ? "pending" : "done";
 		meal.user_note = non_empty(body->at("user_note").as_string());
 		id = insert(db, meal);
-		wants_estimate = !meal.calories && is_on(db, "meals_auto_vision");
 		return meal_reply(find(db, static_cast<double>(id)), 201);
 	});
 	if (wants_estimate) enqueue_calorie_estimate(deps, static_cast<double>(id), kWholeMeal, *meal.description);
@@ -192,15 +192,15 @@ Reply erase(const MealDeps& deps, const RequestContext& ctx) {
 
 Reply analyze_again(const MealDeps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
-	bool is_accepted = false;
+	Json meal;
 	Reply reply = deps.database.with([&](db::Database& db) {
 		if (!is_on(db, "meals_enabled")) return disabled();
-		if (find(db, id).is_null()) return not_found();
+		meal = find(db, id);
+		if (meal.is_null()) return not_found();
 		update(db, id, Json::object({ { "ai_status", "pending" }, { "ai_error", nullptr } }));
-		is_accepted = true;
 		return http::json_reply(Json::object({ { "meal", find(db, id) }, { "queued", true } }));
 	});
-	if (is_accepted) enqueue_photo_analysis(deps, id);
+	if (!meal.is_null()) enqueue_analysis(deps, meal);
 	return reply;
 }
 

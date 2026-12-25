@@ -83,6 +83,7 @@ public:
 			summary_.columns.set("fetch_error", *repo.error);
 			return std::move(summary_);
 		}
+		summary_.is_found = true;
 		const Json& branch = repo.data.at("default_branch");
 		summary_.columns.set("default_branch", branch);
 		const std::string branch_query = js::truthy(branch) ? portus::percent_encode_component(js::to_string(branch)) : "";

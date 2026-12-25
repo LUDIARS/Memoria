@@ -46,6 +46,8 @@ export interface RepoCi {
 }
 
 export interface RepoStats {
+  /** リポを読めた。 読めなければ、 中身は fetch_error だけ。 */
+  is_found: boolean;
   default_branch: string | null;
   open_pr_count: number | null;
   open_issue_count: number | null;
@@ -134,6 +136,7 @@ const EMPTY_CI: RepoCi = {
 };
 
 const EMPTY_STATS: RepoStats = {
+  is_found: false,
   default_branch: null,
   open_pr_count: null,
   open_issue_count: null,
@@ -337,6 +340,7 @@ async function fetchGithubRepoStats(
   }
 
   return {
+    is_found: true,
     default_branch: defaultBranch,
     open_pr_count: openPrCount,
     open_issue_count: openIssueCount,

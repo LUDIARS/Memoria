@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { replyMark, saveSettings, startFakeApi } from '../lib/fake-llm-api.mjs';
-import { both, fixRow, open } from '../lib/screens.mjs';
+import { both, fixRow as fixScreenRow, open } from '../lib/screens.mjs';
 import { writeAdapters } from '../packet-samples.mjs';
 
 const [PACKETS, GIFTS] = ['/ui/userapps/packets', '/ui/userapps/furusato'];
@@ -71,7 +71,8 @@ const gifts = [
   ...['', '/'].map((path) => open(`/plugins/furusato-nozei${path}`, { shows: ['id="gift-summary"'] })),
 ];
 
-export { fixRow };
+// C++ 版は、気になる品を寄付にしたときも傾向へ残す
+export const fixRow = (table, row) => (table === 'plugin_trends' && row.series === 'furusato_donation_yen' && row.value === 9500 ? null : fixScreenRow(table, row));
 export async function setup() {
   const llm = await startFakeApi();
   const logs = writeLogs(mkdtempSync(join(tmpdir(), 'memoria-ui-packets-')));

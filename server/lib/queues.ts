@@ -380,13 +380,21 @@ export function makeQueues(deps: QueuesDeps): QueueBundle {
   }
 
   // 食品名から標準カロリーを背景で推定する。 結果は対象 meal の additions[idx]
-  // (idx == -1 のときは meal 本体の calories) に書き込む。 失敗は黙認 (UI に
-  // 「— kcal」 のままを残す)。
+  // (idx == -1 のときは meal 本体の calories) に書き込む。 写真の無い meal は、
+  // 終わりか失敗を ai_status に書く。 additions の失敗は黙認 (UI に「— kcal」 のままを残す)。
   function enqueueCalorieEstimate(mealId: number, additionIdx: number, foodName: string): void {
     mealVisionQueue.enqueue(async () => {
+      // 写真のある meal の状態は、写真の解析が書く
+      const finish = (error: string | null): void => {
+        if (additionIdx !== -1 || getMeal(db, mealId)?.photo_path !== '') return;
+        updateMeal(db, mealId, { ai_status: error === null ? 'done' : 'error', ai_error: error?.slice(0, 500) ?? null });
+      };
       try {
         const r = await estimateCaloriesFromName(foodName);
-        if (r.calories == null) return;
+        if (r.calories == null) {
+          finish('calorie estimate unavailable');
+          return;
+        }
         const meal = getMeal(db, mealId);
         if (!meal) return;
         if (additionIdx === -1) {
@@ -400,17 +408,21 @@ export function makeQueues(deps: QueuesDeps): QueueBundle {
             patch.nutrients_json = JSON.stringify(r.nutrients);
           }
           if (Object.keys(patch).length > 0) updateMeal(db, mealId, patch);
+          finish(null);
           return;
         }
         const additions = parseMealAdditionsJson(meal.additions_json);
-        if (!additions[additionIdx]) return;
+        // 待つ間に前の品が消されると番号がずれるので、名前も確かめる。
         // ユーザがその間に手動入力していたら上書きしない
-        if (additions[additionIdx].calories != null) return;
-        additions[additionIdx].calories = r.calories;
+        const isWaiting = (item: typeof additions[number] | undefined): boolean => item?.name === foodName && item.calories == null;
+        const item = isWaiting(additions[additionIdx]) ? additions[additionIdx] : additions.find(isWaiting);
+        if (!item) return;
+        item.calories = r.calories;
         updateMeal(db, mealId, { additions_json: JSON.stringify(additions) });
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         console.warn(`[meal#${mealId}] calorie estimate failed: ${msg}`);
+        finish(msg);
       }
     }, { kind: 'meal-calorie', meal_id: mealId, title: `kcal: ${foodName.slice(0, 40)}` });
   }

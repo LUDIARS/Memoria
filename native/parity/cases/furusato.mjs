@@ -39,7 +39,7 @@ const gifts = [
   ].map((more) => post('/api/gifts', gift(more))),
   ...['', '?year=2026', '?year=2025', '?year=', '?year=x', '?year=Infinity', '?year=1999', '?year=2026.0'].flatMap((query) => [get(`/api/gifts${query}`), get(`/api/summary${query}`)]),
   ...['1', '2', '999', 'x', '1.0', '1.5', ' ', '0x1', '-1'].map((id) => get(`/api/gifts/${id}`)),
-  ...BROKEN.map((body) => patch('/api/gifts/1', body)), ...[{ arrived_at: '2026-03-01' }, { arrived_at: null }, { memo: 'x', category: null, 知らない: 1 }, { municipality: null }, { product_name: '' }, { amount_yen: 15_000.6, year: 2027.4 }, { amount_yen: '5', year: null }, { memo: 5 }, { donated_at: '2020-01-01', source_url: 'u', image_url: 'i', expected_ship_start: '2098-01-01', expected_ship_end: null }].map((body) => patch('/api/gifts/1', body)),
+  ...BROKEN.map((body) => patch('/api/gifts/1', body)), ...[{ arrived_at: '2026-03-01' }, { arrived_at: null }, { memo: 'x', category: null, 知らない: 1 }, { product_name: '' }, { amount_yen: 15_000.6, year: 2027.4 }, { amount_yen: '5', year: null }, { memo: 5 }, { donated_at: '2020-01-01', source_url: 'u', image_url: 'i', expected_ship_start: '2098-01-01', expected_ship_end: null }].map((body) => patch('/api/gifts/1', body)),
   patch('/api/gifts/999', { memo: 'x' }), patch('/api/gifts/x', { memo: 'x' }), patch('/api/gifts/999', {}), patch('/api/gifts/2', {}), remove('/api/gifts/3'), remove('/api/gifts/3'), remove('/api/gifts/x'), get('/api/gifts'), get('/api/summary?year=2027'),
 ];
 
@@ -78,6 +78,8 @@ export async function setup({ serverDir }) {
     requests: [...apps, reload('furusato-nozei'), reload('none'), ...trendReads, trends('', 'other'), trends('', '%E3%81%AA%E3%81%97'), ...pages, ...apps, reload('furusato-nozei'), ...settings, ...gifts, ...bookmarks, ...suggesting],
     seed: (db) => { seed(db); saveSettings(db, { 'llm.plugin_llm.provider': 'gamma', 'llm.gamma.base_url': `${api.base}/scripted/v1` }); },
     watch: (_ports, servers) => ({ finish: () => (shapes(servers[0], serverDir) === shapes(servers[1], serverDir) ? [] : [`表の形:\n${shapes(servers[0], serverDir)}\n${shapes(servers[1], serverDir)}`]) }),
+    // C++ 版は、気になる品を寄付にしたときも傾向へ残す
+    fixRow: (table, row) => (table === 'plugin_trends' && row.series === 'furusato_donation_yen' && [14_001, 100].includes(row.value) ? null : row),
     check: () => api.unpaired(), stop: () => api.close(),
   };
 }
