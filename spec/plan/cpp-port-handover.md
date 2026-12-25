@@ -440,6 +440,10 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
   壊れたバイト列の置き換え方は WHATWG の決まりに従う (Node 版の ICU と細かい所が違う)
 - 外の取得: 日本語などのホスト名の大文字・小文字と全角のそろえは、よく使う範囲だけ。つなぐ先のアドレスは必ず調べるので、守りは同じ
 - 外の取得: 証明書の名前が違うときの文面は OpenSSL のもの
+- 外の取得: 認証局は OS が信頼するもの (Node 版は Node が同梱するもの)。Windows は、手元に無い認証局を要るときに取り寄せるので、初めての相手では数秒待つことがある。
+  取り寄せを止める設定 (`DisableRootAutoUpdate`) の PC では、手元に無い認証局の相手へはつながらない。
+  確かめは Portus の `tls_trust_system_roots` (`lib/portus/spec/feature/tls-system-roots.md`) に任せる
+- MCP とフック: 入力の頭に付いた BOM は読み飛ばす (Windows の PowerShell 5.1 が付ける。Node 版はその行に答えない)
 - ページ情報とドメインの辞書: ページは `net/public_fetch.hpp` を通して取る。公開でないアドレス (名前の引き先と転送先も) には行かず、
   取れなかったときと同じ扱いにする (Node 版は調べない)。転送は 5 回まで (Node 版は 20 回)。ページは書かれた文字コードで読む (Node 版は必ず UTF-8)。
   4 MiB を超えたら頭だけを使う (Node 版は上限なし)。圧縮を断っても圧縮して返す相手は、取れなかったものとする

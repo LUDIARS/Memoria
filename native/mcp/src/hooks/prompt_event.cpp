@@ -6,6 +6,7 @@
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "byte_order_mark.hpp"
 #include "js/coerce.hpp"
 #include "js/text.hpp"
 
@@ -25,6 +26,7 @@ Json or_null(const Json& value) {
 }
 
 std::optional<Json> prompt_event(PromptSource source, std::string_view payload, std::int64_t now_ms) {
+	payload = without_byte_order_mark(payload);
 	Json input;
 	try {
 		input = Json::parse(payload.empty() ? "{}" : payload);

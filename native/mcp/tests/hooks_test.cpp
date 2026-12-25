@@ -25,6 +25,7 @@ TEST(hook_prompt_sources, "依頼のフック: Codex は user_prompt と sid も
 	CHECK_STR(event.at("metadata").at("session_id").as_string(), "s");
 	CHECK_STR(prompt_event(PromptSource::claude_code, R"({"user_prompt":"x"})", 0)->at("content").as_string(), "");
 	CHECK(prompt_event(PromptSource::claude_code, "", 0).has_value());
+	CHECK_STR(prompt_event(PromptSource::claude_code, "\xEF\xBB\xBF{\"prompt\":\"x\"}", 0)->at("content").as_string(), "x");
 	CHECK(!prompt_event(PromptSource::claude_code, "{", 0));
 	CHECK(!prompt_event(PromptSource::claude_code, "null", 0));
 }

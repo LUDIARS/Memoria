@@ -42,6 +42,13 @@ TEST(mcp_backend_down, "MCP: 本体につながらなければ、道具は失敗
 	CHECK(reply_to(R"({"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"memoria://bookmark/1"}})").find("-32603") != std::string::npos);
 }
 
+TEST(mcp_byte_order_mark, "MCP: 最初の行の頭に BOM が付いていても答える (PowerShell 5.1 が付ける)") {
+	std::istringstream input("\xEF\xBB\xBF{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\r\n");
+	std::ostringstream output;
+	serve_stdio(kNowhere, input, output);
+	CHECK_STR(output.str(), "{\"result\":{},\"jsonrpc\":\"2.0\",\"id\":1}\n");
+}
+
 TEST(mcp_stdio, "MCP: 長すぎる行だけを捨て、入力が閉じる前に受けたものには全部答える") {
 	std::istringstream input(std::string(11 * 1024 * 1024, 'x') + "\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"x\"}}\r\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}");
 	std::ostringstream output;

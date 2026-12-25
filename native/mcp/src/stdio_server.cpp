@@ -10,6 +10,7 @@
 
 #include <portus/thread_pool.hpp>
 
+#include "byte_order_mark.hpp"
 #include "protocol.hpp"
 
 namespace memoria::mcp {
@@ -45,7 +46,7 @@ void serve_stdio(const MemoriaClient& memoria, std::istream& input, std::ostream
 	};
 	portus::ThreadPool workers(kWorkers);		//破棄するときに、受けた仕事を終える
 	while (std::optional<std::string> line = read_line(input)) {
-		std::optional<Call> call = read_call(*line);
+		std::optional<Call> call = read_call(without_byte_order_mark(*line));
 		if (!call) continue;
 		const bool is_queued = needs_memoria(*call) && workers.submit([&reply, call = *call] { reply(call); });
 		if (!is_queued) reply(*call);

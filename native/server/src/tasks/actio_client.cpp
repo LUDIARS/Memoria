@@ -23,7 +23,8 @@ constexpr int kFirstRedirect = 300;
 constexpr int kLastRedirect = 399;
 
 constexpr const char* kTooLate = "Actio が時間内に答えません";
-constexpr const char* kNotConfigured = "Actio の番地 (ACTIO_URL) が正しくありません";
+constexpr const char* kNoAddress = "Actio の番地 (ACTIO_URL) が設定されていません";
+constexpr const char* kBadAddress = "Actio の番地 (ACTIO_URL) が正しくありません";
 
 int remaining_ms(const std::optional<WaitUntil>& deadline) {
 	if (!deadline) return kTimeoutMs;
@@ -34,11 +35,11 @@ int remaining_ms(const std::optional<WaitUntil>& deadline) {
 
 std::string service_origin(const EnvLookup& env) {
 	const std::string configured = env("ACTIO_URL").value_or("");
-	if (configured.empty()) throw ActioFailure("ACTIO_URL is required (provided by the Actio Excubitor catalog)", kNotConfigured);
+	if (configured.empty()) throw ActioFailure("ACTIO_URL is required (provided by the Actio Excubitor catalog)", kNoAddress);
 	const std::optional<net::WebUrl> url = net::parse_web_url(configured);
-	if (!url) throw ActioFailure("ACTIO_URL is not a URL", kNotConfigured);
+	if (!url) throw ActioFailure("ACTIO_URL is not a URL", kBadAddress);
 	if (!net::is_http(*url) || !url->username.empty() || !url->password.empty()) {
-		throw ActioFailure("ACTIO_URL must be an HTTP(S) service URL without credentials", kNotConfigured);
+		throw ActioFailure("ACTIO_URL must be an HTTP(S) service URL without credentials", kBadAddress);
 	}
 	return url->origin();
 }
