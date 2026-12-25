@@ -203,7 +203,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  }),
 	  rule_engine_(database_),
 	  rain_alert_(weather_deps(), notifier(), log_),
-	  morning_briefing_(weather_deps(), notifier(), log_),
+	  briefings_(weather_deps(), ledger_),
+	  morning_briefing_(database_, briefings_, notifier(), log_),
 	  briefing_schedule_(briefing_materials(), briefing_to_discord(), ledger_, log_),
 	  rail_board_(rail_status::kanto_page_loader(shared::read_env, is_stopping_), log_, portus::now_ms),
 	  home_watcher_(home_notice_deps()),
@@ -582,7 +583,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, llm::routes(database_, config_, shared::read_env));
 	http::append(local, jobs::routes(queues_));
 	http::append(local, weather::forecast_routes(weather_deps()));
-	http::append(local, weather::ensemble_routes(weather_deps()));
+	http::append(local, weather::ensemble_routes(weather_deps(), briefings_, ledger_));
 	http::append(local, blackbox::routes(database_, rule_engine_, { weather::kWillRainDomain, weather::kLikelyPlaceDomain }));
 	http::append(local, transit::routes(database_, shared::read_env, is_stopping_));
 	http::append(local, staleness::routes(database_));

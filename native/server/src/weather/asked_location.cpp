@@ -24,8 +24,12 @@ std::optional<double> finite_number(const std::optional<std::string>& text) {
 
 }
 
+bool is_enabled(db::SharedDatabase& database) {
+	return settings::feature_enabled(database.with(settings::load), "weather_enabled");
+}
+
 std::optional<portus::Reply> refuse_when_disabled(db::SharedDatabase& database) {
-	if (settings::feature_enabled(database.with(settings::load), "weather_enabled")) return std::nullopt;
+	if (is_enabled(database)) return std::nullopt;
 	return http::error_reply("weather feature disabled", 404);
 }
 
@@ -37,7 +41,11 @@ std::optional<geo::Point> location_query(const portus::RequestContext& ctx) {
 }
 
 std::optional<AskedLocation> asked_location(db::SharedDatabase& database, const portus::RequestContext& ctx) {
-	if (const std::optional<geo::Point> at = location_query(ctx)) return AskedLocation{ *at, "query" };
+	return asked_location(database, location_query(ctx));
+}
+
+std::optional<AskedLocation> asked_location(db::SharedDatabase& database, const std::optional<geo::Point>& wanted) {
+	if (wanted) return AskedLocation{ *wanted, "query" };
 	return database.with([](db::Database& db) -> std::optional<AskedLocation> {
 		if (const std::optional<geo::Point> at = fixed_location(settings::load(db))) return AskedLocation{ *at, "fixed" };
 		if (const std::optional<geo::Point> at = latest_gps(db)) return AskedLocation{ *at, "gps" };

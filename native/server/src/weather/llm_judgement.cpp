@@ -62,7 +62,7 @@ Judgement read_judgement(const std::string& reply, const JudgementRequest& reque
 Judgement ask_judgement(llm::Runner& llm, const JudgementRequest& request) {
 	std::string reply;
 	try {
-		reply = llm.run({ .task = request.task, .prompt = request.prompt, .tools = {}, .timeout_ms = kTimeoutMs });
+		reply = llm.run({ .task = request.task, .prompt = request.prompt, .tools = {}, .timeout_ms = kTimeoutMs, .stop = request.stop });
 	} catch (const std::exception&) {
 		return request.fallback;		//失敗の理由は LLM の側のログに残る
 	}

@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "blackbox/decisions.hpp"
+#include "chains/side_by_side.hpp"
 #include "js/coerce.hpp"
 #include "js/local_time.hpp"
 #include "settings/store.hpp"
@@ -19,6 +20,13 @@ namespace memoria::server::weather {
 using portus::Json;
 
 namespace {
+
+const chains::Part kEnsemble{ .name = "ensemble", .failure = "storage-failed", .effect = portus::UnitEffect::committed };
+const chains::Part kJudge{ .name = "judge", .failure = "judgement-failed", .after = "ensemble", .effect = portus::UnitEffect::committed };
+
+chains::Part part_of(const Target& target) {
+	return { .name = "place", .key = target.name, .is_required = false, .failure = "storage-failed", .after = "places", .effect = portus::UnitEffect::committed };
+}
 
 bool is_rainy(const BriefingEntry& entry) {
 	return entry.verdict.is_rain;
@@ -72,17 +80,37 @@ std::string rain_line(const BriefingEntry& entry) {
 
 }
 
-Briefing build_briefing(const WeatherDeps& deps, std::int64_t now_ms) {
+Briefing build_briefing(WeatherDeps deps, const BriefingPlan& plan, chains::Step& step) {
+	deps.stop = step.stop();
 	const double threshold = weather_settings(deps.database.with(settings::load)).agreement_threshold;
-	Briefing briefing{ .date = js::local_date(now_ms), .entries = {} };
-	for (const Target& target : resolve_targets(deps, now_ms)) {
-		const EnsembleRun run = run_ensemble(deps, target.at, target.name, now_ms);
-		RainVerdict verdict = judge_rain(deps, {
-			.place = target.name, .date = briefing.date, .hours = hours_for_day(run.hours, briefing.date, now_ms),
-			.month = js::local_time(now_ms).month, .agreement_threshold = threshold,
+	Briefing briefing{ .date = js::local_date(plan.now_ms), .entries = {} };
+	const std::vector<Target> targets = resolve_targets(deps, plan.now_ms, step);
+	for (const Target& target : targets) step.plan(part_of(target));
+
+	std::vector<std::optional<BriefingEntry>> found(targets.size());
+	chains::side_by_side(targets.size(), plan.places_at_once, [&](std::size_t i) {
+		const Target& target = targets[i];
+		(void)step.attempt(part_of(target), [&](chains::Step& place) {
+			place.plan(kEnsemble);
+			place.plan(kJudge);
+			const EnsembleRun run = place.run(kEnsemble, [&](chains::Step& unit) {
+				return run_ensemble(deps, { .at = target.at, .label = target.name, .now_ms = plan.now_ms, .needs_answer = plan.needs_answer }, unit);
+			});
+			RainVerdict verdict = place.run(kJudge, [&](chains::Step&) {
+				return judge_rain(deps, {
+					.place = target.name, .date = briefing.date, .hours = hours_for_day(run.hours, briefing.date, plan.now_ms),
+					.month = js::local_time(plan.now_ms).month, .agreement_threshold = threshold,
+				});
+			});
+			found[i] = BriefingEntry{ target.name, kind_text(target), std::move(verdict), run.answered, run.failed };
+			place.result(Json::object({ { "entry", without_decimals(entry_json(*found[i])) } }));
 		});
-		briefing.entries.push_back({ target.name, kind_text(target), std::move(verdict), run.answered, run.failed });
+	});
+	for (std::optional<BriefingEntry>& entry : found) {
+		if (entry) briefing.entries.push_back(*std::move(entry));
+		else ++briefing.failed_places;
 	}
+	if (!targets.empty() && briefing.entries.empty()) throw chains::Failure("no-source", true, "どの場所の予報も確かめられませんでした", portus::UnitEffect::unknown);
 	return briefing;
 }
 
@@ -99,7 +127,7 @@ std::optional<BriefingMessage> briefing_message(const Briefing& briefing, bool n
 	std::vector<BriefingEntry> rainy;
 	std::ranges::copy_if(briefing.entries, std::back_inserter(rainy), is_rainy);
 	if (rainy.empty()) {
-		if (!notify_when_clear) return std::nullopt;
+		if (!notify_when_clear || briefing.entries.empty()) return std::nullopt;
 		return BriefingMessage{ "☀️ 今日は雨の心配なし", joined_places(briefing.entries, " / ") + " とも降水予報なし" };
 	}
 	std::string body;

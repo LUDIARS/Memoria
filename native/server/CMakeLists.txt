@@ -769,6 +769,7 @@ add_library(memoria_server_core STATIC
 	src/user_apps/trends.cpp
 	src/weather/asked_location.cpp
 	src/weather/briefing.cpp
+	src/weather/briefing_maker.cpp
 	src/weather/codes.cpp
 	src/weather/ensemble.cpp
 	src/weather/ensemble_routes.cpp
@@ -1009,6 +1010,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/ui_text_test.cpp
 		tests/ui_userapps_test.cpp
 		tests/uptime_tracker_test.cpp
+		tests/weather_chain_test.cpp
 		tests/weather_test.cpp
 		tests/wifi_locator_test.cpp
 		tests/workplaces_test.cpp

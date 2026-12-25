@@ -109,6 +109,8 @@
 | `0x1820`、`0x1821` | [`repo.create`](repo.md#repocreate)、[`repo.refresh`](repo.md#reporefresh) |
 | `0x1822` | [`repo.refresh-all`](repo.md#reporefresh-all) |
 | `0x1828` | [`trend.github.read`](misc.md#trendgithubread) |
+| `0x1830`、`0x1831` | [`weather.ensemble.make`](weather.md#weatherensemblemake)、[`weather.target.resolve`](weather.md#weathertargetresolve) |
+| `0x1832` | [`weather.briefing.make`](weather.md#weatherbriefingmake) |
 
 ## テスト
 
