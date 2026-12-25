@@ -3,18 +3,21 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstddef>
 #include <exception>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 
-#include <lapilli/url.hpp>
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
 #include "http/reply.hpp"
 #include "http/request.hpp"
+#include "http/retry_key.hpp"
 #include "js/coerce.hpp"
 #include "repo_watch/store.hpp"
 
@@ -26,6 +29,8 @@ using portus::RequestContext;
 
 namespace {
 
+constexpr std::chrono::seconds kMaxWait{ 9 };		//1 つの要求で Actio を待つ、全部の往復の合計。相手は 10 秒より長く待つ
+constexpr std::size_t kKeptRequests = 1000;
 constexpr double kDefaultLimit = 100;
 constexpr double kMaxLimit = 200;
 constexpr std::array<std::string_view, 3> kStatuses = { "todo", "doing", "done" };
@@ -38,6 +43,11 @@ std::optional<std::string> one_of(const std::array<std::string_view, N>& allowed
 
 Json trimmed_text(const Json& value) {
 	return Json(portus::ecma_trim(value.as_string()));
+}
+
+Reply upstream_failure(const RequestContext& ctx, const ActioFailure& failure) {
+	ctx.log.error(std::string("Actio failed: ") + failure.what());
+	return http::error_reply(failure.reason(), 502);
 }
 
 Json listed(const JournalDeps& deps, const RequestContext& ctx) {
@@ -56,6 +66,8 @@ Reply list(const JournalDeps& deps, const RequestContext& ctx) {
 		reply = http::json_reply(listed(deps, ctx));
 	} catch (const http::BadQuery&) {
 		throw;
+	} catch (const ActioFailure& failure) {
+		reply = upstream_failure(ctx, failure);
 	} catch (const std::exception& error) {
 		//下の見出しを、失敗の応答にも付けるために、ここで受ける
 		ctx.log.error(std::string("handler failed: ") + error.what());
@@ -81,17 +93,28 @@ Reply add_category(const JournalDeps& deps, const RequestContext& ctx) {
 }
 
 Reply remove_category(const JournalDeps& deps, const RequestContext& ctx) {
-	//Node 版は、もう戻してある名前をもう一度戻す。戻せない % があれば失敗する
-	const std::optional<std::string> name = lapilli::url::decode_uri_component(http::text_param(ctx, "name"));
-	if (!name) return http::internal_error_reply();
-	deps.tasks.remove_category(*name);
+	deps.tasks.remove_category(http::text_param(ctx, "name"));
 	return http::json_reply(Json::object({ { "items", deps.tasks.categories() } }));
 }
 
-Reply create(const JournalDeps& deps, const RequestContext& ctx) {
+//同じ鍵の 2 度目は、Actio が前に作ったものを返す。日記と記録には、もう残してあれば足さない
+Json create_once(const JournalDeps& deps, http::SeenRequests& seen, const std::string& key, Json input) {
+	input.set("source_ref", key);
+	if (!seen.add(key)) return deps.tasks.insert(input);
+	try {
+		return create_task(deps, input, portus::now_ms());
+	} catch (...) {
+		seen.forget(key);
+		throw;
+	}
+}
+
+Reply create(const JournalDeps& deps, http::SeenRequests& seen, const RequestContext& ctx) {
 	const Json body = http::read_json_object(ctx);
 	const std::string title = js::trimmed(body.at("title"));
 	if (title.empty()) return http::error_reply("title required", 400);
+	const Json& key = body.at("request_key");
+	if (!key.is_null() && !http::is_retry_key(key)) return http::error_reply("request_key must be 1-128 characters of letters, digits, '.', '_', ':' or '-'", 400);
 	const Json input = Json::object({
 		{ "title", title },
 		{ "details", js::trimmed(body.at("details")) },
@@ -102,7 +125,7 @@ Reply create(const JournalDeps& deps, const RequestContext& ctx) {
 		{ "share_actio", js::truthy(body.at("share_actio")) },
 		{ "category", body.at("category").is_string() ? trimmed_text(body.at("category")) : Json() },
 	});
-	return http::json_reply(Json::object({ { "task", create_task(deps, input, portus::now_ms()) } }), 201);
+	return http::json_reply(Json::object({ { "task", key.is_null() ? create_task(deps, input, portus::now_ms()) : create_once(deps, seen, key.as_string(), input) } }), 201);
 }
 
 //受け付ける項目だけを、決まった順に
@@ -146,16 +169,23 @@ Reply share(const JournalDeps& deps, const RequestContext& ctx) {
 }
 
 http::Routes routes(JournalDeps deps) {
-	using Handler = Reply (*)(const JournalDeps&, const RequestContext&);
-	const auto route = [&deps](const char* method, const char* path, Handler handler) {
-		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
+	const auto route = [&deps](const char* method, const char* path, auto handler) {
+		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) {
+			const ActioTasks hurried = deps.tasks.until(std::chrono::steady_clock::now() + kMaxWait);
+			try {
+				return handler(JournalDeps{ deps.database, hurried, deps.note_in_diary, deps.record }, ctx);
+			} catch (const ActioFailure& failure) {
+				return upstream_failure(ctx, failure);
+			}
+		});
 	};
+	const auto create_new = [seen = std::make_shared<http::SeenRequests>(kKeptRequests)](const JournalDeps& journal, const RequestContext& ctx) { return create(journal, *seen, ctx); };
 	return {
 		route("GET", "/api/tasks", list),
 		route("GET", "/api/tasks/categories", categories),
 		route("POST", "/api/tasks/categories", add_category),
 		route("DELETE", "/api/tasks/categories/{name}", remove_category),
-		route("POST", "/api/tasks", create),
+		route("POST", "/api/tasks", create_new),
 		route("PATCH", "/api/tasks/{id}", change),
 		route("DELETE", "/api/tasks/{id}", remove),
 		route("POST", "/api/tasks/{id}/share/actio", share),

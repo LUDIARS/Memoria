@@ -1,6 +1,6 @@
 // 画面: タスク。Actio は偽物で、両方の本体に 1 つずつ立て、書き込みの要求の並びを比べる (画面は、読む要求の数が API と違う)
 import { actioTask, callDifferences, startActioPair } from '../lib/fake-actio.mjs';
-import { both, open } from '../lib/screens.mjs';
+import { both, fixRow as withoutScreens, open } from '../lib/screens.mjs';
 
 const BOARD = '/ui/tasks/board';
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
@@ -21,8 +21,7 @@ function seed(db) {
   `);
 }
 const fixDiary = (row) => ({ ...row, notes: row.notes?.replace(/^\d\d:\d\d /gm, '<HH:MM> ') });
-const withoutScreens = ({ id, ...row }) => (row.path.startsWith('/ui/') ? null : row);
-const fixRow = (table, row) => (table === 'diary_entries' ? fixDiary(row) : table === 'app_http_errors' ? withoutScreens(row) : row);
+const fixRow = (table, row) => (table === 'diary_entries' ? fixDiary(row) : table === 'app_http_errors' ? withoutScreens(table, row) : row);
 
 const LOOKING = [
   open('/ui/tasks', { shows: ['data-load="/ui/tasks/board"', '読み込んでいます'] }), open('/ui/tasks?category=x&open=3', { shows: ['data-load="/ui/tasks/board?category=x&amp;open=3"'] }),
@@ -70,5 +69,5 @@ export const setup = scenario({ tasks: TASKS }, [...LOOKING, ...CHANGING]);
 export const variants = [
   { name: 'many', setup: scenario({ tasks: Array.from({ length: 230 }, (_, i) => old(i + 1, { status: i < 210 ? 'open' : 'done' })) }, [both('GET', '/api/tasks?kind=all&limit=200', undefined, { path: BOARD, shows: ['200 件までを出しています'] }), open(`${BOARD}?menu=done`, { shows: ['id="task-230"'], hides: ['件までを出しています'] })]) },
   { name: 'empty', setup: scenario({}, [open(BOARD, { shows: ['対象のタスクはありません'], hides: ['task-goals'] })]) },
-  { name: 'down', setup: scenario({ answer: () => [503, { error: 'x' }] }, [both('GET', '/api/tasks?kind=all', undefined, { path: BOARD, status: 500, shows: ['id="failure"'] }), open('/ui/tasks', { shows: ['data-load'] })]) },
+  { name: 'down', setup: scenario({ answer: () => [503, { error: 'x' }] }, [both('GET', '/api/tasks?kind=all', undefined, { path: BOARD, status: 502, shows: ['id="failure"', 'Actio が 503 を返しました'] }), open('/ui/tasks', { shows: ['data-load'] })]) },
 ];

@@ -8,7 +8,7 @@
       "pathPattern": "^native/server/src/(?:furusato)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:furusato_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:furusato_chain_test|furusato_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"furusato-gifts\" domain: ふるさと納税の寄付と返礼品の記録。返礼品の状態、到着の知らせ、限度額の目安、品のおすすめ、ブックマークからの取り込みを持つ。Node 版ではユーザーアプリの 1 つだった。",

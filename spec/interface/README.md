@@ -449,7 +449,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`config.llm.edit`](config.md#configllmedit) | `PATCH /api/llm/config` | 単発 | 1000 / - | あり | `browser` |
 | [`config.maps.read`](config.md#configmapsread) | `GET /api/maps/config` | 単発 | 1000 / - | なし | `browser` |
 | [`config.maps.edit`](config.md#configmapsedit) | `PATCH /api/maps/config` | 単発 | 1000 / - | あり | `browser` |
-| [`config.maps.find`](config.md#configmapsfind) | `POST /api/maps/config/auto-fetch` | チェーン (運び方は未確定) | 1000 / 310000 | あり | `browser` |
+| [`config.maps.find`](config.md#configmapsfind) | `POST /api/maps/config/auto-fetch` | チェーン | 1000 / 310000 | あり | `browser` |
 | [`config.tracks.read`](config.md#configtracksread) | `GET /api/tracks/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`config.tracks.edit`](config.md#configtracksedit) | `PATCH /api/tracks/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`config.setup-doc.list`](config.md#configsetup-doclist) | `GET /api/setup-docs` | 単発 | 1000 / - | なし | `browser` |
@@ -465,16 +465,16 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`packet.summary.read`](packet-monitor.md#packetsummaryread) | `GET /api/packet-monitor/summary` | チェーン (運び方は未確定) | 1000 / 100000 | なし | `browser` |
+| [`packet.summary.read`](packet-monitor.md#packetsummaryread) | `GET /api/packet-monitor/summary` | チェーン | 1000 / 100000 | なし | `browser` |
 | [`packet.service.list`](packet-monitor.md#packetservicelist) | `GET /api/packet-monitor/well-known` | 単発 | 1000 / - | なし | `browser` |
 | [`packet.process.list`](packet-monitor.md#packetprocesslist) | `GET /api/packet-monitor/processes` | 単発 | 10000 / - | なし | `browser` |
 | [`packet.registered.list`](packet-monitor.md#packetregisteredlist) | `GET /api/packet-monitor/registered` | 単発 | 1000 / - | なし | `browser` |
 | [`packet.registered.add`](packet-monitor.md#packetregisteredadd) | `POST /api/packet-monitor/registered` | 単発 | 1000 / - | あり | `browser` |
 | [`packet.registered.remove`](packet-monitor.md#packetregisteredremove) | `DELETE /api/packet-monitor/registered/{key}` | 単発 | 1000 / - | あり | `browser` |
 | [`packet.name.lookup`](packet-monitor.md#packetnamelookup) | `POST /api/packet-monitor/lookup-ptr` | 単発 | 5000 / - | なし | - |
-| [`packet.endpoint.identify`](packet-monitor.md#packetendpointidentify) | `POST /api/packet-monitor/identify-with-ai` | チェーン (運び方は未確定) | 1000 / 100000 | なし | `browser` |
-| [`packet.process.identify`](packet-monitor.md#packetprocessidentify) | `POST /api/packet-monitor/identify-process` | チェーン (運び方は未確定) | 1000 / 100000 | なし | `browser` |
-| [`packet.capture.inspect`](packet-monitor.md#packetcaptureinspect) | `POST /api/packet-monitor/inspect` | チェーン (運び方は未確定) | 1000 / 20000 | あり | `browser` |
+| [`packet.endpoint.identify`](packet-monitor.md#packetendpointidentify) | `POST /api/packet-monitor/identify-with-ai` | チェーン | 1000 / 190000 | なし | `browser` |
+| [`packet.process.identify`](packet-monitor.md#packetprocessidentify) | `POST /api/packet-monitor/identify-process` | チェーン | 1000 / 190000 | なし | `browser` |
+| [`packet.capture.inspect`](packet-monitor.md#packetcaptureinspect) | `POST /api/packet-monitor/inspect` | チェーン | 1000 / 20000 | あり | `browser` |
 
 ### 性格の傾向の共有
 
@@ -510,7 +510,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`furusato.settings.save`](furusato.md#furusatosettingssave) | `POST /plugins/furusato-nozei/api/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`furusato.limit.simulate`](furusato.md#furusatolimitsimulate) | `POST /plugins/furusato-nozei/api/simulate` | 単発 | 1000 / - | なし | `browser` |
 | [`furusato.summary.read`](furusato.md#furusatosummaryread) | `GET /plugins/furusato-nozei/api/summary` | 単発 | 1000 / - | なし | `browser` |
-| [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) | `POST /plugins/furusato-nozei/api/suggest` | チェーン (運び方は未確定) | 1000 / 190000 | あり | `browser` |
+| [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) | `POST /plugins/furusato-nozei/api/suggest` | チェーン | 1000 / 190000 | あり | `browser` |
 | [`furusato.suggestion.latest`](furusato.md#furusatosuggestionlatest) | `GET /plugins/furusato-nozei/api/suggestions/latest` | 単発 | 1000 / - | なし | `browser` |
 | [`furusato.gift.list`](furusato.md#furusatogiftlist) | `GET /plugins/furusato-nozei/api/gifts` | 単発 | 1000 / - | なし | `browser` |
 | [`furusato.gift.create`](furusato.md#furusatogiftcreate) | `POST /plugins/furusato-nozei/api/gifts` | 単発 | 1000 / - | あり | `browser` |
@@ -537,7 +537,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`trend.work.read`](misc.md#trendworkread) | `GET /api/trends/work-hours` | 単発 | 1000 / - | なし | `browser`、`genius` |
 | [`trend.keyword.read`](misc.md#trendkeywordread) | `GET /api/trends/keywords` | 単発 | 1000 / - | なし | `browser` |
 | [`trend.walking.read`](misc.md#trendwalkingread) | `GET /api/trends/gps-walking` | 単発 | 1000 / - | なし | `browser`、`genius` |
-| [`trend.github.read`](misc.md#trendgithubread) | `GET /api/trends/github` | チェーン (運び方は未確定) | 1000 / 90000 | なし | `browser` |
+| [`trend.github.read`](misc.md#trendgithubread) | `GET /api/trends/github` | チェーン | 1000 / 90000 | なし | `browser` |
 | [`recommendation.read`](misc.md#recommendationread) | `GET /api/recommendations` | 単発 | 1000 / - | なし | `browser` |
 | [`recommendation.refuse`](misc.md#recommendationrefuse) | `POST /api/recommendations/not-useful` | 単発 | 1000 / - | あり | `browser` |
 | [`recommendation.run`](misc.md#recommendationrun) | `POST /api/recommendations/run` | チェーン (運び方は未確定) | 1000 / 6060000 | あり | `browser` |
@@ -563,26 +563,26 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`rss.preset.list`](rss.md#rsspresetlist) | `GET /api/rss/presets` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.feed.discover`](rss.md#rssfeeddiscover) | `POST /api/rss/discover` | 単発 | 10000 / - | なし | `browser` |
 | [`rss.feed.list`](rss.md#rssfeedlist) | `GET /api/rss/feeds` | 単発 | 1000 / - | なし | `browser` |
-| [`rss.feed.create`](rss.md#rssfeedcreate) | `POST /api/rss/feeds` | チェーン (運び方は未確定) | 1000 / 340000 | あり | `browser` |
+| [`rss.feed.create`](rss.md#rssfeedcreate) | `POST /api/rss/feeds` | チェーン | 1000 / 340000 | あり | `browser` |
 | [`rss.feed.edit`](rss.md#rssfeededit) | `PATCH /api/rss/feeds/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.feed.delete`](rss.md#rssfeeddelete) | `DELETE /api/rss/feeds/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`rss.feed.refresh`](rss.md#rssfeedrefresh) | `POST /api/rss/feeds/{id}/refresh` | チェーン (運び方は未確定) | 1000 / 340000 | あり | `browser` |
-| [`rss.round.run`](rss.md#rssroundrun) | `POST /api/rss/refresh` | チェーン (運び方は未確定) | 1000 / 1000000 | あり | `browser` |
+| [`rss.feed.refresh`](rss.md#rssfeedrefresh) | `POST /api/rss/feeds/{id}/refresh` | チェーン | 1000 / 340000 | あり | `browser` |
+| [`rss.round.run`](rss.md#rssroundrun) | `POST /api/rss/refresh` | チェーン | 1000 / 1000000 | あり | `browser` |
 | [`rss.settings.read`](rss.md#rsssettingsread) | `GET /api/rss/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.settings.edit`](rss.md#rsssettingsedit) | `PATCH /api/rss/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.article.list`](rss.md#rssarticlelist) | `GET /api/rss/articles` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.article.mark-read`](rss.md#rssarticlemark-read) | `POST /api/rss/articles/{id}/read` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.article.star`](rss.md#rssarticlestar) | `POST /api/rss/articles/{id}/star` | 単発 | 1000 / - | あり | `browser` |
-| [`rss.article.score`](rss.md#rssarticlescore) | `POST /api/rss/articles/{id}/score` | チェーン (運び方は未確定) | 1000 / 35000 | あり | - |
-| [`rss.article.summarize`](rss.md#rssarticlesummarize) | `POST /api/rss/articles/{id}/summarize` | チェーン (運び方は未確定) | 1000 / 60000 | あり | `browser` |
+| [`rss.article.score`](rss.md#rssarticlescore) | `POST /api/rss/articles/{id}/score` | チェーン | 1000 / 35000 | あり | - |
+| [`rss.article.summarize`](rss.md#rssarticlesummarize) | `POST /api/rss/articles/{id}/summarize` | チェーン | 1000 / 60000 | あり | `browser` |
 | [`rss.digest.read`](rss.md#rssdigestread) | `GET /api/rss/digest` | 単発 | 1000 / - | なし | `browser`、`concordia` (画面の部品。4 秒で諦める) |
-| [`rss.digest.make`](rss.md#rssdigestmake) | `POST /api/rss/digest` | チェーン (運び方は未確定) | 1000 / 95000 | あり | `browser` |
-| [`rss.discord.post`](rss.md#rssdiscordpost) | `POST /api/rss/discord-post` | チェーン (運び方は未確定) | 1000 / 130000 | あり | `browser` |
+| [`rss.digest.make`](rss.md#rssdigestmake) | `POST /api/rss/digest` | チェーン | 1000 / 95000 | あり | `browser` |
+| [`rss.discord.post`](rss.md#rssdiscordpost) | `POST /api/rss/discord-post` | チェーン | 1000 / 130000 | あり | `browser` |
 | [`rss.interest.list`](rss.md#rssinterestlist) | `GET /api/rss/interests` | 単発 | 1000 / - | なし | `browser` |
 | [`rss.interest.create`](rss.md#rssinterestcreate) | `POST /api/rss/interests` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.interest.edit`](rss.md#rssinterestedit) | `PATCH /api/rss/interests/{id}` | 単発 | 1000 / - | あり | `browser` |
 | [`rss.interest.delete`](rss.md#rssinterestdelete) | `DELETE /api/rss/interests/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`rss.rescore`](rss.md#rssrescore) | `POST /api/rss/rescore` | チェーン (運び方は未確定) | 1000 / 1560000 | あり | `browser` |
+| [`rss.rescore`](rss.md#rssrescore) | `POST /api/rss/rescore` | チェーン | 1000 / 1560000 | あり | `browser` |
 
 ### 更新の見張り
 
@@ -593,7 +593,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`release.config.read`](release-watch.md#releaseconfigread) | `GET /api/release-watch/config` | 単発 | 1000 / - | なし | `browser` |
 | [`release.config.replace`](release-watch.md#releaseconfigreplace) | `PUT /api/release-watch/config` | 単発 | 1000 / - | あり | `browser` |
 | [`release.digest.read`](release-watch.md#releasedigestread) | `GET /api/release-watch/digest` | 単発 | 1000 / - | なし | `browser` |
-| [`release.refresh`](release-watch.md#releaserefresh) | `POST /api/release-watch/refresh` | チェーン (運び方は未確定) | 1000 / 7200000 | あり | `browser` |
+| [`release.refresh`](release-watch.md#releaserefresh) | `POST /api/release-watch/refresh` | チェーン | 1000 / 7200000 | あり | `browser` |
 
 ### 見ているリポ
 
@@ -604,10 +604,10 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`repo.list`](repo.md#repolist) | `GET /api/repos` | 単発 | 1000 / - | なし | `browser` |
 | [`repo.item.list`](repo.md#repoitemlist) | `GET /api/repos/{id}/items` | 単発 | 1000 / - | なし | - |
 | [`repo.commit.list`](repo.md#repocommitlist) | `GET /api/repos/{id}/commits` | 単発 | 10000 / - | なし | `browser` |
-| [`repo.create`](repo.md#repocreate) | `POST /api/repos` | チェーン (運び方は未確定) | 1000 / 65000 | あり | `browser` |
+| [`repo.create`](repo.md#repocreate) | `POST /api/repos` | チェーン | 1000 / 65000 | あり | `browser` |
 | [`repo.delete`](repo.md#repodelete) | `DELETE /api/repos/{id}` | 単発 | 1000 / - | あり | - |
-| [`repo.refresh`](repo.md#reporefresh) | `POST /api/repos/{id}/refresh` | チェーン (運び方は未確定) | 1000 / 65000 | あり | - |
-| [`repo.refresh-all`](repo.md#reporefresh-all) | `POST /api/repos/refresh` | チェーン (運び方は未確定) | 1000 / 610000 | あり | `browser` |
+| [`repo.refresh`](repo.md#reporefresh) | `POST /api/repos/{id}/refresh` | チェーン | 1000 / 65000 | あり | - |
+| [`repo.refresh-all`](repo.md#reporefresh-all) | `POST /api/repos/refresh` | チェーン | 1000 / 610000 | あり | `browser` |
 
 ### 買い物
 
@@ -618,8 +618,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`shopping.config.read`](shopping.md#shoppingconfigread) | `GET /api/shopping/config` | 単発 | 1000 / - | なし | `browser` |
 | [`shopping.config.replace`](shopping.md#shoppingconfigreplace) | `PUT /api/shopping/config` | 単発 | 1000 / - | あり | `browser` |
 | [`shopping.deal.read`](shopping.md#shoppingdealread) | `GET /api/shopping/deals` | 単発 | 1000 / - | なし | `browser` |
-| [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh) | `POST /api/shopping/deals/refresh` | チェーン (運び方は未確定) | 1000 / 250000 | あり | `browser` |
-| [`shopping.search`](shopping.md#shoppingsearch) | `POST /api/shopping/search` | チェーン (運び方は未確定) | 1000 / 250000 | なし | `browser` |
+| [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh) | `POST /api/shopping/deals/refresh` | チェーン | 1000 / 250000 | あり | `browser` |
+| [`shopping.search`](shopping.md#shoppingsearch) | `POST /api/shopping/search` | チェーン | 1000 / 250000 | なし | `browser` |
 
 ### 支出
 
@@ -627,14 +627,14 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`spending.sync`](spending-log.md#spendingsync) | `POST /api/spending-logs/sync` | チェーン (運び方は未確定) | 1000 / 30000 | あり | `browser` |
+| [`spending.sync`](spending-log.md#spendingsync) | `POST /api/spending-logs/sync` | チェーン | 1000 / 30000 | あり | `browser` |
 | [`spending.record.list`](spending-log.md#spendingrecordlist) | `GET /api/spending-logs` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.stay.read`](spending-log.md#spendingstayread) | `GET /api/spending-logs/stays` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.analytics.read`](spending-log.md#spendinganalyticsread) | `GET /api/spending-logs/analytics` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.advice-settings.read`](spending-log.md#spendingadvice-settingsread) | `GET /api/spending-logs/advice/settings` | 単発 | 1000 / - | なし | `browser` |
 | [`spending.advice-settings.edit`](spending-log.md#spendingadvice-settingsedit) | `PUT /api/spending-logs/advice/settings` | 単発 | 1000 / - | あり | `browser` |
 | [`spending.advice.list`](spending-log.md#spendingadvicelist) | `GET /api/spending-logs/advice` | 単発 | 1000 / - | なし | `browser` |
-| [`spending.advice.make`](spending-log.md#spendingadvicemake) | `POST /api/spending-logs/advice` | チェーン (運び方は未確定) | 1000 / 190000 | あり | `browser` |
+| [`spending.advice.make`](spending-log.md#spendingadvicemake) | `POST /api/spending-logs/advice` | チェーン | 1000 / 190000 | あり | `browser` |
 
 ### タスク
 
@@ -678,11 +678,11 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`weather.snapshot.latest`](weather.md#weathersnapshotlatest) | `GET /api/weather/latest` | 単発 | 1000 / - | なし | - |
 | [`weather.config.read`](weather.md#weatherconfigread) | `GET /api/weather/config` | 単発 | 1000 / - | なし | `browser` |
 | [`weather.config.edit`](weather.md#weatherconfigedit) | `PATCH /api/weather/config` | 単発 | 1000 / - | あり | `browser` |
-| [`weather.ensemble.make`](weather.md#weatherensemblemake) | `GET /api/weather/ensemble` | チェーン (運び方は未確定) | 1000 / 20000 | あり | `browser` |
+| [`weather.ensemble.make`](weather.md#weatherensemblemake) | `GET /api/weather/ensemble` | チェーン | 1000 / 20000 | あり | `browser` |
 | [`weather.ensemble.list`](weather.md#weatherensemblelist) | `GET /api/weather/ensemble/snapshots` | 単発 | 1000 / - | なし | - |
 | [`weather.ensemble.read`](weather.md#weatherensembleread) | `GET /api/weather/ensemble/snapshot/{id}` | 単発 | 1000 / - | なし | - |
-| [`weather.target.resolve`](weather.md#weathertargetresolve) | `GET /api/weather/targets` | チェーン (運び方は未確定) | 1000 / 65000 | あり | - |
-| [`weather.briefing.make`](weather.md#weatherbriefingmake) | `GET /api/weather/briefing` | チェーン (運び方は未確定) | 1000 / 230000 | あり | `browser` |
+| [`weather.target.resolve`](weather.md#weathertargetresolve) | `GET /api/weather/targets` | チェーン | 1000 / 65000 | あり | - |
+| [`weather.briefing.make`](weather.md#weatherbriefingmake) | `GET /api/weather/briefing` | チェーン | 1000 / 480000 | あり | `browser` |
 | [`weather.source.read`](weather.md#weathersourceread) | `GET /api/weather/sources` | 単発 | 1000 / - | なし | `browser` |
 | [`weather.source.edit`](weather.md#weathersourceedit) | `PATCH /api/weather/sources` | 単発 | 1000 / - | あり | `browser` |
 

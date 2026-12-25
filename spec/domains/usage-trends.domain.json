@@ -8,7 +8,7 @@
       "pathPattern": "^native/server/src/(?:trends)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:trends_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:trends_chain_test|trends_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"usage-trends\" domain: 傾向の画面の数。ブックマーク・閲覧・仕事の時間・歩いた距離・GitHub の活動・語を、日ごとの並びにして返す。元の記録は各ドメインが持つ。",

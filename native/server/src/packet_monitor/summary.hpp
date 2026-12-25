@@ -7,6 +7,7 @@
 
 #include <portus/json.hpp>
 
+#include "chains/work.hpp"
 #include "config.hpp"
 #include "packet_monitor/process_traffic.hpp"
 #include "packet_monitor/registered_endpoints.hpp"
@@ -29,7 +30,7 @@ struct SummarySources {
 	ReverseNames& names;
 };
 
-//差し込み口ごとのまとめ。通信の多い順
-[[nodiscard]] portus::Json summarize_adapters(const std::filesystem::path& log_root, const SummaryOptions& options, const SummarySources& sources);
+//差し込み口ごとのまとめ。通信の多い順。step の下に差し込み口ごとの単位を足して、at_once 個ずつ読む。読めないものは飛ばす
+[[nodiscard]] portus::Json summarize_adapters(const std::filesystem::path& log_root, const SummaryOptions& options, const SummarySources& sources, std::size_t at_once, chains::Step& step);
 
 }

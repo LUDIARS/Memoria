@@ -42,8 +42,8 @@ bool Bot::post_briefing(const std::vector<std::string>& parts) {
 	return is_ready_ && discord::post_briefing(live_->desk(), parts);
 }
 
-PostedNews Bot::post_news() {
-	return is_ready_ ? discord::post_news(live_->desk(), deps_.find_digest) : PostedNews{ false, "not_ready" };
+PostedNews Bot::post_news(const FindDigest& find_digest) {
+	return is_ready_ ? discord::post_news(live_->desk(), find_digest) : PostedNews{ false, "not_ready" };
 }
 
 PostedRecommendations Bot::post_recommendations() {

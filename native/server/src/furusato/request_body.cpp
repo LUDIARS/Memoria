@@ -3,7 +3,6 @@
 
 #include <cmath>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 
 #include <lapilli/js_math.hpp>
@@ -17,7 +16,7 @@ using portus::Json;
 
 Json read_body(const portus::RequestContext& ctx) {
 	std::optional<Json> body = http::read_json(ctx);
-	if (body && body->is_null()) throw std::runtime_error("the request body is null");
+	if (body && body->is_null()) throw NullBody();
 	return body ? std::move(*body) : Json::object();
 }
 

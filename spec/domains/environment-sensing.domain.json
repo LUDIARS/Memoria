@@ -20,7 +20,7 @@
       "pathPattern": "^native/server/src/(?:weather|meals|photo_meta)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:weather_test|meals_test|photo_meta_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:meals_test|photo_meta_test|weather_chain_test|weather_test)\\.[^/]+$"
     }
   ]
 }

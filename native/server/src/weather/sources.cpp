@@ -3,9 +3,9 @@
 
 #include <algorithm>
 #include <exception>
-#include <future>
 #include <utility>
 
+#include "chains/side_by_side.hpp"
 #include "js/coerce.hpp"
 #include "weather/provider.hpp"
 #include "weather/source_answers.hpp"
@@ -110,15 +110,24 @@ bool is_available(const SourceInfo& source, const SourceKeys& keys) {
 	return !(source.needs_openweathermap_key && keys.openweathermap.empty()) && !(source.needs_weatherapi_key && keys.weatherapi.empty());
 }
 
-std::vector<SourceForecast> ask_sources(const geo::Point& at, const SourceKeys& keys, const std::vector<std::string>& ids, const EnvLookup& env, const runtime::StopFlag& stop) {
+std::vector<SourceForecast> ask_sources(const geo::Point& at, const SourceKeys& keys, const std::vector<std::string>& ids, const EnvLookup& env, chains::Step& step) {
+	const runtime::StopFlag stop = step.stop();
 	const Call call{ at, keys, env, stop };
-	std::vector<std::future<SourceForecast>> answers;
+	std::vector<const Source*> asked;
 	for (const std::string& id : ids) {
 		const Source* source = find_source(id);
-		if (source && is_available(source->info, keys)) answers.push_back(std::async(std::launch::async, [source, &call] { return ask_one(*source, call); }));
+		if (source && is_available(source->info, keys)) asked.push_back(source);
 	}
-	std::vector<SourceForecast> forecasts;
-	for (std::future<SourceForecast>& answer : answers) forecasts.push_back(answer.get());
+	const auto part_of = [](const Source& source) { return chains::Part{ .name = "source", .key = source.info.id, .is_required = false, .failure = "source-unavailable" }; };
+	for (const Source* source : asked) step.plan(part_of(*source));
+	std::vector<SourceForecast> forecasts(asked.size());
+	chains::side_by_side(asked.size(), asked.size(), [&](std::size_t i) {
+		(void)step.attempt(part_of(*asked[i]), [&](chains::Step& unit) {
+			forecasts[i] = ask_one(*asked[i], call);
+			if (forecasts[i].error) throw chains::Failure("source-unavailable", true, *forecasts[i].error);
+			unit.result(portus::Json::object({ { "points", forecasts[i].points.size() } }));
+		});
+	});
 	return forecasts;
 }
 

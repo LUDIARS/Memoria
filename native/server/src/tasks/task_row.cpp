@@ -3,13 +3,13 @@
 
 #include <algorithm>
 #include <optional>
-#include <stdexcept>
 #include <string>
 
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
 #include "js/plain_order.hpp"
+#include "tasks/actio_client.hpp"
 #include "tasks/task_ids.hpp"
 
 namespace memoria::server::tasks {
@@ -36,7 +36,7 @@ std::optional<std::int64_t> old_id_of(const Json& task) {
 	const std::optional<std::string_view> digits = old_id_digits(task);
 	if (!digits) return std::nullopt;
 	const double id = portus::js_number(*digits).value_or(0);
-	if (id <= 0 || id > kMaxSafeInteger) throw std::runtime_error("Invalid legacy task ID");
+	if (id <= 0 || id > kMaxSafeInteger) throw ActioFailure("Invalid legacy task ID", kUnreadable);
 	return static_cast<std::int64_t>(id);
 }
 
@@ -44,7 +44,7 @@ const char* status_of(const std::string& status) {
 	if (status == "open") return "todo";
 	if (status == "in_progress" || status == "blocked") return "doing";
 	if (status == "done" || status == "cancelled") return "done";
-	throw std::runtime_error("Unknown Actio task status");
+	throw ActioFailure("Unknown Actio task status", kUnreadable);
 }
 
 //無い項目はキーごと出さない (JSON.stringify が undefined を落とすのと同じ)
@@ -58,7 +58,7 @@ int rank_of(const Json& row) {
 }
 
 const std::string& text_of(const Json& value) {
-	if (!value.is_string()) throw std::runtime_error("Invalid Actio task response");
+	if (!value.is_string()) throw ActioFailure("Invalid Actio task response", kUnreadable);
 	return value.as_string();
 }
 
@@ -85,7 +85,7 @@ bool has_old_id(const Json& task) {
 }
 
 Json to_row(db::Database& db, const Json& task) {
-	if (!task.at("id").is_string() || !task.at("title").is_string()) throw std::runtime_error("Invalid Actio task response");
+	if (!task.at("id").is_string() || !task.at("title").is_string()) throw ActioFailure("Invalid Actio task response", kUnreadable);
 	const char* status = status_of(task.at("status").as_string());
 	const std::int64_t id = local_id(db, task.at("id").as_string(), old_id_of(task));
 	Json row = Json::object({ { "id", id }, { "title", task.at("title") } });

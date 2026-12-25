@@ -17,6 +17,8 @@
 #include <memoria/shared/path_text.hpp>
 #include <portus/text.hpp>
 
+#include "chains/fitting.hpp"
+#include "chains/side_by_side.hpp"
 #include "js/coerce.hpp"
 #include "packet_monitor/capture_log.hpp"
 #include "packet_monitor/endpoint_groups.hpp"
@@ -63,6 +65,15 @@ Json hints_view(const Counts& hints, std::size_t limit) {
 	return out;
 }
 
+constexpr std::size_t kMostAdapters = 200;		//1 つのチェーンに入る単位の数に収める
+
+//単位の結果。宛先の一覧は、入るところまで
+Json shown(const Json& view) {
+	Json out = view;
+	for (const char* side : { "outbound", "inbound" }) out.set(side, chains::fitting_items(view.at(side), chains::kFittingBytes / 2));
+	return out;
+}
+
 struct Adapter {
 	Json view;
 	std::int64_t packets = 0;
@@ -106,10 +117,27 @@ std::optional<fs::path> find_log_root(const EnvLookup& env) {
 	return is_there(under_home) ? std::optional(under_home) : std::nullopt;
 }
 
-Json summarize_adapters(const fs::path& log_root, const SummaryOptions& options, const SummarySources& sources) {
-	std::vector<Adapter> adapters;
+Json summarize_adapters(const fs::path& log_root, const SummaryOptions& options, const SummarySources& sources, std::size_t at_once, chains::Step& step) {
+	struct Found {
+		fs::path dir;
+		Json meta;
+	};
+	std::vector<Found> found;
 	for (const fs::path& dir : adapter_dirs(log_root)) {
-		if (const std::optional<Json> meta = read_meta(dir)) adapters.push_back(summarize(dir, *meta, options, sources));
+		if (std::optional<Json> meta = read_meta(dir); meta && found.size() < kMostAdapters) found.push_back({ dir, std::move(*meta) });
+	}
+	const auto part_of = [](const Found& one) { return chains::Part{ .name = "adapter", .key = shared::utf8_from_path(one.dir.filename()), .is_required = false, .failure = "log-unreadable" }; };
+	for (const Found& one : found) step.plan(part_of(one));
+	std::vector<std::optional<Adapter>> read(found.size());
+	chains::side_by_side(found.size(), at_once, [&](std::size_t i) {
+		(void)step.attempt(part_of(found[i]), [&](chains::Step& unit) {
+			read[i] = summarize(found[i].dir, found[i].meta, options, sources);
+			unit.result(shown(read[i]->view));
+		});
+	});
+	std::vector<Adapter> adapters;
+	for (std::optional<Adapter>& one : read) {
+		if (one) adapters.push_back(std::move(*one));
 	}
 	std::ranges::stable_sort(adapters, std::ranges::greater{}, &Adapter::packets);
 	Json out = Json::array();

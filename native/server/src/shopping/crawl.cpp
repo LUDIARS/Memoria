@@ -2,18 +2,18 @@
 #include "shopping/crawl.hpp"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <exception>
 #include <iterator>
 #include <stdexcept>
 #include <string_view>
-#include <thread>
 #include <utility>
 
 #include <lapilli/url.hpp>
 #include <portus/util.hpp>
 
+#include "chains/fitting.hpp"
+#include "chains/side_by_side.hpp"
 #include "charset/decode.hpp"
 #include "js/text.hpp"
 #include "js/utf8.hpp"
@@ -116,34 +116,25 @@ bool is_cheaper(const Offer& left, const Offer& right) {
 	return left_total ? *left_total < *right_total : left.price_yen < right.price_yen;
 }
 
-Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, const runtime::StopFlag& stop) {
+Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, chains::Step& step, const net::PublicNetwork& network) {
+	const auto part_of = [](const Source& source) { return chains::Part{ .name = "shop", .key = source.id, .is_required = false, .failure = "shop-unreachable" }; };
+	for (const Source& source : sources) step.plan(part_of(source));
 	std::vector<Outcome> outcomes(sources.size());
-	std::atomic<std::size_t> next = 0;
-	std::atomic<bool> is_stopped = false;
-	const auto work = [&] {
-		for (std::size_t i = next++; i < sources.size() && !is_stopped; i = next++) {
-			try {
-				std::vector<Offer> offers = crawl_source(sources[i], query, stop);
-				if (query) std::ranges::stable_sort(offers, is_cheaper);
-				if (offers.size() > max_per_source) offers.erase(offers.begin() + static_cast<std::ptrdiff_t>(max_per_source), offers.end());
-				outcomes[i].offers = std::move(offers);
-			} catch (const std::exception& error) {
-				outcomes[i].failure = failure_message(error.what());
-			} catch (const runtime::Stopped&) {
-				is_stopped = true;
-			}
-		}
-	};
-	{
-		std::vector<std::jthread> workers;
-		for (std::size_t i = 0; i < std::min(kMaxConcurrent, sources.size()); ++i) workers.emplace_back(work);
-	}
-	if (is_stopped) throw runtime::Stopped{};
+	chains::side_by_side(sources.size(), kMaxConcurrent, [&](std::size_t i) {
+		const std::optional<std::string> problem = step.attempt(part_of(sources[i]), [&](chains::Step& unit) {
+			std::vector<Offer> offers = crawl_source(sources[i], query, unit.stop(), network);
+			if (query) std::ranges::stable_sort(offers, is_cheaper);
+			if (offers.size() > max_per_source) offers.erase(offers.begin() + static_cast<std::ptrdiff_t>(max_per_source), offers.end());
+			if (!query && offers.empty()) throw chains::Failure("no-offers", false, "商品を抽出できませんでした");
+			unit.result(Json::object({ { "count", offers.size() }, { "offers", chains::fitting_items(to_json(offers)) } }));
+			outcomes[i].offers = std::move(offers);
+		});
+		if (problem) outcomes[i].failure = failure_message(*problem);
+	});
 
 	Crawled out{ {}, Json::array() };
 	for (std::size_t i = 0; i < sources.size(); ++i) {
 		Outcome& outcome = outcomes[i];
-		if (!outcome.failure && !query && outcome.offers.empty()) outcome.failure = "商品を抽出できませんでした";
 		if (outcome.failure) out.failures.push_back(Json::object({ { "sourceId", sources[i].id }, { "sourceName", sources[i].name }, { "message", *outcome.failure } }));
 		out.offers.insert(out.offers.end(), std::make_move_iterator(outcome.offers.begin()), std::make_move_iterator(outcome.offers.end()));
 	}

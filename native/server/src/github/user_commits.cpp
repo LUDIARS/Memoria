@@ -2,7 +2,7 @@
 #include "github/user_commits.hpp"
 
 #include <algorithm>
-#include <chrono>
+#include <iterator>
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
@@ -47,18 +47,25 @@ Commit read_commit(const std::string& repo, const Json& item) {
 	};
 }
 
-std::vector<Commit> user_commits(const CommitQuery& query) {
+std::optional<std::vector<Commit>> repo_commits(const CommitQuery& query, const std::string& repo, Clock::time_point deadline) {
 	const ApiClient client = { .base = query.api_base, .token = query.token, .user_agent = "Memoria-diary/0.1", .stop = query.stop };
-	const Clock::time_point deadline = Clock::now() + kTotalTimeout;
 	const std::string conditions = "/commits?author=" + portus::percent_encode_component(query.user) + "&since=" + portus::percent_encode_component(query.since)
 		+ "&until=" + portus::percent_encode_component(query.until) + "&per_page=100";
+	const portus::FetchResponse response = get(client, "/repos/" + repo + conditions, deadline);
+	if (!response.ok()) return std::nullopt;
+	const Json items = Json::parse(portus::utf8_decode_lossy(response.body));
+	if (!items.is_array()) throw std::runtime_error("GitHub: the list of commits is not an array");
+	std::vector<Commit> commits;
+	for (const Json& item : items.items()) commits.push_back(read_commit(repo, item));
+	return commits;
+}
+
+std::vector<Commit> user_commits(const CommitQuery& query) {
+	const Clock::time_point deadline = Clock::now() + kTotalTimeout;
 	std::vector<Commit> commits;
 	for (const std::string& repo : query.repos) {
-		const portus::FetchResponse response = get(client, "/repos/" + repo + conditions, deadline);
-		if (!response.ok()) continue;
-		const Json items = Json::parse(portus::utf8_decode_lossy(response.body));
-		if (!items.is_array()) throw std::runtime_error("GitHub: the list of commits is not an array");
-		for (const Json& item : items.items()) commits.push_back(read_commit(repo, item));
+		std::optional<std::vector<Commit>> found = repo_commits(query, repo, deadline);
+		if (found) commits.insert(commits.end(), std::make_move_iterator(found->begin()), std::make_move_iterator(found->end()));
 	}
 	return commits;
 }

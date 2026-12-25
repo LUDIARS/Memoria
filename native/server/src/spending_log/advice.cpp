@@ -30,19 +30,17 @@ Prepared prepare(db::Database& db, const AdviceRequest& request) {
 	if (!settings.has_consent) throw NoConsent("消費傾向の LLM 分析は未同意です (spending_advice.consent を有効にしてください)");
 	//同意していても、広い範囲の付いた行だけを使う (同意を取り消した後に残った行を混ぜない)
 	const Json records = list_records(db, { .date_from = request.range.from, .date_to = request.range.to, .relay_scope = kDiaryAndAdvice });
-	if (records.items().empty()) throw std::runtime_error("対象期間に助言へ渡せる支出ログがありません");
+	if (records.items().empty()) throw chains::Failure("no-records", false, "対象期間に助言へ渡せる支出ログがありません");
 	Json analytics = analyze(records, request.currency, request.range);
-	if (analytics.at("record_count").as_number() == 0) throw std::runtime_error("対象期間に " + request.currency + " の支出ログがありません");
+	if (analytics.at("record_count").as_number() == 0) throw chains::Failure("no-records", false, "対象期間に " + request.currency + " の支出ログがありません");
 	return { std::move(settings), std::move(analytics) };
 }
 
-}
-
-Json make_advice(db::SharedDatabase& database, const AdviceRequest& request, const runtime::StopFlag& stop) {
-	const auto [settings, analytics] = database.with([&](db::Database& db) { return prepare(db, request); });
+Json compose(db::SharedDatabase& database, const Prepared& prepared, const runtime::StopFlag& stop) {
+	const auto& [settings, analytics] = prepared;
 	const LocalAnswer answer = ask_local_llm({ settings.base_url, settings.model, advice_system_prompt(), advice_prompt(analytics) }, stop);
 	const std::string generated_at = js::iso_string(static_cast<double>(portus::now_ms()));
-	const std::int64_t id = database.with([&](db::Database& db) {
+	const std::int64_t id = database.with([&, &settings = settings, &analytics = analytics](db::Database& db) {
 		return db::execute(db, R"sql(INSERT INTO spending_advice_reports (
       date_from, date_to, currency, provider_label, model, analytics_json, advice_markdown, record_count, generated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?))sql",
@@ -54,6 +52,21 @@ Json make_advice(db::SharedDatabase& database, const AdviceRequest& request, con
 		{ "provider_label", answer.provider_label }, { "model", settings.model }, { "analytics", analytics }, { "advice_markdown", answer.text },
 		{ "record_count", analytics.at("record_count") }, { "generated_at", generated_at },
 	});
+}
+
+}
+
+Json make_advice(db::SharedDatabase& database, const AdviceRequest& request, chains::Step& step) {
+	const chains::Part analyzing{ .name = "analyze", .failure = "storage-failed" };
+	const chains::Part composing{ .name = "compose", .failure = "llm-failed", .after = analyzing.name, .effect = portus::UnitEffect::committed };
+	step.plan(analyzing);
+	step.plan(composing);
+	const Prepared prepared = step.run(analyzing, [&](chains::Step& unit) {
+		Prepared made = database.with([&](db::Database& db) { return prepare(db, request); });
+		unit.result(Json::object({ { "record_count", made.analytics.at("record_count") }, { "currency", made.analytics.at("currency") } }));
+		return made;
+	});
+	return step.run(composing, [&](chains::Step& unit) { return compose(database, prepared, unit.stop()); });
 }
 
 Json list_advice(db::Database& db) {

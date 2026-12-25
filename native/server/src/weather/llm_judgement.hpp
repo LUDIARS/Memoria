@@ -9,6 +9,7 @@
 
 #include "blackbox/engine.hpp"
 #include "llm/runner.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::weather {
 
@@ -18,6 +19,7 @@ struct JudgementRequest {
 	blackbox::Judgement fallback;		//返事が無いか、読めないときの答え。返事に無い項目もここから取る
 	//返事から答えを読む。無ければ nullopt
 	std::function<std::optional<portus::Json>(const portus::Json& reply)> read_output;
+	runtime::StopFlag stop = {};
 };
 
 [[nodiscard]] blackbox::Judgement ask_judgement(llm::Runner& llm, const JudgementRequest& request);

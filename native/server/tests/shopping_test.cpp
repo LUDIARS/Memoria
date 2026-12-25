@@ -2,12 +2,11 @@
 //応答は native/parity/cases/shopping.mjs、ページの読み方は native/parity/shop-samples.mjs で Node 版と比べる。ここは、重なったときと、わざと変えた所
 #include "shopping/collector.hpp"
 
-#include <atomic>
-#include <memory>
 #include <string>
 
 #include "js/date_parse.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "shopping/config_check.hpp"
 #include "shopping/settings.hpp"
 #include "test.hpp"
@@ -58,8 +57,10 @@ TEST(shopping_stop, "買い物: 本体が終わるときは、一覧を書かず
 	db::ensure_all_schemas(db);
 	shopping::save_config(db, config_with("http://no-such-host.invalid/"));
 	db::SharedDatabase database(std::move(db));
-	const auto stop = std::make_shared<std::atomic<bool>>(true);
-	shopping::Collector collector(database, stop);
+	const runtime::TempDir dir("memoria-shopping-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
+	ledger.request_stop();
+	shopping::Collector collector(database, ledger);
 	for (int i = 0; i < 2; ++i) {
 		bool is_stopped = false;
 		try {

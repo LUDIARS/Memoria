@@ -159,7 +159,7 @@ std::string find_tshark(const EnvLookup& env) {
 	return std::filesystem::exists(kUsualTshark, error) ? kUsualTshark : "tshark";
 }
 
-Json inspect(const std::string& tshark, const InspectionRequest& request, const runtime::StopFlag& stop) {
+Inspection inspect(const std::string& tshark, const InspectionRequest& request, const runtime::StopFlag& stop) {
 	const std::string capture_filter = "host " + request.target;
 	const std::string display = display_filter(request.target);
 	const runtime::LaunchSpec spec{
@@ -172,11 +172,12 @@ Json inspect(const std::string& tshark, const InspectionRequest& request, const 
 	const auto capture_time = std::chrono::milliseconds(static_cast<std::int64_t>(request.max_seconds * 1000));
 	const Outcome outcome = run_tshark(spec, capture_time + kStopGrace, stop);
 	const std::string text(portus::ecma_trim(outcome.text));
-	return Json::object({
+	const bool has_failed = text.empty() && (!outcome.is_launched || outcome.exit_code.value_or(0) != 0);
+	return { Json::object({
 		{ "target", request.target }, { "adapter_index", request.adapter_index }, { "bpf_filter", capture_filter }, { "display_filter", display },
 		{ "max_packets", request.max_packets }, { "max_seconds", request.max_seconds }, { "finished_at", portus::iso_time(portus::now_ms()) },
 		{ "packets", count_frames(outcome.text) }, { "text", text }, { "error", failure_of(outcome, !text.empty()) },
-	});
+	}), !has_failed ? "" : outcome.is_launched ? "tshark-failed" : "tshark-missing" };
 }
 
 std::string InspectionCache::key_of(const InspectionRequest& request) {

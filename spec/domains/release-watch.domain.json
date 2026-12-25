@@ -18,7 +18,7 @@
       "pathPattern": "^native/server/src/(?:release_watch)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:release_watch_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:release_watch_chain_test|release_watch_test)\\.[^/]+$"
     }
   ],
   "specRefs": [

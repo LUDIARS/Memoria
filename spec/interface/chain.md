@@ -112,6 +112,23 @@
 | `0x1068` | [`goal.evaluation.list`](goal.md#goalevaluationlist) |
 | `0x1069` | [`presence.rule.test`](presence.md#presenceruletest) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
+| `0x1800`、`0x1801` | [`rss.feed.create`](rss.md#rssfeedcreate)、[`rss.feed.refresh`](rss.md#rssfeedrefresh) |
+| `0x1802`、`0x1807` | [`rss.round.run`](rss.md#rssroundrun)、[`rss.rescore`](rss.md#rssrescore) |
+| `0x1803`、`0x1804` | [`rss.article.score`](rss.md#rssarticlescore)、[`rss.article.summarize`](rss.md#rssarticlesummarize) |
+| `0x1805`、`0x1806` | [`rss.digest.make`](rss.md#rssdigestmake)、[`rss.discord.post`](rss.md#rssdiscordpost) |
+| `0x1810` | [`release.refresh`](release-watch.md#releaserefresh) |
+| `0x1818`、`0x1819` | [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh)、[`shopping.search`](shopping.md#shoppingsearch) |
+| `0x1820`、`0x1821` | [`repo.create`](repo.md#repocreate)、[`repo.refresh`](repo.md#reporefresh) |
+| `0x1822` | [`repo.refresh-all`](repo.md#reporefresh-all) |
+| `0x1828` | [`trend.github.read`](misc.md#trendgithubread) |
+| `0x1830`、`0x1831` | [`weather.ensemble.make`](weather.md#weatherensemblemake)、[`weather.target.resolve`](weather.md#weathertargetresolve) |
+| `0x1832` | [`weather.briefing.make`](weather.md#weatherbriefingmake) |
+| `0x1838` | [`packet.summary.read`](packet-monitor.md#packetsummaryread) |
+| `0x1839`、`0x183a` | [`packet.endpoint.identify`](packet-monitor.md#packetendpointidentify)、[`packet.process.identify`](packet-monitor.md#packetprocessidentify) |
+| `0x183b` | [`packet.capture.inspect`](packet-monitor.md#packetcaptureinspect) |
+| `0x1840` | [`config.maps.find`](config.md#configmapsfind) |
+| `0x1848`、`0x1849` | [`spending.sync`](spending-log.md#spendingsync)、[`spending.advice.make`](spending-log.md#spendingadvicemake) |
+| `0x1850` | [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) |
 
 ## テスト
 

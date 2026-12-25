@@ -10,6 +10,7 @@
 #include "js/date_parse.hpp"
 #include "js/local_time.hpp"
 #include "settings/store.hpp"
+#include "weather/ensemble_runs.hpp"
 #include "weather/place_judgement.hpp"
 
 namespace memoria::server::weather {
@@ -67,9 +68,7 @@ std::map<std::string, std::int64_t> count_visits(const std::vector<PastFix>& fix
 	return visits;
 }
 
-}
-
-std::vector<Target> resolve_targets(const WeatherDeps& deps, std::int64_t now_ms) {
+std::vector<Target> find_targets(const WeatherDeps& deps, std::int64_t now_ms) {
 	std::vector<RegisteredPlace> places = deps.database.with(registered_places);
 	std::vector<Target> targets;
 	if (const auto home = std::ranges::find_if(places, &RegisteredPlace::is_home); home != places.end()) targets.push_back({ .name = home->name, .at = home->at, .is_home = true });
@@ -92,6 +91,19 @@ std::vector<Target> resolve_targets(const WeatherDeps& deps, std::int64_t now_ms
 		targets.push_back({ .name = name, .at = place->at, .is_home = false, .is_by_rule = verdict.is_by_rule, .rationale = verdict.rationale });
 	}
 	return targets;
+}
+
+}
+
+std::vector<Target> resolve_targets(const WeatherDeps& deps, std::int64_t now_ms, chains::Step& step) {
+	return step.run({ .name = "places", .failure = "judgement-failed", .effect = portus::UnitEffect::committed }, [&](chains::Step& unit) {
+		WeatherDeps stoppable = deps;
+		stoppable.stop = unit.stop();
+		std::vector<Target> targets = find_targets(stoppable, now_ms);
+		if (targets.size() > kMostTargets) targets.resize(kMostTargets);
+		unit.result(Json::object({ { "targets", without_decimals(to_json(targets)) } }));
+		return targets;
+	});
 }
 
 const char* kind_text(const Target& target) {

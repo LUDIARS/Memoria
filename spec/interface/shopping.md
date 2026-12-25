@@ -86,7 +86,7 @@
 |---|---|
 | 目的 | 今すぐセールを集める |
 | 口 | `POST /api/shopping/deals/refresh` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 集めた品を残す |
 | `timeoutMs` | 250000。店 30 件を 4 件ずつ、1 件 30 秒の 8 回分と余裕 |
 | `retainMs` | 3600000 |
@@ -102,21 +102,22 @@
 
 ```text
 shopping-refresh
-├─ shop × 有効な店の数 (上限 30、並列 4)   店のページを読む
-└─ save   after shop                       並べて残す
+├─ crawl                                      店をまとめる
+│  └─ shop × 有効な店の数 (上限 30、並列 4)   店のページを読む
+└─ save   after crawl                         並べて残す
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `shop`。`key` は `sourceId` | - | 任意 | `offers:Offer[]` (設定の `maxItemsPerSource` 件まで) | `unreachable` (再試行可)、`refused` (番号を入れる)、`unreadable-page` (再試行不可) | 自分から、店のページ | 2 秒、上限 30 秒 |
-| `save` | `shop` | 必須 | `items:整数, failures:整数` | `all-failed` (再試行可) | 自分 | 0.05 秒、上限 5 秒 |
+| `shop`。`key` は `sourceId` | - | 任意 | `count:整数, offers:Offer[]` (設定の `maxItemsPerSource` 件まで) | `shop-unreachable` (再試行可)、`no-offers` (再試行不可。品を読み取れない。巡回だけ)。理由の文は `failures` に入る | 自分から、店のページ | 2 秒、上限 30 秒 |
+| `save` | `crawl` | 必須 | `items:整数, failures:整数` | `all-failed` (再試行可) | 自分 | 0.05 秒、上限 5 秒 |
 
-- 深さは 2。単位の数は最大 32。
+- 深さは 3。単位の数は最大 33。
 - 一つの店が失敗しても、ほかは止めない。全部の店で失敗したら、`save` を `all-failed` にして前の結果を残す。
 
 ### 応答とエラー
 
-成功の `data` は `digest` と同じ。
+成功の `data` は `date, items:整数, failures`。品は店ごとの単位にあり、並べたものは [`shopping.deal.read`](#shoppingdealread) で読む。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -140,7 +141,7 @@ shopping-refresh
 | 今の口 | 全部の店を読み終えるまで答えない (最大 240 秒)。`200 { digest }`。全部の店で失敗すると 500 `Internal Server Error` (`text/plain`) で、理由が画面に出ない |
 | 今の相手 | `/ui/shopping` |
 | 変わること | 店ごとに届く。全部の失敗も理由が分かる |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
 
 ## shopping.search
 
@@ -148,7 +149,7 @@ shopping-refresh
 |---|---|
 | 目的 | 品の名前で、店を横断して最安を探す |
 | 口 | `POST /api/shopping/search` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | なし。品の名前を、登録した店へ送る |
 | `timeoutMs` | 250000。`shopping.deal.refresh` と同じ |
 | `retainMs` | 3600000 |
@@ -171,14 +172,14 @@ shopping-search
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `shop`。`key` は `sourceId` | - | 任意 | `offers:Offer[]` (設定の `maxItemsPerSource` 件まで) | `unreachable` (再試行可)、`refused` (番号を入れる)、`unreadable-page` (再試行不可) | 自分から、店のページ | 2 秒、上限 30 秒 |
+| `shop`。`key` は `sourceId` | - | 任意 | `count:整数, offers:Offer[]` (設定の `maxItemsPerSource` 件まで) | `shop-unreachable` (再試行可)、`no-offers` (再試行不可。品を読み取れない。巡回だけ)。理由の文は `failures` に入る | 自分から、店のページ | 2 秒、上限 30 秒 |
 
 - 深さは 2。単位の数は最大 31。
 - 途中の結果は、まだ最安が決まっていない。画面はそう書いて見せる。
 
 ### 応答とエラー
 
-成功の `data` は `query, searchedAt, winner:Offer か null, offers:Offer[], failures`。送料の分かる品のうち、合計の一番安いものが `winner` になる。
+成功の `data` は `query, searchedAt, winner:Offer か null, offers:Offer[], failures`。送料の分かる品のうち、合計の一番安いものが `winner` になる。`offers` は安い順で、1 通に入らない分 (合わせて 200 KiB を超える分) は後ろから落とす。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
@@ -203,4 +204,4 @@ shopping-search
 | 今の口 | 全部の店を読み終えるまで答えない (最大 240 秒)。動いているときは 429 と `retry-after: 5` |
 | 今の相手 | `/ui/shopping` |
 | 変わること | 店ごとに届く |
-| 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |
+| 並べて動かす間 | `ctx` が無ければ今の答え。呼ぶ側がすべてチェーンへ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |

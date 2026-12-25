@@ -69,7 +69,7 @@ std::vector<Release> fetch_page_releases(const FetchDeps& deps, const Source& so
 	if (portus::utf16_length(text) < kMinPageUnits) {
 		throw std::runtime_error("ページ本文が取得できません (JavaScript 描画ページの可能性)。 RSS か GitHub の URL に変えてください");
 	}
-	const std::string reply = deps.llm.run({ .task = llm::Task::release_extract, .prompt = extract_prompt(source, text, limit), .tools = {} });
+	const std::string reply = deps.llm.run({ .task = llm::Task::release_extract, .prompt = extract_prompt(source, text, limit), .tools = {}, .stop = deps.stop });
 	const Json found = llm::array_in_reply(reply);
 	const VersionFilter filter(source);
 	std::vector<Release> out;

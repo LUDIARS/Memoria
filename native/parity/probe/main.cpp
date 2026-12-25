@@ -327,13 +327,15 @@ std::vector<packet_monitor::Connection> connections_of(const Json& items) {
 //通信の記録の口を、決めたプロセスの一覧と名前で動かす
 Json packet_reports(const Json& samples) {
 	llm::Runner runner{ llm::RunnerOptions{} };
+	const runtime::TempDir chain_dir("memoria-parity-probe");
+	chains::Ledger chains(chain_dir.path(), portus::Logger{});
 	jobs::FifoQueue queue{ portus::Logger{} };
 	Json out = Json::array();
 	for (const Json& sample : samples.items()) {
 		packet_monitor::Monitor monitor({
 			.data_dir = memoria::shared::path_from_utf8(sample.at("dir").as_string() + "/data"),
 			.env = [&](const char* name) { return std::string_view(name) == "MEMORIA_PACKETMON_LOG_ROOT" ? std::optional(sample.at("dir").as_string()) : std::nullopt; },
-			.llm = runner, .analysis_queue = queue, .stop = nullptr, .log = {},
+			.llm = runner, .analysis_queue = queue, .chains = chains, .stop = nullptr, .log = {},
 			.read_connections = [&](double) {
 				const Json& connections = sample.at("connections");
 				return packet_monitor::ConnectionSnapshot{ connections_of(connections.at("sockets")), connections_of(connections.at("events")), connections.at("sysmon_available").as_bool(), connections.at("sysmon_error").as_string() };

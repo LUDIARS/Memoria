@@ -8,7 +8,7 @@
       "pathPattern": "^native/server/src/(?:packet_monitor)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:packet_monitor_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:packet_monitor_chain_test|packet_monitor_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"network-monitor\" domain: この PC の通信の記録。PacketMonitor と Sysmon の記録と今の接続を読み、宛先ごとにまとめ、登録した宛先と既知のサービスに照らして見分ける。",
