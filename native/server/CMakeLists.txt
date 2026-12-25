@@ -286,6 +286,7 @@ add_library(memoria_server_core STATIC
 	src/input_check/checker.cpp
 	src/jobs/background_threads.cpp
 	src/jobs/fifo_queue.cpp
+	src/jobs/queue_turn.cpp
 	src/jobs/queues.cpp
 	src/jobs/routes.cpp
 	src/js/coerce.cpp
@@ -929,6 +930,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/diary_chain_test.cpp
 		tests/diary_schedule_test.cpp
 		tests/diary_test.cpp
+		tests/dig_chain_test.cpp
 		tests/dig_test.cpp
 		tests/discord_gateway_test.cpp
 		tests/discord_test.cpp

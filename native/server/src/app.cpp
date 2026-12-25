@@ -159,7 +159,6 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  line_api_(line::line_api(shared::read_env, is_stopping_)),
 	  ledger_(config_.data_dir, log_),
 	  queues_(log_),
-	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_, notifier() }),
 	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) { recommendation_maker_.launch(runs, id, should_stop); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), log_),
 	  feed_editor_(feed_editor_deps()),
@@ -214,10 +213,6 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  gift_app_(gift_app_deps()) {
 	inbox_.follow([this](std::int64_t id, const locations::Fix& fix) { place_names_.resolve_in_background({ id, fix.at }); });
 	requests_.summary = [deps = summary_deps()](double bookmark_id) { bookmarks::enqueue_summary(deps, bookmark_id); };
-	requests_.word_cloud = [deps = word_clouds::CloudDeps{ database_, llm_, queues_.word_cloud }](double id, const std::string& docs, const std::string& label) {
-		word_clouds::enqueue_cloud(deps, id, docs, label);
-	};
-	requests_.dig = [this](double id, const std::string& query, const std::string& engine, const std::optional<std::string>& theme) { dig_jobs_.enqueue(id, query, engine, theme); };
 	requests_.domain = [deps = domain_deps()](const std::string& url) { domains::enqueue_new_domain(deps, url); };
 	requests_.page_metadata = [deps = page_deps()](const std::string& url) {
 		page_metadata::enqueue_new_page(deps, url);
@@ -641,9 +636,9 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(table, external_sources::routes(database_, shared::read_env));
 	http::append(table, activity::event_routes(database_));
 	http::append(table, uptime::routes(database_, uptime_));
-	http::append(table, dig::routes({ database_, requests_.dig, [saving](const portus::Json& urls) { return bookmarks::save_urls(saving, urls); } }));
+	http::append(table, dig::routes({ { database_, llm_, ledger_, queues_.dig, dig::search_sites(shared::read_env), notifier() }, [saving](const portus::Json& urls) { return bookmarks::save_urls(saving, urls); } }));
 	http::append(table, word_clouds::routes({
-		.database = database_, .llm = llm_,
+		.clouds = { database_, llm_, ledger_, queues_.word_cloud },
 		.sources = {
 			.bookmarks = [](db::Database& db, const std::optional<std::string>& category, int limit) {
 				return bookmarks::list(db, { .category = category, .search = {} }, {}, bookmarks::Page{ .limit = static_cast<double>(limit), .offset = 0 });
@@ -654,7 +649,6 @@ std::vector<portus::RouteDef> App::route_table() {
 			const std::optional<std::string> html = html_files_.read(bookmark.at("html_path").as_string());
 			return html ? bookmarks::page_text(*html) : "";
 		},
-		.enqueue = requests_.word_cloud,
 	}));
 	http::append(table, dictionary::routes(database_));
 	http::append(table, domains::routes(domain_deps()));

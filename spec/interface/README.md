@@ -244,7 +244,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`dig.session.start`](dig.md#digsessionstart) | `POST /api/dig` | チェーン (運び方は未確定) | 1000 / 2500000 | あり | `browser` |
+| [`dig.session.start`](dig.md#digsessionstart) | `POST /api/dig` | チェーン | 1000 / 2500000 | あり | `browser` |
 | [`dig.session.list`](dig.md#digsessionlist) | `GET /api/dig` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.session.read`](dig.md#digsessionread) | `GET /api/dig/{id}` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.session.delete`](dig.md#digsessiondelete) | `DELETE /api/dig/{id}` | 単発 | 1000 / - | あり | `browser` |
@@ -252,15 +252,15 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`dig.engine.list`](dig.md#digenginelist) | `GET /api/dig/engines` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.theme.list`](dig.md#digthemelist) | `GET /api/dig/themes` | 単発 | 1000 / - | なし | `browser` |
 | [`dig.sources.save`](dig.md#digsourcessave) | `POST /api/dig/{id}/save` | チェーン (運び方は未確定) | 1000 / 770000 | あり | `browser` |
-| [`wordcloud.create`](dig.md#wordcloudcreate) | `POST /api/wordcloud` | チェーン (運び方は未確定) | 1000 / 1250000 | あり | `browser` |
-| [`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) | `POST /api/bookmarks/{id}/wordcloud` | チェーン (運び方は未確定) | 1000 / 1250000 | あり | `browser` |
+| [`wordcloud.create`](dig.md#wordcloudcreate) | `POST /api/wordcloud` | チェーン | 1000 / 1250000 | あり | `browser` |
+| [`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) | `POST /api/bookmarks/{id}/wordcloud` | チェーン | 1000 / 1250000 | あり | `browser` |
 | [`wordcloud.bookmark.read`](dig.md#wordcloudbookmarkread) | `GET /api/bookmarks/{id}/wordcloud` | 単発 | 1000 / - | なし | - |
 | [`wordcloud.list`](dig.md#wordcloudlist) | `GET /api/wordcloud` | 単発 | 1000 / - | なし | - |
 | [`wordcloud.read`](dig.md#wordcloudread) | `GET /api/wordcloud/{id}` | 単発 | 1000 / - | なし | `browser` |
 | [`wordcloud.graph`](dig.md#wordcloudgraph) | `GET /api/wordcloud/{id}/graph` | 単発 | 1000 / - | なし | `browser` |
 | [`wordcloud.siblings`](dig.md#wordcloudsiblings) | `GET /api/wordcloud/{id}/siblings` | 単発 | 1000 / - | なし | `browser` |
 | [`wordcloud.merge`](dig.md#wordcloudmerge) | `POST /api/wordcloud/merge` | 単発 | 1000 / - | あり | `browser` |
-| [`wordcloud.word.check`](dig.md#wordcloudwordcheck) | `POST /api/wordcloud/validate-word` | チェーン (運び方は未確定) | 1000 / 65000 | なし | `browser` |
+| [`wordcloud.word.check`](dig.md#wordcloudwordcheck) | `POST /api/wordcloud/validate-word` | チェーン | 1000 / 65000 | なし | `browser` |
 
 ### Discord
 

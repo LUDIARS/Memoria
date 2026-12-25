@@ -11,6 +11,7 @@
 #include "db/json_row.hpp"
 #include "db/shared_database.hpp"
 #include "dictionary/routes.hpp"
+#include "chain_bench.hpp"
 #include "dig/routes.hpp"
 #include "http/request.hpp"
 #include "js/local_time.hpp"
@@ -105,7 +106,8 @@ TEST(bookmark_text_search, "ブックマークの検索: % と _ はただの文
 }
 
 TEST(bulk_save_limit, "まとめて保存: 50 件まで。閲覧の削除は、消えた数を返す") {
-	db::SharedDatabase database(opened());
+	testing_support::ChainBench bench({}, {});
+	db::SharedDatabase& database = bench.database;
 	const auto saved = [](const Json& urls) { return urls; };
 	const browsing::RouteDeps deps{
 		.database = database, .open_bookmark = [](db::Database&, const std::string&) { return std::optional<std::int64_t>(); },
@@ -113,7 +115,7 @@ TEST(bulk_save_limit, "まとめて保存: 50 件まで。閲覧の削除は、�
 	};
 	constexpr const char* kTooMany = R"(400 {"error":"urls must be 50 or fewer"})";
 	CHECK_STR(answer(browsing::routes(deps), "POST", "/api/visits/bookmark", fifty_one_urls()), kTooMany);
-	CHECK_STR(answer(dig::routes({ database, [](double, const std::string&, const std::string&, const std::optional<std::string>&) {}, saved }), "POST", "/api/dig/1/save", fifty_one_urls()), kTooMany);
+	CHECK_STR(answer(dig::routes({ { database, bench.llm, bench.chains, bench.queue, {}, [](const push::Notice&) {} }, saved }), "POST", "/api/dig/1/save", fifty_one_urls()), kTooMany);
 
 	database.with([](db::Database& db) { db.prepare("INSERT INTO page_visits (url) VALUES ('https://a.test/')").run(); });
 	CHECK_STR(answer(browsing::routes(deps), "DELETE", "/api/visits", R"({"urls":["https://a.test/","https://none.test/"]})"), R"(200 {"ok":true,"removed":1})");

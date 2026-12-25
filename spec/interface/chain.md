@@ -75,6 +75,9 @@
 | `0x1000` | [`diary.day.generate`](diary.md#diarydaygenerate) |
 | `0x1001` | [`weekly.report.generate`](diary.md#weeklyreportgenerate) |
 | `0x1002` | [`diary.github.test`](diary.md#diarygithubtest) |
+| `0x1010` | [`dig.session.start`](dig.md#digsessionstart) |
+| `0x1011`、`0x1012` | [`wordcloud.create`](dig.md#wordcloudcreate)、[`wordcloud.bookmark.create`](dig.md#wordcloudbookmarkcreate) |
+| `0x1013` | [`wordcloud.word.check`](dig.md#wordcloudwordcheck) |
 | `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
 
 ## テスト

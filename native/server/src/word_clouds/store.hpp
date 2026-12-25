@@ -16,10 +16,10 @@ namespace memoria::server::word_clouds {
 struct NewCloud {
 	std::string origin;		//"bookmarks"・"bookmark"・"dig"・"merged"
 	std::string label;
-	std::optional<double> dig_id;
-	std::optional<double> bookmark_id;
-	std::optional<double> parent_id;
-	std::optional<std::string> parent_word;
+	std::optional<double> dig_id = {};
+	std::optional<double> bookmark_id = {};
+	std::optional<double> parent_id = {};
+	std::optional<std::string> parent_word = {};
 };
 std::int64_t insert(db::Database& db, const NewCloud& cloud);
 

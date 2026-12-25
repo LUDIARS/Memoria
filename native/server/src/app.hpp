@@ -158,7 +158,6 @@ private:
 	chains::Ledger ledger_;		//仕事が終わりを知らせてくるので、仕事を持つものより先に置く
 	jobs::Queues queues_;			//仕事が上のものを使うので、最初に破棄されるよう最後のほうに置く
 	jobs::Requests requests_;
-	dig::DigJobs dig_jobs_;
 	recommendations::Runs recommendation_runs_;
 	recommendations::Maker recommendation_maker_;		//作っている途中の回が上の Runs を使うので、その後に置く
 	bookmarks::BackgroundSaver background_saver_;		//DB・ファイル・待ち行列を使うので、それらより後に置く

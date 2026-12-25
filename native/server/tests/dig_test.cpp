@@ -11,6 +11,7 @@
 #include "html/document.hpp"
 #include "js/lower_case.hpp"
 #include "memory_db.hpp"
+#include "runtime/temp_dir.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -60,16 +61,19 @@ TEST(dig_interrupted, "ディグ: 本体が終わるときに途中だった分�
 	options.config = [&] { return llm::load_config(database.with(settings::load), [](const char*) { return std::nullopt; }); };
 	options.stop = stop;
 	llm::Runner llm(std::move(options));
+	const runtime::TempDir dir("memoria-dig-test");
+	chains::Ledger ledger(dir.path(), portus::Logger{});
+	ledger.start();
 	jobs::FifoQueue queue{ portus::Logger{} };
-	{
-		//検索ページは、取りに行かない番地にしておく
-		dig::DigJobs digs({ database, llm, queue, { "http://127.0.0.1:9", "http://127.0.0.1:9" }, stop, {}, [](const push::Notice&) {} });
-		const auto id = static_cast<double>(database.with([](db::Database& own) { return dig::insert(own, "調べる", "テーマ", std::nullopt); }));
-		digs.enqueue(id, "調べる", "default", "テーマ");
-		while (silent.requests().empty()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		*stop = true;
-		queue.request_stop();
-		queue.join();
-	}
+	//検索ページは、取りに行かない番地にしておく
+	const dig::DigDeps deps{ database, llm, ledger, queue, { "http://127.0.0.1:9", "http://127.0.0.1:9" }, [](const push::Notice&) {} };
+	const auto id = static_cast<double>(database.with([](db::Database& own) { return dig::insert(own, "調べる", "テーマ", std::nullopt); }));
+	dig::start_dig(deps, { id, "調べる", "default", "テーマ" }, ledger.open(dig::kDigLane, ""));
+	while (silent.requests().size() < 2) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	*stop = true;
+	ledger.request_stop();
+	queue.request_stop();
+	queue.join();
+	ledger.join();
 	CHECK_STR(database.with([](db::Database& own) { return testing_support::scalar_text(own, "SELECT status || COALESCE(error, '-') || COALESCE(preview_json, '-') FROM dig_sessions"); }), "pending--");
 }

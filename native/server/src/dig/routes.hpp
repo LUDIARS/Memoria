@@ -2,19 +2,16 @@
 #pragma once
 //ディグの経路 (server/routes/dig.ts)
 #include <functional>
-#include <optional>
-#include <string>
 
 #include <portus/json.hpp>
 
-#include "db/shared_database.hpp"
+#include "dig/dig_jobs.hpp"
 #include "http/route_table.hpp"
 
 namespace memoria::server::dig {
 
 struct RouteDeps {
-	db::SharedDatabase& database;
-	std::function<void(double id, const std::string& query, const std::string& engine, const std::optional<std::string>& theme)> enqueue;
+	DigDeps dig;
 	//URL の配列をまとめてブックマークにする。戻り値は URL ごとの結果
 	std::function<portus::Json(const portus::Json& urls)> save_urls;
 };

@@ -3,11 +3,14 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
 #include <portus/text.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "dig/prompt.hpp"
 #include "dig/store.hpp"
 #include "dig/theme.hpp"
@@ -26,6 +29,10 @@ namespace {
 constexpr std::size_t kMaxSavedUrls = 50;		//1 件ずつ取りに行くので、多いほど長く待たせる
 
 constexpr std::size_t kMaxGivenThemeUnits = 60;
+
+chains::Operation dig_operation() {
+	return { .number = 0x1010, .root = "dig-session", .timeout_ms = 2'500'000, .lane = kDigLane, .max_running = 4, .is_durable = true };
+}
 
 using Deps = std::shared_ptr<const RouteDeps>;
 
@@ -46,40 +53,61 @@ Json origin_view(const std::optional<ReviewOrigin>& origin) {
 	return Json::object({ { "kind", "review" }, { "repo", origin->repo }, { "date", origin->date }, { "file", origin->file } });
 }
 
-Reply start(const Deps& deps, const RequestContext& ctx) {
-	const Json body = http::read_json_object(ctx);
-	const std::string& query = body.at("query").as_string();
-	if (query.empty()) return http::error_reply("query required", 400);
-	const Json& engine = body.at("search_engine");
-	const std::string engine_name = engine.is_string() ? engine.as_string() : "default";
-	std::optional<std::string> theme = js::slice_units(portus::ecma_trim(body.at("theme").as_string()), kMaxGivenThemeUnits);
-	if (theme->empty()) theme = derive_theme(query);
-	const std::optional<ReviewOrigin> origin = review_origin(body.at("origin"));
+struct Wanted {
+	std::string query;
+	std::string engine;
+	std::optional<std::string> theme;
+	std::optional<ReviewOrigin> origin;
+};
 
-	const std::int64_t id = deps->database.with([&](db::Database& db) { return insert(db, query, theme, origin); });
-	deps->enqueue(static_cast<double>(id), query, engine_name, theme);
-	return http::json_reply(Json::object({
-		{ "id", id }, { "queued", true }, { "theme", theme ? Json(*theme) : Json() }, { "search_engine", engine_name }, { "origin", origin_view(origin) },
-	}));
+Wanted read_wanted(const Json& body) {
+	Wanted wanted;
+	wanted.query = body.at("query").as_string();
+	if (wanted.query.empty()) throw chains::invalid_argument("query required");
+	const Json& engine = body.at("search_engine");
+	wanted.engine = engine.is_string() ? engine.as_string() : "default";
+	wanted.theme = js::slice_units(portus::ecma_trim(body.at("theme").as_string()), kMaxGivenThemeUnits);
+	if (wanted.theme->empty()) wanted.theme = derive_theme(wanted.query);
+	wanted.origin = review_origin(body.at("origin"));
+	return wanted;
+}
+
+//行を作って始める
+std::int64_t begin_dig(const Deps& deps, const Wanted& wanted, const chains::WorkPtr& work) {
+	const std::int64_t id = deps->dig.database.with([&](db::Database& db) { return insert(db, wanted.query, wanted.theme, wanted.origin); });
+	start_dig(deps->dig, { static_cast<double>(id), wanted.query, wanted.engine, wanted.theme }, work);
+	return id;
+}
+
+Reply start(const Deps& deps, const RequestContext& ctx) {
+	try {
+		const Wanted wanted = read_wanted(http::read_json_object(ctx));
+		const std::int64_t id = begin_dig(deps, wanted, deps->dig.chains.open(kDigLane, ""));
+		return http::json_reply(Json::object({
+			{ "id", id }, { "queued", true }, { "theme", wanted.theme ? Json(*wanted.theme) : Json() }, { "search_engine", wanted.engine }, { "origin", origin_view(wanted.origin) },
+		}));
+	} catch (const chains::Refusal& refusal) {
+		return http::error_reply(refusal.what(), refusal.status());
+	}
 }
 
 Reply list_by_review(const Deps& deps, const RequestContext& ctx) {
 	const ReviewOrigin origin = { http::text_query(ctx, "repo").value_or(""), http::text_query(ctx, "date").value_or(""), http::text_query(ctx, "file").value_or("") };
 	if (origin.repo.empty() || origin.date.empty() || origin.file.empty()) return http::error_reply("repo / date / file required", 400);
 	if (!http::looks_like_date(origin.date)) return http::error_reply("date YYYY-MM-DD", 400);
-	return items_reply(deps->database.with([&](db::Database& db) { return list_for_review(db, origin); }));
+	return items_reply(deps->dig.database.with([&](db::Database& db) { return list_for_review(db, origin); }));
 }
 
 Reply show(const Deps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
-	const Json session = deps->database.with([&](db::Database& db) { return find(db, id); });
+	const Json session = deps->dig.database.with([&](db::Database& db) { return find(db, id); });
 	return session.is_null() ? http::error_reply("not found", 404) : http::json_reply(session);
 }
 
 Reply erase(const Deps& deps, const RequestContext& ctx) {
 	const double id = http::number_param(ctx, "id");
 	if (!std::isfinite(id)) return http::error_reply("invalid id", 400);
-	const bool is_removed = deps->database.with([&](db::Database& db) { return remove(db, id); });
+	const bool is_removed = deps->dig.database.with([&](db::Database& db) { return remove(db, id); });
 	return is_removed ? http::json_reply(Json::object({ { "ok", true }, { "id", id } })) : http::error_reply("not found", 404);
 }
 
@@ -98,12 +126,14 @@ http::Routes routes(RouteDeps route_deps) {
 		return portus::RouteDef(method, path, [deps, handler](RequestContext& ctx) { return handler(deps, ctx); });
 	};
 	return {
-		route("POST", "/api/dig", start),
+		chains::with_chain(route("POST", "/api/dig", start), dig_operation(), [deps](const RequestContext&, const Json& params) {
+			return chains::Order{ "", [deps, wanted = read_wanted(params)](const chains::WorkPtr& work) { (void)begin_dig(deps, wanted, work); } };
+		}, deps->dig.chains),
 		route("GET", "/api/dig/by-review", list_by_review),
 		route("GET", "/api/dig/engines", [](const Deps&, const RequestContext&) { return items_reply(search_engines()); }),
-		route("GET", "/api/dig/themes", [](const Deps& own, const RequestContext&) { return items_reply(own->database.with(list_themes)); }),
+		route("GET", "/api/dig/themes", [](const Deps& own, const RequestContext&) { return items_reply(own->dig.database.with(list_themes)); }),
 		route("GET", "/api/dig", [](const Deps& own, const RequestContext& ctx) {
-			return items_reply(own->database.with([theme = http::text_query(ctx, "theme")](db::Database& db) { return list(db, theme); }));
+			return items_reply(own->dig.database.with([theme = http::text_query(ctx, "theme")](db::Database& db) { return list(db, theme); }));
 		}),
 		route("GET", "/api/dig/{id}", show),
 		route("DELETE", "/api/dig/{id}", erase),
