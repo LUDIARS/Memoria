@@ -58,14 +58,14 @@ export async function startActio({ tasks = [], categories = ['学習', 'a/b %'],
 }
 
 /** C++ 版は、一覧を 500 件ずつ、本文も付けて、最後のページまで読む。Node 版は最初の 100 件だけ */
-const wholeList = (call) => ({ ...call, path: call?.path?.replace('&limit=500&include=description', '') });
+export const withoutPaging = (path) => path?.replace('&limit=500&include=description', '');
 
 /** Node 版は、作ったり変えたりした直後に同じものを読み直す。C++ 版は、そのときの返事を使う */
 const isRereading = (call) => call?.method === 'GET' && /^\/api\/tasks\/new-\d+$/.test(call.path);
 
 /** 届いた要求の並びが違う所の文。 */
 export function callDifferences(...sent) {
-  const [expected, actual] = sent.map((calls) => calls.filter((call) => !isRereading(call)).map(wholeList));
+  const [expected, actual] = sent.map((calls) => calls.filter((call) => !isRereading(call)).map((call) => ({ ...call, path: withoutPaging(call.path) })));
   const problems = [];
   for (let i = 0; i < Math.max(expected.length, actual.length); i += 1) {
     if (!isDeepStrictEqual(expected[i], actual[i])) problems.push(`${i + 1} 番目の要求が違う\n  Node: ${JSON.stringify(expected[i])}\n  C++ : ${JSON.stringify(actual[i])}`);
