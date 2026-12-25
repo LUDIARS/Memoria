@@ -2,18 +2,17 @@
 #include "shopping/crawl.hpp"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <exception>
 #include <iterator>
 #include <stdexcept>
 #include <string_view>
-#include <thread>
 #include <utility>
 
 #include <lapilli/url.hpp>
 #include <portus/util.hpp>
 
+#include "chains/side_by_side.hpp"
 #include "charset/decode.hpp"
 #include "js/text.hpp"
 #include "js/utf8.hpp"
@@ -31,6 +30,7 @@ namespace {
 
 constexpr std::size_t kMaxConcurrent = 4;
 constexpr std::size_t kMaxFailureUnits = 240;
+constexpr std::size_t kMaxShownBytes = 200 * 1024;		//結果 1 つの上限 (256 KiB) に、ほかの項目の分を残す
 constexpr const char* kUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36 MemoriaShoppingCrawler/1.0";
 
 std::string page_address(const Source& source, const std::optional<std::string>& query) {
@@ -116,34 +116,36 @@ bool is_cheaper(const Offer& left, const Offer& right) {
 	return left_total ? *left_total < *right_total : left.price_yen < right.price_yen;
 }
 
-Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, const runtime::StopFlag& stop) {
-	std::vector<Outcome> outcomes(sources.size());
-	std::atomic<std::size_t> next = 0;
-	std::atomic<bool> is_stopped = false;
-	const auto work = [&] {
-		for (std::size_t i = next++; i < sources.size() && !is_stopped; i = next++) {
-			try {
-				std::vector<Offer> offers = crawl_source(sources[i], query, stop);
-				if (query) std::ranges::stable_sort(offers, is_cheaper);
-				if (offers.size() > max_per_source) offers.erase(offers.begin() + static_cast<std::ptrdiff_t>(max_per_source), offers.end());
-				outcomes[i].offers = std::move(offers);
-			} catch (const std::exception& error) {
-				outcomes[i].failure = failure_message(error.what());
-			} catch (const runtime::Stopped&) {
-				is_stopped = true;
-			}
-		}
-	};
-	{
-		std::vector<std::jthread> workers;
-		for (std::size_t i = 0; i < std::min(kMaxConcurrent, sources.size()); ++i) workers.emplace_back(work);
+Json fitting(const Json& offers) {
+	Json out = Json::array();
+	std::size_t bytes = 0;
+	for (const Json& offer : offers.items()) {
+		bytes += offer.dump().size() + 1;
+		if (bytes > kMaxShownBytes) break;
+		out.push_back(offer);
 	}
-	if (is_stopped) throw runtime::Stopped{};
+	return out;
+}
+
+Crawled crawl_sources(const std::vector<Source>& sources, std::size_t max_per_source, const std::optional<std::string>& query, chains::Step& step, const net::PublicNetwork& network) {
+	const auto part_of = [](const Source& source) { return chains::Part{ .name = "shop", .key = source.id, .is_required = false, .failure = "shop-unreachable" }; };
+	for (const Source& source : sources) step.plan(part_of(source));
+	std::vector<Outcome> outcomes(sources.size());
+	chains::side_by_side(sources.size(), kMaxConcurrent, [&](std::size_t i) {
+		const std::optional<std::string> problem = step.attempt(part_of(sources[i]), [&](chains::Step& unit) {
+			std::vector<Offer> offers = crawl_source(sources[i], query, unit.stop(), network);
+			if (query) std::ranges::stable_sort(offers, is_cheaper);
+			if (offers.size() > max_per_source) offers.erase(offers.begin() + static_cast<std::ptrdiff_t>(max_per_source), offers.end());
+			if (!query && offers.empty()) throw chains::Failure("no-offers", false, "商品を抽出できませんでした");
+			unit.result(Json::object({ { "count", offers.size() }, { "offers", fitting(to_json(offers)) } }));
+			outcomes[i].offers = std::move(offers);
+		});
+		if (problem) outcomes[i].failure = failure_message(*problem);
+	});
 
 	Crawled out{ {}, Json::array() };
 	for (std::size_t i = 0; i < sources.size(); ++i) {
 		Outcome& outcome = outcomes[i];
-		if (!outcome.failure && !query && outcome.offers.empty()) outcome.failure = "商品を抽出できませんでした";
 		if (outcome.failure) out.failures.push_back(Json::object({ { "sourceId", sources[i].id }, { "sourceName", sources[i].name }, { "message", *outcome.failure } }));
 		out.offers.insert(out.offers.end(), std::make_move_iterator(outcome.offers.begin()), std::make_move_iterator(outcome.offers.end()));
 	}

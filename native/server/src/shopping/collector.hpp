@@ -11,15 +11,22 @@
 
 #include <portus/json.hpp>
 
+#include "chains/ledger.hpp"
 #include "db/shared_database.hpp"
-#include "runtime/stop.hpp"
+#include "net/public_hop.hpp"
 
 namespace memoria::server::shopping {
+
+//同時に進める数を数える組と、その中の対象。一覧作りと検索は、どちらか 1 つだけが動く
+inline constexpr const char* kLane = "shopping";
+inline constexpr const char* kDealsTarget = "deals";
+[[nodiscard]] inline std::string search_target(const std::string& query) { return "search:" + query; }
 
 //Thread-safety: thread-safe。同じ語の search は、先に始まったものの結果を待つ
 class Collector {
 public:
-	Collector(db::SharedDatabase& database, runtime::StopFlag stop) : database_(database), stop_(std::move(stop)) {}
+	//network は、テストだけが変える
+	Collector(db::SharedDatabase& database, chains::Ledger& chains, net::PublicNetwork network = {}) : database_(database), chains_(chains), network_(std::move(network)) {}
 
 	//今日の一覧を作り直して DB に書く。ほかに動いていれば nullopt。どの店からも集められなければ std::runtime_error
 	[[nodiscard]] std::optional<portus::Json> refresh();
@@ -27,9 +34,13 @@ public:
 	//いちばん安い品を探す。同じ語をもう探していれば、その結果を待って返す。ほかに動いていれば nullopt
 	[[nodiscard]] std::optional<portus::Json> search(const std::string& query);
 
+	//チェーンで始める。裏で動かす
+	void start_refresh(const chains::WorkPtr& work);
+	void start_search(const std::string& query, const chains::WorkPtr& work);
+
 private:
-	[[nodiscard]] portus::Json make_digest() const;
-	[[nodiscard]] portus::Json find_cheapest(const std::string& query) const;
+	[[nodiscard]] portus::Json make_digest(chains::Step& step) const;
+	[[nodiscard]] portus::Json find_cheapest(const std::string& query, chains::Step& step) const;
 	//query は探す語。一覧作りなら無し
 	[[nodiscard]] std::optional<portus::Json> run_alone(const std::optional<std::string>& query, const std::function<portus::Json()>& work);
 
@@ -39,7 +50,8 @@ private:
 	};
 
 	db::SharedDatabase& database_;
-	const runtime::StopFlag stop_;
+	chains::Ledger& chains_;
+	const net::PublicNetwork network_;
 	std::mutex mutex_;
 	std::optional<Running> running_;
 };

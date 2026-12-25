@@ -176,8 +176,8 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 		  .enqueue_weekly = [this](const std::string& week_start) { requests_.weekly(week_start); },
 		  .log = log_,
 	  }),
-	  shopping_(database_, is_stopping_), daily_shopping_(database_, shopping_, log_),
-	  releases_(database_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
+	  shopping_(database_, ledger_), daily_shopping_(database_, shopping_, log_),
+	  releases_(database_, ledger_, { .env = shared::read_env, .llm = llm_, .stop = is_stopping_ }), daily_releases_(database_, releases_, log_),
 	  dev_throughput_({ .database = database_, .chains = ledger_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
 	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ }, ledger_ }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
@@ -594,8 +594,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	};
 	http::append(local, rss::feed_routes(feeds));
 	http::append(local, rss::article_routes(feeds));
-	http::append(local, shopping::routes(database_, shopping_));
-	http::append(local, release_watch::routes(database_, releases_));
+	http::append(local, shopping::routes(database_, shopping_, ledger_));
+	http::append(local, release_watch::routes(database_, releases_, ledger_));
 	http::append(local, books::routes(book_jobs_, ledger_));
 	http::append(local, tendentia::routes(shared::read_env, is_stopping_));
 	http::append(local, dev_throughput::routes(database_, dev_throughput_, ledger_));

@@ -39,10 +39,10 @@ std::string without_fences(std::string_view reply) {
 
 }
 
-std::string summarize(llm::Runner& llm, const Source& source, const Release& release) {
+std::string summarize(llm::Runner& llm, const Source& source, const Release& release, const runtime::StopFlag& stop) {
 	const std::string_view body = portus::ecma_trim(release.body);
 	if (body.empty()) return kNoBody;
-	const std::string reply = without_fences(llm.run({ .task = llm::Task::release_summarize, .prompt = prompt_for(source, release, body), .tools = {} }));
+	const std::string reply = without_fences(llm.run({ .task = llm::Task::release_summarize, .prompt = prompt_for(source, release, body), .tools = {}, .stop = stop }));
 	const std::string text(portus::ecma_trim(reply));
 	if (text.empty()) return kNoBody;
 	return portus::utf16_length(text) > kMaxSummaryUnits ? js::slice_units(text, kMaxSummaryUnits) + "…" : text;

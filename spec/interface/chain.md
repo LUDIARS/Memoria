@@ -104,6 +104,8 @@
 | `0x1802`、`0x1807` | [`rss.round.run`](rss.md#rssroundrun)、[`rss.rescore`](rss.md#rssrescore) |
 | `0x1803`、`0x1804` | [`rss.article.score`](rss.md#rssarticlescore)、[`rss.article.summarize`](rss.md#rssarticlesummarize) |
 | `0x1805`、`0x1806` | [`rss.digest.make`](rss.md#rssdigestmake)、[`rss.discord.post`](rss.md#rssdiscordpost) |
+| `0x1810` | [`release.refresh`](release-watch.md#releaserefresh) |
+| `0x1818`、`0x1819` | [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh)、[`shopping.search`](shopping.md#shoppingsearch) |
 
 ## テスト
 

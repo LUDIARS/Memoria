@@ -592,7 +592,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`release.config.read`](release-watch.md#releaseconfigread) | `GET /api/release-watch/config` | 単発 | 1000 / - | なし | `browser` |
 | [`release.config.replace`](release-watch.md#releaseconfigreplace) | `PUT /api/release-watch/config` | 単発 | 1000 / - | あり | `browser` |
 | [`release.digest.read`](release-watch.md#releasedigestread) | `GET /api/release-watch/digest` | 単発 | 1000 / - | なし | `browser` |
-| [`release.refresh`](release-watch.md#releaserefresh) | `POST /api/release-watch/refresh` | チェーン (運び方は未確定) | 1000 / 7200000 | あり | `browser` |
+| [`release.refresh`](release-watch.md#releaserefresh) | `POST /api/release-watch/refresh` | チェーン | 1000 / 7200000 | あり | `browser` |
 
 ### 見ているリポ
 
@@ -617,8 +617,8 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`shopping.config.read`](shopping.md#shoppingconfigread) | `GET /api/shopping/config` | 単発 | 1000 / - | なし | `browser` |
 | [`shopping.config.replace`](shopping.md#shoppingconfigreplace) | `PUT /api/shopping/config` | 単発 | 1000 / - | あり | `browser` |
 | [`shopping.deal.read`](shopping.md#shoppingdealread) | `GET /api/shopping/deals` | 単発 | 1000 / - | なし | `browser` |
-| [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh) | `POST /api/shopping/deals/refresh` | チェーン (運び方は未確定) | 1000 / 250000 | あり | `browser` |
-| [`shopping.search`](shopping.md#shoppingsearch) | `POST /api/shopping/search` | チェーン (運び方は未確定) | 1000 / 250000 | なし | `browser` |
+| [`shopping.deal.refresh`](shopping.md#shoppingdealrefresh) | `POST /api/shopping/deals/refresh` | チェーン | 1000 / 250000 | あり | `browser` |
+| [`shopping.search`](shopping.md#shoppingsearch) | `POST /api/shopping/search` | チェーン | 1000 / 250000 | なし | `browser` |
 
 ### 支出
 
