@@ -158,7 +158,7 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  line_api_(line::line_api(shared::read_env, is_stopping_)),
 	  queues_(log_),
 	  dig_jobs_({ database_, llm_, queues_.dig, dig::search_sites(shared::read_env), is_stopping_, log_, notifier() }),
-	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id) { recommendation_maker_.launch(runs, id); }),
+	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) { recommendation_maker_.launch(runs, id, should_stop); }),
 	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), log_),
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
@@ -240,6 +240,7 @@ App::~App() {
 
 void App::stop() {
 	*is_stopping_ = true;
+	recommendation_runs_.stop();
 	mqtt_.stop();
 	diary_schedule_.stop();
 	daily_shopping_.stop();

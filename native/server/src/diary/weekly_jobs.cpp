@@ -64,7 +64,7 @@ void make_weekly(const DiaryDeps& deps, const std::string& week_start) {
 		WeekTotals totals = deps.database.with([&](db::Database& db) { return count_week(db, week.range, days); });
 		totals.github_commits = github.at("total").as_number();
 		const std::string narrative = deps.llm.run({
-			.task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = std::nullopt, .timeout_ms = kReplyTimeoutMs,
+			.task = llm::Task::diary_weekly, .prompt = weekly_prompt(week.range, days, github, totals), .tools = {}, .timeout_ms = kReplyTimeoutMs,
 		});
 		save({ .summary = weekly_report(week.range, totals, narrative), .github = github, .status = "done", .error = std::nullopt });
 	} catch (const std::exception& error) {

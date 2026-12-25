@@ -30,14 +30,14 @@ export const requests = [
 
 const settings = (rows) => (db) => saveSettings(db, rows);
 const unavailable = (name, rows) => ({ name, seed: (db) => { seed(db); settings(rows)(db); }, requests: [latest, start({}), start({ force: true })] });
-// 途中のまま残った行がある
+// 前の起動が途中のまま残した行がある。起動したときに失敗になる
 const stuck = (db) => { seed(db); db.exec("INSERT INTO recommendation_runs (id, started_at, status) VALUES (8, datetime('now', '-1 hour'), 'running'), (9, datetime('now', '-2 hours'), 'running')"); };
 const timed = (_table, row) => { if ('duration_ms' in row && row.status === 'cancelled') row.duration_ms = '<time>'; return row; };
 export const variants = [
   unavailable('no-agent', { 'llm.recommendation_agent.provider': 'algorithm' }),
   unavailable('no-synthesis', { 'llm.recommendation_synthesize.provider': 'algorithm' }),
   unavailable('no-key', { 'llm.recommendation_synthesize.provider': 'openai' }),
-  { name: 'stuck', seed: stuck, fixRow: timed, requests: [latest, start({}), start('null'), start(''), start({ force: 'yes' }), start({ force: false }), cancel, cancel, latest] },
+  { name: 'stuck', seed: stuck, fixRow: timed, requests: [latest, { path: '/api/recommendations/runs' }, cancel, latest] },
   {
     // 途中の回を取り消して、新しく始める。返事の来ない相手に頼ませて、途中のままにしておく
     name: 'force',
@@ -45,7 +45,7 @@ export const variants = [
       const api = await startFakeApi();
       return {
         seed: (db) => { stuck(db); settings({ 'llm.recommendation_agent.provider': 'gamma', 'llm.gamma.base_url': `${api.base}/hangs/v1` })(db); },
-        fixRow: timed, requests: [start({ force: true }), start({ force: 'true' }), start({ force: 1 }), latest], stop: async () => api.close(),
+        fixRow: timed, requests: [start({ force: true }), start({}), start('null'), start(''), start({ force: 'yes' }), start({ force: false }), start({ force: 'true' }), start({ force: 1 }), latest], stop: async () => api.close(),
       };
     },
   },

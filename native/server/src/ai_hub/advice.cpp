@@ -128,7 +128,7 @@ Json latest_advice(db::Database& db) {
 
 Json make_advice(const AdviceDeps& deps, const std::string& date) {
 	const Material material = collect(deps, date);
-	const std::string reply = deps.llm.run({ .task = llm::Task::ai_advice, .prompt = advice_prompt(material, date), .tools = std::nullopt });
+	const std::string reply = deps.llm.run({ .task = llm::Task::ai_advice, .prompt = advice_prompt(material, date), .tools = {} });
 	const std::string_view body = portus::ecma_trim(reply);
 	if (body.empty()) throw std::runtime_error("LLM が助言を返しませんでした");		//失敗の文を、最新の助言として残さない
 	const std::string summary = summary_of(material).dump();

@@ -23,11 +23,11 @@ class Maker {
 public:
 	explicit Maker(MakerDeps deps);
 
-	//裏で作り始める (Runs::Launch)。取り消された回も最後まで走るので、重なりすぎたら新しい回を失敗にする
-	void launch(Runs& runs, std::int64_t id);
+	//裏で作り始める (Runs::Launch)。やめさせた回が止まりきる前に重なりすぎたら、新しい回を失敗にする
+	void launch(Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop);
 
 private:
-	void make(Runs& runs, std::int64_t id);
+	void make(Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop);
 
 	MakerDeps deps_;
 	portus::ThreadPool workers_;
