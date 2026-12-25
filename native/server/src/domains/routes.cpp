@@ -131,7 +131,7 @@ Reply erase(const DomainDeps& deps, const RequestContext& ctx) {
 Reply classify_visited(const DomainDeps& deps, const RequestContext& ctx) {
 	const bool force = http::read_json_object(ctx).at("force").as_bool();
 	const VisitedDomains visited = visited_domains(deps, force);
-	for (const std::string& domain : visited.to_classify) enqueue_domain(deps, domain);
+	for (const std::string& domain : visited.to_classify) enqueue_visited_domain(deps, domain);
 	return http::json_reply(Json::object({
 		{ "scanned_urls", visited.urls }, { "unique_domains", visited.unique }, { "queued", visited.to_classify.size() }, { "skipped_existing", visited.known },
 		{ "skipped_host", visited.own }, { "queue_depth", deps.queue.status().depth }, { "force", force },
