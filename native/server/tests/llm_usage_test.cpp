@@ -159,6 +159,7 @@ TEST(usage_sync_runs_once, "使用量: 重ねて頼んでも 1 つしか動か�
 	CHECK_EQ(done.at("result").at("failedSources").as_number(), 0);
 	(void)sync.start();
 	*stop = true;
+	ledger.request_stop();
 	sync.stop();
 	CHECK(sync.start().at("state").as_string() != "idle");
 }

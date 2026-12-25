@@ -70,6 +70,7 @@ TEST(dev_stop, "開発量: 本体が終わるときは、間を待たずに止�
 	CHECK(collector.status().at("running").as_bool());
 	collector.request();		//重ねて頼んでも、もう 1 つは動かない
 	*stop = true;
+	ledger.request_stop();
 	collector.stop();
 	CHECK_EQ(database.with([](db::Database& one) { return testing_support::scalar_int(one, "SELECT count(*) FROM dev_throughput_daily"); }), 0);
 }
