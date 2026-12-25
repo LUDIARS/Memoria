@@ -97,7 +97,7 @@
 | 認証と認可 | `同じ端末` のうえで、`Authorization: Bearer <鍵>`。別の端末の Volputas からは、鍵を見る前に 403 になる |
 | 副作用 | なし |
 | 使う相手 | `volputas` (`player-profile-server` の `memoriaService.js`) |
-| `waitMs` | 5000。タスクの置き場所が Actio のとき、Actio の一覧を待つ。相手の待ちは 10 秒なので、それより短くする。今は Actio を最大 15 秒待つので、相手が先に切れる |
+| `waitMs` | 5000。タスクの置き場所が Actio のとき、Actio の一覧を待つ。相手の待ちは 10 秒なので、それより短くする。Actio を待つのは 4 秒まで |
 
 要求の項目は無い。
 
@@ -114,7 +114,7 @@
 |---|---|---|---|
 | 404 `not found` | 0 | 共有していない、鍵が無い、違う、切れた。口があることも教えないため、分けずに 404 にする | Memoria の画面で鍵を作り直す |
 | 403 `same-machine access required` | 0 | 別の端末から呼んだ | 同じ端末から呼ぶ。別の端末から使うなら、鍵で通す口を作る |
-| 500 `Internal Server Error` | 1 | Actio が答えない | 時間を置く |
+| 500 `Internal Server Error` | 1 | Actio が 4 秒で答えない | 時間を置く |
 
 | 入力・状況 | 期待結果 |
 |---|---|

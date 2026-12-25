@@ -26,7 +26,7 @@
       "pathPattern": "^native/server/src/(?:rss|dig|page_metadata|rail_status)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:rss_test|dig_test|rail_status_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:dig_chain_test|dig_test|rail_status_test|rss_chain_test|rss_test)\\.[^/]+$"
     }
   ]
 }

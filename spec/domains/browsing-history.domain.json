@@ -8,7 +8,7 @@
       "pathPattern": "^native/server/src/(?:browsing|domains)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:browsing_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:browsing_test|catalog_chain_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"browsing-history\" domain: 見たページの記録。1 日ごとの閲覧の集計、閲覧の一覧と保存のおすすめ、訪れたサイトの辞書とその分類を持つ。ページの本文と題名の読み取りは feed-ingestion が持つ。",

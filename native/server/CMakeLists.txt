@@ -248,6 +248,7 @@ add_library(memoria_server_core STATIC
 	src/furusato/planning_routes.cpp
 	src/furusato/records.cpp
 	src/furusato/request_body.cpp
+	src/furusato/route.cpp
 	src/furusato/schema.cpp
 	src/furusato/suggestion_prompt.cpp
 	src/geo/distance.cpp
@@ -284,6 +285,7 @@ add_library(memoria_server_core STATIC
 	src/http/reply.cpp
 	src/http/request.cpp
 	src/http/request_path.cpp
+	src/http/retry_key.cpp
 	src/http/route_table.cpp
 	src/http/same_machine.cpp
 	src/http/scoped_access.cpp

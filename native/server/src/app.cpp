@@ -116,6 +116,7 @@ namespace {
 constexpr std::size_t kWorkerThreads = 16;
 constexpr std::size_t kMaxWaitingRequests = 8;		//外や LLM を待つ要求が使える糸。残りは、死活の確認やすぐ答えられる経路のために空けておく
 constexpr std::int64_t kMsPerSecond = 1000;
+constexpr std::int64_t kMaxShareWaitMs = 4000;		//Volputas が人格の指標を諦める 10 秒より短く
 constexpr double kMaxSharedTasks = 5000;		//性格の傾向の計算に使うタスク
 constexpr std::size_t kMaxBodyBytes = 1024 * 1024;		//上限を書いていない経路の本文
 constexpr std::size_t kMaxOpenBodyBytes = 16 * 1024 * 1024;		//これより大きな本文は、同じ端末からと確かめてから読む
@@ -548,7 +549,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, steam::routes(database_, steam_, ledger_));
 	http::append(local, personality::routes({
 		.database = database_,
-		.tasks = [this] { return tasks_.list({ .kind = "all", .limit = kMaxSharedTasks }); },
+		.tasks = [this] { return tasks_until(portus::now_ms() + kMaxShareWaitMs).list({ .kind = "all", .limit = kMaxSharedTasks }); },
 		.diaries = diary::list_entries,
 		.activities = [](db::Database& db, double limit) { return activity::recent(db, std::nullopt, limit); },
 	}));

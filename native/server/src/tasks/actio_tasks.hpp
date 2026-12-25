@@ -1,7 +1,7 @@
 // Domain: task-management
 #pragma once
 //タスクの読み書き (server/tasks/actio.ts)。タスクを使うどの領域も、ここから読む。中身はすべて Actio にある
-//  Actio の返事を待つので、DB の鍵を持ったまま呼ばない。設定が無い・届かない・返事の形が違うときは std::exception、停止は runtime::Stopped
+//  Actio の返事を待つので、DB の鍵を持ったまま呼ばない。設定が無い・届かない・返事の形が違うときは ActioFailure、停止は runtime::Stopped
 #include <limits>
 #include <optional>
 #include <string>
@@ -28,6 +28,13 @@ public:
 	//deadline は、待てる時間の決まった呼び手 (LINE の中継) が渡す
 	ActioTasks(db::SharedDatabase& database, const EnvLookup& env, const runtime::StopFlag& stop, std::optional<WaitUntil> deadline = std::nullopt)
 		: database_(database), env_(env), actio_(env, stop, deadline) {}
+
+	//同じ相手を、deadline まで待つもの
+	[[nodiscard]] ActioTasks until(WaitUntil deadline) const {
+		ActioTasks hurried = *this;
+		hurried.actio_ = actio_.until(deadline);
+		return hurried;
+	}
 
 	//画面の順 (状態 → 期日 → 新しい順)。Actio の一覧を最後のページまで読む。途中で失敗したら、読めた分だけを返さずに例外にする
 	[[nodiscard]] std::vector<portus::Json> list(const ListOptions& options) const;

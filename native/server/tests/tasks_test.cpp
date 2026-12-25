@@ -9,12 +9,14 @@
 
 #include "canned_server.hpp"
 #include "goals/evaluations.hpp"
+#include "http/retry_key.hpp"
 #include "js/date_parse.hpp"
 #include "js/text.hpp"
 #include "memory_db.hpp"
 #include "notifications/routes.hpp"
 #include "settings/store.hpp"
 #include "tasks/reminder.hpp"
+#include "tasks/routes.hpp"
 #include "tasks/select.hpp"
 #include "tasks/task_row.hpp"
 #include "test.hpp"
@@ -127,6 +129,39 @@ TEST(tasks_deadline, "タスク: 待てる時間が決まっていれば、答�
 	CHECK_EQ(silent.requests().size(), std::size_t{ 1 });
 }
 
+TEST(tasks_retried_create, "タスク: 同じ request_key で出し直しても、日記には 1 度だけ。失敗は 502 と短い理由") {
+	const std::string created = answer(Json::object({ { "task", actio_task("a", "open") } }), "201 Created");
+	Fixture fixture({ answer(Json(), "503 Service Unavailable"), created, created });
+	std::size_t lines = 0;
+	const http::Routes routes = tasks::routes({ .database = fixture.database, .tasks = fixture.tasks, .note_in_diary = [&](db::Database&, const std::string&, std::int64_t) { ++lines; }, .record = [](db::Database&, const activity::NewEvent&) {} });
+	const auto route = std::ranges::find_if(routes, [](const portus::RouteDef& each) { return each.method == "POST" && each.path == "/api/tasks"; });
+	const auto create = [&](const char* key) {
+		portus::RequestContext ctx;
+		ctx.body = Json::object({ { "title", "x" }, { "request_key", key } }).dump();
+		return route->handler(ctx);
+	};
+	const portus::Reply failed = create("k:1");
+	CHECK_EQ(failed.status, 502);
+	CHECK_STR(failed.body, R"({"error":"Actio が 503 を返しました"})");
+	CHECK_EQ(create("k:1").status, 201);
+	CHECK_EQ(create("k:1").status, 201);
+	CHECK_EQ(lines, std::size_t{ 1 });
+	CHECK_EQ(create("鍵").status, 400);
+	const std::vector<std::string> requests = fixture.actio.requests();
+	CHECK_EQ(requests.size(), std::size_t{ 3 });
+	CHECK(std::ranges::all_of(requests, [](const std::string& request) { return request.contains(R"("sourceRef":"k:1")"); }));
+}
+
+TEST(tasks_category_name, "タスク: 分類の名前の % を、2 度戻さない") {
+	Fixture fixture({ answer(Json::object()), answer(Json::object({ { "items", Json::array() } })) });
+	const http::Routes routes = tasks::routes({ .database = fixture.database, .tasks = fixture.tasks, .note_in_diary = {}, .record = {} });
+	const auto route = std::ranges::find_if(routes, [](const portus::RouteDef& each) { return each.method == "DELETE" && each.path == "/api/tasks/categories/{name}"; });
+	portus::RequestContext ctx;
+	ctx.params = Json::object({ { "name", "50% %41" } });
+	CHECK_EQ(route->handler(ctx).status, 200);
+	CHECK(fixture.actio.requests().front().starts_with("DELETE /api/tasks/categories/50%25%20%2541 HTTP"));
+}
+
 TEST(tasks_date_order, "タスク: 期日の並びは、文字コードではなく JS の localeCompare の順") {
 	CHECK(tasks::compare_date_text("2026-01-05", "2026-01-05T09:00") < 0);
 	CHECK(tasks::compare_date_text("T9:", "T90") < 0);		//文字コードの順なら逆になる
@@ -189,7 +224,7 @@ TEST(notification_payload, "ほかのサービスからの知らせ: 端末へ�
 }
 
 TEST(notification_once, "ほかのサービスからの知らせ: 同じ request_id の出し直しは、送れなかったときだけ受け付ける") {
-	notifications::SeenRequests seen(2);
+	http::SeenRequests seen(2);
 	CHECK(seen.add("a"));
 	CHECK(!seen.add("a"));
 	seen.forget("a");

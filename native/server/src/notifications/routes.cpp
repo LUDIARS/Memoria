@@ -1,7 +1,6 @@
 // Domain: service-runtime
 #include "notifications/routes.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -13,6 +12,7 @@
 
 #include "http/reply.hpp"
 #include "http/request.hpp"
+#include "http/retry_key.hpp"
 #include "net/web_url.hpp"
 
 namespace memoria::server::notifications {
@@ -26,16 +26,8 @@ namespace {
 constexpr std::size_t kMaxTitle = 200;
 constexpr std::size_t kMaxBody = 2000;
 constexpr std::size_t kMaxTag = 128;
-constexpr std::size_t kMaxLabel = 128;
 constexpr std::size_t kKeptRequests = 1000;
 constexpr const char* kIcon = "/icon-192.svg";
-
-bool is_label(const Json& value) {
-	const std::string& text = value.as_string();
-	return !text.empty() && text.size() <= kMaxLabel && std::ranges::all_of(text, [](char c) {
-		return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || std::string_view("._:-").contains(c);
-	});
-}
 
 //相対パスか http(s) だけ。javascript: などを、押したときに開かせない
 bool is_safe_url(const std::string& url) {
@@ -61,8 +53,8 @@ std::optional<std::string> problem_with_text(const Json& input) {
 std::optional<std::string> problem_with_label(const Json& input, const std::string& field, bool is_required) {
 	const Json& value = input.at(field);
 	if (value.is_null()) return is_required ? std::optional(field + " is required") : std::nullopt;
-	if (is_label(value)) return std::nullopt;
-	return field + " must be 1-" + std::to_string(kMaxLabel) + " characters of letters, digits, '.', '_', ':' or '-'";
+	if (http::is_retry_key(value)) return std::nullopt;
+	return field + " must be 1-" + std::to_string(http::kMaxRetryKey) + " characters of letters, digits, '.', '_', ':' or '-'";
 }
 
 //決めていなければ「送り元:出来事:番号」
@@ -80,7 +72,7 @@ Reply accepted(Json push) {
 	return http::json_reply(Json::object({ { "ok", true }, { "push", std::move(push) }, { "alexa", Json::object({ { "status", "disabled" } }) } }), 202);
 }
 
-Reply receive(const Deliver& deliver, SeenRequests& seen, const RequestContext& ctx) {
+Reply receive(const Deliver& deliver, http::SeenRequests& seen, const RequestContext& ctx) {
 	const Json input = http::read_json(ctx).value_or(Json());
 	const std::variant<Json, Rejection> payload = payload_of(input);
 	if (const auto* rejection = std::get_if<Rejection>(&payload)) return http::error_reply(rejection->reason, 400);
@@ -110,22 +102,9 @@ std::variant<Json, Rejection> payload_of(const Json& input) {
 	});
 }
 
-bool SeenRequests::add(const std::string& id) {
-	const std::lock_guard lock(mutex_);
-	if (std::ranges::contains(ids_, id)) return false;
-	ids_.push_back(id);
-	if (ids_.size() > limit_) ids_.pop_front();
-	return true;
-}
-
-void SeenRequests::forget(const std::string& id) {
-	const std::lock_guard lock(mutex_);
-	std::erase(ids_, id);
-}
-
 http::Routes routes(Deliver deliver) {
 	return {
-		portus::RouteDef("POST", "/api/notifications", [deliver = std::move(deliver), seen = std::make_shared<SeenRequests>(kKeptRequests)](RequestContext& ctx) {
+		portus::RouteDef("POST", "/api/notifications", [deliver = std::move(deliver), seen = std::make_shared<http::SeenRequests>(kKeptRequests)](RequestContext& ctx) {
 			return receive(deliver, *seen, ctx);
 		}),
 	};

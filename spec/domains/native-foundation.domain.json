@@ -14,7 +14,7 @@
       "pathPattern": "^native/server/src/(?:js|charset|html|xml|geo)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:canned_server|html_document_test|js_coerce_test|regexp_test|text_decoding_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:canned_server|chain_bench|html_document_test|js_coerce_test|outside_chain_test|outside_network|regexp_test|text_decoding_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"native-foundation\" domain: C++ 版の土台。Node 版と同じ結果を返す文字列・数・日付・正規表現の扱い、文字コード、HTML と XML の読み取り、地球の上の距離、プロセスの共通部品、テストの枠と偽のサーバー、見比べ用の小さなプログラムを持つ。Memoria の機能の規則は持たない。",
