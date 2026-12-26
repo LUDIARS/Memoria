@@ -31,7 +31,7 @@
 | C8 ブリーフィング・運行情報・帰宅と出発 | **済**: 定期ブリーフィングの節 7 つ (鉄道・天気 2 つ・空気質・ニュース・タスク・防災)・Hora への送信・起動の 50 秒後から毎分見る予定・`/api/briefing/{preview,test}` (`briefing/`)、関東の運行情報の控え (起動時と 5 分ごと) と `/api/rail-status/kanto` (`rail_status/`)、帰宅と出発の判定 (起動の 20 秒後と 1 分ごと)・LINE への知らせ・`/api/home-presence*`・Discord の古い位置のきっかけの移し替え (`home_presence/`)。Discord へは E5 の Bot (`App::briefing_to_discord`・`App::home_notice_deps`) が送る。この 3 つの領域には、Alexa の読み上げも Legatus の経路も無かったので、落としたものは無い |
 | C9 AI ハブ | **済**: `/api/ai/*` の全経路・昨日の記事と今日の助言を決めた時刻 (既定は 6 時) に作る仕事 (`ai_hub/`)、記事を Tabula へ写す口 (`tabula/article_document`)、外へ出す前の検査 (`outbound_check/`) と、記事の全部を調べる `memoria-server check-ai-notes [--db <memoria.db>] [--json]` (Node 版の `npm run ai-notes:check-notion-transfer`) |
 | C10 RSS | **済**: `/api/rss/*` の全部・フィードの取得と解析・採点と要約とまとめ・30 分ごとの取り直し (`rss/`)、崩れた XML の読み取り (`xml/`)。Node 版は条件つきの取得 (ETag など) をしていないので、C++ 版もしていない。`/api/rss/discord-post` は E5 の Bot が投稿する |
-| D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
+| D1 タスク | **済**: `/api/tasks*` を Actio へ取り次ぐ口・目標の記録 (`/api/goal-evals` と毎朝 7 時の記録)・毎朝のタスクの知らせ (`tasks/`・`goals/`)、作業の委託 (`/api/agent-projects*`・`/api/agent-runs*`・`/api/tasks/:id/agent-run`、`agents/`)、ほかのサービスからの知らせの受け口 (`/api/notifications`、`notifications/`)、会話の控え (`/api/external-chat/messages`、`external_chat/`)。Concordia への委託 (`llm.task_runner` を `delegation` にし、[サービス間の接続](../interface/service-link.md)を開いたときだけ。Node 版には無い) も。残りは、Windows で本物の CLI を任せて動かすこと (本社PC)。タスクの整理・確認と、手元の表に置く古い動きは移さない |
 | D2 本 | **済**: `/api/books*` の全経路・本棚・書誌探し (Google Books・国会図書館・openBD・LLM)・空いた書誌を埋める・新刊・薦める本・読んだ本の取り込み・週に 1 度の見直し (`books/`)。Discord のコマンドと知らせの文は `books/chat` (E5) |
 | D3 買い物 | **済**: `/api/shopping/*` の全経路 (設定・毎日の一覧・いちばん安い品の検索)・ページからの品の拾い方・毎日の一覧作り (`shopping/`)。Memoria の中に残す (計画書の 7 章) |
 | D4 支出 | **済**: `/api/spending-logs*` の全経路 (Quaestor からの取り込み・一覧と日ごとのまとめ・GPS との突き合わせ・傾向の集計・手元の LLM の助言と本人の同意) (`spending_log/`)。定期の処理は、Node 版にも無い。中身 (金額・店・品名) はログに出さない |
@@ -68,7 +68,7 @@
 ## 手元で回す
 
 ```sh
-git submodule update --init lib/portus lib/lapilli lib/lorica
+git submodule update --init lib/portus lib/lapilli lib/lorica lib/celeritas
 sudo apt-get install -y ninja-build libssl-dev mosquitto mosquitto-clients
 cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMEMORIA_NATIVE_WARNINGS_AS_ERRORS=ON
 cmake --build native/build && ctest --test-dir native/build --output-on-failure

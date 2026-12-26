@@ -23,7 +23,9 @@ TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す
 - git サブモジュール (コミットを固定している):
   - `lib/portus` — [Portus](https://github.com/LUDIARS/Portus) の C++ 版 (HTTP・WebSocket・JSON・ログ・`.env`・MQTT の購読)
   - `lib/lapilli` — [Lapilli](https://github.com/LUDIARS/Lapilli) の `cpp/sqlite` (`lapilli::sqlite`) と、`native` の `Lapilli::core` (子プロセス)・`Lapilli::one_shot` (LLM の CLI の起動)
-  - `lib/lorica` — [Lorica](https://github.com/LUDIARS/Lorica) (ハードニングのフラグと入力の課金。Portus も使う)
+  - `lib/lorica` — [Lorica](https://github.com/LUDIARS/Lorica) (ハードニングのフラグ、入力の課金、契約の実行時。Portus と Celeritas も使う。
+    契約の実行時は共有ライブラリで、Windows では `lorica_contracts.dll` を実行ファイルの隣へ組み立てのときに写す)
+  - `lib/celeritas` — [Celeritas](https://github.com/LUDIARS/Celeritas) (サービスどうしの通信。設定したときだけ使う)
 - SQLite 3.53.4 — Node 版が使う better-sqlite3 13.0.3 の配布物から、ハッシュを確かめて取り出し、同じコンパイル定義で静的リンクする
   (構成のときに npm の registry から取る。手元の展開先を使うなら `-DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<dir>`)
 - nlohmann/json 3.11.3 — Lapilli `native` の中で使うもの。Lapilli が版とハッシュを固定して取得する (手元の展開先は `-DFETCHCONTENT_SOURCE_DIR_JSON=<dir>`)。
@@ -36,14 +38,14 @@ TS 版は、ユーザの Windows 機で C++ 版を確かめ終えるまで残す
 ## ビルド
 
 ```sh
-git submodule update --init lib/portus lib/lapilli lib/lorica
+git submodule update --init lib/portus lib/lapilli lib/lorica lib/celeritas
 cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release
 cmake --build native/build
 ctest --test-dir native/build --output-on-failure
 ```
 
 - ビルドディレクトリは `native/build*/` (gitignore 済み) かリポジトリの外に置く
-- サブモジュールの代わりに別の checkout を使うときは `-DMEMORIA_PORTUS_DIR=<portus>` / `-DMEMORIA_LAPILLI_DIR=<lapilli>` / `-DMEMORIA_LORICA_DIR=<lorica>`
+- サブモジュールの代わりに別の checkout を使うときは `-DMEMORIA_PORTUS_DIR=<portus>` / `-DMEMORIA_LAPILLI_DIR=<lapilli>` / `-DMEMORIA_LORICA_DIR=<lorica>` / `-DMEMORIA_CELERITAS_DIR=<celeritas>`
 - テストは `MEMORIA_NATIVE_BUILD_TESTS` (native/ がトップのとき既定 ON)
 - 警告をエラーにするのは `-DMEMORIA_NATIVE_WARNINGS_AS_ERRORS=ON` (CI の Linux と同じ)
 - 変更したら通常のビルドに加えて、別のビルドディレクトリで
@@ -63,7 +65,7 @@ ctest --test-dir native/build --output-on-failure
 ほかに、Node 版と C++ 版を並べて動かして比べる道具が `parity/` にある (CI は `parity` の job)。`server/` で
 `npm ci` を済ませてから `node native/parity/schema.mjs --native native/build/server/memoria-server` (DB の形) と
 `node native/parity/http.mjs --native native/build/server/memoria-server` (応答と DB の行)。
-`memoria-server` を別の所へ置くときは、隣の `ui/` も一緒に写す (画面の CSS・JS と、Service Worker・アイコン)。
+`memoria-server` を別の所へ置くときは、隣の `ui/` (画面の CSS・JS と、Service Worker・アイコン) と、共有ライブラリ `lorica_contracts` (Windows では隣の DLL) も一緒に写す。
 画面は `node native/parity/browser.mjs --native native/build/server/memoria-server --out <画像の置き場>` が、入っている Chrome で全部を開いて確かめる (CI は `browser` の job)。
 LLM の呼び出しと待ち行列は、偽の CLI と偽の API に届くものを比べる:
 `cmake --build native/build --target memoria-parity-probe` のあと

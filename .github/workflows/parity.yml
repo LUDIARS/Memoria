@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the submodules
-        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica server/plugins/memoria-plugin
+        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica lib/celeritas server/plugins/memoria-plugin
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the submodules
-        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica
+        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica lib/celeritas
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'

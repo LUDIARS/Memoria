@@ -650,7 +650,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`task.category.create`](task.md#taskcategorycreate) | `POST /api/tasks/categories` | 単発 | 10000 / - | あり | `browser` |
 | [`task.category.delete`](task.md#taskcategorydelete) | `DELETE /api/tasks/categories/{name}` | 単発 | 10000 / - | あり | `browser` |
 | [`task.share`](task.md#taskshare) | `POST /api/tasks/{id}/share/actio` | 単発 | 10000 / - | なし | `browser` |
-| [`task.agent-run.start`](task.md#taskagent-runstart) | `POST /api/tasks/{id}/agent-run` | チェーン (運び方は未確定) | 1000 / 1860000 | あり | - |
+| [`task.agent-run.start`](task.md#taskagent-runstart) | `POST /api/tasks/{id}/agent-run` | チェーン | 1000 / 86400000 | あり | - |
 
 ### 乗車
 
@@ -710,6 +710,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | `memoria-server` のサブコマンド | `migrate`、`code-volume`、`check-ai-notes`。使い方は `native/server/src/main.cpp` の頭にある |
 | `memoria-mcp` | MCP の道具と、`hook`、`install-git-hook`。[feature/mcp-server.md](../feature/mcp-server.md) |
 | MQTT | OwnTracks の位置の購読。[feature/gps.md](../feature/gps.md) |
+| サービス間の接続 | Memoria がほかのサービスを呼ぶ。設定したときだけ開く。[service-link.md](service-link.md) |
 
 ## C++ の版に無い口
 

@@ -143,6 +143,7 @@
 | `0x1840` | [`config.maps.find`](config.md#configmapsfind) |
 | `0x1848`、`0x1849` | [`spending.sync`](spending-log.md#spendingsync)、[`spending.advice.make`](spending-log.md#spendingadvicemake) |
 | `0x1850` | [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) |
+| `0x1858` | [`task.agent-run.start`](task.md#taskagent-runstart) |
 
 ## テスト
 

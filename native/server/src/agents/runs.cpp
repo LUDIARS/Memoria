@@ -51,13 +51,20 @@ std::string provider_of(const std::string& agent) {
 
 }
 
-Runs::Runs(RunDeps deps) : deps_(std::move(deps)), concordia_(deps_.env, deps_.stop), forwarder_(deps_.env, deps_.stop, deps_.log) {}
+Runs::Runs(RunDeps deps)
+	: deps_(std::move(deps)), concordia_(deps_.env, deps_.stop), forwarder_(deps_.env, deps_.stop, deps_.log),
+	  delegations_(deps_.delegation ? std::make_unique<Delegations>(DelegationDeps{ .database = deps_.database, .data_dir = deps_.data_dir, .record = deps_.record, .api = std::move(deps_.delegation), .log = deps_.log }) : nullptr) {}
 
 Runs::~Runs() {
 	stop();
 }
 
+std::size_t Runs::resume() {
+	return delegations_ ? delegations_->resume() : 0;
+}
+
 void Runs::stop() {
+	if (delegations_) delegations_->stop();
 	std::map<std::int64_t, std::shared_ptr<Worker>> workers;
 	{
 		const std::lock_guard lock(mutex_);
@@ -94,13 +101,17 @@ void Runs::launch(std::int64_t id, bool is_local, std::function<void(const std::
 
 Json Runs::start(const Json& task, const Json& project, const std::string& agent, const std::string& model) {
 	if (runtime::is_stopped(deps_.stop)) throw runtime::Stopped{};
+	const std::string chosen = deps_.database.with(settings::load).text("llm.task_runner");
+	const std::string runner = portus::to_lower(portus::ecma_trim(chosen.empty() ? "local" : chosen));
+	if (runner == "delegation") {
+		if (!delegations_) throw std::runtime_error("Concordia への委託は、サービス間の接続 (MEMORIA_SERVICE_LINK) を開いてから使えます");
+		return delegations_->start(task, project);
+	}
 	if (!is_agent(agent)) throw std::runtime_error("unsupported agent: " + agent);
 	const std::string& path = project.at("path").as_string();
 	if (!is_absolute(path)) throw std::runtime_error("project.path must be an absolute path");
 	std::error_code error;
 	if (!std::filesystem::exists(shared::path_from_utf8(path), error)) throw std::runtime_error("project.path does not exist: " + path);
-	const std::string chosen = deps_.database.with(settings::load).text("llm.task_runner");
-	const std::string runner = portus::to_lower(portus::ecma_trim(chosen.empty() ? "local" : chosen));
 	if (!runner.empty() && runner != "local" && runner != "concordia") throw std::runtime_error("unknown llm.task_runner: " + runner + " (expected 'local' or 'concordia')");
 	{
 		const std::lock_guard lock(mutex_);
@@ -275,6 +286,7 @@ void Runs::ask_concordia(Job& job) {
 }
 
 std::optional<std::string> Runs::cancel(std::int64_t run_id) {
+	if (delegations_ && delegations_->cancel(run_id)) return std::nullopt;
 	const std::lock_guard lock(mutex_);
 	const auto found = workers_.find(run_id);
 	if (found == workers_.end() || !found->second->is_local || found->second->is_finished) {

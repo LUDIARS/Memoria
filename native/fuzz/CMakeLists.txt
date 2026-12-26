@@ -24,6 +24,7 @@ function(memoria_add_fuzz module name library)
 	endif()
 endfunction()
 
+memoria_add_fuzz(agents delegation memoria_server_core)
 memoria_add_fuzz(bookmarks page_text memoria_server_core)
 memoria_add_fuzz(books ndl_answer memoria_server_core)
 memoria_add_fuzz(books reading_records memoria_server_core)

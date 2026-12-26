@@ -10,6 +10,7 @@
 
 #include "activity/app_routes.hpp"
 #include "activity/event_routes.hpp"
+#include "agents/concordia_delegation.hpp"
 #include "agents/routes.hpp"
 #include "agents/store.hpp"
 #include "applications/routes.hpp"
@@ -142,7 +143,7 @@ std::string_view path_of(std::string_view target) {
 
 }
 
-App::App(ServerConfig config, std::string version, portus::Logger log)
+App::App(ServerConfig config, std::string version, portus::Logger log, const std::optional<service_link::LinkConfig>& link)
 	: config_(std::move(config)), version_(std::move(version)), log_(std::move(log)), ledger_(config_.data_dir, log_), database_(open_current(config_)), uptime_(database_, config_.data_dir, log_),
 	  error_log_(database_),
 	  html_files_(config_.data_dir / "html"),
@@ -181,7 +182,11 @@ App::App(ServerConfig config, std::string version, portus::Logger log)
 	  dev_throughput_({ .database = database_, .chains = ledger_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
 	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ }, ledger_ }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
-	  agent_runs_({ .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_ }),
+	  service_link_(link ? std::make_unique<service_link::ServiceLink>(*link, log_) : nullptr),
+	  agent_runs_({
+		  .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_,
+		  .delegation = service_link_ ? std::make_unique<agents::ConcordiaDelegation>(*service_link_, link->concordia_url) : nullptr,
+	  }),
 	  usage_sync_({
 		  .database = database_, .env = shared::read_env, .chains = ledger_,
 		  .llm_config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
@@ -481,6 +486,7 @@ void App::resume_jobs() {
 	report("interrupted agent run(s) marked as failed", database_.with([](db::Database& db) {
 		return agents::settle_interrupted_runs(db, js::iso_string(static_cast<double>(portus::now_ms())));
 	}));
+	report("delegation(s) to Concordia followed again", agent_runs_.resume());
 	//切ってある自動の仕事は、積み直しもしない
 	const settings::Values settings = database_.with(settings::load);
 	if (settings::feature_enabled(settings, "domain_catalog_auto_classify")) report("domain(s) re-queued", domains::enqueue_pending_domains(domain_deps()));
@@ -535,7 +541,7 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, llm_usage::routes({ database_, usage_sync_, ledger_, shared::read_env, is_stopping_ }));
 	http::append(local, health::routes(version_));
 	http::append(local, agents::routes({
-		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env,
+		.database = database_, .runs = agent_runs_, .data_dir = config_.data_dir, .find_task = [this](double id) { return tasks_.find(id); }, .env = shared::read_env, .chains = ledger_,
 	}));
 	http::append(local, workplaces::routes(database_, is_stopping_));
 	http::append(local, attendance::routes(database_, shared::read_env));

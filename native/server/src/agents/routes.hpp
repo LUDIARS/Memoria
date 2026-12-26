@@ -4,6 +4,7 @@
 #include <functional>
 
 #include "agents/runs.hpp"
+#include "chains/ledger.hpp"
 #include "config.hpp"
 #include "http/route_table.hpp"
 
@@ -15,9 +16,10 @@ struct RouteDeps {
 	std::filesystem::path data_dir;
 	std::function<portus::Json(double id)> find_task;		//無ければ null
 	EnvLookup env;											//MEMORIA_AGENT_TOKEN
+	chains::Ledger& chains;
 };
 
-///api/agent-projects*・/api/agent-runs*・POST /api/tasks/{id}/agent-run
+///api/agent-projects*・/api/agent-runs*・POST /api/tasks/{id}/agent-run (チェーンでも始められる)
 [[nodiscard]] http::Routes routes(const RouteDeps& deps);
 
 }

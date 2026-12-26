@@ -76,7 +76,7 @@ local fallback したい場合は `llm.task_runner` を `local` に戻すか、 
 
 | key | 既定値 | 説明 |
 |---|---|---|
-| `llm.task_runner` | `local` | `local` (現行)、 `concordia` (本機能) |
+| `llm.task_runner` | `local` | `local` (現行)、 `concordia` (本機能)、 `delegation` (C++ 版だけ。 承認を待つ委託で、 [interface/agent.md](../interface/agent.md#concordia-への委託)) |
 | `llm.concordia.module_path` | (なし) | Concordia の spawn 実装モジュールへの **ファイルパス**。 ここから動的 import する。 未設定だと concordia モードは fail (host URL fallback はしない)。 |
 
 > **host URL → 動的モジュールロード移行 (2026-06-28)**: 旧 `llm.concordia.url`(`http://127.0.0.1:17330`) を廃し、 Concordia の spawn 実装を **フォルダから動的 import** する方式へ変更した。 host URL は環境次第で存在しないため。 ロードは `server/concordia-spawn-loader.ts` の `loadConcordiaSpawn(path)` に隔離。
