@@ -20,10 +20,10 @@
       "pathPattern": "^native/server/src/(?:ai_hub|agents|llm)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:agent_runs_test|ai_hub_chain_test|ai_hub_test|llm_(?:config|runner)_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:agent_(?:delegation|runs)_test|ai_hub_chain_test|ai_hub_test|llm_(?:config|runner)_test)\\.[^/]+$"
     },
     {
-      "pathPattern": "^native/fuzz/(?:llm)/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/fuzz/(?:agents|llm)/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

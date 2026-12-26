@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -24,6 +25,7 @@
 #include "db/open.hpp"
 #include "health/service_version.hpp"
 #include "outbound_check/command.hpp"
+#include "service_link/link_config.hpp"
 
 namespace {
 
@@ -72,7 +74,9 @@ int serve(const portus::Logger& log) {
 	const std::filesystem::path working_dir = std::filesystem::current_path();
 	server::ServerConfig config = server::load_server_config(shared::read_env, working_dir);
 	config.program_dir = shared::program_path().parent_path();
-	server::App app(config, server::health::resolve_service_version(shared::read_env, working_dir), log);
+	const std::optional<server::service_link::LinkConfig> link = server::service_link::read_link_config(shared::read_env);
+	server::service_link::forget_link_secrets();
+	server::App app(config, server::health::resolve_service_version(shared::read_env, working_dir), log, link);
 
 	portus::EventLoop loop;
 	portus::HttpServer http(loop, app.http_options());

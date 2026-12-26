@@ -70,11 +70,15 @@ std::int64_t add_run(db::Database& db, const Json& row) {
 	}).last_insert_rowid;
 }
 
+Json unfinished_delegations(db::Database& db) {
+	return db::select_all(db, "SELECT * FROM agent_runs WHERE mode = 'delegation' AND status IN ('pending', 'running') ORDER BY id");
+}
+
 std::size_t settle_interrupted_runs(db::Database& db, const std::string& finished_at) {
 	//Concordia に渡し終えたものは、端末のタブで進んでいるので触らない
 	return static_cast<std::size_t>(db::execute(db, R"sql(
 		UPDATE agent_runs SET status = 'failed', finished_at = ?, summary = 'Memoria が止まったので、終わりを見届けられませんでした'
-		WHERE status = 'pending' OR (status = 'running' AND mode = 'local'))sql", { finished_at }).changes);
+		WHERE (status = 'pending' AND mode <> 'delegation') OR (status = 'running' AND mode = 'local'))sql", { finished_at }).changes);
 }
 
 void update_run(db::Database& db, std::int64_t id, const Json& patch) {

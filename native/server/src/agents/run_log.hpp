@@ -13,6 +13,8 @@ class RunLog {
 public:
 	//新しい名前のファイルを作る。作れなければ std::runtime_error
 	explicit RunLog(const std::filesystem::path& data_dir);
+	//前に作ったファイルの続きに書く。開けなくても例外は投げない
+	RunLog(const std::filesystem::path& data_dir, const std::string& name);
 
 	[[nodiscard]] const std::string& name() const { return name_; }
 	//動いている途中でも画面から読めるように、毎回書き出す。書けなくても例外は投げない

@@ -43,6 +43,9 @@ RunLog::RunLog(const std::filesystem::path& data_dir)
 	if (!file_) throw std::runtime_error("cannot write agent log " + name_);
 }
 
+RunLog::RunLog(const std::filesystem::path& data_dir, const std::string& name)
+	: name_(name), path_(data_dir / kDirectory / shared::path_from_utf8(name).filename()), file_(path_, std::ios::binary | std::ios::app) {}
+
 void RunLog::write(std::string_view text) {
 	file_.write(text.data(), static_cast<std::streamsize>(text.size()));
 	file_.flush();

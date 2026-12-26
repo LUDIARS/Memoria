@@ -21,7 +21,7 @@
 | `id` | INTEGER | ✓ | autoinc | PK |
 | `task_id` | INTEGER |  | NULL | tasks(id) — 任意 |
 | `project_id` | INTEGER |  | NULL | agent_projects(id) |
-| `agent` | TEXT | ✓ | — | `claude_code` / `codex` / `gemini` |
+| `agent` | TEXT | ✓ | — | `claude_code` / `codex` / `gemini`。Concordia への委託では `concordia` |
 | `model` | TEXT |  | NULL | 例: `sonnet` / `5.3-codex` / `gemini-2.5-flash` |
 | `prompt` | TEXT |  | NULL | 実際に CLI に渡したプロンプト全体 |
 | `status` | TEXT | ✓ | `pending` | `pending` / `running` / `done` / `failed` / `cancelled` |

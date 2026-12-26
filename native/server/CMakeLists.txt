@@ -28,6 +28,9 @@ add_library(memoria_server_core STATIC
 	src/ai_hub/writer.cpp
 	src/agents/assignment.cpp
 	src/agents/concordia_client.cpp
+	src/agents/concordia_delegation.cpp
+	src/agents/delegation.cpp
+	src/agents/delegations.cpp
 	src/agents/routes.cpp
 	src/agents/run_log.cpp
 	src/agents/runs.cpp
@@ -496,6 +499,8 @@ add_library(memoria_server_core STATIC
 	src/runtime/periodic_task.cpp
 	src/runtime/temp_dir.cpp
 	src/runtime/wait.cpp
+	src/service_link/link_config.cpp
+	src/service_link/link.cpp
 	src/settings/ingest_key.cpp
 	src/settings/maps_key.cpp
 	src/settings/privacy.cpp
@@ -818,7 +823,7 @@ add_library(memoria_server_core STATIC
 	src/xml/node.cpp
 )
 target_include_directories(memoria_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(memoria_server_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot OpenSSL::SSL)
+target_link_libraries(memoria_server_core PUBLIC memoria_owntracks_message memoria_shared portus::portus lapilli::sqlite Lapilli::core Lapilli::one_shot Celeritas::celeritas OpenSSL::SSL)
 if(WIN32)
 	target_link_libraries(memoria_server_core PRIVATE ws2_32 iphlpapi psapi user32 wevtapi)
 endif()
@@ -926,6 +931,7 @@ add_dependencies(memoria-server memoria_server_ui)
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/activity_samples_test.cpp
+		tests/agent_delegation_test.cpp
 		tests/agent_runs_test.cpp
 		tests/ai_hub_test.cpp
 		tests/blackbox_engine_test.cpp
@@ -1000,6 +1006,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/same_machine_test.cpp
 		tests/waiting_limit_test.cpp
 		tests/schema_migration_test.cpp
+		tests/service_link_test.cpp
 		tests/scoped_access_test.cpp
 		tests/shape_check_test.cpp
 		tests/shopping_test.cpp

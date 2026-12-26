@@ -1,6 +1,7 @@
 // Domain: ai-hub
 #pragma once
-//タスクを AI に任せる (server/agent-dispatch.ts)。CLI を裏で走らせて出力をファイルに残すか、Concordia に頼んで端末のタブで始めてもらう
+//タスクを AI に任せる (server/agent-dispatch.ts)。CLI を裏で走らせて出力をファイルに残すか、Concordia に頼んで端末のタブで始めてもらうか、
+//Concordia に委託して持ち主の承認を待つ (delegations.hpp)
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -19,6 +20,7 @@
 
 #include "activity/events.hpp"
 #include "agents/concordia_client.hpp"
+#include "agents/delegations.hpp"
 #include "agents/run_log.hpp"
 #include "db/shared_database.hpp"
 #include "llm/concordia_forward.hpp"
@@ -34,6 +36,7 @@ struct RunDeps {
 	runtime::StopFlag stop;
 	portus::Logger log;
 	std::function<lapilli::process::EnvList()> environment = lapilli::process::current_environment;
+	std::unique_ptr<DelegationApi> delegation = {};					//サービス間の接続が開いているときだけ
 	std::chrono::milliseconds patience = std::chrono::minutes(30);		//裏で走らせるものは、これを過ぎたら止める
 };
 
@@ -47,9 +50,13 @@ public:
 
 	//始めて、そのときの記録の行を返す (終わるのは待たない)。agent は空なら project の既定、model は空なら agent の既定。
 	//任せられない形なら std::runtime_error (文は利用者に見せる)
+	//委託のときは、任せる相手を Concordia で選ぶので、agent と model は使わない
 	portus::Json start(const portus::Json& task, const portus::Json& project, const std::string& agent, const std::string& model);
 
-	//裏で走らせているものを止める。走っていなければ理由を返す
+	//前の本体が追っていた Concordia への委託を、続きから追う。起動のときに 1 度だけ呼ぶ
+	std::size_t resume();
+
+	//裏で走らせているものを止め、委託したものは取り下げを頼む。どちらでもなければ理由を返す
 	std::optional<std::string> cancel(std::int64_t run_id);
 	[[nodiscard]] bool is_running(double run_id);
 
@@ -95,9 +102,10 @@ private:
 	void require_room();
 	void launch(std::int64_t id, bool is_local, std::function<void(const std::atomic<bool>&)> work);
 
-	const RunDeps deps_;
+	RunDeps deps_;
 	ConcordiaClient concordia_;
 	llm::ConcordiaForwarder forwarder_;
+	const std::unique_ptr<Delegations> delegations_;		//委託の口が無ければ空
 	std::mutex mutex_;
 	std::map<std::int64_t, std::shared_ptr<Worker>> workers_;
 };

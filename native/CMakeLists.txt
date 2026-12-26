@@ -39,6 +39,13 @@ function(memoria_native_target_defaults target)
 		endif()
 	endif()
 	lorica_harden_target(${target})
+	#Windows は、共有ライブラリ (契約の実行時) を、実行ファイルの隣か PATH からしか探さない。無いと起動の時点で止まる
+	get_target_property(type ${target} TYPE)
+	if(WIN32 AND type STREQUAL "EXECUTABLE")
+		set(dlls "$<TARGET_RUNTIME_DLLS:${target}>")
+		add_custom_command(TARGET ${target} POST_BUILD COMMAND_EXPAND_LISTS
+			COMMAND ${CMAKE_COMMAND} -E "$<IF:$<BOOL:${dlls}>,copy_if_different;${dlls};$<TARGET_FILE_DIR:${target}>,true>")
+	endif()
 endfunction()
 
 add_subdirectory(shared)

@@ -235,51 +235,54 @@
 |---|---|
 | 目的 | タスクを、コーディングのエージェントに任せる |
 | 口 | `POST /api/tasks/{id}/agent-run` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) と、今の答え方 |
 | 認証と認可 | `同じ端末` のうえで、直接の loopback か、`x-memoria-agent-token`。そうでなければ 403 `forbidden` |
 | 副作用 | `agent_runs` に行を足し、エージェントを動かす。プロジェクトのファイルが変わりうる。日記にも残る |
 | 使う相手 | 今は呼ぶ所が無い |
 | `waitMs` | 1000 |
-| `timeoutMs` | 1860000。エージェントの 30 分に、起動と後始末の 1 分を足した。Concordia に任せたときも同じ |
+| `timeoutMs` | 86400000 (24 時間)。手元のエージェントは 30 分で止まる。委託は承認を待つので、期限が来ても続く。新しい `chain` か [`chain.running`](chain.md#chainrunning) で見直す |
 | `retainMs` | 3600000 |
-| `durable` | `true`。行と記録のファイルは残る。再起動したら `interrupted` にする |
-| `cancel` | `cooperative`。エージェントのプロセスを止める |
-| 同時に進める数 | 8。超えたら `CHAIN_BUSY` |
+| `durable` | `true`。行と記録のファイルは残る。再起動したら `interrupted` にする。委託そのものは続き、本体が続きから追う |
+| `cancel` | `cooperative`。エージェントのプロセスを止めるか、委託を取り下げる。取り下げられない委託は、見るのだけをやめる |
+| 同時に進める数 | 64。超えたら `CHAIN_BUSY`。手元のエージェントは 8 までで、超えたら `prepare` が `launch-failed` |
 
 ### 要求
 
 | 項目 | 型 | 必須 | 値域 |
 |---|---|---|---|
 | `project_id` | 数 | 必須 | 登録したプロジェクト ([agent.md](agent.md)) |
-| `agent` | 文字列 | 任意 | `claude_code` など。省くとプロジェクトの既定 |
-| `model` | 文字列 | 任意 | 省くとエージェントの既定 |
+| `agent` | 文字列 | 任意 | `claude_code` など。省くとプロジェクトの既定。委託では使わない |
+| `model` | 文字列 | 任意 | 省くとエージェントの既定。委託では使わない |
 
 ### チェーンの形
 
 ```text
 agent-run
-├─ prepare                   行を作り、起動する (Concordia なら、セッションを開く)
+├─ prepare                   行を作り、起動する (委託なら、頼み始める)
 └─ work      after prepare   エージェントが終わるのを待つ
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `prepare` | - | 必須 | `run_id:整数, mode:文字列, session:文字列か null` | `launch-failed`、`session-not-detected` (再試行可) | 自分の子プロセス、または `concordia` のセッションの起動 | 1 秒、上限 40 秒 |
-| `work` | `prepare` | 必須 | `exit_code:整数か null, summary:文字列` (600 文字まで) | `agent-failed` (再試行不可。変わったファイルは残る)、`timed_out` | 自分の子プロセス、または `concordia` | 10 分、上限 30 分 |
+| `prepare` | - | 必須 | `run_id:整数, mode:文字列` | `launch-failed` (再試行可) | 自分の子プロセス、または `concordia` | 1 秒 |
+| `work` | `prepare` | 必須 | `exit_code:整数か null, summary:文字列` (600 文字まで) | `agent-failed`、`agent-cancelled` (どちらも再試行不可。変わったファイルは残る)、`timed_out` | 自分の子プロセス、または `concordia` | 10 分。委託は、承認を待つ間も含む |
 
 - 深さは 2。単位の数は 3。
 - `work` が失敗しても、変わったファイルは戻さない。根の `effect` は `unknown` にする。
-- 途中の出力は [agent.md](agent.md) の記録の口で読む。
+- 途中の出力と、委託の様子は [agent.md](agent.md) の口で読む。
+- Concordia に頼んで端末のタブで動かすもの (`mode` が `concordia`) は、頼み終えたところで `work` も終わる。
 
 ### 応答とエラー
 
-成功の `data` は `run`。`AgentRunRow` は `id, task_id, project_id, agent, model, prompt, status, exit_code, log_path, pid, summary, started_at, finished_at, mode, concordia_session_id`。
+チェーンの成功の `data` は `run` (`id, status, mode, exit_code, summary, finished_at`)。今の答え方の `201 { run }` は、行の全部 (`id, task_id, project_id, agent, model, prompt, status, exit_code, log_path, pid, summary, started_at, finished_at, mode, concordia_session_id`)。
 
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
 | 404 `task not found`、`project not found` | 0 | 番号が無い | 一覧を読み直す |
 | 400 `project_id required` | 0 | 無いか 0 | 入れる |
 | 400 `project.path does not exist: …`、`project.path must be an absolute path` | 0 | プロジェクトの場所が違う | 設定を直す |
+| 400 `頼む文が長すぎます…`、`プロジェクトの名前は…`、`タスクに題が無い…` | 0 | 委託で、Concordia が受けない形 | 文か名前を直す |
+| 400 `Concordia への委託は…` | 0 | 委託を選んだのに、[サービス間の接続](service-link.md)が閉じている | 接続を設定するか、`llm.task_runner` を戻す |
 | 400 `too many agent runs (max 8)` (新しい口では `CHAIN_BUSY`) | 1 | 8 件動いている | 終わるのを待つ |
 | 403 `forbidden` | 0 | 別の端末から、鍵が無い | `x-memoria-agent-token` を付ける |
 
@@ -292,13 +295,14 @@ agent-run
 | エージェントが見つからない | `prepare` と根が `failed`、`launch-failed` |
 | 10 分かかる | 1 秒で `pending`。`prepare` の結果が入っている。終わりは push で届く |
 | エージェントが終了コード 1 で終わる | `work` と根が `failed` |
-| Concordia のセッションが 30 秒で見つからない | `session-not-detected` |
+| 委託が Concordia で承認され、作業が終わる | `work` と根が `succeeded`。`summary` に、受け手の報告が入る |
+| 委託の途中で取り消す | 承認の前なら、委託も取り下げる |
 
 ### 切り替え
 
 | 項目 | 内容 |
 |---|---|
-| 今の口 | `201 { run }` をすぐ返し、終わりは `GET /api/agent-runs/{id}` を読み直して知る。Concordia に任せた行は、終わりを受け取る口が無いので `running` のまま残る (`agents/runs.cpp`)。Actio を引くのに 15 秒かかることがある |
+| 今の口 | `201 { run }` をすぐ返し、終わりは `GET /api/agent-runs/{id}` を読み直して知る。端末のタブに任せた行 (`mode` が `concordia`) は、終わりを受け取る口が無いので `running` のまま残る。Actio を引くのに 15 秒かかることがある |
 | 今の相手 | なし |
-| 変わること | 終わりと失敗が push で届く。Concordia の分も終わる |
+| 変わること | 終わりと失敗が push で届く。`llm.task_runner` を `delegation` にすると、Concordia に任せた分も終わる |
 | 並べて動かす間 | 呼ぶ側がすべて新しい口へ移るまで、今の口を残す。消す前に、このサービスの持ち主に確かめる |

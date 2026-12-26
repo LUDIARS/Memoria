@@ -1,5 +1,5 @@
 #Memoria のネイティブ (native/) の依存をそろえる。方針は spec/plan/cpp-port.md の 3 章
-#  - Lorica / Portus / Lapilli はリポの submodule (lib/*。commit は gitlink で固定)
+#  - Lorica / Portus / Lapilli / Celeritas はリポの submodule (lib/*。commit は gitlink で固定)
 #  - SQLite は Node 版 (better-sqlite3 13.0.3) が同梱しているものと同じ実体を、ハッシュ固定で取得して静的リンクする
 #    取得済みのものを使うときは -DFETCHCONTENT_SOURCE_DIR_MEMORIA_SQLITE=<better-sqlite3 の展開先>
 include_guard(GLOBAL)
@@ -10,15 +10,16 @@ get_filename_component(MEMORIA_LIB_DIR "${CMAKE_CURRENT_LIST_DIR}/../../lib" ABS
 set(MEMORIA_LORICA_DIR "${MEMORIA_LIB_DIR}/lorica" CACHE PATH "Path to a Lorica checkout (default: the lib/lorica submodule)")
 set(MEMORIA_PORTUS_DIR "${MEMORIA_LIB_DIR}/portus" CACHE PATH "Path to a Portus checkout (default: the lib/portus submodule)")
 set(MEMORIA_LAPILLI_DIR "${MEMORIA_LIB_DIR}/lapilli" CACHE PATH "Path to a Lapilli checkout (default: the lib/lapilli submodule)")
+set(MEMORIA_CELERITAS_DIR "${MEMORIA_LIB_DIR}/celeritas" CACHE PATH "Path to a Celeritas checkout (default: the lib/celeritas submodule)")
 
 #未初期化のサブモジュールは空のディレクトリとして残るので、中身の CMakeLists.txt で確かめる
-foreach(dep_check IN ITEMS "MEMORIA_LORICA_DIR;CMakeLists.txt" "MEMORIA_PORTUS_DIR;cpp/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;cpp/sqlite/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;native/CMakeLists.txt")
+foreach(dep_check IN ITEMS "MEMORIA_LORICA_DIR;CMakeLists.txt" "MEMORIA_PORTUS_DIR;cpp/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;cpp/sqlite/CMakeLists.txt" "MEMORIA_LAPILLI_DIR;native/CMakeLists.txt" "MEMORIA_CELERITAS_DIR;CMakeLists.txt")
 	list(GET dep_check 0 dep_var)
 	list(GET dep_check 1 dep_file)
 	if(NOT EXISTS "${${dep_var}}/${dep_file}")
 		message(FATAL_ERROR
 			"${dep_var} (${${dep_var}}) has no ${dep_file}.\n"
-			"Run `git submodule update --init lib/portus lib/lapilli lib/lorica` in the Memoria repository, "
+			"Run `git submodule update --init lib/portus lib/lapilli lib/lorica lib/celeritas` in the Memoria repository, "
 			"or pass -D${dep_var}=<checkout>.")
 	endif()
 endforeach()
@@ -26,6 +27,8 @@ endforeach()
 #--- Lorica ----------------------------------------------------------------------------------------
 set(LORICA_BUILD_PROTECTION OFF CACHE BOOL "" FORCE)
 set(LORICA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+#Celeritas が、契約の実行時 (Lorica::contracts、共有ライブラリ) を使う
+set(LORICA_BUILD_CONTRACTS ON CACHE BOOL "" FORCE)
 #Portus は find_package(Lorica CONFIG) で探す。インストールせずに submodule を使うため、
 #find_package を FetchContent (取得なし、SOURCE_DIR) に向ける
 FetchContent_Declare(Lorica SOURCE_DIR "${MEMORIA_LORICA_DIR}" OVERRIDE_FIND_PACKAGE)
@@ -90,3 +93,12 @@ set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 add_subdirectory("${MEMORIA_PORTUS_DIR}/cpp" "${CMAKE_BINARY_DIR}/_deps/portus" EXCLUDE_FROM_ALL)
+
+#--- Celeritas (サービスどうしの通信) ------------------------------------------------------------------
+#上の Lorica と Portus をそのまま使う
+set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(CELERITAS_BUILD_BENCH OFF CACHE BOOL "" FORCE)
+set(CELERITAS_BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${MEMORIA_CELERITAS_DIR}" "${CMAKE_BINARY_DIR}/_deps/celeritas" EXCLUDE_FROM_ALL)
+#見出しは Celeritas 自身の警告の決まりで書かれているので、こちらの警告を当てない
+set_property(TARGET celeritas PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "$<TARGET_PROPERTY:celeritas,INTERFACE_INCLUDE_DIRECTORIES>")

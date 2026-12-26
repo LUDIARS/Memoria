@@ -1,13 +1,13 @@
 # C++ 版のプロセス (native/) のビルドとテスト。Linux はサニタイザ付き、Windows は MSVC で回す。
-# 必要なサブモジュール (lib/portus, lib/lapilli, lib/lorica) だけを取得する。private なサブモジュールには触らない。
+# 必要なサブモジュール (lib/portus, lib/lapilli, lib/lorica, lib/celeritas) だけを取得する。private なサブモジュールには触らない。
 name: native
 
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'lib/portus', 'lib/lapilli', 'lib/lorica', '.gitmodules', '.github/workflows/native.yml']
+    paths: ['native/**', 'lib/portus', 'lib/lapilli', 'lib/lorica', 'lib/celeritas', '.gitmodules', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'lib/portus', 'lib/lapilli', 'lib/lorica', '.gitmodules', '.github/workflows/native.yml']
+    paths: ['native/**', 'lib/portus', 'lib/lapilli', 'lib/lorica', 'lib/celeritas', '.gitmodules', '.github/workflows/native.yml']
 
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the C++ submodules
-        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica
+        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica lib/celeritas
       # mosquitto は結合テスト用 (実物のブローカーで受信から DB への書き込みまで確かめる)
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev mosquitto mosquitto-clients ${{ matrix.config.packages }}
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the C++ submodules
-        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica
+        run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica lib/celeritas
       # memoria-desktop の確かめ (ctest の memoria_desktop_smoke) は、ランナーに入っている WebView2 Runtime で本物の画面を開く
       # SQLite はソースから静的に作る (native/cmake/MemoriaDependencies.cmake)。OpenSSL はランナーに入っているもの
       - name: Configure

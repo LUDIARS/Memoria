@@ -69,6 +69,7 @@
 #include "tasks/journal.hpp"
 #include "tasks/reminder.hpp"
 #include "transit/background_jobs.hpp"
+#include "service_link/link.hpp"
 #include "uptime/tracker.hpp"
 #include "weather/briefing_maker.hpp"
 #include "weather/morning_briefing.hpp"
@@ -81,7 +82,8 @@ namespace memoria::server {
 class App {
 public:
 	//DB を開いてスキーマを今の形にする
-	App(ServerConfig config, std::string version, portus::Logger log);
+	//link は、ほかのサービスとの接続を開くときだけ渡す
+	App(ServerConfig config, std::string version, portus::Logger log, const std::optional<service_link::LinkConfig>& link = std::nullopt);
 	~App();
 	App(const App&) = delete;
 	App& operator=(const App&) = delete;
@@ -181,7 +183,8 @@ private:
 	books::Jobs book_jobs_;
 	books::WeeklySchedule weekly_books_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
-	agents::Runs agent_runs_;
+	const std::unique_ptr<service_link::ServiceLink> service_link_;		//設定したときだけ
+	agents::Runs agent_runs_;				//上の接続を使うので後に置く
 	llm_usage::UsageSync usage_sync_;
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
