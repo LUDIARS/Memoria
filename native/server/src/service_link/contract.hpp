@@ -22,6 +22,7 @@ enum class OperationNumber : std::uint16_t {
 	diary_section_put = 0x0e02,
 	note_import_text = 0x0e03,
 	ai_article_import = 0x0e04,
+	notification_send = 0x0e05,
 };
 
 enum class ErrorCode : std::uint16_t {
@@ -54,10 +55,11 @@ using HasScope = std::function<bool(const std::string& service, std::string_view
 struct SingleCall {
 	OperationNumber number;
 	std::string scope;					//要る権限。無い相手は FORBIDDEN
-	std::vector<std::string> fields;	//params の項目。どれも必須の文字列で、ほかの key があれば断る
+	std::vector<std::string> fields;	//params の必須の項目。どれも文字列
+	std::vector<std::string> optional_fields = {};	//省いてもよい文字列の項目。どちらにも無い key があれば断る
 	std::size_t at_once;				//同時に進める数。超えたら BUSY
-	//働き手の糸から同時に呼ばれる。Refused のほかの例外は UNAVAILABLE になり、文は記録にだけ残す
-	std::function<portus::Json(const portus::Json& params)> answer;
+	//service は呼んだサービス。働き手の糸から同時に呼ばれる。Refused のほかの例外は UNAVAILABLE になり、文は記録にだけ残す
+	std::function<portus::Json(const portus::Json& params, const std::string& service)> answer;
 };
 
 [[nodiscard]] celeritas::Operation single_call(SingleCall call, HasScope has_scope, portus::Logger log);

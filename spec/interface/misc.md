@@ -294,13 +294,13 @@ github-trend
 |---|---|
 | 目的 | 記録を 8 つの見方で調べ、おすすめを作る |
 | 口 | `POST /api/recommendations/run` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | `recommendation_runs` に行を足す。記録の抜き書きを LLM に渡す |
 | `timeoutMs` | 6060000。調べる 50 分と、まとめる 50 分と、余裕 1 分 |
 | `retainMs` | 3600000 |
 | `durable` | `true`。できた行は残る。再起動したら `interrupted` にし、行も `error` にする |
 | `cancel` | `cooperative`。動いている LLM を止める |
-| 同時に進める数 | 1。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 1。取り消した回が止まりきるまでは重なり、4 を超えたら `CHAIN_BUSY` |
 
 ### 要求
 
@@ -312,17 +312,23 @@ github-trend
 
 ```text
 recommendation
-├─ analyst × 8 (並列)              一つの見方で記録を調べる
-└─ synthesize   after analyst      まとめて、おすすめを選ぶ
+├─ analyses                       調べる段をまとめる
+│  └─ analyst × 8 (並列)          一つの見方で記録を調べる
+└─ synthesis    after analyses    まとめて、おすすめを選ぶ
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `analyst`。`key` は見方の名前 (`browser_history`、`bookmarks`、`git_commits`、`claude_prompts`、`games_apps`、`notes_digs`、`news`、`ai_articles`) | - | 任意 | `input_summary:文字列`。調べた文は `trace` に入れず、行に残す | `llm-failed`、`llm-timeout` (再試行可) | 自分から LLM (`recommendation_agent`) | 3 分、上限 50 分 |
-| `synthesize` | `analyst` の全部 | 必須 | `result_count:整数` | `llm-failed`、`llm-timeout`、`unreadable-answer` (再試行可) | 自分から LLM (`recommendation_synthesize`) | 3 分、上限 50 分 |
+| `analyses` | - | 必須 | なし | なし。子が全部失敗しても `succeeded` | 自分 | 子による |
+| `analyst`。`key` は見方の名前 (`browser_history`、`bookmarks`、`git_commits`、`claude_prompts`、`games_apps`、`notes_digs`、`news`、`ai_articles`) | - | 任意 | `input_summary:文字列, characters:整数`。調べた文は `trace` に入れず、行に残す | `llm-failed` (再試行可。期限切れも含む) | 自分から LLM (`recommendation_agent`) | 3 分、上限 50 分 |
+| `synthesis` | `analyses` | 必須 | `items:整数` | `llm-failed` (同じ) | 自分から LLM (`recommendation_synthesize`) | 3 分、上限 50 分 |
 
-- 深さは 2。単位の数は 10。
-- 一つの見方が失敗しても、ほかは止めず、残りでまとめる。8 つとも失敗したら `synthesize` は `skipped`。
+- 深さは 3。単位の数は 11。
+- 一つの見方が失敗しても、ほかは止めず、残りでまとめる。8 つとも失敗しても、今の口と同じにまとめへ進む。
+- まとめの返事が読めなければ、おすすめは 0 件で `succeeded` になる。
+- 動いているものがあれば、そこへ相乗りする。今の口、Discord の Bot の頼みで作っているものにも相乗りできる。
+- `force` なら、動いているものを取り消して作り直す。取り消されたほうのチェーンは `failed` (`superseded`) で終わる。`recommendation.cancel` で止めたときも同じ。
+- 相乗りできないもの (`force` で始めたものと、Discord への投稿のために作っているもの) が動いていて、`force` を付けなければ、`failed` (`busy`、再試行可) で終わる。
 - 途中の結果は、どこまで進んだかを見せるためだけに使う。
 
 ### 応答とエラー
@@ -332,7 +338,7 @@ recommendation
 | `code` (今は HTTP の番号と `error`) | `retryable` | 条件 | 復旧 |
 |---|---|---|---|
 | 400 `… が AI に設定されていません`、`OpenAI API key が未設定です` | 0 | 仕事に LLM が割り当てられていない | 設定で割り当てる |
-| 409 `already_running` (新しい口では `CHAIN_BUSY`) | 1 | 動いているものがある | `force` を付けるか、`recommendation.cancel` の後で出し直す |
+| 409 `already_running` (チェーンでは相乗りするか、`busy` で終わる) | 1 | 動いているものがある | `force` を付けるか、`recommendation.cancel` の後で出し直す |
 
 ### 状態と受け入れケース
 

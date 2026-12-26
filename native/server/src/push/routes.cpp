@@ -4,6 +4,7 @@
 #include <cmath>
 #include <utility>
 
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "js/coerce.hpp"
@@ -40,27 +41,33 @@ Reply remove(db::SharedDatabase& database, const RequestContext& ctx) {
 	return removed ? http::json_reply(Json::object({ { "ok", true } })) : http::error_reply("not found", 404);
 }
 
-Reply send_test(const Sender& sender, const RequestContext& ctx) {
-	const Json body = http::read_json_object(ctx);
-	return http::json_reply(sender.send_to_all(Json::object({
+Json test_payload(const Json& body) {
+	return Json::object({
 		{ "title", js::string_only(body.at("title")).value_or("Memoria テスト通知") },
 		{ "body", js::string_only(body.at("body")).value_or("通知が届けば設定 OK です。") },
 		{ "url", js::string_only(body.at("url")).value_or("/") },
 		{ "icon", "/icon-192.svg" },
 		{ "tag", "memoria-test" },
-	})));
+	});
 }
+
+const chains::Operation kTest{ .number = 0x1869, .root = "push-test", .timeout_ms = 90'000, .lane = "push-test", .is_same_machine_only = true, .is_durable = true };
 
 }
 
-http::Routes routes(db::SharedDatabase& database, const Sender& sender) {
+http::Routes routes(db::SharedDatabase& database, const Sender& sender, chains::Ledger& ledger) {
 	return {
 		portus::RouteDef("GET", "/api/push/vapid-public-key", [&sender](RequestContext&) { return http::json_reply(Json::object({ { "publicKey", sender.public_key() } })); }),
 		portus::RouteDef("POST", "/api/push/subscribe", [&database](RequestContext& ctx) { return subscribe(database, ctx); }),
 		portus::RouteDef("GET", "/api/push/subscriptions",
 			[&database](RequestContext&) { return http::json_reply(Json::object({ { "items", database.with(list_subscriptions) } })); }),
 		portus::RouteDef("DELETE", "/api/push/subscriptions/{id}", [&database](RequestContext& ctx) { return remove(database, ctx); }),
-		portus::RouteDef("POST", "/api/push/test", [&sender](RequestContext& ctx) { return send_test(sender, ctx); }),
+		chains::with_chain(portus::RouteDef("POST", "/api/push/test", [&sender](RequestContext& ctx) { return http::json_reply(sender.send_to_all(test_payload(http::read_json_object(ctx)))); }), kTest,
+			[&sender, &ledger](const RequestContext&, const Json& params) {
+				return chains::Order{ "", [&sender, &ledger, payload = test_payload(params)](const chains::WorkPtr& work) {
+					ledger.run_in_background(work, [&sender, payload](chains::Step& step) { return sender.send_to_all(payload, step); });
+				} };
+			}, ledger),
 	};
 }
 

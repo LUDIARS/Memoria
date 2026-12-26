@@ -344,7 +344,7 @@ node native/parity/browser.mjs --native <build>/server/memoria-server --out <画
 
 | `parity/mcp.mjs` | MCP サーバとフックを、同じ偽の Memoria を相手に動かして比べる (`memoria-mcp` を渡す。`mcp-server/` で `npm ci` が要る) |
 | `discord/bot.hpp` | `App` の `bot_`。`post(チャンネルの種類, 文)`・`announce(文)` で投稿する。つながっていなければ false |
-| `recommendations/on_demand.hpp`・`availability.hpp` | おすすめを作り直して、できあがるまで待つ / 作れる設定になっているか |
+| `recommendations/maker.hpp`・`availability.hpp` | おすすめを作る (今の口、チェーン、Discord の投稿の中) / 作れる設定になっているか |
 | `parity/lib/fake-discord.mjs`・`discord-scenario.mjs`・`fixtures/discord-shim.mjs` | 偽の Discord (Gateway と REST)。出来事を流し、届いた要求を場面ごとに比べる。Node 版の discord.js の宛先は shim が差し替える。どの領域でも、`servers.mjs` が誰も待っていない所へ向けてあるので、本物へはつながらない |
 
 ## F1 の呼び方の変更 (本番の切り替えのときに行う)

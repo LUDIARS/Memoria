@@ -41,8 +41,8 @@ Reply show_running(Ledger& ledger, const RequestContext& ctx) {
 	return reply;
 }
 
-ChainHttpAnswer begin(const RequestContext& ctx, const Operation& operation, const Prepare& prepare, Ledger& ledger) {
-	auto start = portus::parse_chain_start(ctx.body);
+ChainHttpAnswer begin(const RequestContext& ctx, std::string_view body, const Operation& operation, const Prepare& prepare, Ledger& ledger) {
+	auto start = portus::parse_chain_start(body);
 	if (!start.value) return bad_request(start.problem);
 	Json params = std::move(start.value->params);
 	for (const auto& [name, value] : ctx.params.members()) params.set(name, value);
@@ -56,10 +56,17 @@ ChainHttpAnswer begin(const RequestContext& ctx, const Operation& operation, con
 }
 
 portus::RouteDef with_chain(portus::RouteDef route, Operation operation, Prepare prepare, Ledger& ledger) {
+	return with_chain(std::move(route), std::move(operation), std::move(prepare), ledger, [](const RequestContext& ctx) {
+		return http::asks_for_chain(ctx) ? std::optional(ctx.body) : std::nullopt;
+	});
+}
+
+portus::RouteDef with_chain(portus::RouteDef route, Operation operation, Prepare prepare, Ledger& ledger, ReadStart read_start) {
 	ledger.declare(operation);
 	route.meta.set(http::kChainMeta, true);
-	route.handler = [today = std::move(route.handler), operation = std::move(operation), prepare = std::move(prepare), &ledger](RequestContext& ctx) {
-		return http::asks_for_chain(ctx) ? reply_of(begin(ctx, operation, prepare, ledger)) : today(ctx);
+	route.handler = [today = std::move(route.handler), operation = std::move(operation), prepare = std::move(prepare), read_start = std::move(read_start), &ledger](RequestContext& ctx) {
+		const std::optional<std::string> body = read_start(ctx);
+		return body ? reply_of(begin(ctx, *body, operation, prepare, ledger)) : today(ctx);
 	};
 	return route;
 }

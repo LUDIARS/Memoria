@@ -66,6 +66,14 @@ void update(db::Database& db, double id, const Json& changes) {
 	db::execute(db, sql.c_str(), values);
 }
 
+void stop_waiting(db::Database& db, double id, const std::string& reason) {
+	const Json meal = find(db, id);
+	if (meal.at("ai_status") != Json("pending")) return;
+	const bool has_photo = !meal.at("photo_path").as_string().empty();
+	const bool has_result = has_photo ? !meal.at("description").is_null() : !meal.at("calories").is_null() || !meal.at("user_corrected_calories").is_null();
+	update(db, id, Json::object({ { "ai_status", has_result ? "done" : "error" }, { "ai_error", has_result ? Json() : Json(reason) } }));
+}
+
 void remove(db::Database& db, double id) {
 	db::execute(db, "DELETE FROM meals WHERE id = ?", { id });
 }

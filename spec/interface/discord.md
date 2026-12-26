@@ -126,7 +126,7 @@ discord-announce
 
 ```text
 discord-recommend
-├─ recommend                            おすすめを作る。中の段は、画面からのおすすめ作りを移すときに分ける
+├─ recommend                            おすすめを作る。中の段は、画面からのおすすめ作りと同じ
 │  ├─ analyses
 │  │  └─ analyst × 材料の種類 (8)       材料ごとの分析 (LLM)。並列
 │  └─ synthesis    after analyses       まとめて選ぶ (LLM)
@@ -135,9 +135,9 @@ discord-recommend
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `recommend` | - | 必須 | `items:整数` | `llm-failed` (再試行可、`none`)。中の段を分けた後は `child-failed` | 自分 | 子による |
+| `recommend` | - | 必須 | `items:整数` | `child-failed`、`superseded` (ほかの頼みで取り消された。再試行可) | 自分 | 子による |
 | `analyses` | - | 必須 | なし。子をまとめるだけ | なし。子が全部失敗しても `succeeded` | 自分 | 子による |
-| `analyst` (`key` は材料の種類) | - | 任意 | `characters:整数` | `llm-failed` (再試行可、`none`) | LLM (`recommendation_agent`) | 上限 3000 秒 |
+| `analyst` (`key` は材料の種類) | - | 任意 | `input_summary:文字列, characters:整数` | `llm-failed` (再試行可、`none`) | LLM (`recommendation_agent`) | 上限 3000 秒 |
 | `synthesis` | `analyses` | 必須 | `items:整数` | `llm-failed` (再試行可、`none`) | LLM (`recommendation_synthesize`) | 上限 3000 秒 |
 | `posts` | `recommend` | 必須 | `posted:整数, failed:整数` | `discord-unavailable` (再試行可、`unknown`)。1 つも投稿できないとき | Discord の API | 数秒、上限 120 秒 |
 

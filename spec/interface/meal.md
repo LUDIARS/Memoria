@@ -32,21 +32,29 @@
 
 解析 (写真、カロリー) は食事だけの行列で、1 件ずつ進める。
 
+### チェーンに共通すること
+
+- 封筒には小数を入れられない。要求の `lat` と `lon` は数の文字列で送り、返す `MealRow` の `lat` と `lon`、`nutrients` の値も文字列になる。
+- `save` はすぐに書き、`analyze` と `estimate` は行列の順番を待つ。頼んでから書くまでに食事が消されたら、`save` は `not-found` で失敗する。
+- どの仕事も組は同じ。今の口と起動のときに積んだ解析も、`meal-reanalyze` を `target` = 食事の番号で探せば見つかる ([chain.running](chain.md#chainrunning))。
+- 取り消すと、LLM を打ち切る。待っていた行は、前の結果が残っていれば `done` に戻し、無ければ `error` (「取り消しました」) にする。
+- 終わりの `data` の `meal` は、解析の後に読み直した行。
+
 ## meal.photo.create
 
 | 項目 | 内容 |
 |---|---|
 | 目的 | 写真から食事を記録し、内容とカロリーを推定する |
 | 口 | `POST /api/meals` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | `meals` に行を足し、写真のファイルを置く |
 | 使う相手 | `browser`、`discord` |
 | `timeoutMs` | 730000。保存 10 秒と、先に並んだ 7 件を含めて 90 秒の解析 8 件 |
 | `retainMs` | 3600000 |
 | `durable` | `true`。行と写真は残り、`pending` のまま残った写真は起動のときに解析し直す (1 回に 50 件まで) |
-| `cancel` | `none` |
+| `cancel` | `cooperative`。推定だけを止め、書いた行は残る |
 | 同時に進める数 | 受け付けは 8。解析は 1 件ずつ。超えたら `CHAIN_BUSY` |
-| 本文 | `multipart/form-data`。全体で 16 MiB まで。1 MiB を超える本文は `同じ端末` からだけ受ける |
+| 本文 | `multipart/form-data`。全体で 16 MiB まで。1 MiB を超える本文は `同じ端末` からだけ受ける。チェーンで始めるときは、フォームの項目 `ctx` に `ctx` の JSON を入れる。同じ要求かは、写真の SHA-256 とほかの項目で比べる |
 
 ### 要求
 
@@ -67,10 +75,10 @@ meal-photo
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `save` | - | 必須 | `meal:MealRow` | `invalid-input` (再試行不可)、`storage` (再試行可)。失敗したら行も写真も残らない | 自分 | 0.1 秒、上限 10 秒 |
-| `analyze` | `save` | 任意 | `description:文字列, calories:整数か null, items:{ name, calories }[], nutrients:オブジェクトか null` | `llm-failed`、`llm-timeout`、`photo-missing` (最後だけ再試行不可)。食事の行は `ai_status: error` で残る | 自分から LLM (`meal_vision`) | 30 秒、上限 90 秒 |
+| `save` | - | 必須 | `meal:MealRow` | `storage-failed` (再試行可)、`not-found` (再試行不可)。失敗したら行も写真も残らない | 自分 | 0.1 秒、上限 10 秒 |
+| `analyze` | `save` | 任意 | `description:文字列, calories:整数か null, items:{ name, calories }[], nutrients:オブジェクトか null` | `llm-failed` (再試行可。期限切れも含む)、`photo-missing` (再試行不可)。食事の行は `ai_status: error` で残る | 自分から LLM (`meal_vision`) | 30 秒、上限 90 秒 |
 
-- 深さは 2。単位の数は最大 3。
+- 深さは 2。単位の数は最大 3。推定が要るかは `save` の中で決まるので、要るときだけ後の単位が増える。
 - `save` が失敗したら、後の単位は `skipped` にする。解析が失敗しても、根は `succeeded` にする。食事の記録が目的で、推定は付け足しだから。
 - `save` の結果は確定した値で、呼び出し元はすぐ画面に出してよい。解析の値は、届いてから足す。
 - 設定 `meals_auto_vision` が切れているときは、解析の単位を作らない。
@@ -97,7 +105,7 @@ meal-photo
 |---|---|
 | 設定 `meals_auto_vision` が切れている | `save` だけで `succeeded`。`ai_status` は `done` |
 | 解析に 30 秒かかる | 1 秒で `pending`。`save` の結果に `meal` が入っている。解析の値は push で届く |
-| 解析が 90 秒で終わらない | `analyze` は `timed_out`、根は `succeeded`。行は `ai_status: error` |
+| 解析が 90 秒で終わらない | `analyze` は `failed` (`llm-failed`)、根は `succeeded`。行は `ai_status: error` |
 | 同じ写真を 2 回送る | 2 行できる。写真の中身では見分けない |
 
 ### 切り替え
@@ -115,13 +123,13 @@ meal-photo
 |---|---|
 | 目的 | 写真の無い食事を、名前だけで記録する |
 | 口 | `POST /api/meals/manual` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | `meals` に行を足す |
 | 使う相手 | `browser`、`discord` |
 | `timeoutMs` | 490000。保存と、先に並んだ分を含めて 60 秒の推定 8 件 |
 | `retainMs` | 3600000 |
 | `durable` | `true`。行は残る。推定は再起動で消える (出し直しは `meal.edit`) |
-| `cancel` | `none` |
+| `cancel` | `cooperative`。推定だけを止め、書いた行は残る |
 | 同時に進める数 | 受け付けは 8。解析は 1 件ずつ。超えたら `CHAIN_BUSY` |
 
 ### 要求
@@ -144,10 +152,10 @@ meal-manual
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `save` | - | 必須 | `meal:MealRow` | `invalid-input` (再試行不可)、`storage` (再試行可)。失敗したら行も写真も残らない | 自分 | 0.01 秒、上限 1 秒 |
-| `estimate` | `save` | 任意 | `calories:整数か null, nutrients:オブジェクトか null` | `llm-failed`、`llm-timeout` (どちらも再試行可)。食事の行は残る | 自分から LLM (`meal_calorie`) | 10 秒、上限 60 秒 |
+| `save` | - | 必須 | `meal:MealRow` | `storage-failed` (再試行可)、`not-found` (再試行不可)。失敗したら行も写真も残らない | 自分 | 0.01 秒、上限 1 秒 |
+| `estimate` | `save` | 任意 | `calories:整数か null, nutrients:オブジェクトか null` | `llm-failed` (再試行可。期限切れも含む)、`not-estimable` (再試行不可。食べ物でないなど、推定できない)。食事の行は残る | 自分から LLM (`meal_calorie`) | 10 秒、上限 60 秒 |
 
-- 深さは 2。単位の数は最大 3。
+- 深さは 2。単位の数は最大 3。推定が要るかは `save` の中で決まるので、要るときだけ後の単位が増える。
 - `save` が失敗したら、後の単位は `skipped` にする。解析が失敗しても、根は `succeeded` にする。食事の記録が目的で、推定は付け足しだから。
 - `save` の結果は確定した値で、呼び出し元はすぐ画面に出してよい。解析の値は、届いてから足す。
 - 設定 `meals_auto_vision` が切れているときは、解析の単位を作らない。
@@ -260,14 +268,14 @@ meal-manual
 | 項目 | 内容 |
 |---|---|
 | 目的 | 内容、時刻、場所、カロリーを直す |
-| 口 | `PATCH /api/meals/{id}` |
-| 答え方 | チェーン (運び方は未確定) |
+| 口 | `PATCH /api/meals/{id}`。チェーンで始めるときは、同じ path の `POST` |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | `meals` の行を変える |
 | 使う相手 | `browser` |
 | `timeoutMs` | 490000。`meal.manual.create` と同じ |
 | `retainMs` | 3600000 |
 | `durable` | `true` |
-| `cancel` | `none` |
+| `cancel` | `cooperative`。推定だけを止め、書いた行は残る |
 | 同時に進める数 | 受け付けは 8。解析は 1 件ずつ。超えたら `CHAIN_BUSY` |
 
 ### 要求
@@ -289,10 +297,10 @@ meal-edit
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `save` | - | 必須 | `meal:MealRow` | `invalid-input` (再試行不可)、`storage` (再試行可)。失敗したら行も写真も残らない | 自分 | 0.01 秒、上限 1 秒 |
-| `estimate` | `save` | 任意 | `calories:整数か null, nutrients:オブジェクトか null` | `llm-failed`、`llm-timeout` (どちらも再試行可)。食事の行は残る | 自分から LLM (`meal_calorie`) | 10 秒、上限 60 秒 |
+| `save` | - | 必須 | `meal:MealRow` | `storage-failed` (再試行可)、`not-found` (再試行不可)。失敗したら行も写真も残らない | 自分 | 0.01 秒、上限 1 秒 |
+| `estimate` | `save` | 任意 | `calories:整数か null, nutrients:オブジェクトか null` | `llm-failed` (再試行可。期限切れも含む)、`not-estimable` (再試行不可。食べ物でないなど、推定できない)。食事の行は残る | 自分から LLM (`meal_calorie`) | 10 秒、上限 60 秒 |
 
-- 深さは 2。単位の数は最大 3。
+- 深さは 2。単位の数は最大 3。推定が要るかは `save` の中で決まるので、要るときだけ後の単位が増える。
 - `save` が失敗したら、後の単位は `skipped` にする。解析が失敗しても、根は `succeeded` にする。食事の記録が目的で、推定は付け足しだから。
 - `save` の結果は確定した値で、呼び出し元はすぐ画面に出してよい。解析の値は、届いてから足す。
 - 設定 `meals_auto_vision` が切れているときは、解析の単位を作らない。
@@ -355,13 +363,13 @@ meal-edit
 |---|---|
 | 目的 | 写真の解析をやり直す |
 | 口 | `POST /api/meals/{id}/reanalyze` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | 行の解析の結果を書き換える |
 | 使う相手 | `browser` |
 | `timeoutMs` | 730000。`meal.photo.create` と同じ |
 | `retainMs` | 3600000 |
 | `durable` | `true`。`pending` で残り、起動のときに解析し直す |
-| `cancel` | `none` |
+| `cancel` | `cooperative`。推定だけを止め、書いた行は残る |
 | 同時に進める数 | 受け付けは 8。解析は 1 件ずつ。超えたら `CHAIN_BUSY` |
 
 ### 要求
@@ -372,18 +380,18 @@ meal-edit
 
 ```text
 meal-reanalyze
-├─ mark                       行を pending に戻す
-└─ analyze   after mark       写真を解析し直す
+├─ save                       行を pending に戻す
+└─ analyze   after save       写真を解析し直す。写真が無ければ、代わりに estimate で名前から推定する
 ```
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `mark` | - | 必須 | `meal:MealRow` | `not-found` (再試行不可) | 自分 | 0.01 秒、上限 1 秒 |
-| `analyze` | `mark` | 必須 | `meal.photo.create` と同じ | 同じ | 自分から LLM (`meal_vision`) | 30 秒、上限 90 秒 |
+| `save` | - | 必須 | `meal:MealRow` | `not-found` (再試行不可) | 自分 | 0.01 秒、上限 1 秒 |
+| `analyze` か `estimate` | `save` | 必須 | `meal.photo.create` と同じ | 同じ | 自分から LLM (`meal_vision`) | 30 秒、上限 90 秒 |
 
 - 深さは 2。単位の数は 3。
 - `analyze` が失敗したら根も失敗にする。解析が目的だから。
-- 写真の無い食事では `mark` を `photo-missing` で失敗にし、行を変えない。今は受け付けてから `error` にする。
+- 同じ食事を調べている仕事があれば、そこへ相乗りする。そのときの単位は、先の仕事のもの (`save` は無い)。
 
 ### 応答とエラー
 
@@ -420,13 +428,13 @@ meal-reanalyze
 |---|---|
 | 目的 | 食事に品を足す |
 | 口 | `POST /api/meals/{id}/additions` |
-| 答え方 | チェーン (運び方は未確定) |
+| 答え方 | [チェーン](chain.md) |
 | 副作用 | `additions_json` の末尾に足す |
 | 使う相手 | `browser` |
 | `timeoutMs` | 490000。`meal.manual.create` と同じ |
 | `retainMs` | 3600000 |
 | `durable` | `true`。推定は再起動で消える |
-| `cancel` | `none` |
+| `cancel` | `cooperative`。推定だけを止め、書いた行は残る |
 | 同時に進める数 | 受け付けは 8。解析は 1 件ずつ。超えたら `CHAIN_BUSY` |
 
 ### 要求
@@ -447,14 +455,14 @@ meal-addition
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 目安の時間 |
 |---|---|---|---|---|---|---|
-| `save` | - | 必須 | `meal:MealRow` | `invalid-input` (再試行不可)、`storage` (再試行可)。失敗したら行も写真も残らない | 自分 | 0.01 秒、上限 1 秒 |
-| `estimate` | `save` | 任意 | `calories:整数か null, nutrients:オブジェクトか null` | `llm-failed`、`llm-timeout` (どちらも再試行可)。食事の行は残る | 自分から LLM (`meal_calorie`) | 10 秒、上限 60 秒 |
+| `save` | - | 必須 | `meal:MealRow` | `storage-failed` (再試行可)、`not-found` (再試行不可)。失敗したら行も写真も残らない | 自分 | 0.01 秒、上限 1 秒 |
+| `estimate` | `save` | 任意 | `calories:整数か null, nutrients:オブジェクトか null` | `llm-failed` (再試行可。期限切れも含む)、`not-estimable` (再試行不可。食べ物でないなど、推定できない)。食事の行は残る | 自分から LLM (`meal_calorie`) | 10 秒、上限 60 秒 |
 
-- 深さは 2。単位の数は最大 3。
+- 深さは 2。単位の数は最大 3。推定が要るかは `save` の中で決まるので、要るときだけ後の単位が増える。
 - `save` が失敗したら、後の単位は `skipped` にする。解析が失敗しても、根は `succeeded` にする。食事の記録が目的で、推定は付け足しだから。
 - `save` の結果は確定した値で、呼び出し元はすぐ画面に出してよい。解析の値は、届いてから足す。
 - 設定 `meals_auto_vision` が切れているときは、解析の単位を作らない。
-- 推定は品の番号で書き戻す。待つ間に前の品を消すと番号がずれるので、名前も同じときだけ書く。今は番号だけで書くので、直す。
+- 推定は品の番号で書き戻す。待つ間に前の品を消すと番号がずれるので、名前も同じ品を探して書く。
 
 ### 応答とエラー
 

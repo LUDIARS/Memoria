@@ -42,21 +42,22 @@ Cernere につながらなくても Memoria は起動し、つながるまで試
 
 ## 呼ばれる操作
 
-契約の番号は `0x0e`、`contractVersion` は 1。どれも一度だけ答える操作で、チェーンではない。正本は `native/server/src/service_link/writings.cpp`。
+契約の番号は `0x0e`、`contractVersion` は 1。どれも一度だけ答える操作で、チェーンではない。正本は `native/server/src/service_link/` の `writings.cpp` と `notices.cpp`。
 項目の名前と値域、書き方は、横に書いた HTTP の口と同じで、同じ関数を使う。HTTP の口はそのまま残す。
 
-| 番号 | 操作 | 要る権限 | `params` (どれも必須の文字列) | 応答 | 同時に進める数 |
+| 番号 | 操作 | 要る権限 | `params` (どれも文字列) | 応答 | 同時に進める数 |
 |---|---|---|---|---|---|
 | `0x0e01` | [`diary.section.read`](diary.md#diarysectionread) | `diary:read` | `date`、`source` | [外部節](diary.md#外部節の形) | 8 |
 | `0x0e02` | [`diary.section.put`](diary.md#diarysectionput) | `diary:write` | `date`、`source`、`title`、`markdown` | 書いた後の外部節 | 8 |
 | `0x0e03` | [`note.import.text`](note.md#noteimporttext) | `note:write` | `external_id`、`title`、`markdown`、`source` | `note: { id }`、`url`、`external_id`、`created` | 2 |
 | `0x0e04` | [`ai.article.import`](ai-hub.md#aiarticleimport) | `article:write` | `key`、`title`、`body_md`、`source_url` | `id` (整数)、`created` (真偽) | 8 |
+| `0x0e05` | [`notification.send`](notifications.md#ほかのサービスから) | `notification:write` | 必須は `title`、`source`、`request_id`。任意は `body`、`url`、`tag`、`event`、`task_id` | `state`。送り終えていれば `sent`、`revoked` (整数) も | 8 |
 
-- 使う相手は `concordia` を見込む。どのサービスに許すかは、Cernere の登録の権限で決める。
+- 使う相手は、`0x0e05` は `actio`、ほかは `concordia` を見込む。どのサービスに許すかは、Cernere の登録の権限で決める。
 - `waitMs` は 1000。`note.import.text` だけは、Tabula を 9 秒まで待つので 10000。
-- **どれも、答えが届かなければ同じ要求をそのまま送り直してよい。** 節は日付と `source` に、ノートは `external_id` に、記事は `key` に一つで、増えない。
+- **どれも、答えが届かなければ同じ要求をそのまま送り直してよい。** 節は日付と `source` に、ノートは `external_id` に、記事は `key` に、知らせは `request_id` に一つで、増えない。
   節は後から来た中身で置き換わる。ノートと記事は、2 回目の中身が違っても書き換えず、`created` が偽の答えを返す。
-- 知らない key、足りない key、文字列でない値は断る。要求の全体は、1 フレームの 1 MiB に収める。超える記事は HTTP の口で送る。
+- 知らない key、足りない必須の key、文字列でない値は断る。要求の全体は、1 フレームの 1 MiB に収める。超える記事は HTTP の口で送る。
 
 | `code` | 名前 | `retryable` | 条件 | 復旧 |
 |---|---|---|---|---|
@@ -79,4 +80,5 @@ Cernere につながらなくても Memoria は起動し、つながるまで試
 | 初めの資格が断られる | 取り直して、頼みが通る |
 | 同じ節、ノート、記事を 2 回送る | どちらも成功し、一つのまま |
 | 同じノートを同時に 2 つ送る | Tabula の文書は一つ。`created` が真の答えも一つ |
+| 同じ `request_id` の知らせを 2 回送る | 端末へは一度だけ送り、2 回目は今の姿を答える |
 | `diary:read` だけの相手が節を書く | `MEMORIA_FORBIDDEN`。何も書かない |

@@ -8,6 +8,7 @@
 #include <portus/json.hpp>
 
 #include "llm/runner.hpp"
+#include "runtime/stop.hpp"
 
 namespace memoria::server::meals {
 
@@ -18,14 +19,14 @@ struct PhotoAnalysis {
 	portus::Json nutrients;		//{ protein_g, … }。1 つも分からなければ null
 };
 
-//失敗は std::exception
-[[nodiscard]] PhotoAnalysis analyze_photo(llm::Runner& llm, const std::filesystem::path& photo);
+//どちらも、失敗は std::exception、stop での打ち切りは runtime::Stopped
+[[nodiscard]] PhotoAnalysis analyze_photo(llm::Runner& llm, const std::filesystem::path& photo, const runtime::StopFlag& stop);
 
 struct CalorieEstimate {
 	std::optional<double> calories;
 	portus::Json nutrients;
 };
 
-[[nodiscard]] CalorieEstimate estimate_calories(llm::Runner& llm, const std::string& food_name);
+[[nodiscard]] CalorieEstimate estimate_calories(llm::Runner& llm, const std::string& food_name, const runtime::StopFlag& stop);
 
 }
