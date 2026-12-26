@@ -284,6 +284,7 @@ add_library(memoria_server_core STATIC
 	src/html/structured_text.cpp
 	src/html/tag_scanner.cpp
 	src/html/tree_builder.cpp
+	src/http/listening.cpp
 	src/http/machine_names.cpp
 	src/http/middleware.cpp
 	src/http/reply.cpp
@@ -932,6 +933,21 @@ add_custom_target(memoria_server_ui ALL
 	VERBATIM)
 add_dependencies(memoria-server memoria_server_ui)
 
+#ほかの Windows の PC へ持って行く一式: cmake --install <dir> --config Release --component memoria-server --prefix <置き場>
+#OpenSSL と Visual C++ のランタイムは、相手の PC に無いか古いことがあるので、実行ファイルの隣に置く
+if(WIN32)
+	install(TARGETS memoria-server RUNTIME DESTINATION . COMPONENT memoria-server)
+	install(FILES $<TARGET_RUNTIME_DLLS:memoria-server> DESTINATION . COMPONENT memoria-server)
+	install(DIRECTORY $<TARGET_FILE_DIR:memoria-server>/ui DESTINATION . COMPONENT memoria-server)
+	cmake_path(GET OPENSSL_INCLUDE_DIR PARENT_PATH memoria_openssl_root)
+	file(GLOB memoria_openssl_dlls "${memoria_openssl_root}/bin/libssl-3*.dll" "${memoria_openssl_root}/bin/libcrypto-3*.dll")
+	install(FILES ${memoria_openssl_dlls} DESTINATION . COMPONENT memoria-server)
+	install(FILES "${memoria_openssl_root}/license.txt" DESTINATION licenses RENAME openssl.txt COMPONENT memoria-server OPTIONAL)
+	set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+	include(InstallRequiredSystemLibraries)
+	install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION . COMPONENT memoria-server)
+endif()
+
 if(MEMORIA_NATIVE_BUILD_TESTS)
 	add_executable(memoria_server_tests
 		tests/activity_samples_test.cpp
@@ -972,6 +988,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/home_presence_test.cpp
 		tests/html_document_test.cpp
 		tests/js_coerce_test.cpp
+		tests/listening_test.cpp
 		tests/live_feed_test.cpp
 		tests/late_answers_test.cpp
 		tests/line_test.cpp

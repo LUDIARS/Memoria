@@ -239,6 +239,7 @@ UI 設定が無い限り使うのは port / data dir くらい。
 | 変数 | 既定 | 用途 |
 |---|---|---|
 | `MEMORIA_PORT` | `5180` | リッスンポート |
+| `MEMORIA_LISTEN_ADDRESS` | (すべて) | 待ち受ける IP アドレス。`127.0.0.1` で、この PC の中だけにする (C++ 版だけ) |
 | `MEMORIA_DATA` | `<repo>/data` | DB と HTML 保存先 |
 | `MEMORIA_DB_KIND` | `sqlite` | DB アダプタ (Phase 2 で `postgres` 追加予定) |
 | `MEMORIA_CLAUDE_BIN` | `claude` | claude CLI のパス (UI が優先) |

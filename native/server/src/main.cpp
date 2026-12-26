@@ -24,6 +24,7 @@
 #include "config.hpp"
 #include "db/open.hpp"
 #include "health/service_version.hpp"
+#include "http/listening.hpp"
 #include "outbound_check/command.hpp"
 #include "service_link/link_config.hpp"
 
@@ -44,16 +45,6 @@ int migrate(std::string_view data_dir) {
 	server::db::ensure_all_schemas(database);
 	std::puts("[migrate] schema is up to date");
 	return 0;
-}
-
-//Node の listen(port) と同じ: IPv6 と IPv4 の両方で待ち、IPv6 の無い環境では IPv4 だけにする
-int listen_everywhere(portus::HttpServer& http, int port, const portus::Logger& log) {
-	try {
-		return http.listen(port, "::");
-	} catch (const std::exception& error) {
-		log.warn(std::string("cannot listen on IPv6, using IPv4 only: ") + error.what());
-		return http.listen(port, "0.0.0.0");
-	}
 }
 
 //稼働の記録に残す名前。Node 版が書くものと揃える
@@ -85,8 +76,8 @@ int serve(const portus::Logger& log) {
 		app.record_stop(node_signal_name(reason));
 		http.drain(kDrainTimeoutMs, [&] { loop.stop(); });
 	});
-	const int port = listen_everywhere(http, config.port, log);
-	log.info("Memoria server listening on http://localhost:" + std::to_string(port));
+	const int port = server::http::listen(http, config.port, config.listen_address, log);
+	log.info("Memoria server listening on " + server::http::listening_url(port, config.listen_address));
 	log.info("  data dir: " + shared::utf8_from_path(config.data_dir));
 	app.start_periodic_tasks();
 	loop.set_timer(kLivePingMs, [&app] { app.ping_live_clients(); }, true);
