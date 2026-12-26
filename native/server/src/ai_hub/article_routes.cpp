@@ -11,6 +11,7 @@
 #include <portus/text.hpp>
 
 #include "ai_hub/articles.hpp"
+#include "ai_hub/knowledge_import.hpp"
 #include "ai_hub/markdown_export.hpp"
 #include "ai_hub/reply_text.hpp"
 #include "ai_hub/retag.hpp"
@@ -23,7 +24,6 @@
 #include "http/request.hpp"
 #include "http/same_machine.hpp"
 #include "js/coerce.hpp"
-#include "net/web_url.hpp"
 #include "runtime/stop.hpp"
 
 namespace memoria::server::ai_hub {
@@ -104,43 +104,15 @@ Reply repair_bodies(db::SharedDatabase& database) {
 	});
 }
 
-//小文字の UUID (版 4)
-bool is_publication_key(std::string_view key) {
-	constexpr std::string_view kShape = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx";
-	return std::ranges::equal(key, kShape, [](char one, char shape) {
-		if (shape == 'x') return (one >= '0' && one <= '9') || (one >= 'a' && one <= 'f');
-		if (shape == 'y') return one == '8' || one == '9' || one == 'a' || one == 'b';
-		return one == shape;
-	});
-}
-
-bool is_valid_import(const Json& article) {
-	for (const char* const key : { "title", "body_md", "source_url" }) {
-		if (portus::ecma_trim(article.at(key).as_string()).empty()) return false;
-	}
-	const std::optional<net::WebUrl> source = net::parse_web_url(article.at("source_url").as_string());
-	return source && net::is_http(*source);
-}
-
-//Concordia が公開したナレッジの記事を受け取る。同じ鍵の記事は 1 度だけ入れる
-Reply import_knowledge(db::SharedDatabase& database, const RequestContext& ctx) {
+//Concordia が公開したナレッジの記事を受け取る
+Reply import_from_request(db::SharedDatabase& database, const RequestContext& ctx) {
 	if (!http::is_direct_loopback(http::request_origin(ctx))) return http::error_reply("local_only", 403);
 	const std::string key = http::text_param(ctx, "key");
 	if (!is_publication_key(key)) return http::error_reply("invalid_publication_key", 400);
-	const Json input = http::read_json_object(ctx);
-	if (!is_valid_import(input)) return http::error_reply("invalid_article", 400);
-	const std::string topic = "concordia:knowledge:" + key;
-	return database.with([&](db::Database& db) {
-		lapilli::sqlite::Transaction transaction(db);
-		if (const std::optional<std::int64_t> id = find_by_topic(db, topic)) return http::json_reply(Json::object({ { "id", *id } }));
-		const std::int64_t id = add_article(db, {
-			.title = input.at("title").as_string(), .body = input.at("body_md").as_string(), .topic_key = topic,
-			.source_refs = Json::array({ Json::object({ { "kind", "knowledge_article" }, { "ref", input.at("source_url") } }) }),
-			.origin = "requested", .for_date = std::nullopt, .tags = Json::array({ make_tag("内容タイプ", "ナレッジ") }),
-		});
-		transaction.commit();
-		return http::json_reply(Json::object({ { "id", id } }), 201);
-	});
+	const std::optional<KnowledgeArticle> article = read_knowledge_article(http::read_json_object(ctx));
+	if (!article) return http::error_reply("invalid_article", 400);
+	const ImportedArticle imported = database.with([&](db::Database& db) { return import_knowledge(db, key, *article); });
+	return http::json_reply(Json::object({ { "id", imported.id } }), imported.is_new ? 201 : 200);
 }
 
 Reply transcribe_and_wait(const TranscribeDeps& deps, const Json& article) {
@@ -166,7 +138,7 @@ http::Routes article_routes(const RouteDeps& deps) {
 	const DigestDeps digest = deps.digest;
 	const TranscribeDeps tabula{ database, digest.chains, deps.send_to_tabula };
 	http::Routes routes = {
-		{ "PUT", "/api/ai/articles/imports/{key}", [&database](RequestContext& ctx) { return import_knowledge(database, ctx); } },
+		{ "PUT", "/api/ai/articles/imports/{key}", [&database](RequestContext& ctx) { return import_from_request(database, ctx); } },
 		{ "GET", "/api/ai/articles", [&database](RequestContext& ctx) { return list(database, ctx); } },
 		{ "GET", "/api/ai/tags", [&database](RequestContext&) {
 			return database.with([](db::Database& db) { return http::json_reply(Json::object({ { "tags", count_tags(db) }, { "total", count_articles(db) } })); });

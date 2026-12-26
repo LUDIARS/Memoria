@@ -183,13 +183,13 @@ private:
 	books::Jobs book_jobs_;
 	books::WeeklySchedule weekly_books_;
 	const tasks::ActioTasks tasks_;			//タスクを読む所は、すべてここから
-	const std::unique_ptr<service_link::ServiceLink> service_link_;		//設定したときだけ
-	agents::Runs agent_runs_;				//上の接続を使うので後に置く
 	llm_usage::UsageSync usage_sync_;
 	tasks::Reminder task_reminder_;
 	goals::DailyEvaluation goal_evaluation_;
 	const tabula::Client tabula_;
 	tabula::TextNotes text_notes_;
+	const std::unique_ptr<service_link::ServiceLink> service_link_;		//設定したときだけ。受けた頼みが上のものを使うので、後に置く
+	agents::Runs agent_runs_;				//上の接続を使うので後に置く
 	const ai_hub::Writer article_writer_;
 	ai_hub::Schedule article_schedule_;
 	blackbox::Engine rule_engine_;

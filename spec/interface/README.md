@@ -710,7 +710,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | `memoria-server` のサブコマンド | `migrate`、`code-volume`、`check-ai-notes`。使い方は `native/server/src/main.cpp` の頭にある |
 | `memoria-mcp` | MCP の道具と、`hook`、`install-git-hook`。[feature/mcp-server.md](../feature/mcp-server.md) |
 | MQTT | OwnTracks の位置の購読。[feature/gps.md](../feature/gps.md) |
-| サービス間の接続 | Memoria がほかのサービスを呼ぶ。設定したときだけ開く。[service-link.md](service-link.md) |
+| サービス間の接続 | Memoria とほかのサービスが呼び合う。呼ばれる操作は 4 つ。設定したときだけ開く。[service-link.md](service-link.md) |
 
 ## C++ の版に無い口
 
