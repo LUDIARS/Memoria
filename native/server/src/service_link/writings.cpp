@@ -81,10 +81,16 @@ std::vector<celeritas::Operation> writing_operations(const WritingDeps& deps, co
 	tabula::TextNotes& notes = deps.notes;
 	std::vector<celeritas::Operation> out;
 	const auto add = [&](SingleCall call) { out.push_back(single_call(std::move(call), has_scope, deps.log)); };
-	add({ OperationNumber::diary_section_read, "diary:read", { "date", "source" }, kQuickAtOnce, [&database](const Json& params) { return read_section(database, params); } });
-	add({ OperationNumber::diary_section_put, "diary:write", { "date", "source", "title", "markdown" }, kQuickAtOnce, [&database](const Json& params) { return put_section(database, params); } });
-	add({ OperationNumber::note_import_text, "note:write", { "external_id", "title", "markdown", "source" }, kNotesAtOnce, [&notes](const Json& params) { return import_note(notes, params); } });
-	add({ OperationNumber::ai_article_import, "article:write", { "key", "title", "body_md", "source_url" }, kQuickAtOnce, [&database](const Json& params) { return import_article(database, params); } });
+	const auto add_quick = [&](OperationNumber number, const char* scope, std::vector<std::string> fields, Json (*answer)(db::SharedDatabase&, const Json&)) {
+		add({ .number = number, .scope = scope, .fields = std::move(fields), .at_once = kQuickAtOnce, .answer = [&database, answer](const Json& params, const std::string&) { return answer(database, params); } });
+	};
+	add_quick(OperationNumber::diary_section_read, "diary:read", { "date", "source" }, read_section);
+	add_quick(OperationNumber::diary_section_put, "diary:write", { "date", "source", "title", "markdown" }, put_section);
+	add_quick(OperationNumber::ai_article_import, "article:write", { "key", "title", "body_md", "source_url" }, import_article);
+	add({
+		.number = OperationNumber::note_import_text, .scope = "note:write", .fields = { "external_id", "title", "markdown", "source" }, .at_once = kNotesAtOnce,
+		.answer = [&notes](const Json& params, const std::string&) { return import_note(notes, params); },
+	});
 	return out;
 }
 

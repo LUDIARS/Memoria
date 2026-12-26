@@ -23,7 +23,7 @@
       "pathPattern": "^native/server/src/(?:briefing|recommendations|roadmap)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:briefing_test|recommendation_runs_test)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:briefing_test|recommendation_runs_test|recommendations_chain_test)\\.[^/]+$"
     }
   ]
 }

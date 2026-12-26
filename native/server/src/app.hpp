@@ -51,6 +51,7 @@
 #include "place_names/resolver.hpp"
 #include "meals/meal_jobs.hpp"
 #include "meals/photo_files.hpp"
+#include "notifications/routes.hpp"
 #include "push/sender.hpp"
 #include "rail_status/board.hpp"
 #include "recommendations/maker.hpp"
@@ -128,7 +129,7 @@ private:
 	[[nodiscard]] tasks::ActioTasks tasks_until(std::int64_t until_ms);
 	[[nodiscard]] tasks::JournalDeps task_journal(const tasks::ActioTasks& tasks);
 	[[nodiscard]] weather::WeatherDeps weather_deps() { return { database_, rule_engine_, llm_, shared::read_env, is_stopping_ }; }
-	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, log_ }; }
+	[[nodiscard]] meals::MealDeps meal_deps() { return { database_, meal_photos_, llm_, queues_.meal, ledger_, log_ }; }
 	[[nodiscard]] ai_hub::DigestDeps article_digest_deps() { return { database_, llm_, article_writer_, ledger_, shared::read_env, log_ }; }
 	[[nodiscard]] ai_hub::AdviceDeps advice_deps();
 	[[nodiscard]] ai_hub::RouteDeps ai_hub_deps();
@@ -137,6 +138,7 @@ private:
 	[[nodiscard]] briefing::Materials briefing_materials();
 	[[nodiscard]] briefing::DiscordOutlet briefing_to_discord();
 	[[nodiscard]] discord::BotDeps bot_deps();
+	[[nodiscard]] notifications::Deliver deliver_to_devices();
 	[[nodiscard]] home_presence::NoticeDeps home_notice_deps();
 	[[nodiscard]] furusato::GiftAppDeps gift_app_deps();
 	//本文を読む前に断る応答。層を通らないので、見出しと失敗の記録をここで付ける

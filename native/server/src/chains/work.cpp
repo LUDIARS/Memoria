@@ -69,6 +69,10 @@ bool Step::is_cancelled() const {
 	return work_->is_cancelled();
 }
 
+std::function<void()> Step::stopper() const {
+	return work_->stopper();
+}
+
 void Step::result(Json value) {
 	const std::lock_guard lock(work_->mutex_);
 	work_->report({ .kind = WorkEvent::Kind::result, .node = node_, .value = std::move(value) });
@@ -86,6 +90,7 @@ void Step::fail(const portus::ChainProblem& problem, UnitEffect effect, bool is_
 	Work::Node& node = work_->nodes_[node_];
 	if (is_required && node_ != 0) work_->nodes_[node.parent].has_failed_child = true;
 	node.is_ended = true;
+	work_->fail_running_descendants(node_);
 	work_->report({
 		.kind = WorkEvent::Kind::failed, .node = node_,
 		.problem = node.has_failed_child ? portus::ChainProblem{ "child-failed", false, std::nullopt } : problem, .effect = effect,
@@ -142,6 +147,19 @@ std::size_t Work::add(std::size_t parent, const Part& part) {
 
 void Work::report(WorkEvent event) {
 	observer_.report(std::move(event));
+}
+
+void Work::fail_running_descendants(std::size_t ancestor) {
+	const auto is_below = [&](std::size_t node) {
+		while (node > ancestor) node = nodes_[node].parent;
+		return node == ancestor;
+	};
+	//子は親より後に足されるので、後ろから閉じる
+	for (std::size_t i = nodes_.size() - 1; i > ancestor; --i) {
+		if (!nodes_[i].is_started || nodes_[i].is_ended || !is_below(i)) continue;
+		nodes_[i].is_ended = true;
+		report({ .kind = WorkEvent::Kind::failed, .node = i, .problem = { "interrupted", true, std::nullopt }, .effect = UnitEffect::unknown });
+	}
 }
 
 void Work::run_unstarted_children(std::size_t parent) {

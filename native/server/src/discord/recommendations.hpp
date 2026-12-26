@@ -9,15 +9,15 @@
 
 #include "chains/ledger.hpp"
 #include "discord/posts.hpp"
-#include "runtime/stop.hpp"
 
 namespace memoria::server::discord {
 
 struct RecommendationMaker {
 	std::function<std::optional<std::string>()> why_unavailable;
-	//作り直して、おすすめの配列を返す。数分かかる。失敗は std::exception、stop での打ち切りは runtime::Stopped。stop が空なら、本体が終わるまで待つ
-	std::function<portus::Json(const runtime::StopFlag& stop)> make;
-	std::function<void()> cancel;		//待つのをやめた回を取り消す
+	//作り直して、おすすめの配列を返す。数分かかる。失敗は std::exception、打ち切りは runtime::Stopped
+	std::function<portus::Json()> make;
+	//同じことを、渡した単位の下で段に分けて進める。取り消しは、作る側が行に残す
+	std::function<portus::Json(chains::Step&)> make_in;
 };
 
 //頼まれたときの返事: 題名を 5 つまで
@@ -32,7 +32,7 @@ PostedRecommendations post_recommendations(const Desk& desk, const Recommendatio
 //上の中身。recommend と posts の単位を足して進める。{ items, posted }。作れないか、1 つも投稿できなければ例外
 [[nodiscard]] portus::Json recommend_and_post(const Desk& desk, const RecommendationMaker& maker, chains::Step& step);
 
-//同時に進める数を数える組。画面からのおすすめ作りも、チェーンにするときは同じ組にする
+//同時に進める数を数える組。画面からのおすすめ作り (recommendations::kLane) と同じ
 inline constexpr const char* kRecommendationLane = "recommendation";
 inline constexpr const char* kPostTarget = "discord";
 

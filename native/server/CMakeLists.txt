@@ -383,6 +383,7 @@ add_library(memoria_server_core STATIC
 	src/meals/routes.cpp
 	src/meals/store.cpp
 	src/meals/upload.cpp
+	src/meals/writing.cpp
 	src/mqtt/broker.cpp
 	src/mqtt/location_message.cpp
 	src/mqtt/packets.cpp
@@ -456,7 +457,6 @@ add_library(memoria_server_core STATIC
 	src/recommendations/availability.cpp
 	src/recommendations/maker.cpp
 	src/recommendations/materials.cpp
-	src/recommendations/on_demand.cpp
 	src/recommendations/routes.cpp
 	src/recommendations/runs.cpp
 	src/recommendations/store.cpp
@@ -501,6 +501,7 @@ add_library(memoria_server_core STATIC
 	src/runtime/temp_dir.cpp
 	src/runtime/wait.cpp
 	src/service_link/link_config.cpp
+	src/service_link/notices.cpp
 	src/service_link/writings.cpp
 	src/service_link/contract.cpp
 	src/service_link/link.cpp
@@ -980,7 +981,10 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/llm_usage_test.cpp
 		tests/locations_test.cpp
 		tests/maps_key_test.cpp
+		tests/meals_chain_test.cpp
 		tests/meals_test.cpp
+		tests/notice_chain_test.cpp
+		tests/recommendations_chain_test.cpp
 		tests/mqtt_test.cpp
 		tests/outbound_check_test.cpp
 		tests/packet_monitor_chain_test.cpp

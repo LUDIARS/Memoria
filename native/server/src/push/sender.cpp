@@ -1,14 +1,16 @@
 // Domain: service-runtime
 #include "push/sender.hpp"
 
-#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
-#include <future>
 #include <optional>
+#include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include "chains/side_by_side.hpp"
 #include "push/subscriptions.hpp"
 
 namespace memoria::server::push {
@@ -29,6 +31,7 @@ Json failure(double id, int status, const std::string& message) {
 struct Outcome {
 	bool is_gone = false;			//購読が無くなっていた
 	std::optional<Json> error;
+	std::optional<chains::Failure> problem;		//単位の失敗。届けば空
 };
 
 Outcome send_to(const ActiveSubscription& device, const std::string& text, const SenderDeps& deps) {
@@ -37,24 +40,35 @@ Outcome send_to(const ActiveSubscription& device, const std::string& text, const
 		if (runtime::is_stopped(deps.stop)) throw runtime::Stopped{};
 		deliver(device.target, text, deps.keys, deps.post);
 	} catch (const DeliveryRefused& refusal) {
-		if (refusal.status() == kNotFound || refusal.status() == kGone) outcome.is_gone = true;
-		else outcome.error = failure(device.id, refusal.status(), refusal.what());
+		outcome.is_gone = refusal.status() == kNotFound || refusal.status() == kGone;
+		if (!outcome.is_gone) outcome.error = failure(device.id, refusal.status(), refusal.what());
+		outcome.problem = chains::Failure(outcome.is_gone ? "revoked" : "refused", !outcome.is_gone, refusal.what());
+	} catch (const std::invalid_argument& error) {
+		outcome.error = failure(device.id, 0, error.what());
+		outcome.problem = chains::Failure("invalid-subscription", false, error.what());
 	} catch (const std::exception& error) {
 		outcome.error = failure(device.id, 0, error.what());
+		outcome.problem = chains::Failure("unreachable", true, error.what());
 	}
 	return outcome;
 }
 
+chains::Part part_of(const ActiveSubscription& device) {
+	return { .name = "send", .key = std::to_string(static_cast<std::int64_t>(device.id)), .is_required = false, .effect = portus::UnitEffect::committed };
+}
+
 //devices と同じ順。1 台が答えなくても、ほかの端末を待たせない
-std::vector<Outcome> send_in_parallel(const std::vector<ActiveSubscription>& devices, const std::string& text, const SenderDeps& deps) {
-	std::vector<Outcome> outcomes;
-	for (std::size_t begin = 0; begin < devices.size(); begin += kParallelDevices) {
-		std::vector<std::future<Outcome>> answers;
-		for (std::size_t i = begin; i < std::min(begin + kParallelDevices, devices.size()); ++i) {
-			answers.push_back(std::async(std::launch::async, [&, i] { return send_to(devices[i], text, deps); }));
-		}
-		for (std::future<Outcome>& answer : answers) outcomes.push_back(answer.get());
-	}
+std::vector<Outcome> send_in_parallel(const std::vector<ActiveSubscription>& devices, const std::string& text, const SenderDeps& deps, chains::Step* step) {
+	std::vector<Outcome> outcomes(devices.size());
+	for (std::size_t i = 0; step && i < devices.size(); ++i) step->plan(part_of(devices[i]));
+	chains::side_by_side(devices.size(), kParallelDevices, [&](std::size_t i) {
+		const auto send = [&] { outcomes[i] = send_to(devices[i], text, deps); };
+		if (!step) return send();
+		(void)step->attempt(part_of(devices[i]), [&](chains::Step&) {
+			send();
+			if (outcomes[i].problem) throw chains::Failure(*outcomes[i].problem);
+		});
+	});
 	return outcomes;
 }
 
@@ -63,8 +77,16 @@ std::vector<Outcome> send_in_parallel(const std::vector<ActiveSubscription>& dev
 Sender::Sender(SenderDeps deps) : deps_(std::move(deps)), worker_(1, kMaxWaiting) {}
 
 Json Sender::send_to_all(const Json& payload) const {
+	return send(payload, nullptr);
+}
+
+Json Sender::send_to_all(const Json& payload, chains::Step& step) const {
+	return send(payload, &step);
+}
+
+Json Sender::send(const Json& payload, chains::Step* step) const {
 	const std::vector<ActiveSubscription> devices = deps_.database.with(active_subscriptions);
-	std::vector<Outcome> outcomes = send_in_parallel(devices, payload.dump(), deps_);
+	std::vector<Outcome> outcomes = send_in_parallel(devices, payload.dump(), deps_, step);
 	int sent = 0;
 	int revoked = 0;
 	Json errors = Json::array();

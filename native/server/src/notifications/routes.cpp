@@ -10,6 +10,8 @@
 #include <portus/text.hpp>
 #include <portus/util.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "http/reply.hpp"
 #include "http/request.hpp"
 #include "http/retry_key.hpp"
@@ -77,10 +79,10 @@ Reply receive(const Deliver& deliver, http::SeenRequests& seen, const RequestCon
 	const std::variant<Json, Rejection> payload = payload_of(input);
 	if (const auto* rejection = std::get_if<Rejection>(&payload)) return http::error_reply(rejection->reason, 400);
 	const Json& request_id = input.at("request_id");
-	if (request_id.is_null()) return accepted(deliver(std::get<Json>(payload)));
+	if (request_id.is_null()) return accepted(deliver(std::get<Json>(payload), nullptr));
 	if (!seen.add(request_id.as_string())) return http::json_reply(Json::object({ { "ok", true }, { "duplicate", true } }), 202);
 	try {
-		return accepted(deliver(std::get<Json>(payload)));
+		return accepted(deliver(std::get<Json>(payload), nullptr));
 	} catch (...) {
 		seen.forget(request_id.as_string());
 		throw;
@@ -102,11 +104,25 @@ std::variant<Json, Rejection> payload_of(const Json& input) {
 	});
 }
 
-http::Routes routes(Deliver deliver) {
+const chains::Operation& send_operation() {
+	static const chains::Operation operation{
+		.number = 0x1868, .root = "notification", .timeout_ms = 90'000, .lane = "notification", .max_running = 16, .is_same_machine_only = true, .is_durable = true,
+	};
+	return operation;
+}
+
+chains::Order send_order(const Deliver& deliver, chains::Ledger& ledger, const Json& input) {
+	std::variant<Json, Rejection> checked = payload_of(input);
+	if (const auto* rejection = std::get_if<Rejection>(&checked)) throw chains::invalid_argument(rejection->reason);
+	return { "", [deliver, &ledger, payload = std::get<Json>(std::move(checked))](const chains::WorkPtr& work) {
+		ledger.run_in_background(work, [deliver, payload](chains::Step& step) { return deliver(payload, &step); });
+	} };
+}
+
+http::Routes routes(Deliver deliver, chains::Ledger& ledger) {
+	portus::RouteDef send("POST", "/api/notifications", [deliver, seen = std::make_shared<http::SeenRequests>(kKeptRequests)](RequestContext& ctx) { return receive(deliver, *seen, ctx); });
 	return {
-		portus::RouteDef("POST", "/api/notifications", [deliver = std::move(deliver), seen = std::make_shared<http::SeenRequests>(kKeptRequests)](RequestContext& ctx) {
-			return receive(deliver, *seen, ctx);
-		}),
+		chains::with_chain(std::move(send), send_operation(), [deliver = std::move(deliver), &ledger](const RequestContext&, const Json& params) { return send_order(deliver, ledger, params); }, ledger),
 	};
 }
 

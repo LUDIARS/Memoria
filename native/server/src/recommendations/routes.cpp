@@ -8,6 +8,8 @@
 
 #include <portus/text.hpp>
 
+#include "chains/refusal.hpp"
+#include "chains/routes.hpp"
 #include "db/json_row.hpp"
 #include "db/parsed_column.hpp"
 #include "http/reply.hpp"
@@ -75,12 +77,26 @@ Reply mark_not_useful(db::SharedDatabase& database, const RequestContext& ctx) {
 	return http::json_reply(Json::object({ { "ok", true }, { "item", database.with([&](db::Database& db) { return save_not_useful(db, item); }) } }));
 }
 
-Reply start(db::SharedDatabase& database, Runs& runs, const EnvLookup& env, const RequestContext& ctx) {
-	if (const std::optional<std::string> reason = why_unavailable(database, env)) return http::error_reply(*reason, 400);
-	const Json force = http::read_json_object(ctx).at("force");
-	const bool replace = force == Json(true) || force == Json("true") || force == Json(1);
-	if (!runs.start(replace)) return http::error_reply("already_running", 409);
+bool wants_new(const Json& body) {
+	const Json& force = body.at("force");
+	return force == Json(true) || force == Json("true") || force == Json(1);
+}
+
+Reply start(const RouteDeps& deps, const RequestContext& ctx) {
+	if (const std::optional<std::string> reason = why_unavailable(deps.database, deps.env)) return http::error_reply(*reason, 400);
+	const bool replace = wants_new(http::read_json_object(ctx));
+	if (!deps.maker.start(replace)) return http::error_reply("already_running", 409);
 	return http::json_reply(Json::object({ { "ok", true }, { "started", true }, { "forced", replace } }));
+}
+
+//期限は、調べる 50 分と、まとめる 50 分と、余裕 1 分
+const chains::Operation kRun{ .number = 0x1870, .root = "recommendation", .timeout_ms = 6'060'000, .lane = kLane, .max_running = kMaxRuns, .is_durable = true };
+
+//作っている途中のものがあれば、そこへ相乗りする。force なら、それを取り消して作り直す
+chains::Order order_run(const RouteDeps& deps, const Json& params) {
+	if (const std::optional<std::string> reason = why_unavailable(deps.database, deps.env)) throw chains::not_configured(*reason);
+	const bool replace = wants_new(params);
+	return { replace ? "" : kNewest, [&maker = deps.maker, replace](const chains::WorkPtr& work) { maker.start(replace, work); } };
 }
 
 Reply show_run(db::SharedDatabase& database, const RequestContext& ctx) {
@@ -93,11 +109,14 @@ Reply show_run(db::SharedDatabase& database, const RequestContext& ctx) {
 
 }
 
-http::Routes routes(db::SharedDatabase& database, Runs& runs, const EnvLookup& env) {
+http::Routes routes(const RouteDeps& deps) {
+	db::SharedDatabase& database = deps.database;
+	Runs& runs = deps.runs;
 	return {
-		RouteDef("GET", "/api/recommendations", [&database, &runs, env](RequestContext&) { return show_latest(database, runs, env); }),
+		RouteDef("GET", "/api/recommendations", [&database, &runs, env = deps.env](RequestContext&) { return show_latest(database, runs, env); }),
 		RouteDef("POST", "/api/recommendations/not-useful", [&database](RequestContext& ctx) { return mark_not_useful(database, ctx); }),
-		RouteDef("POST", "/api/recommendations/run", [&database, &runs, env](RequestContext& ctx) { return start(database, runs, env, ctx); }),
+		chains::with_chain(RouteDef("POST", "/api/recommendations/run", [deps](RequestContext& ctx) { return start(deps, ctx); }), kRun,
+			[deps](const RequestContext&, const Json& params) { return order_run(deps, params); }, deps.chains),
 		RouteDef("POST", "/api/recommendations/cancel", [&runs](RequestContext&) {
 			const Runs::Cancelled cancelled = runs.cancel("user_cancelled");
 			return http::json_reply(Json::object({ { "ok", true }, { "dbCancelled", cancelled.rows }, { "hadInFlight", cancelled.had_in_flight } }));

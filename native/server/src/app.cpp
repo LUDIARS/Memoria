@@ -72,7 +72,6 @@
 #include "rail_status/routes.hpp"
 #include "recommendations/availability.hpp"
 #include "recommendations/materials.hpp"
-#include "recommendations/on_demand.hpp"
 #include "recommendations/routes.hpp"
 #include "recommendations/store.hpp"
 #include "release_watch/routes.hpp"
@@ -81,6 +80,7 @@
 #include "rss/articles.hpp"
 #include "rss/routes.hpp"
 #include "settings/privacy.hpp"
+#include "service_link/notices.hpp"
 #include "service_link/writings.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
@@ -160,8 +160,9 @@ App::App(ServerConfig config, std::string version, portus::Logger log, const std
 	  summary_notices_(notifier(), log_),
 	  line_api_(line::line_api(shared::read_env, is_stopping_)),
 	  queues_(log_),
-	  recommendation_runs_(database_, [this](recommendations::Runs& runs, std::int64_t id, const runtime::StopFlag& should_stop) { recommendation_maker_.launch(runs, id, should_stop); }),
-	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); } }), background_saver_(bulk_save_deps(), notifier(), is_stopping_, log_),
+	  recommendation_runs_(database_),
+	  recommendation_maker_({ database_, llm_, [this] { return llm::load_config(database_.with(settings::load), shared::read_env); }, ledger_, recommendation_runs_ }),
+	  background_saver_(bulk_save_deps(), notifier(), is_stopping_, log_),
 	  feed_editor_(feed_editor_deps()),
 	  feed_collector_({
 		  .database = database_, .editor = feed_editor_,
@@ -197,7 +198,9 @@ App::App(ServerConfig config, std::string version, portus::Logger log, const std
 	  tabula_(shared::read_env, is_stopping_),
 	  text_notes_(database_, [this](const tabula::Document& document) { return tabula_.import(document); }),
 	  service_link_(link ? std::make_unique<service_link::ServiceLink>(*link, [this](const service_link::HasScope& has_scope) {
-		  return service_link::writing_operations({ .database = database_, .notes = text_notes_, .log = log_ }, has_scope);
+		  std::vector<celeritas::Operation> operations = service_link::writing_operations({ .database = database_, .notes = text_notes_, .log = log_ }, has_scope);
+		  operations.push_back(service_link::notice_operation({ .deliver = deliver_to_devices(), .chains = ledger_, .log = log_ }, has_scope));
+		  return operations;
 	  }, log_) : nullptr),
 	  agent_runs_({
 		  .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_,
@@ -232,10 +235,6 @@ App::App(ServerConfig config, std::string version, portus::Logger log, const std
 	requests_.diary = [deps = diary_deps(queues_.diary)](const std::string& date, const std::string& improve) { diary::enqueue_diary(deps, date, improve); };
 	requests_.weekly = [deps = diary_deps(queues_.weekly)](const std::string& week_start) { diary::enqueue_weekly(deps, week_start); };
 	move_diary_columns();
-	requests_.meal_vision = [deps = meal_deps()](double id) { meals::enqueue_photo_analysis(deps, id); };
-	requests_.meal_calorie = [deps = meal_deps()](double id, int addition_index, const std::string& food_name) {
-		meals::enqueue_calorie_estimate(deps, id, addition_index, food_name);
-	};
 	move_home_triggers();
 	resume_jobs();
 }
@@ -409,14 +408,18 @@ discord::BotDeps App::bot_deps() {
 		.count_due_tasks = [this](std::int64_t now_ms) { return tasks::select_active(tasks_, {}, now_ms).size(); },
 		.recommendations = {
 			.why_unavailable = [this] { return recommendations::why_unavailable(database_, shared::read_env); },
-			.make = [this](const runtime::StopFlag& stop) { return recommendations::make_now(recommendation_runs_, database_, stop ? stop : runtime::StopFlag(is_stopping_)); },
-			.cancel = [this] { (void)recommendation_runs_.cancel("取り消しました"); },
+			.make = [this] { return recommendation_maker_.make_now(); },
+			.make_in = [this](chains::Step& step) { return recommendation_maker_.make_now(step); },
 		},
 		.books = books,
 		.announce_books = [this](const std::function<bool(const std::string&)>& announce) { books::announce_news(database_, announce, portus::now_ms()); },
 		.find_digest = [this] { return feed_editor_.todays_digest(); },
 		.find_diary = [this](const std::string& date) { return database_.with([&](db::Database& db) { return diary_entries_.find(db, date); }); },
 	};
+}
+
+notifications::Deliver App::deliver_to_devices() {
+	return [this](const portus::Json& payload, chains::Step* step) { return step ? push_.send_to_all(payload, *step) : push_.send_to_all(payload); };
 }
 
 home_presence::NoticeDeps App::home_notice_deps() {
@@ -568,8 +571,8 @@ std::vector<portus::RouteDef> App::route_table() {
 	http::append(local, spending_log::advice_routes(spending));
 	http::append(local, spending_log::sync_routes(spending));
 	http::append(local, implementation_notes::routes(database_));
-	http::append(local, push::routes(database_, push_));
-	http::append(local, notifications::routes([this](const portus::Json& payload) { return push_.send_to_all(payload); }));
+	http::append(local, push::routes(database_, push_, ledger_));
+	http::append(local, notifications::routes(deliver_to_devices(), ledger_));
 	http::append(local, gift_app_.routes());
 	http::append(local, user_apps::routes(database_, { { furusato::kAppId, "ふるさと納税", "🎁", "控除上限シミュレーション・返礼品管理・AIサジェスト・発送通知", [this] { return gift_app_.is_open(); } } }));
 	http::append(local, extension_rules::routes(database_));
@@ -632,7 +635,7 @@ std::vector<portus::RouteDef> App::route_table() {
 		.env = shared::read_env,
 	}));
 	http::append(table, trends::routes(database_, shared::read_env, is_stopping_, ledger_));
-	http::append(table, recommendations::routes(database_, recommendation_runs_, shared::read_env));
+	http::append(table, recommendations::routes({ database_, recommendation_runs_, recommendation_maker_, shared::read_env, ledger_ }));
 	http::append(table, browsing::routes({
 		.database = database_,
 		.open_bookmark = [](db::Database& db, const std::string& url) {

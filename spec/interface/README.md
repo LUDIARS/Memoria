@@ -5,7 +5,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 - **正本は C++ の版 (`native/server/src`)。** 本番の切り替えまでは Node の版 (`server/`) も動く。違いは
   [plan/cpp-port-handover.md](../plan/cpp-port-handover.md) にある。
-- HTTP の口は 388、WebSocket が 1 ある (2026-12-25 に組み立てた本体の口の表を書き出して数え、チェーンの 3 本を足した)。
+- HTTP の口は 389、WebSocket が 1 ある (2026-12-25 に組み立てた本体の口の表を書き出して数え、チェーンの 4 本を足した)。
   下の一覧は 381 行で、中継のように、同じ扱いの口を一行にまとめたものがある。チェーンの候補は 76。
 - 口を足す、変える、消すときは、同じ PR でこの一覧と領域の文書を直す。
 - 使う相手の `-` は、このリポと、手元で読めた LUDIARS のリポに、呼ぶ所が見つからなかったもの。非公開のリポは見ていない。
@@ -380,15 +380,15 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`meal.photo.create`](meal.md#mealphotocreate) | `POST /api/meals` | チェーン (運び方は未確定) | 1000 / 730000 | あり | `browser`、`memoria` (Discord の Bot) |
-| [`meal.manual.create`](meal.md#mealmanualcreate) | `POST /api/meals/manual` | チェーン (運び方は未確定) | 1000 / 490000 | あり | `browser`、`memoria` (Discord の Bot) |
+| [`meal.photo.create`](meal.md#mealphotocreate) | `POST /api/meals` | チェーン | 1000 / 730000 | あり | `browser`、`memoria` (Discord の Bot) |
+| [`meal.manual.create`](meal.md#mealmanualcreate) | `POST /api/meals/manual` | チェーン | 1000 / 490000 | あり | `browser`、`memoria` (Discord の Bot) |
 | [`meal.list`](meal.md#meallist) | `GET /api/meals` | 単発 | 1000 / - | なし | `browser`、`memoria` (Discord の Bot)、`genius` |
 | [`meal.read`](meal.md#mealread) | `GET /api/meals/{id}` | 単発 | 1000 / - | なし | `browser` |
 | [`meal.photo.read`](meal.md#mealphotoread) | `GET /api/meals/{id}/photo` | 単発 | 1000 / - | なし | `browser` |
-| [`meal.edit`](meal.md#mealedit) | `PATCH /api/meals/{id}` | チェーン (運び方は未確定) | 1000 / 490000 | あり | `browser` |
+| [`meal.edit`](meal.md#mealedit) | `PATCH /api/meals/{id}` (`ctx` を付けるときは `POST`) | チェーン | 1000 / 490000 | あり | `browser` |
 | [`meal.delete`](meal.md#mealdelete) | `DELETE /api/meals/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`meal.photo.reanalyze`](meal.md#mealphotoreanalyze) | `POST /api/meals/{id}/reanalyze` | チェーン (運び方は未確定) | 1000 / 730000 | あり | `browser` |
-| [`meal.addition.create`](meal.md#mealadditioncreate) | `POST /api/meals/{id}/additions` | チェーン (運び方は未確定) | 1000 / 490000 | あり | `browser` |
+| [`meal.photo.reanalyze`](meal.md#mealphotoreanalyze) | `POST /api/meals/{id}/reanalyze` | チェーン | 1000 / 730000 | あり | `browser` |
+| [`meal.addition.create`](meal.md#mealadditioncreate) | `POST /api/meals/{id}/additions` | チェーン | 1000 / 490000 | あり | `browser` |
 | [`meal.addition.edit`](meal.md#mealadditionedit) | `PATCH /api/meals/{id}/additions/{idx}` | 単発 | 1000 / - | あり | `browser` |
 | [`meal.addition.delete`](meal.md#mealadditiondelete) | `DELETE /api/meals/{id}/additions/{idx}` | 単発 | 1000 / - | あり | `browser` |
 
@@ -423,7 +423,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 
 | 名前 | 口 | 答え方 | `waitMs` / `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
-| [`notification.send`](notifications.md#notificationsend) | `POST /api/notifications` | チェーン (運び方は未確定) | 1000 / 90000 | あり | `actio` (`cpp/areas/team/` の通知の送り出し) |
+| [`notification.send`](notifications.md#notificationsend) | `POST /api/notifications` | チェーン | 1000 / 90000 | あり | `actio` (`cpp/areas/team/` の通知の送り出し) |
 
 ### 端末への通知
 
@@ -435,7 +435,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`push.subscription.save`](push.md#pushsubscriptionsave) | `POST /api/push/subscribe` | 単発 | 1000 / - | あり | `browser` |
 | [`push.subscription.list`](push.md#pushsubscriptionlist) | `GET /api/push/subscriptions` | 単発 | 1000 / - | なし | `browser` |
 | [`push.subscription.delete`](push.md#pushsubscriptiondelete) | `DELETE /api/push/subscriptions/{id}` | 単発 | 1000 / - | あり | `browser` |
-| [`push.test`](push.md#pushtest) | `POST /api/push/test` | チェーン (運び方は未確定) | 1000 / 90000 | あり | `browser` |
+| [`push.test`](push.md#pushtest) | `POST /api/push/test` | チェーン | 1000 / 90000 | あり | `browser` |
 
 ### 設定
 
@@ -540,7 +540,7 @@ Memoria の外から呼ばれる口の一覧。書式は AIFormat の [`FORMAT_A
 | [`trend.github.read`](misc.md#trendgithubread) | `GET /api/trends/github` | チェーン | 1000 / 90000 | なし | `browser` |
 | [`recommendation.read`](misc.md#recommendationread) | `GET /api/recommendations` | 単発 | 1000 / - | なし | `browser` |
 | [`recommendation.refuse`](misc.md#recommendationrefuse) | `POST /api/recommendations/not-useful` | 単発 | 1000 / - | あり | `browser` |
-| [`recommendation.run`](misc.md#recommendationrun) | `POST /api/recommendations/run` | チェーン (運び方は未確定) | 1000 / 6060000 | あり | `browser` |
+| [`recommendation.run`](misc.md#recommendationrun) | `POST /api/recommendations/run` | チェーン | 1000 / 6060000 | あり | `browser` |
 | [`recommendation.cancel`](misc.md#recommendationcancel) | `POST /api/recommendations/cancel` | 単発 | 1000 / - | あり | - |
 | [`recommendation.run.list`](misc.md#recommendationrunlist) | `GET /api/recommendations/runs` | 単発 | 1000 / - | なし | - |
 | [`recommendation.run.read`](misc.md#recommendationrunread) | `GET /api/recommendations/runs/{id}` | 単発 | 1000 / - | なし | - |

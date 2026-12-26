@@ -15,7 +15,9 @@
 
 #include "memory_db.hpp"
 #include "service_bench.hpp"
+#include "runtime/temp_dir.hpp"
 #include "service_link/link.hpp"
+#include "service_link/notices.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -76,12 +78,19 @@ struct Desk {
 	}
 	[[nodiscard]] celeritas::Answer ask(OperationNumber number, const Json& params) const { return concordia.call(cernere, number, params); }
 
+	std::unique_ptr<chains::Ledger> open_ledger() const {
+		auto out = std::make_unique<chains::Ledger>(dir.path(), portus::Logger{});
+		out->declare(notifications::send_operation());
+		out->start();
+		return out;
+	}
+
 	const ThrowawayKey key;
 	const std::string name = unique_name("memoria");
 	Caller concordia{ "concordia", key.fingerprint(), name };
 	Caller reader{ "genius", key.fingerprint(), name };
 	FakeCernere cernere{ key.fingerprint(), {
-		peer_entry("concordia", concordia.key.fingerprint(), true, false, { "diary:read", "diary:write", "note:write", "article:write" }),
+		peer_entry("concordia", concordia.key.fingerprint(), true, false, { "diary:read", "diary:write", "note:write", "article:write", "notification:write" }),
 		peer_entry("genius", reader.key.fingerprint(), true, false, { "diary:read" }),
 	} };
 	db::SharedDatabase database{ filled() };
@@ -93,8 +102,16 @@ struct Desk {
 		const std::string id = "n" + std::to_string(++imported);
 		return Json::object({ { "note", Json::object({ { "id", id } }) }, { "url", "/tabula/" + id } });
 	} };
+	std::atomic<int> notified = 0;
+	runtime::TempDir dir{ "memoria-service-writings" };
+	std::unique_ptr<chains::Ledger> chains = open_ledger();
 	service_link::ServiceLink link{ test_link_config(key, cernere), [this](const service_link::HasScope& has_scope) {
-		return service_link::writing_operations({ .database = database, .notes = notes, .log = {} }, has_scope);
+		std::vector<celeritas::Operation> operations = service_link::writing_operations({ .database = database, .notes = notes, .log = {} }, has_scope);
+		operations.push_back(service_link::notice_operation({ .deliver = [this](const Json&, chains::Step*) {
+			++notified;
+			return Json::object({ { "sent", 2 }, { "revoked", 1 }, { "errors", Json::array() } });
+		}, .chains = *chains, .log = {} }, has_scope));
+		return operations;
 	}, {}, { .own = name, .cernere = cernere.local_name } };
 };
 
@@ -170,4 +187,28 @@ TEST(service_writings_refused, "ほかのサービスからの頼み: 権限の�
 	CHECK(is_refused(desk.ask(OperationNumber::ai_article_import, Json::object({ { "key", "x" }, { "title", "a" }, { "body_md", "b" }, { "source_url", "https://example.test/" } })), ErrorCode::invalid_argument));
 	CHECK_STR(desk.text("SELECT (SELECT COUNT(*) FROM diary_sections) || (SELECT COUNT(*) FROM ai_articles)"), "00");
 	CHECK_EQ(desk.imported.load(), 0);
+}
+
+TEST(service_notice, "ほかのサービスからの頼み: 知らせはすぐ受け、同じ request_id なら二度送らずに、今の姿を答える") {
+	Desk desk;
+	Json notice = Json::object({ { "title", "終わった" }, { "source", "actio" }, { "event", "task.completed" }, { "request_id", "notice-1" } });
+	CHECK(desk.ask(OperationNumber::notification_send, notice).body.has_value());
+	Json last;
+	const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+	do last = *desk.ask(OperationNumber::notification_send, notice).body;
+	while (last.at("state").as_string() == "pending" && std::chrono::steady_clock::now() < until);
+	CHECK_STR(last.at("state").as_string(), "succeeded");
+	CHECK_EQ(last.at("sent").as_number() * 10 + last.at("revoked").as_number(), 21.0);
+	CHECK_EQ(desk.notified.load(), 1);
+
+	notice.set("title", "別の知らせ");
+	CHECK(is_refused(desk.ask(OperationNumber::notification_send, notice), ErrorCode::invalid_argument));
+	notice.set("request_id", "notice-2");
+	CHECK(is_refused(desk.reader.call(desk.cernere, OperationNumber::notification_send, notice), ErrorCode::forbidden));
+	notice.set("url", "javascript:alert(1)");
+	CHECK(is_refused(desk.ask(OperationNumber::notification_send, notice), ErrorCode::invalid_argument));
+	notice.set("url", "/");
+	notice.set("task_id", 5);
+	CHECK(is_refused(desk.ask(OperationNumber::notification_send, notice), ErrorCode::invalid_argument));
+	CHECK_EQ(desk.notified.load(), 1);
 }

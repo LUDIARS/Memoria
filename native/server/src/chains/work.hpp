@@ -100,6 +100,7 @@ public:
 	//LLM と外の取得に渡す印と、取り消されたか。Work のものと同じ
 	[[nodiscard]] runtime::StopFlag stop() const;
 	[[nodiscard]] bool is_cancelled() const;
+	[[nodiscard]] std::function<void()> stopper() const;
 
 	//この単位の結果 (オブジェクト、小数は不可)。1 度だけ。子が動いている間でも先に届く
 	void result(portus::Json value);
@@ -156,8 +157,13 @@ public:
 
 	//LLM と外の取得に渡す印。本体が終わるときと、取り消されたときに立つ
 	[[nodiscard]] runtime::StopFlag stop() const { return signals_->stop; }
-	//頼んだ人が取り消したのか。偽のまま Stopped で終わるのは、本体が終わるとき
+	//頼んだ人が取り消したのか。偽のまま Stopped で終わるのは、本体が終わるときか、stopper で止めたとき
 	[[nodiscard]] bool is_cancelled() const { return signals_->is_cancelled; }
+	//見ている人がいても、この仕事をやめさせる口 (今の取り消しの口と、作り直し)。仕事より長く持っていてよい。
+	//止まった仕事の側は、理由を付けた Failure に替えて投げる (Stopped のままだと、見ている人には終わりが届かない)
+	[[nodiscard]] std::function<void()> stopper() const {
+		return [signals = signals_] { *signals->stop = true; };
+	}
 
 	//結果を書く行の番号。頼まれたときには決まっておらず、行を作ってから分かる仕事で知らせる。画面が探すときに使い、相乗りの相手は選ばない
 	void writes_to(const std::string& record) { observer_.on_record(record); }
@@ -181,6 +187,7 @@ private:
 	std::size_t add(std::size_t parent, const Part& part);		//鍵を持って呼ぶ
 	void report(WorkEvent event);								//鍵を持って呼ぶ
 	void run_unstarted_children(std::size_t parent);			//鍵を持って呼ぶ
+	void fail_running_descendants(std::size_t ancestor);		//鍵を持って呼ぶ。止められた段が残っていると、親を終えられない
 
 	const std::shared_ptr<WorkSignals> signals_;
 	const Observer observer_;

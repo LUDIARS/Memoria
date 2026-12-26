@@ -45,7 +45,7 @@ std::string shown(const Json& item, std::size_t number) {
 
 std::string recommendations_text(const RecommendationMaker& maker) {
 	if (const std::optional<std::string> reason = maker.why_unavailable()) return "おすすめ生成不可: " + *reason;
-	const Json made = maker.make({});
+	const Json made = maker.make();
 	const Json::Array& items = made.items();
 	if (items.empty()) return "おすすめは見つかりませんでした";
 	std::string text = "🎯 おすすめ";
@@ -59,14 +59,9 @@ Json recommend_and_post(const Desk& desk, const RecommendationMaker& maker, chai
 	step.plan(making);
 	step.plan(posting);
 	const Json items = step.run(making, [&](chains::Step& unit) {
-		try {
-			Json made = maker.make(unit.stop());
-			unit.result(Json::object({ { "items", made.items().size() } }));
-			return made;
-		} catch (const runtime::Stopped&) {
-			if (unit.is_cancelled()) maker.cancel();
-			throw;
-		}
+		Json made = maker.make_in(unit);
+		unit.result(Json::object({ { "items", made.items().size() } }));
+		return made;
 	});
 	const std::size_t posted = step.run(posting, [&](chains::Step& unit) {
 		//片方の種類に偏らないよう、交互に並べる
