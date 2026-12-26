@@ -27,10 +27,11 @@ std::string now_text() {
 	return js::iso_string(static_cast<double>(portus::now_ms()));
 }
 
-//画面に出す文。理由と結果は、相手が書いた文のまま続ける
+//画面に出す文。理由と結果は、相手が書いた文のまま続ける。失敗では、理由と結果に同じ文が入って来るので、一度だけ出す
 std::string describe(const Delegation& delegation, const OutlookView& outlook) {
 	std::string text(outlook.text);
-	for (const std::string* more : { &delegation.reason, &delegation.summary, &delegation.result_url }) {
+	const std::string summary = delegation.summary == delegation.reason ? "" : delegation.summary;
+	for (const std::string* more : { &delegation.reason, &summary, &delegation.result_url }) {
 		if (!more->empty()) text += (text.empty() ? "" : "\n") + *more;
 	}
 	return text;
