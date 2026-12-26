@@ -3,12 +3,14 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 #include <portus/json.hpp>
 
 #include "ui/address.hpp"
 #include "ui/ai/recommend_view.hpp"
 #include "ui/ai/screens.hpp"
+#include "ui/following.hpp"
 #include "ui/parts.hpp"
 #include "ui/refusal_words.hpp"
 
@@ -20,6 +22,7 @@ using portus::Reply;
 namespace {
 
 constexpr const char* kApi = "/api/recommendations";
+constexpr std::string_view kRefreshSeconds = "5";
 
 bool is_bookmarked(const Visit& visit, const std::string& url) {
 	const Json found = visit.get(address("/api/bookmarks", { { "q", url }, { "limit", "20" } }));
@@ -37,7 +40,8 @@ std::set<std::string> bookmarked(const Visit& visit, const Json& items) {
 
 Reply show(Visit& visit) {
 	const Json state = visit.get(kApi);
-	return visit.show({ .tab = "ai", .sub = "recommend", .body = recommend_view(state, bookmarked(visit, open_items(state))), .styles = { "ai.css" }, .help = recommend_help() });
+	const Following making = follow(visit, state.at("running").as_bool(), "recommendation", "", kRefreshSeconds);
+	return visit.show({ .tab = "ai", .sub = "recommend", .body = recommend_view(state, bookmarked(visit, open_items(state)), making), .styles = { "ai.css" }, .help = recommend_help() });
 }
 
 Reply run(Visit& visit) {

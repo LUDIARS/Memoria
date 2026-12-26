@@ -88,11 +88,11 @@ TEST(ui_meal_card, "食事の画面: 札は、壊れた品の並びでも出る�
 	Json meal = sample_meal();
 	meal.set("description", "<b>");
 	meal.set("additions_json", R"([{"name":"<i>","calories":50},{"name":"水","calories":null},5])");
-	const std::string card = ui::meal_screen::meal_card(meal).str();
+	const std::string card = ui::meal_screen::meal_card(meal, {}).str();
 	CHECK(card.contains("&lt;b&gt;") && card.contains("＋ &lt;i&gt;") && card.contains("<b>750 kcal</b>") && !card.contains("<i>"));
 	CHECK(card.contains("data-refresh=\"\""));
 	meal.set("additions_json", "[1");
-	CHECK(ui::meal_screen::meal_card(meal).str().contains("<b>700 kcal</b>"));
+	CHECK(ui::meal_screen::meal_card(meal, {}).str().contains("<b>700 kcal</b>"));
 }
 
 TEST(ui_maps, "画面: Google へつなげるのは、鍵のある地図の画面だけ") {

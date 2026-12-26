@@ -132,17 +132,21 @@ Json additions_of(const Json& meal) {
 	}
 }
 
-Html meal_card(const Json& meal) {
+Following follow_analysis(const Visit& visit, const Json& meal) {
+	return follow(visit, is_waiting(meal, additions_of(meal)), "meal-reanalyze", plain(meal.at("id")), kWaitingRefresh);
+}
+
+Html meal_card(const Json& meal, const Following& analysis) {
 	const std::string id = plain(meal.at("id"));
 	const std::string base = std::string(kPath) + "/" + id;
 	const std::string card = "meal-" + id + "?";
 	const Json additions = additions_of(meal);
 	const std::string& note = meal.at("user_note").as_string();
 	const std::string reason = meal.at("ai_status") == Json("error") ? meal.at("ai_error").as_string() : "";
-	return html(R"(<article id="meal-{}" class="card meal" data-refresh="{}" data-from="{}">{}
+	return html(R"(<article id="meal-{}" class="card meal" data-refresh="{}" data-chain="{}" data-from="{}">{}
 <div class="meal-body"><div class="meal-head"><time>{}</time>{}</div>
 <h3 class="written">{}</h3><p class="meal-facts"><b>{}</b> {}</p>{}{}{}{}</div></article>)",
-		id, is_waiting(meal, additions) ? kWaitingRefresh : "", base, photo(meal, id), date_time(meal.at("eaten_at")), status_badge(meal),
+		id, analysis.seconds, analysis.chains, base, photo(meal, id), date_time(meal.at("eaten_at")), status_badge(meal),
 		shown_description(meal), calorie_text(total_calories(meal, additions)), place(meal),
 		reason.empty() ? Html() : html(R"(<p class="failure">{}</p>)", reason), note.empty() ? Html() : html(R"(<p class="written">📝 {}</p>)", note),
 		addition_list(additions, base, card), card_actions(meal, base, id, card));
@@ -155,7 +159,7 @@ Html meal_list(const Visit& visit, std::string_view date, std::size_t offset) {
 	const std::vector<Json>& meals = page.at("meals").items();
 	const auto total = static_cast<std::size_t>(page.at("total").as_number());
 	Html cards;
-	for (const Json& meal : meals) cards += meal_card(meal);
+	for (const Json& meal : meals) cards += meal_card(meal, follow_analysis(visit, meal));
 	const Html nothing = total > 0 ? Html() : empty_note(date.empty() ? "まだ食事の記録はありません。「📷 写真を追加」から登録してください。" : "この日の食事の記録はありません。");
 	const std::size_t shown = offset + meals.size();
 	return html(R"(<div id="meal-list">{}{}<div id="meal-cards" class="cards meals">{}</div>{}</div>)", failure_hint(meals), nothing, cards,

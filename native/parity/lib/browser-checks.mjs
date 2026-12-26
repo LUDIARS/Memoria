@@ -291,7 +291,7 @@ export const CHECKS = {
   },
   '終わりを待つ場所には、どれも動いている仕事の番号が付く。終われば消える': async ({ open, base, db }) => {
     const llm = await startHeldLlm();
-    useLlm(db, llm, ['dig', 'dig_preview', 'cloud_extract', 'diary_work', 'diary_highlights', 'diary_weekly']);
+    useLlm(db, llm, ['dig', 'dig_preview', 'cloud_extract', 'diary_work', 'diary_highlights', 'diary_weekly', 'meal_calorie', 'recommendation_agent', 'recommendation_synthesize']);
     db.exec(`INSERT INTO visit_events (url, domain, title, visited_at, source) VALUES ('https://a.test/', 'a.test', 'x', '2026-03-02T03:00:00.000Z', 'browser');
       INSERT INTO diary_entries (date, work_content, highlights, status) VALUES ('2026-03-03', '書いた', '書いた', 'done')`);
     const post = async (path, fields = {}) => {
@@ -304,7 +304,14 @@ export const CHECKS = {
       const cloud = await post(`${LIST}/1/cloud`);
       await post('/ui/diary/2026-03-02/generate');
       await post('/ui/diary/weeks/2026-03-02/generate');
-      const waiting = [[dig, ['#dig-result', '#dig-history li[data-chain]']], [cloud, ['#bookmark-cloud']], ['/ui/diary?date=2026-03-02', ['#diary-writing', '#diary-calendar', '#diary-weeks']], ['/ui/diary?week=2026-03-02', ['#diary-week']]];
+      db.exec("UPDATE app_settings SET value = '1' WHERE key = 'features.meals.auto_vision'");		// 種 (seedMaps) は切ってある
+      await post('/ui/meals/new/manual', { description: 'カロリーを聞く食事' });
+      const meals = db.prepare('SELECT MAX(id) AS estimated FROM meals').get();
+      const eaten = db.prepare("INSERT INTO meals (photo_path, eaten_at, description, calories, ai_status) VALUES ('', '2026-03-02T03:00:00.000Z', '品を足す食事', 500, 'done')").run().lastInsertRowid;
+      await post(`/ui/meals/${eaten}/additions/new`, { name: 'カロリーを聞く品' });
+      await post('/ui/ai/recommend/run');
+      const waiting = [[dig, ['#dig-result', '#dig-history li[data-chain]']], [cloud, ['#bookmark-cloud']], ['/ui/diary?date=2026-03-02', ['#diary-writing', '#diary-calendar', '#diary-weeks']], ['/ui/diary?week=2026-03-02', ['#diary-week']],
+        ['/ui/meals', [`#meal-${meals.estimated}`, `#meal-${eaten}`]], ['/ui/ai/recommend', ['#recommendations']]];
       const page = await open(LIST);
       for (const [path, places] of waiting) {
         await page.goto(path);
@@ -315,6 +322,8 @@ export const CHECKS = {
     }
     const page = await open('/ui/diary?date=2026-03-02');
     await page.until('日記が終わる', () => document.querySelector('#diary-writing')?.dataset.chain === '');
+    await page.goto('/ui/ai/recommend');
+    await page.until('おすすめが終わる', () => document.querySelector('#recommendations')?.dataset.chain === '');
   },
   '初めての端末では案内に誘い、2 度目は誘わない': async ({ open }) => {
     const page = await open(LIST, { isFirstVisit: true });

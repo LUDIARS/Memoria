@@ -83,7 +83,8 @@ Json meal_of(const Visit& visit) {
 
 //札 1 枚だけの画面。解析を待つ札は、ここから取り直す
 Reply show_one(Visit& visit) {
-	return show_page(visit, html(R"(<div class="cards meals">{}</div><p><a href="/ui/meals">← 食事の一覧</a></p>)", meal_screen::meal_card(meal_of(visit))));
+	const Json meal = meal_of(visit);
+	return show_page(visit, html(R"(<div class="cards meals">{}</div><p><a href="/ui/meals">← 食事の一覧</a></p>)", meal_screen::meal_card(meal, meal_screen::follow_analysis(visit, meal))));
 }
 
 Reply show_popup(const Visit& visit, std::string_view title, const Html& form) {
