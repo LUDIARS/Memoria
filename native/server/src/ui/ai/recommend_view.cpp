@@ -103,10 +103,10 @@ Json open_items(const Json& state) {
 	return items;
 }
 
-Html recommend_view(const Json& state, const std::set<std::string>& saved) {
+Html recommend_view(const Json& state, const std::set<std::string>& saved, const Following& making) {
 	const Html list = state.at("available").as_bool() ? item_list(state, saved) : unavailable_note(state.at("reason").as_string());
 	return html(R"(<p class="muted">直近 1 週間の作業ログ・ブラウザの履歴・ブックマーク・git のコミット・Claude へのプロンプト・ゲーム・ノートとディグを、分野ごとの AI が並べて分析し、もう 1 つの AI がまとめて「いま打開につながる」ものを出します。</p>
-<div id="recommendations" data-refresh="{}">{}{}</div>)", state.at("running").as_bool() ? "5" : "", list, not_useful_list(state.at("not_useful_items")));
+<div id="recommendations" data-refresh="{}" data-chain="{}">{}{}</div>)", making.seconds, making.chains, list, not_useful_list(state.at("not_useful_items")));
 }
 
 Html not_useful_form(const std::string& title, const std::string& url) {
