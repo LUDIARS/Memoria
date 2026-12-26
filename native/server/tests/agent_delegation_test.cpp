@@ -195,7 +195,7 @@ TEST(delegation_resumed, "委託: 本体が止まっても、次の起動で続�
 	desk.delegations->stop();
 	CHECK_EQ(desk.database.with([](db::Database& db) { return agents::settle_interrupted_runs(db, "2026-01-01T00:00:00.000Z"); }), std::size_t{ 0 });
 	CHECK_STR(desk.row().at("status").as_string(), "pending");
-	desk.concordia.move_to({ .id = "d-1", .state = "failed", .reason = "試験が通らない" });
+	desk.concordia.move_to({ .id = "d-1", .state = "failed", .reason = "試験が通らない", .summary = "試験が通らない" });
 	desk.open();
 	CHECK_EQ(desk.delegations->resume(), std::size_t{ 1 });
 	CHECK(desk.becomes("failed"));
