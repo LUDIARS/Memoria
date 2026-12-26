@@ -1,6 +1,6 @@
 {
   "name": "service-link",
-  "description": "ほかのサービスを呼ぶための接続。 Celeritas の Node を開き、 Cernere の登録の一覧で相手を確かめ、 呼ぶための資格を受け取る。 設定したときだけ開き、 呼ぶ操作の中身は持たない。",
+  "description": "ほかのサービスと呼び合うための接続。 Celeritas の Node を開き、 Cernere の登録の一覧で相手と権限を確かめ、 呼ぶための資格を受け取る。 日記の節、 ノート、 記事を受け取る操作の番号と断り方を持つ。 設定したときだけ開く。",
   "role": "semantic",
   "presetRules": [],
   "templateRules": [],
@@ -9,11 +9,12 @@
       "pathPattern": "^native/server/src/service_link/[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/service_link_test\\.cpp$"
+      "pathPattern": "^native/server/tests/(?:service_bench\\.hpp|service_(?:link|writings)_test\\.cpp)$"
     }
   ],
   "specRefs": [
     "spec/interface/service-link.md#設定",
-    "spec/interface/service-link.md#相手の確かめ方"
+    "spec/interface/service-link.md#相手の確かめ方",
+    "spec/interface/service-link.md#呼ばれる操作"
   ]
 }

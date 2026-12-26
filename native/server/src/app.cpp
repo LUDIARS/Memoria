@@ -81,6 +81,7 @@
 #include "rss/articles.hpp"
 #include "rss/routes.hpp"
 #include "settings/privacy.hpp"
+#include "service_link/writings.hpp"
 #include "settings/routes.hpp"
 #include "settings/store.hpp"
 #include "shopping/routes.hpp"
@@ -182,11 +183,6 @@ App::App(ServerConfig config, std::string version, portus::Logger log, const std
 	  dev_throughput_({ .database = database_, .chains = ledger_, .env = shared::read_env, .stop = is_stopping_, .log = log_, .search_gap = dev_throughput::search_gap(shared::read_env) }),
 	  book_jobs_({ database_, llm_, { shared::read_env, is_stopping_, log_ }, ledger_ }), weekly_books_(book_jobs_, log_),
 	  tasks_(database_, shared::read_env, is_stopping_),
-	  service_link_(link ? std::make_unique<service_link::ServiceLink>(*link, log_) : nullptr),
-	  agent_runs_({
-		  .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_,
-		  .delegation = service_link_ ? std::make_unique<agents::ConcordiaDelegation>(*service_link_, link->concordia_url) : nullptr,
-	  }),
 	  usage_sync_({
 		  .database = database_, .env = shared::read_env, .chains = ledger_,
 		  .llm_config = [this] { return llm::load_config(database_.with(settings::load), shared::read_env); },
@@ -199,7 +195,15 @@ App::App(ServerConfig config, std::string version, portus::Logger log, const std
 	  }),
 	  goal_evaluation_(database_, goal_source(), log_),
 	  tabula_(shared::read_env, is_stopping_),
-	  text_notes_(database_, [this](const tabula::Document& document) { return tabula_.import(document); }), article_writer_(llm_, log_),
+	  text_notes_(database_, [this](const tabula::Document& document) { return tabula_.import(document); }),
+	  service_link_(link ? std::make_unique<service_link::ServiceLink>(*link, [this](const service_link::HasScope& has_scope) {
+		  return service_link::writing_operations({ .database = database_, .notes = text_notes_, .log = log_ }, has_scope);
+	  }, log_) : nullptr),
+	  agent_runs_({
+		  .database = database_, .data_dir = config_.data_dir, .record = activity::record, .env = shared::read_env, .stop = is_stopping_, .log = log_,
+		  .delegation = service_link_ ? std::make_unique<agents::ConcordiaDelegation>(*service_link_, link->concordia_url) : nullptr,
+	  }),
+	  article_writer_(llm_, log_),
 	  article_schedule_({
 		  .database = database_,
 		  .make_digest = [this](const std::string& date) { (void)ai_hub::make_digest(article_digest_deps(), date); },
@@ -243,6 +247,7 @@ App::~App() {
 void App::stop() {
 	*is_stopping_ = true;
 	ledger_.request_stop();
+	if (service_link_) service_link_->stop();
 	recommendation_runs_.stop();
 	mqtt_.stop();
 	diary_schedule_.stop();

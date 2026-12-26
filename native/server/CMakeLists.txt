@@ -18,6 +18,7 @@ add_library(memoria_server_core STATIC
 	src/ai_hub/day_material.cpp
 	src/ai_hub/digest.cpp
 	src/ai_hub/making_routes.cpp
+	src/ai_hub/knowledge_import.cpp
 	src/ai_hub/markdown_export.cpp
 	src/ai_hub/reply_text.cpp
 	src/ai_hub/retag.cpp
@@ -500,6 +501,8 @@ add_library(memoria_server_core STATIC
 	src/runtime/temp_dir.cpp
 	src/runtime/wait.cpp
 	src/service_link/link_config.cpp
+	src/service_link/writings.cpp
+	src/service_link/contract.cpp
 	src/service_link/link.cpp
 	src/settings/ingest_key.cpp
 	src/settings/maps_key.cpp
@@ -1007,6 +1010,7 @@ if(MEMORIA_NATIVE_BUILD_TESTS)
 		tests/waiting_limit_test.cpp
 		tests/schema_migration_test.cpp
 		tests/service_link_test.cpp
+		tests/service_writings_test.cpp
 		tests/scoped_access_test.cpp
 		tests/shape_check_test.cpp
 		tests/shopping_test.cpp

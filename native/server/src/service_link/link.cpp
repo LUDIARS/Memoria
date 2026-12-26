@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 #include <portus/cbor.hpp>
@@ -39,7 +40,7 @@ portus::ServiceLinkAnswer send(const celeritas::Peer& cernere, portus::ServiceLi
 }
 
 struct ServiceLink::Impl {
-	Impl(LinkConfig config, portus::Logger given_log, std::string cernere_local_name)
+	Impl(LinkConfig config, const MakeOperations& operations, portus::Logger given_log, LocalNames names)
 		: log(std::move(given_log)), trust(kOwnService, portus::ServicePeer{ .service = kCernere, .keys = config.cernere_keys }) {
 		const auto write_log = [this](const std::string& line) { log.info("[service-link] " + line); };
 		celeritas::Identity identity = make_identity(config.private_key_pem);
@@ -48,13 +49,15 @@ struct ServiceLink::Impl {
 			.service = kOwnService,
 			.identity = std::move(identity),
 			.peer_check = [this](const celeritas::PeerKey& key) { return trust.service_for_key(key.sha256); },
-			.local = false,
+			.verify = [this](const celeritas::Credentials& credentials) { return verify(credentials); },
+			.operations = operations([this](const std::string& service, std::string_view scope) { return trust.has_scope(service, scope); }),
+			.local_name = std::move(names.own),
 			.log = write_log,
 		});
 		if (!started.node) throw std::runtime_error("cannot start the service link: " + std::string(celeritas::to_string(started.error)) + " " + started.detail);
 		node = std::move(started.node);
 		write_log("open. own key (SHA-256): " + key_sha256);
-		const celeritas::Peer cernere = node->peer({ .service = kCernere, .local_name = std::move(cernere_local_name), .url = std::move(config.cernere_url) });
+		const celeritas::Peer cernere = node->peer({ .service = kCernere, .local_name = std::move(names.cernere), .url = std::move(config.cernere_url) });
 		session = std::make_unique<portus::ServiceSession>(trust, portus::ServiceSessionOptions{
 			.client_id = std::move(config.client_id),
 			.client_secret = std::move(config.client_secret),
@@ -72,6 +75,13 @@ struct ServiceLink::Impl {
 	Impl(const Impl&) = delete;
 	Impl& operator=(const Impl&) = delete;
 
+	std::optional<celeritas::Caller> verify(const celeritas::Credentials& credentials) const {
+		//どの操作も、利用者の証明を受けない
+		if (!credentials.subject_auth.empty()) return std::nullopt;
+		if (!trust.accepts({ credentials.service_auth, credentials.connected_service, credentials.connected_key })) return std::nullopt;
+		return celeritas::Caller{ .service = credentials.connected_service };
+	}
+
 	//Cernere の答えを待っている session がすぐ戻れるように、運ぶ側を先に止める
 	void stop() const {
 		node->stop();
@@ -85,8 +95,8 @@ struct ServiceLink::Impl {
 	std::unique_ptr<portus::ServiceSession> session;
 };
 
-ServiceLink::ServiceLink(LinkConfig config, portus::Logger log, std::string cernere_local_name)
-	: impl_(std::make_unique<Impl>(std::move(config), std::move(log), std::move(cernere_local_name))) {}
+ServiceLink::ServiceLink(LinkConfig config, const MakeOperations& operations, portus::Logger log, LocalNames names)
+	: impl_(std::make_unique<Impl>(std::move(config), operations, std::move(log), std::move(names))) {}
 
 ServiceLink::~ServiceLink() = default;
 

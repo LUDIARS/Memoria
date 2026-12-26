@@ -3,31 +3,19 @@
 #include "service_link/link.hpp"
 
 #include <atomic>
-#include <condition_variable>
-#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <stdexcept>
 #include <string>
-#include <thread>
 #include <utility>
 
-#include <openssl/bio.h>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-
 #include <celeritas/chain_service.hpp>
-#include <portus/cbor.hpp>
-#include <portus/crypto.hpp>
-#include <portus/service_session.hpp>
-#include <portus/tls_mutual.hpp>
-#include <portus/util.hpp>
 
 #include "agents/concordia_delegation.hpp"
 #include "agents/routes.hpp"
 #include "chain_bench.hpp"
+#include "service_bench.hpp"
 #include "service_link/link_config.hpp"
 #include "test.hpp"
 
@@ -36,130 +24,6 @@ using namespace memoria::server::testing_support;
 using portus::Json;
 
 namespace {
-
-//使い捨ての Ed25519 の鍵
-class ThrowawayKey {
-public:
-	ThrowawayKey() : key_(EVP_PKEY_Q_keygen(nullptr, nullptr, "ED25519"), EVP_PKEY_free) {
-		if (!key_) throw std::runtime_error("no key for the test");
-	}
-	[[nodiscard]] std::string pem() const {
-		const std::unique_ptr<BIO, decltype(&BIO_free)> bio(BIO_new(BIO_s_mem()), BIO_free);
-		PEM_write_bio_PrivateKey(bio.get(), key_.get(), nullptr, nullptr, 0, nullptr, nullptr);
-		std::string out(static_cast<std::size_t>(BIO_pending(bio.get())), '\0');
-		std::size_t length = 0;
-		if (BIO_read_ex(bio.get(), out.data(), out.size(), &length) != 1 || length != out.size()) throw std::runtime_error("cannot write the test key");
-		return out;
-	}
-	[[nodiscard]] celeritas::Identity identity() const { return { .certificate_pem = portus::tls_self_signed(pem()), .private_key_pem = pem() }; }
-	[[nodiscard]] std::string fingerprint() const { return portus::tls_key_sha256(identity().certificate_pem).value(); }
-	[[nodiscard]] std::string public_key() const {
-		std::string out(32, '\0');
-		std::size_t length = out.size();
-		EVP_PKEY_get_raw_public_key(key_.get(), reinterpret_cast<unsigned char*>(out.data()), &length);		// NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): OpenSSL の口の型 (§C2.5)
-		return out;
-	}
-	//PASETO v4.public
-	[[nodiscard]] std::string sign(const std::string& message) const {
-		const std::string header = "v4.public.";
-		const std::string signed_text = le64(4) + piece(header) + piece(message) + piece("") + piece("");
-		const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
-		std::string signature(64, '\0');
-		std::size_t length = signature.size();
-		if (EVP_DigestSignInit(context.get(), nullptr, nullptr, nullptr, key_.get()) != 1
-			|| EVP_DigestSign(context.get(), reinterpret_cast<unsigned char*>(signature.data()), &length,		// NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): OpenSSL の口の型 (§C2.5)
-				   reinterpret_cast<const unsigned char*>(signed_text.data()), signed_text.size()) != 1) {		// NOLINT(cppcoreguidelines-pro-type-reinterpret-cast): OpenSSL の口の型 (§C2.5)
-			throw std::runtime_error("cannot sign in the test");
-		}
-		return header + portus::base64url_encode(message + signature);
-	}
-
-private:
-	static std::string le64(std::uint64_t value) {
-		std::string out;
-		for (int i = 0; i < 8; ++i, value >>= 8) out.push_back(static_cast<char>(value & 0xFF));
-		return out;
-	}
-	static std::string piece(const std::string& text) { return le64(text.size()) + text; }
-
-	std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> key_;
-};
-
-std::string unique_name(const std::string& service) {
-	static const std::string run = ThrowawayKey().fingerprint().substr(0, 12);
-	static std::atomic<int> count{ 0 };
-	return service + "-" + run + "-" + std::to_string(++count);
-}
-
-std::string encoded(const Json& body) {
-	return portus::cbor_encode(body).bytes.value();
-}
-
-std::unique_ptr<celeritas::Node> opened(celeritas::NodeOptions options) {
-	auto started = celeritas::Node::start(std::move(options));
-	if (!started.node) throw std::runtime_error("test node: " + started.detail);
-	return std::move(started.node);
-}
-
-//Memoria が Concordia を呼んでよい、という一覧だけを配る Cernere
-class FakeCernere {
-public:
-	FakeCernere(const std::string& memoria_key, const std::string& concordia_key) : memoria_key_(memoria_key), concordia_key_(concordia_key) {
-		celeritas::NodeOptions options;
-		options.service = "cernere";
-		options.local_name = local_name;
-		options.identity = key_.identity();
-		options.peer_check = [this](const celeritas::PeerKey& key) { return key.sha256 == memoria_key_ ? std::optional<std::string>("memoria") : std::nullopt; };
-		options.verify = [](const celeritas::Credentials& credentials) -> std::optional<celeritas::Caller> {
-			const bool is_opening = credentials.operation == static_cast<std::uint16_t>(portus::ServiceLinkOperation::open_session);
-			if (credentials.service_auth != (is_opening ? "memoria-client:throwaway" : "own-token")) return std::nullopt;
-			return celeritas::Caller{ .service = credentials.connected_service };
-		};
-		add(options, portus::ServiceLinkOperation::open_session, [this](const Json&) {
-			return Json::object({ { "session", "s1" }, { "token", "own-token" }, { "expiresInMs", 900000 }, { "register", view() } });
-		});
-		add(options, portus::ServiceLinkOperation::issue_service_auth, [this](const Json& params) {
-			return Json::object({ { "token", token(params.at("audience").as_string()) }, { "expiresInMs", 900000 } });
-		});
-		add(options, portus::ServiceLinkOperation::wait_register, [](const Json&) {
-			std::this_thread::sleep_for(std::chrono::milliseconds(200));
-			return Json::object();
-		});
-		node_ = opened(std::move(options));
-	}
-	~FakeCernere() { node_->stop(); }
-	FakeCernere(const FakeCernere&) = delete;
-	FakeCernere& operator=(const FakeCernere&) = delete;
-
-	[[nodiscard]] std::string fingerprint() const { return key_.fingerprint(); }
-
-	const std::string local_name = unique_name("cernere");
-
-private:
-	template <class Answer>
-	static void add(celeritas::NodeOptions& options, portus::ServiceLinkOperation operation, Answer answer) {
-		options.operations.push_back({ .number = static_cast<std::uint16_t>(operation),
-			.contract_versions = { portus::kServiceLinkVersion },
-			.errors = { .version_unsupported = 0x0501, .unauthenticated = 0x0502, .busy = 0x0506, .unavailable = 0x0507 },
-			.handle = [answer](celeritas::Request&& request, const celeritas::Reply& reply) { reply.finish(encoded(answer(request.params))); } });
-	}
-	[[nodiscard]] std::string token(const std::string& audience) const {
-		const std::int64_t now = portus::now_ms();
-		return signer_.sign(Json::object({ { "kind", "service" }, { "sub", "memoria" }, { "aud", audience }, { "cnf", Json::object({ { "spki", memoria_key_ } }) },
-			{ "gen", 1 }, { "iat", portus::iso_time(now) }, { "exp", portus::iso_time(now + 900000) } }).dump());
-	}
-	[[nodiscard]] Json view() const {
-		return Json::object({ { "revision", "1" },
-			{ "signingKeys", Json::array({ Json::object({ { "kid", "v1" }, { "publicKey", portus::base64_encode(signer_.public_key()) } }) }) },
-			{ "peers", Json::array({ Json::object({ { "service", "concordia" }, { "keys", Json::array({ concordia_key_ }) }, { "generation", 1 }, { "inbound", false }, { "outbound", true }, { "scopes", Json::array() } }) }) } });
-	}
-
-	const ThrowawayKey key_;
-	const ThrowawayKey signer_;
-	const std::string memoria_key_;
-	const std::string concordia_key_;
-	std::unique_ptr<celeritas::Node> node_;
-};
 
 constexpr celeritas::ContractErrors kErrors{ .version_unsupported = 0x0c01, .unauthenticated = 0x0c02, .busy = 0x0c05, .unavailable = 0x0c06 };
 
@@ -285,14 +149,10 @@ struct Desk : ChainBench {
 	Desk(const Desk&) = delete;
 	Desk& operator=(const Desk&) = delete;
 
-	service_link::LinkConfig link_config() const {
-		return { .private_key_pem = key.pem(), .cernere_keys = { cernere.fingerprint() }, .cernere_url = "", .client_id = "memoria-client", .client_secret = "throwaway", .concordia_url = "" };
-	}
-
 	const ThrowawayKey key;
 	FakeConcordia concordia{ key.fingerprint() };
-	FakeCernere cernere{ key.fingerprint(), concordia.key.fingerprint() };
-	service_link::ServiceLink link{ link_config(), {}, cernere.local_name };
+	FakeCernere cernere{ key.fingerprint(), { peer_entry("concordia", concordia.key.fingerprint(), false, true) } };
+	service_link::ServiceLink link{ test_link_config(key, cernere), [](const service_link::HasScope&) { return std::vector<celeritas::Operation>(); }, {}, { .own = unique_name("memoria"), .cernere = cernere.local_name } };
 	agents::Runs runs{ { .database = database, .data_dir = dir.path(), .record = [](db::Database&, const activity::NewEvent&) {}, .env = [](const char*) { return std::nullopt; }, .stop = stop, .log = {},
 		.delegation = std::make_unique<agents::ConcordiaDelegation>(link, "", concordia.local_name) } };
 };
