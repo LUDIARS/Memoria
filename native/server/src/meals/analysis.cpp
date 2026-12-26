@@ -115,11 +115,11 @@ Json read_items(const Json& value) {
 
 }
 
-PhotoAnalysis analyze_photo(llm::Runner& llm, const std::filesystem::path& photo) {
+PhotoAnalysis analyze_photo(llm::Runner& llm, const std::filesystem::path& photo, const runtime::StopFlag& stop) {
 	const auto started = std::chrono::steady_clock::now();
 	std::string reply;
 	try {
-		reply = llm.run({ .task = llm::Task::meal_vision, .prompt = photo_prompt(photo), .tools = { "Read" }, .timeout_ms = kPhotoTimeoutMs });
+		reply = llm.run({ .task = llm::Task::meal_vision, .prompt = photo_prompt(photo), .tools = { "Read" }, .timeout_ms = kPhotoTimeoutMs, .stop = stop });
 	} catch (const std::exception&) {
 		if (std::chrono::steady_clock::now() - started >= std::chrono::milliseconds(kPhotoTimeoutMs)) throw std::runtime_error("vision timeout");
 		throw;
@@ -133,10 +133,10 @@ PhotoAnalysis analyze_photo(llm::Runner& llm, const std::filesystem::path& photo
 	};
 }
 
-CalorieEstimate estimate_calories(llm::Runner& llm, const std::string& food_name) {
+CalorieEstimate estimate_calories(llm::Runner& llm, const std::string& food_name, const runtime::StopFlag& stop) {
 	const std::string_view name = portus::ecma_trim(food_name);
 	if (name.empty()) return {};
-	const std::string reply = llm.run({ .task = llm::Task::meal_calorie, .prompt = calorie_prompt(name), .tools = {}, .timeout_ms = kCalorieTimeoutMs });
+	const std::string reply = llm.run({ .task = llm::Task::meal_calorie, .prompt = calorie_prompt(name), .tools = {}, .timeout_ms = kCalorieTimeoutMs, .stop = stop });
 	const Json answer = read_reply(reply, "calorie", kCalorieReplyInError);
 	const Json calories = rounded_or_null(js::property(answer, "calories"));
 	return { calories.is_null() ? std::nullopt : std::optional(calories.as_number()), read_nutrients(answer.at("nutrients")) };

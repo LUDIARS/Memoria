@@ -38,9 +38,10 @@ struct Kitchen {
 		options.config = [this] { return llm::load_config(database.with(settings::load), [](const char*) { return std::nullopt; }); };
 		return options;
 	}() };
+	chains::Ledger chains{ dir / "chains", portus::Logger{} };
 	jobs::FifoQueue queue{ portus::Logger{} };
 
-	meals::MealDeps deps() { return { database, photos, llm, queue, portus::Logger{} }; }
+	meals::MealDeps deps() { return { database, photos, llm, queue, chains, portus::Logger{} }; }
 
 	std::string text(const std::string& sql) {
 		return database.with([&](db::Database& db) { return testing_support::scalar_text(db, sql); });
@@ -59,6 +60,7 @@ struct Kitchen {
 	~Kitchen() {
 		queue.request_stop();
 		queue.join();
+		chains.join();
 		std::error_code error;
 		std::filesystem::remove_all(dir, error);
 	}
@@ -105,7 +107,7 @@ TEST(meal_estimate, "食事: 写真の無い食事は、推定が終わると済
 	});
 	testing_support::CannedServer llm({ llm_answer(R"({\"calories\":320})"), llm_answer(R"({\"calories\":320})") });
 	kitchen.estimate_with(llm);
-	for (const double id : { 1.0, 2.0 }) meals::enqueue_calorie_estimate(kitchen.deps(), id, meals::kWholeMeal, "うどん");
+	for (const double id : { 1.0, 2.0 }) meals::enqueue(kitchen.deps(), meals::Question::whole_meal(id, "うどん"));
 	kitchen.wait();
 	CHECK_STR(kitchen.text("SELECT group_concat(ai_status || ':' || CAST(user_corrected_calories AS INTEGER), ' ') FROM meals"), "done:320 error:320");
 }
@@ -117,8 +119,8 @@ TEST(meal_addition_moved, "食事: 足した品の推定は、待つ間に番号
 	});
 	testing_support::CannedServer llm({ llm_answer(R"({\"calories\":200})"), llm_answer(R"({\"calories\":9})") });
 	kitchen.estimate_with(llm);
-	meals::enqueue_calorie_estimate(kitchen.deps(), 1, 2, "パン");		//頼んだときは 3 番目だった
-	meals::enqueue_calorie_estimate(kitchen.deps(), 1, 0, "消した品");
+	meals::enqueue(kitchen.deps(), meals::Question::addition(1, 2, "パン"));		//頼んだときは 3 番目だった
+	meals::enqueue(kitchen.deps(), meals::Question::addition(1, 0, "消した品"));
 	kitchen.wait();
 	CHECK_STR(kitchen.text("SELECT additions_json FROM meals"), R"([{"name":"茶","calories":null},{"name":"パン","calories":200}])");
 }
@@ -129,7 +131,7 @@ TEST(meal_upload_unwritable, "食事: 写真を書けなければ、行も残さ
 	portus::RequestContext ctx;
 	ctx.headers.add("content-type", "multipart/form-data; boundary=b");
 	ctx.body = "--b\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"a.jpg\"\r\n\r\nx\r\n--b--\r\n";
-	const portus::Reply reply = meals::add_with_photo(kitchen.deps(), ctx);
+	const portus::Reply reply = meals::receive_photo(kitchen.deps(), ctx);
 	CHECK_EQ(reply.status, 500);
 	CHECK(reply.body.starts_with("{\"error\":\"write photo: "));
 	CHECK_STR(kitchen.text("SELECT COUNT(*) FROM meals"), "0");

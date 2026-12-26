@@ -14,7 +14,7 @@ namespace memoria::server::meals {
 //meal の行から読む。無い・読めなければ空の並び
 [[nodiscard]] portus::Json read_additions(const portus::Json& meal);
 
-//POST・PATCH・DELETE /api/meals/{id}/additions
+//PATCH・DELETE /api/meals/{id}/additions/{idx}。足す口は routes.cpp
 [[nodiscard]] http::Routes addition_routes(const MealDeps& deps);
 
 }

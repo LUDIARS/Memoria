@@ -41,6 +41,9 @@ struct Period {
 //changes は { 列名: 値 }。空なら何もしない (updated_at も変えない)。列名は呼び出し側が書いたものだけを渡すこと (SQL に入る)
 void update(db::Database& db, double id, const portus::Json& changes);
 
+//解析か推定を待っている行を、待つのをやめた形にする。前の結果が残っていれば済み、無ければ失敗
+void stop_waiting(db::Database& db, double id, const std::string& reason);
+
 void remove(db::Database& db, double id);
 
 //解析か推定の途中で終わった食事の行。古い順に最大 50 件

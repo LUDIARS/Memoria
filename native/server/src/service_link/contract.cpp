@@ -42,7 +42,9 @@ void check_fields(const SingleCall& call, const Json& params) {
 		if (!params.at(field).is_string()) throw Refused(ErrorCode::invalid_argument, false, field + " must be a string");
 	}
 	for (const auto& [key, value] : params.members()) {
-		if (std::ranges::find(call.fields, key) == call.fields.end()) throw Refused(ErrorCode::invalid_argument, false, "unknown field");
+		if (std::ranges::contains(call.fields, key)) continue;
+		if (!std::ranges::contains(call.optional_fields, key)) throw Refused(ErrorCode::invalid_argument, false, "unknown field");
+		if (!value.is_string()) throw Refused(ErrorCode::invalid_argument, false, key + " must be a string");
 	}
 }
 
@@ -50,7 +52,7 @@ std::string answer_of(const SingleCall& call, const HasScope& has_scope, std::at
 	if (!has_scope(request.caller.service, call.scope)) throw Refused(ErrorCode::forbidden, false, "the service lacks " + call.scope);
 	check_fields(call, request.params);
 	const Seat seat(taken, call.at_once);
-	portus::CborEncoded body = portus::cbor_encode(call.answer(request.params));
+	portus::CborEncoded body = portus::cbor_encode(call.answer(request.params, request.caller.service));
 	if (!body.bytes) throw std::runtime_error(std::string("cannot encode the answer: ") + portus::to_string(body.failure));
 	return *std::move(body.bytes);
 }

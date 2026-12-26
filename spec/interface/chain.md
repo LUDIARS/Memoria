@@ -2,7 +2,6 @@
 
 一覧で `チェーン` と書いた口は、[ステートフルプロセスチェーン](https://github.com/LUDIARS/AIFormat/blob/main/protocol/stateful-process-chain.md)でも始められる。
 画面への運び方は AIFormat の [`chain-carriage.md`](https://github.com/LUDIARS/AIFormat/blob/main/protocol/chain-carriage.md) に従い、ここには Memoria の決まりだけを書く。
-`チェーン (運び方は未確定)` と書いた口は、定義だけがあり、今の答え方のまま動く。
 
 | 項目 | 内容 |
 |---|---|
@@ -17,6 +16,8 @@
 ```json
 { "ctx": { "chain": "<UUID v4>", "call": "1", "unitLimit": 256 }, "improve": "短く" }
 ```
+
+本文がフォームの口 ([`meal.photo.create`](meal.md#mealphotocreate)) では、フォームの項目 `ctx` に、上の `ctx` の中身の JSON を入れる。
 
 - 規定時間 (`waitMs`、最長でも口に書いた値) の中で終われば全部、終わらなければ途中の姿を `200` で返す。
 - 応答が届かなかったら、同じ `chain` で出し直す。仕事は増えない。path の値か項目が違えば `409 CHAIN_CONFLICT`。
@@ -125,7 +126,7 @@
 | `0x1068` | [`goal.evaluation.list`](goal.md#goalevaluationlist) |
 | `0x1069` | [`presence.rule.test`](presence.md#presenceruletest) |
 | `0x10f0` | 画面の[時間のかかる操作](#画面の時間のかかる操作)の終わり |
-| `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録など |
+| `0x1800` 〜 `0x1fff` | RSS、天気、買い物、通信の記録、食事、通知など |
 | `0x1800`、`0x1801` | [`rss.feed.create`](rss.md#rssfeedcreate)、[`rss.feed.refresh`](rss.md#rssfeedrefresh) |
 | `0x1802`、`0x1807` | [`rss.round.run`](rss.md#rssroundrun)、[`rss.rescore`](rss.md#rssrescore) |
 | `0x1803`、`0x1804` | [`rss.article.score`](rss.md#rssarticlescore)、[`rss.article.summarize`](rss.md#rssarticlesummarize) |
@@ -144,6 +145,10 @@
 | `0x1848`、`0x1849` | [`spending.sync`](spending-log.md#spendingsync)、[`spending.advice.make`](spending-log.md#spendingadvicemake) |
 | `0x1850` | [`furusato.suggestion.make`](furusato.md#furusatosuggestionmake) |
 | `0x1858` | [`task.agent-run.start`](task.md#taskagent-runstart) |
+| `0x1860`、`0x1861` | [`meal.photo.create`](meal.md#mealphotocreate)、[`meal.manual.create`](meal.md#mealmanualcreate) |
+| `0x1862`、`0x1863`、`0x1864` | [`meal.edit`](meal.md#mealedit)、[`meal.photo.reanalyze`](meal.md#mealphotoreanalyze)、[`meal.addition.create`](meal.md#mealadditioncreate) |
+| `0x1868`、`0x1869` | [`notification.send`](notifications.md#notificationsend)、[`push.test`](push.md#pushtest) |
+| `0x1870` | [`recommendation.run`](misc.md#recommendationrun) |
 
 ## テスト
 
