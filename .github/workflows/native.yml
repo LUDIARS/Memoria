@@ -58,3 +58,15 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: ほかの PC へ持って行く一式をまとめる
+        run: cmake --install build --config Release --component memoria-server --prefix package
+      - name: 一式だけで動くか確かめる
+        shell: pwsh
+        run: native/server/tools/check_windows_package.ps1 -Package package
+      - name: 一式を残す
+        uses: actions/upload-artifact@v4
+        with:
+          name: memoria-server-windows
+          path: package
+          if-no-files-found: error
+          retention-days: 30

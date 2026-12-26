@@ -21,6 +21,7 @@ Memoria の全 env / app_settings キーをセクション別に列挙する。 
 | キー | env | 既定 | 説明 | 根拠 |
 |---|---|---|---|---|
 | `MEMORIA_PORT` | ✓ | `5180` | listen port | `server/index.ts:71` |
+| `MEMORIA_LISTEN_ADDRESS` | ✓ | (すべてのアドレス) | 待ち受ける IP アドレス。C++ 版だけ。`127.0.0.1` で、この PC の中だけになる。IP アドレスとして読めない値、空、この PC に無いアドレスでは、理由を記録に残して起動をやめる。Discord の仕事とデスクトップ版は `127.0.0.1` で本体を呼ぶので、ほかの 1 つのアドレスだけにすると届かない | `native/server/src/http/listening.hpp` |
 | `MEMORIA_DATA` | ✓ | `<repo>/data` | SQLite + HTML + meals + diary 保存先 | `server/index.ts:72` |
 | `MEMORIA_CLAUDE_BIN` | ✓ | `claude` | claude CLI バイナリ (UI `llm.bin.claude` 優先) | `server/index.ts:76` |
 | `CLAUDE_CODE_GIT_BASH_PATH` | ✓ | (自動検出) | Windows の git-bash 絶対パス (UI `runtime.git_bash_path` 優先) | `server/llm.ts:141` |

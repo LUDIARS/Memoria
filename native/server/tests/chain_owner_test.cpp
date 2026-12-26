@@ -2,18 +2,15 @@
 //チェーンの記録は一つの本体だけが持つ: 後から来た本体は待ち、空かなければ何も触らずに終わる。落ちた本体は邪魔をしない
 #include <chrono>
 #include <filesystem>
-#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
 
-#include <memoria/shared/path_text.hpp>
-
 #include "chains/record_store.hpp"
-#include "runtime/live_process.hpp"
 #include "runtime/temp_dir.hpp"
+#include "server_program.hpp"
 #include "test.hpp"
 
 using namespace memoria::server;
@@ -50,25 +47,6 @@ bool can_own(const std::filesystem::path& data_dir) {
 		return false;
 	}
 }
-
-//本物の memoria-server。外の相手には聞きに行かないうちに終わる使い方だけをする
-struct Server {
-	explicit Server(const std::filesystem::path& data_dir) : process(launch(data_dir)) {}
-
-	std::optional<int> run(const std::function<bool()>& should_kill) {
-		return process.communicate("", [this](runtime::LiveProcess::Output, std::string_view text) { output += text; }, should_kill);
-	}
-	static runtime::LaunchSpec launch(const std::filesystem::path& data_dir) {
-		lapilli::process::EnvList env = lapilli::process::current_environment();
-		std::erase_if(env, [](const auto& entry) { return entry.first.starts_with("MEMORIA_"); });
-		env.emplace_back("MEMORIA_DATA", memoria::shared::utf8_from_path(data_dir));
-		env.emplace_back("MEMORIA_PORT", "0");
-		return { { MEMORIA_SERVER_PROGRAM }, data_dir, env };
-	}
-
-	runtime::LiveProcess process;
-	std::string output;
-};
 
 }
 
@@ -107,7 +85,7 @@ TEST(chain_owner_second_server, "チェーンの記録: 後から起こした本
 	const runtime::TempDir dir("memoria-owner");
 	chains::RecordStore first(dir.path());
 	const auto give_up = std::chrono::steady_clock::now() + kLongEnough;
-	Server second(dir.path());
+	testing_support::ServerProgram second(dir.path());
 	const std::optional<int> code = second.run([&] { return std::chrono::steady_clock::now() > give_up; });
 	CHECK(code == 1);
 	CHECK(second.output.contains("another Memoria is running with the same data folder"));
@@ -118,7 +96,7 @@ TEST(chain_owner_second_server, "チェーンの記録: 後から起こした本
 
 TEST(chain_owner_killed_server, "チェーンの記録: 本体が落ちれば、すぐ次が開ける") {
 	const runtime::TempDir dir("memoria-owner");
-	Server killed(dir.path());
+	testing_support::ServerProgram killed(dir.path());
 	const auto give_up = std::chrono::steady_clock::now() + kLongEnough;
 	bool was_owned = false;
 	const std::optional<int> code = killed.run([&] {
