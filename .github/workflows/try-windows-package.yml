@@ -1,0 +1,17 @@
+name: try-windows-package
+on:
+  push:
+    branches: [claude/try-windows-package]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init --depth=1 lib/portus lib/lapilli lib/lorica lib/celeritas
+      - run: cmake -S native -B build -A x64 -DMEMORIA_NATIVE_BUILD_TESTS=OFF
+      - run: cmake --build build --config Release --target memoria-server --parallel 4
+      - run: cmake --install build --config Release --component memoria-server --prefix package
+      - shell: pwsh
+        run: native/server/tools/check_windows_package.ps1 -Package package
