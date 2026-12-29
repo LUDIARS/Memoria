@@ -1,4 +1,4 @@
-// Domain: service-runtime
+// Domain: http-api
 //待ち受けるアドレス: 決めた所だけに開き、待てなければほかのアドレスに替えない
 #include "http/listening.hpp"
 
