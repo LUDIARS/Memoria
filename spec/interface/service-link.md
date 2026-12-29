@@ -1,7 +1,9 @@
 # service-link — ほかのサービスとの接続
 
 AIFormat の[サービス間 transport](https://github.com/LUDIARS/AIFormat/blob/main/protocol/service-transport.md) で、Memoria とほかのサービスが呼び合う。
-運ぶ部品は [Celeritas](https://github.com/LUDIARS/Celeritas) で、同じ PC では共有メモリ、別の PC では `wss` を使う。C++ の版だけにあり、正本は `native/server/src/service_link/`。
+運ぶ部品は [Celeritas](https://github.com/LUDIARS/Celeritas) で、同じ PC では OS の管 (Windows は名前付きパイプ)、別の PC では `wss` を使う。
+wire の版は 4 (`ludiars-service/4`)。前の版の相手とはつながらないので、つなぐサービスは同じ版にそろえる。
+C++ の版だけにあり、正本は `native/server/src/service_link/`。
 
 **設定しなければ開かない。** 開いても、HTTP の口の動きは変わらない。受けるのは同じ PC からの接続だけで、別の PC からは受けない。
 
@@ -57,7 +59,7 @@ Cernere につながらなくても Memoria は起動し、つながるまで試
 - `waitMs` は 1000。`note.import.text` だけは、Tabula を 9 秒まで待つので 10000。
 - **どれも、答えが届かなければ同じ要求をそのまま送り直してよい。** 節は日付と `source` に、ノートは `external_id` に、記事は `key` に、知らせは `request_id` に一つで、増えない。
   節は後から来た中身で置き換わる。ノートと記事は、2 回目の中身が違っても書き換えず、`created` が偽の答えを返す。
-- 知らない key、足りない必須の key、文字列でない値は断る。要求の全体は、1 フレームの 1 MiB に収める。超える記事は HTTP の口で送る。
+- 知らない key、足りない必須の key、文字列でない値は断る。要求の全体は 1 MiB (1,048,571 バイト) に収める。長いものは、部品が分けて運ぶ。超える記事は HTTP の口で送る。
 
 | `code` | 名前 | `retryable` | 条件 | 復旧 |
 |---|---|---|---|---|
@@ -78,6 +80,8 @@ Cernere につながらなくても Memoria は起動し、つながるまで試
 | `MEMORIA_SERVICE_LINK=1` だけ | 足りない名前を記録に残して、起動しない |
 | 委託を頼み、受け手が終える | 行が `done` になり、チェーンが `succeeded` になる |
 | 初めの資格が断られる | 取り直して、頼みが通る |
+| 見守りの途中で、委託の相手が起き直す | 続きを受け取って、`succeeded` になる |
+| 200 KiB の節を同時に 4 つ置いて読む | どれも、置いたとおりに読める |
 | 同じ節、ノート、記事を 2 回送る | どちらも成功し、一つのまま |
 | 同じノートを同時に 2 つ送る | Tabula の文書は一つ。`created` が真の答えも一つ |
 | 同じ `request_id` の知らせを 2 回送る | 端末へは一度だけ送り、2 回目は今の姿を答える |

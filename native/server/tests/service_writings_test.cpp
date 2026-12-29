@@ -1,5 +1,5 @@
 // Domain: service-link
-//ほかのサービスが Memoria を呼ぶ操作を、本物の接続 (同じ PC の共有メモリ) で確かめる。Tabula は、受け取った数を数えるだけの偽物
+//ほかのサービスが Memoria を呼ぶ操作を、本物の接続 (同じ PC の経路) で確かめる。Tabula は、受け取った数を数えるだけの偽物
 #include "service_link/writings.hpp"
 
 #include <atomic>
@@ -132,6 +132,21 @@ TEST(service_writings_section, "ほかのサービスからの頼み: 日記の�
 	for (int i = 0; i < 2; ++i) CHECK_STR(desk.ask(OperationNumber::diary_section_put, section("- 済み")).body->at("markdown").as_string(), "- 済み");
 	CHECK_STR(desk.text("SELECT COUNT(*) || title FROM diary_sections"), "1今日の目標");
 	CHECK_STR(desk.ask(OperationNumber::diary_section_read, name).body->at("title").as_string(), "今日の目標");
+}
+
+TEST(service_writings_long, "ほかのサービスからの頼み: 分けて運ぶ長さの節も、同時に置いて、置いたとおりに読める") {
+	Desk desk;
+	std::vector<std::string> read_back(4);
+	{
+		std::vector<std::jthread> threads;
+		for (std::size_t i = 0; i < read_back.size(); ++i) threads.emplace_back([&, i] {
+			Json written = section(std::string(200 * 1024, static_cast<char>('a' + i)));
+			written.set("source", "long-" + std::to_string(i));
+			(void)desk.ask(OperationNumber::diary_section_put, written);
+			read_back[i] = desk.ask(OperationNumber::diary_section_read, Json::object({ { "date", "2026-12-26" }, { "source", written.at("source") } })).body->at("markdown").as_string();
+		});
+	}
+	for (std::size_t i = 0; i < read_back.size(); ++i) CHECK(read_back[i] == std::string(200 * 1024, static_cast<char>('a' + i)));
 }
 
 TEST(service_writings_note, "ほかのサービスからの頼み: 同じノートを続けて、または同時に頼んでも、Tabula の文書は一つ") {

@@ -1,5 +1,5 @@
 // Domain: service-link
-//設定の読み取りと、本物の接続 (同じ PC の共有メモリ) での委託。相手は、その場で作って捨てる鍵で立てた偽の Cernere と偽の Concordia
+//設定の読み取りと、本物の接続 (同じ PC の経路) での委託。相手は、その場で作って捨てる鍵で立てた偽の Cernere と偽の Concordia
 #include "service_link/link.hpp"
 
 #include <atomic>
@@ -7,6 +7,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -30,55 +31,16 @@ constexpr celeritas::ContractErrors kErrors{ .version_unsupported = 0x0c01, .una
 //委託を 1 つだけ受ける Concordia。見守りは、AIFormat のチェーンの部品で本物と同じ形に返す
 class FakeConcordia {
 public:
-	explicit FakeConcordia(std::string memoria_key) {
-		celeritas::NodeOptions options;
-		options.service = "concordia";
-		options.local_name = local_name;
-		options.identity = key.identity();
-		options.peer_check = [memoria_key = std::move(memoria_key)](const celeritas::PeerKey& peer) { return peer.sha256 == memoria_key ? std::optional<std::string>("memoria") : std::nullopt; };
-		options.verify = [this](const celeritas::Credentials& credentials) -> std::optional<celeritas::Caller> {
-			if (credentials.service_auth.empty() || refusals.exchange(refusals > 0 ? refusals - 1 : 0) > 0) return std::nullopt;
-			return celeritas::Caller{ .service = credentials.connected_service };
-		};
-		plain(options, agents::kSubmitDelegation, [this](const Json& params) {
-			const std::lock_guard lock(mutex_);
-			submitted = params;
-			return Json::object({ { "delegation", view() }, { "created", true } });
-		});
-		plain(options, agents::kWithdrawDelegation, [this](const Json&) {
-			move_to("withdrawn");
-			return Json::object({ { "delegation", view() }, { "withdrawn", true } });
-		});
-		portus::ChainOperation declaration;
-		declaration.operation = agents::kWatchDelegation;
-		declaration.root_name = "delegation-watch";
-		declaration.wait_ms = 100;
-		declaration.timeout_ms = 86'400'000;
-		declaration.cancellable = true;
-		declaration.read_only = true;
-		celeritas::ChainEntrance entrance;
-		entrance.declaration = declaration;
-		entrance.errors = kErrors;
-		entrance.begin = [this](const portus::ChainKey& chain, const celeritas::Request&) {
-			{
-				const std::lock_guard lock(mutex_);
-				watched_ = chain;
-			}
-			chains_->advance(chain, [&](portus::ChainTree& tree, std::int64_t now) {
-				(void)tree.start(chain.call, now);
-				(void)tree.set_data(Json::object({ { "delegation", view() } }), now);
-			});
-		};
-		chains_ = std::make_unique<celeritas::ChainService>(celeritas::ChainServiceOptions{});
-		for (celeritas::Operation& operation : chains_->operations({ entrance })) options.operations.push_back(std::move(operation));
-		node_ = opened(std::move(options));
-	}
-	~FakeConcordia() {
-		node_->stop();
-		chains_->stop();
-	}
+	explicit FakeConcordia(std::string memoria_key) : memoria_key_(std::move(memoria_key)) { open(); }
+	~FakeConcordia() { close(); }
 	FakeConcordia(const FakeConcordia&) = delete;
 	FakeConcordia& operator=(const FakeConcordia&) = delete;
+
+	//見守りの途中で本体を替える。チェーンは残した記録から続く
+	void restart() {
+		close();
+		open();
+	}
 
 	//委託の状態を替えて、見守っている相手へ知らせる
 	void move_to(const std::string& state, const std::string& summary = "") {
@@ -113,6 +75,61 @@ public:
 	Json submitted;
 
 private:
+	void open() {
+		celeritas::NodeOptions options;
+		options.service = "concordia";
+		options.local_name = local_name;
+		options.identity = key.identity();
+		options.peer_check = [this](const celeritas::PeerKey& peer) { return peer.sha256 == memoria_key_ ? std::optional<std::string>("memoria") : std::nullopt; };
+		options.verify = [this](const celeritas::Credentials& credentials) -> std::optional<celeritas::Caller> {
+			if (credentials.service_auth.empty() || refusals.exchange(refusals > 0 ? refusals - 1 : 0) > 0) return std::nullopt;
+			return celeritas::Caller{ .service = credentials.connected_service };
+		};
+		plain(options, agents::kSubmitDelegation, [this](const Json& params) {
+			const std::lock_guard lock(mutex_);
+			submitted = params;
+			return Json::object({ { "delegation", view() }, { "created", true } });
+		});
+		plain(options, agents::kWithdrawDelegation, [this](const Json&) {
+			move_to("withdrawn");
+			return Json::object({ { "delegation", view() }, { "withdrawn", true } });
+		});
+		portus::ChainOperation declaration;
+		declaration.operation = agents::kWatchDelegation;
+		declaration.root_name = "delegation-watch";
+		declaration.wait_ms = 100;
+		declaration.timeout_ms = 86'400'000;
+		declaration.cancellable = true;
+		declaration.read_only = true;
+		declaration.durable = true;
+		celeritas::ChainEntrance entrance;
+		entrance.declaration = declaration;
+		entrance.errors = kErrors;
+		entrance.begin = [this](const portus::ChainKey& chain, const celeritas::Request&) {
+			{
+				const std::lock_guard lock(mutex_);
+				watched_ = chain;
+			}
+			chains_->advance(chain, [&](portus::ChainTree& tree, std::int64_t now) {
+				(void)tree.start(chain.call, now);
+				(void)tree.set_data(Json::object({ { "delegation", view() } }), now);
+			});
+		};
+		celeritas::ChainServiceOptions chain_options;
+		chain_options.save = [this](const portus::ChainRecord& record) {
+			const std::lock_guard lock(mutex_);
+			saved_ = record;
+			return true;
+		};
+		chains_ = std::make_unique<celeritas::ChainService>(std::move(chain_options));
+		for (celeritas::Operation& operation : chains_->operations({ entrance })) options.operations.push_back(std::move(operation));
+		if (saved_ && !chains_->restore(*saved_, declaration, portus::ChainRestore::resume)) throw std::runtime_error("the watch cannot go on");
+		node_ = opened(std::move(options));
+	}
+	void close() {
+		node_->stop();
+		chains_->stop();
+	}
 	template <class Answer>
 	static void plain(celeritas::NodeOptions& options, std::uint16_t number, Answer answer) {
 		options.operations.push_back({ .number = number, .contract_versions = { agents::kDelegationContract }, .errors = kErrors,
@@ -124,10 +141,12 @@ private:
 			{ "result", summary_.empty() ? Json() : Json::object({ { "summary", summary_ }, { "resultUrl", nullptr } }) } });
 	}
 
+	const std::string memoria_key_;
 	std::recursive_mutex mutex_;
 	std::string state_ = "awaiting-approval";
 	std::string summary_;
 	std::optional<portus::ChainKey> watched_;
+	std::optional<portus::ChainRecord> saved_;
 	std::unique_ptr<celeritas::ChainService> chains_;
 	std::unique_ptr<celeritas::Node> node_;
 };
@@ -201,6 +220,16 @@ TEST(service_link_delegation, "サービス間の接続: 委託を頼み、終�
 	CHECK_STR(state_of(envelope), "succeeded");
 	CHECK_STR(envelope.at("data").at("run").at("summary").as_string(), "直した");
 	CHECK_STR(desk.text("SELECT status || ':' || mode || ':' || concordia_session_id FROM agent_runs"), "done:delegation:d-1");
+}
+
+TEST(service_link_restart, "サービス間の接続: 見守りの途中で Concordia が起き直しても、続きを受け取って終わる") {
+	Desk desk;
+	(void)desk.begin("/api/tasks/7/agent-run", R"(,"project_id":1)");
+	CHECK(ChainBench::eventually([&] { return desk.concordia.is_watched(); }));
+	desk.concordia.restart();
+	desk.concordia.move_to("done", "直した");
+	CHECK_STR(state_of(desk.finish()), "succeeded");
+	CHECK_STR(desk.text("SELECT status || ':' || concordia_session_id || ':' || COUNT(*) FROM agent_runs"), "done:d-1:1");
 }
 
 TEST(service_link_withdraw, "サービス間の接続: 止める口から、委託を取り下げる") {
