@@ -67,6 +67,8 @@ struct ServiceLink::Impl {
 			},
 			.changed = [this] { node->recheck_peers(); },
 			.cut = {},		//利用者に結び付くものを持たない
+			.subject_revoked = {},
+			.subject_busy = {},
 			.log = write_log,
 		});
 		session->start();
