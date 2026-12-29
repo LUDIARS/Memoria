@@ -23,7 +23,7 @@
       "pathPattern": "^native/server/src/(?:ui)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^native/server/tests/(?:ui_[a-z_]+)\\.[^/]+$"
+      "pathPattern": "^native/server/tests/(?:late_answers_test|ui_[a-z_]+)\\.[^/]+$"
     }
   ]
 }

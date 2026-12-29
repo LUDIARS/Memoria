@@ -1,4 +1,4 @@
-// Domain: service-runtime
+// Domain: http-api
 #pragma once
 //本体の待ち受け: どのアドレスで待つか (MEMORIA_LISTEN_ADDRESS)
 #include <string>
