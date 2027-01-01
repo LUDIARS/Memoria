@@ -45,7 +45,7 @@ Alexa user IDとリージョンendpointをローカル保存する。
 
 ## 3. Memoriaへ資格情報を設定する
 
-`server/.env.secrets` またはInfisical/env-cliで設定する。値をGitへコミットしない。
+`server/.env.secrets` またはInfisicalの画面で設定する。値をGitへコミットしない。
 
 ```dotenv
 MEMORIA_ALEXA_SKILL_ID=amzn1.ask.skill.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx

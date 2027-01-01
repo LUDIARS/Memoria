@@ -74,8 +74,7 @@ curl http://localhost:5280/healthz
 ## 注意点
 
 - **Hub はローカル Memoria とは別物**。 個人 1 人運用では不要。 ローカル側で
-  `CERNERE_BASE_URL` を設定する必要は無い (Hub 側が持つ /
-  `server/env-cli.config.ts:43-48`)。
+  `CERNERE_BASE_URL` を設定する必要は無い (Hub 側が持つ)。
 - **secret 系は必ず差し替える**。 `replace-me` / `replace-with-...` のままだと
   認証が成立しない / 脆弱。 `SERVICE_JWT_SECRET` は `openssl rand -base64 48` 等。
 - **`MEMORIA_HUB_PUBLIC_URL` 未設定だと PASETO の aud 検証が skip** され warn が出る
