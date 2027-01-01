@@ -10,9 +10,8 @@ Memoria の全 env / app_settings キーをセクション別に列挙する。 
 - **app_settings** — 起動後の画面から入れる値。 SQLite `app_settings` テーブルに
   保存され再起動しても残る。 **原則 env より優先** (例外あり、 下表「解決順」 参照)。
 
-雛形ファイル: env-cli の正本キー定義は
-[`../../server/env-cli.config.ts`](../../server/env-cli.config.ts) (local) /
-[`../../server/multi/.env.example`](../../server/multi/.env.example) (Hub)。
+雛形ファイル: [`../../server/multi/.env.example`](../../server/multi/.env.example) (Hub)。
+local のキーと既定値は、このファイルの表を正本にする。
 
 ---
 
@@ -183,7 +182,7 @@ Memoria が裏で投げた LLM プロンプト・結果を Concordia chat にロ
 ## Infisical (machine identity / 上級者のみ)
 
 ローカル単体運用では **不要** (`server/bootstrap.ts` は Infisical を使わない)。
-集中シークレット管理をするときだけ `npm run env:setup` で `.env.secrets` に保存。
+集中シークレット管理をするときだけ、`server/.env.secrets.example` を `server/.env.secrets` にコピーして値を入れる。
 
 | キー | env | 説明 | 根拠 |
 |---|---|---|---|
@@ -199,7 +198,6 @@ Memoria が裏で投げた LLM プロンプト・結果を Concordia chat にロ
 
 | ファイル | 内容 |
 |---|---|
-| [`../../server/env-cli.config.ts`](../../server/env-cli.config.ts) | local server の env-cli キー定義 (正本) |
 | [`../../server/multi/.env.example`](../../server/multi/.env.example) | Hub の env 雛形 |
 | [`../../docker-compose.yml`](../../docker-compose.yml) | 外部 mosquitto 用 compose (port 1884/9002) |
 | [`../../README.md`](../../README.md) | env 表 + 3 つの動かし方 |

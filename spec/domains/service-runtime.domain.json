@@ -20,7 +20,7 @@
       "pathPattern": "(^|/)server/hooks/[^/]+$"
     },
     {
-      "pathPattern": "(^|/)server/(?:app-catalog|bootstrap|browser-host-config|env-cli\\.config|external-ts-loader|frontend-updates|index|llm-model|notifications|push|runtime-paths|service-version)(?:\\.test)?\\.ts$"
+      "pathPattern": "(^|/)server/(?:app-catalog|bootstrap|browser-host-config|external-ts-loader|frontend-updates|index|llm-model|notifications|push|runtime-paths|service-version)(?:\\.test)?\\.ts$"
     },
     {
       "pathPattern": "(^|/)server/eslint\\.config\\.js$"

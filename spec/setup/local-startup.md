@@ -72,7 +72,7 @@ MEMORIA_PORT=6000 MEMORIA_DATA=/var/memoria npm start
   (`server/package.json:8,10`)、 `.env` という名前のファイルは自動では読まれない。
   恒久的に env を渡したいなら shell export か `.env.secrets` に書く。
 - **Infisical は通常不要**。 `server/bootstrap.ts` は Infisical を使わず index.ts を
-  import するだけ (`server/bootstrap.ts:1-14`)。 `INFISICAL_*` / `npm run env:*` は
+  import するだけ (`server/bootstrap.ts:1-14`)。 `INFISICAL_*` は
   Hub 連携や集中管理をする上級者向けで、 ローカル単体運用では触らなくてよい。
 - **Windows + claude CLI** は `bash.exe` を要求する。 自動検出される一般的な
   インストール先 (`C:\Program Files\Git\bin\bash.exe` 等) にあれば空欄で動くが、
