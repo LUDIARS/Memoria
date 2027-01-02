@@ -1,0 +1,69 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "seeds",
+ "title": "記事のネタ",
+ "about": "作業の記録から、AI が見つけた記事の題材です。",
+ "address": "#seeds",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"seed-list","why":"書いてほしい題材を選び、要らない物を外します。"}],
+ "parts": ["seed-list"],
+ "reads": [
+  {
+   "op": "seed.list",
+   "level": "read",
+   "about": "まだ記事にしていないネタ",
+   "route": "GET /api/ai/seeds",
+   "input": {"status":{"type":"string","enum":["pending","requested","done","dismissed"],"required":false,"from":["pending"]}},
+   "output": {
+    "seeds[].angle": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "seeds[].created_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "seeds[].for_date": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "seeds[].id": {"type":"integer","text":"整数","required":true},
+    "seeds[].source_refs[].kind": {"type":"string","text":"文字","required":false},
+    "seeds[].source_refs[].ref": {"type":"string","text":"文字","required":false},
+    "seeds[].source_refs[].repo": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "seeds[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "seeds[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ネタはまだありません。毎朝 6 時のまとめで、記事にできそうな物がたまります。","元にした物の記録はありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "status を省くと pending。新しい順に 100 件まで。",
+   "parts": ["seed-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "seed.write",
+   "level": "write",
+   "about": "ネタを 1 本の記事に書くように AI に頼む",
+   "route": "POST /api/ai/seeds/{id}/request",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {"article.title":{"type":"string","text":"文字","required":true}},
+   "errors": {
+    "invalid id": "番号が正しくありません。一覧から開き直してください。",
+    "not found": "見つかりません。もう消されています。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "書き終えてから返る (6 分まで)。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。",
+   "parts": ["seed-list"]
+  },
+  {
+   "op": "seed.dismiss",
+   "level": "human",
+   "about": "ネタを却下する",
+   "route": "POST /api/ai/seeds/{id}/dismiss",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "元に戻す口は無い。",
+   "parts": ["seed-list"]
+  }
+ ],
+ "links": ["#articles","#hub-ai"]
+}

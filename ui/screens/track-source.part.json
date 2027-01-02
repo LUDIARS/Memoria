@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-source",
+  "title": "端末から位置が届いているか",
+  "reads": { "all": { "op": "track-source.show" } },
+  "body": [
+    {
+      "type": "text",
+      "value": [
+        { "when": { "path": "$reads.all.location.active", "is": true }, "value": "この 24 時間に、端末から位置が届いています。" },
+        { "when": { "path": "$reads.all.location.configured", "is": true }, "value": "鍵はありますが、この 24 時間は届いていません。端末の OwnTracks が送っているかを確かめてください。" },
+        "鍵がまだありません。下の「位置を受ける鍵」で作ってください。"
+      ],
+      "tone": [{ "when": { "path": "$reads.all.location.active", "is": true }, "value": "good" }, "warn"]
+    },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "この 24 時間", "value": "{$reads.all.location.count_24h|number} 点" },
+        { "label": "この 7 日", "value": "{$reads.all.location.count_7d|number} 点" },
+        { "label": "端末", "value": "{$reads.all.location.device_count} 台" },
+        { "label": "最後に届いた日時", "value": "{$reads.all.location.latest|datetime|or:まだ}" }
+      ]
+    }
+  ]
+}

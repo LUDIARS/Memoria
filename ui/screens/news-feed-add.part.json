@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-feed-add",
+  "title": "フィードを足す所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "url", "label": "RSS か Atom のフィードの URL", "input": "text", "required": true, "max": 2000 },
+        { "name": "category", "label": "分類", "input": "text", "max": 40, "hint": "無くてもかまいません。" }
+      ],
+      "submit": { "label": "フィードを足す", "op": "news-feeds.add", "look": "main", "done": "登録しました。裏で記事を取りに行っています。" }
+    }
+  ]
+}

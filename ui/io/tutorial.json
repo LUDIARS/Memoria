@@ -1,0 +1,147 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "tutorial",
+ "title": "はじめての Memoria",
+ "about": "はじめに決めておく事と、できる事を、6 枚で案内します。",
+ "address": "#tutorial",
+ "menu": false,
+ "own": false,
+ "state": {"step":"1"},
+ "needs": [{"part":"tutorial-steps","why":"はじめに決める事を、順番に済ませます。"}],
+ "parts": ["setting-auto","setting-maps","tutorial-extension","tutorial-finish","tutorial-location","tutorial-steps"],
+ "reads": [
+  {
+   "op": "setting-flags.get",
+   "level": "read",
+   "about": "機能の入切と、表示の設定",
+   "route": "GET /api/privacy/settings",
+   "input": {},
+   "output": {
+    "settings.activity_app_sampling_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.activity_steam_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.bookmarks_auto_summarize": {"type":"boolean","text":"真偽","required":true},
+    "settings.diary_auto_generate": {"type":"boolean","text":"真偽","required":true},
+    "settings.domain_catalog_auto_classify": {"type":"boolean","text":"真偽","required":true},
+    "settings.meals_auto_vision": {"type":"boolean","text":"真偽","required":true},
+    "settings.page_metadata_auto_fetch": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-auto"]
+  },
+  {
+   "op": "tutorial.extension",
+   "level": "read",
+   "about": "Chrome 拡張から届いているか",
+   "route": "GET /api/extension/status",
+   "input": {},
+   "output": {"active":{"type":"boolean","text":"真偽","required":true},"last_seen":{"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false}},
+   "empty": [],
+   "errors": {},
+   "note": "5 分以内に届いていれば active。",
+   "parts": ["tutorial-extension"]
+  },
+  {
+   "op": "tutorial.server",
+   "level": "read",
+   "about": "この Memoria の番地",
+   "route": "GET /api/server/info",
+   "input": {},
+   "output": {"extension_url":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["tutorial-extension"]
+  },
+  {
+   "op": "track-key.show",
+   "level": "read",
+   "about": "位置を受ける口の鍵があるか",
+   "route": "GET /api/locations/settings",
+   "input": {},
+   "output": {"has_key":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "口は鍵の頭と終わりも返すが、画面の口は渡さない。",
+   "parts": ["tutorial-location"]
+  },
+  {
+   "op": "setting-maps.get",
+   "level": "read",
+   "about": "地図の鍵があるか",
+   "route": "GET /api/maps/config",
+   "input": {},
+   "output": {"hasKey":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "今の口は、鍵の値 (apiKey) も返す。画面の口は、hasKey だけを返す。",
+   "parts": ["setting-maps"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-flags.save",
+   "level": "write",
+   "about": "機能の入切と、表示の設定を保存する",
+   "route": "PATCH /api/privacy/settings",
+   "input": {
+    "bookmarks_auto_summarize": {"type":"boolean","required":false,"from":["入力欄「ブックマークを保存したら、要約と分類を作る」"]},
+    "page_metadata_auto_fetch": {"type":"boolean","required":false,"from":["入力欄「開いたページの種類と短い要約を取る」"]},
+    "domain_catalog_auto_classify": {"type":"boolean","required":false,"from":["入力欄「サイトの名前と分類を調べる」"]},
+    "meals_auto_vision": {"type":"boolean","required":false,"from":["入力欄「食事の写真や名前から、カロリーと栄養を推定する」"]},
+    "diary_auto_generate": {"type":"boolean","required":false,"from":["入力欄「毎日 0 時に日記、日曜の 23 時に週報を作る」"]},
+    "activity_app_sampling_enabled": {"type":"boolean","required":false,"from":["入力欄「この PC で、いちばん前のアプリの名前を 30 秒おきに残す」"]},
+    "activity_steam_enabled": {"type":"boolean","required":false,"from":["入力欄「最近遊んだ Steam のゲームを 1 時間おきに取る」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "書いた欄だけを直す。形の違う値は断らずに無視し、数は決まった範囲に丸める。",
+   "parts": ["setting-auto"]
+  },
+  {
+   "op": "setting-maps.find-key",
+   "level": "human",
+   "about": "この PC の gcloud から、地図の鍵を探して保存する",
+   "route": "POST /api/maps/config/auto-fetch",
+   "input": {},
+   "confirm": true,
+   "output": {
+    "error": {"type":"string","text":"文字","required":false},
+    "ok": {"type":"boolean","text":"真偽","required":true},
+    "picked": {"type":"any","text":"形の決まらない値","required":false},
+    "project": {"type":"string","text":"文字","required":false},
+    "reason": {
+     "type": "string",
+     "enum": ["not_installed","not_authenticated","no_project","no_keys","no_string","exec_failed"],
+     "text": "`not_installed` `not_authenticated` `no_project` `no_keys` `no_string` `exec_failed`",
+     "required": false
+    }
+   },
+   "errors": {},
+   "note": "見つからなくても 200 で、ok が false になる。今の口は、見つけた鍵の値も返す。画面の口は、鍵の値を落とす。",
+   "parts": ["setting-maps"]
+  },
+  {"op":"tutorial.finish","level":"write","about":"案内を見終えた印を付ける","route":"POST /api/tutorial/complete","input":{},"confirm":false,"output":{},"errors":{},"parts":["tutorial-finish"]}
+ ],
+ "links": [
+  "#bookmarks",
+  "#diary",
+  "#dictionary",
+  "#digs",
+  "#domains",
+  "#hub-news",
+  "#hub-worklog",
+  "#meals",
+  "#notes",
+  "#recommend",
+  "#settings-notices",
+  "#tasks",
+  "#track-settings",
+  "#tracks",
+  "#trends",
+  "#tutorial",
+  "#workplaces",
+  "/ui/settings/api",
+  "/ui/tutorial?step=5"
+ ]
+}

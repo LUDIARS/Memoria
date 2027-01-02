@@ -1,0 +1,57 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-notices",
+ "title": "通知",
+ "about": "日記ができた時などに、端末へ知らせます。",
+ "address": "#settings-notices",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-device-list","why":"どの端末に通知が届くかを確かめます。"}],
+ "parts": ["setting-device-list"],
+ "reads": [
+  {
+   "op": "setting-devices.list",
+   "level": "read",
+   "about": "通知を受け取る端末",
+   "route": "GET /api/push/subscriptions",
+   "input": {},
+   "output": {
+    "items[].created_at": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].label": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].revoked_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].user_agent": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["登録した端末はまだありません。"],
+   "errors": {},
+   "note": "created_at は世界標準時で、時刻の帯の印が付いていない。",
+   "parts": ["setting-device-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-devices.test",
+   "level": "human",
+   "about": "登録した端末の全部へ、試しの通知を送る",
+   "route": "POST /api/push/test",
+   "input": {},
+   "confirm": true,
+   "output": {"errors":{"type":"array","text":"並び","required":true},"revoked":{"type":"integer","text":"整数","required":true},"sent":{"type":"integer","text":"整数","required":true}},
+   "errors": {},
+   "parts": ["setting-device-list"]
+  },
+  {
+   "op": "setting-devices.remove",
+   "level": "human",
+   "about": "端末の通知をやめる",
+   "route": "DELETE /api/push/subscriptions/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。"},
+   "parts": ["setting-device-list"]
+  }
+ ],
+ "links": ["/ui/settings/notices"]
+}

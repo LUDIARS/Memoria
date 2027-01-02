@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-summary",
+  "title": "1 年の寄付と、残りの枠の目安",
+  "props": {"year": {"type": "text", "default": ""}},
+  "emits": {"pick": ["year"]},
+  "reads": {"sum": {"op": "furusato.summary", "input": {"year": "{$props.year|num}"}}},
+  "state": {"year": "{$props.year}"},
+  "body": [
+    {
+      "type": "filter",
+      "state": "year",
+      "label": "年",
+      "as": "select",
+      "optionsFrom": {"from": "$reads.sum.years", "value": "{value}", "label": "{value} 年"},
+      "all": "今年",
+      "emit": {"event": "pick", "with": {"year": "{$state.year}"}}
+    },
+    {
+      "type": "grid",
+      "columns": 3,
+      "body": [
+        {"type": "stat", "label": "控除の上限の目安 (円)", "value": "{$reads.sum.limitYen|number}"},
+        {"type": "stat", "label": "{$reads.sum.year} 年に寄付した額 (円)", "value": "{$reads.sum.totalDonatedYen|number}"},
+        {"type": "stat", "label": "残りの目安 (円)", "value": "{$reads.sum.remainingYen|number}"}
+      ]
+    },
+    {"type": "text", "value": "金額はどれもおおよそです。寄付は、それぞれのサイトで行ってください。", "tone": "soft"}
+  ]
+}

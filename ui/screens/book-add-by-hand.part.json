@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-add-by-hand",
+  "title": "調べずに本を登録する所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "title", "label": "題名", "input": "text", "required": true, "max": 200},
+        {"name": "author", "label": "著者", "input": "text", "max": 120},
+        {"name": "rating", "label": "評価", "input": "number", "value": 5, "blank": null, "hint": "1 から 5。空なら、評価なし。"},
+        {"name": "review", "label": "感想", "input": "textarea", "max": 4000, "blank": null}
+      ],
+      "submit": {"label": "登録する", "op": "books.add-by-hand", "look": "main", "done": "登録しました。"}
+    },
+    {"type": "text", "value": "出版社や表紙は、後から「欠けた情報を補う」で入れられます。", "tone": "soft"}
+  ]
+}

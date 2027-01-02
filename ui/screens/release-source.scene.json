@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "release-source",
+  "title": "見張るサイトを直す",
+  "about": "サイト 1 つの、見に行き方です。",
+  "needs": [{ "part": "release-source-edit", "why": "うまく取れないサイトの見に行き方を直します。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "見張るサイトの設定へ戻る", "go": "release-settings" }] },
+    { "type": "text", "value": "一覧からサイトを選んでください。", "tone": "soft", "when": { "path": "$state.id", "empty": true } },
+    {
+      "type": "part",
+      "part": "release-source-edit",
+      "with": { "id": "{$state.id}" },
+      "on": { "removed": { "go": "release-settings" } },
+      "when": { "path": "$state.id", "empty": false }
+    }
+  ]
+}

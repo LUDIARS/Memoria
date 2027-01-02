@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "clever-search",
+  "title": "記録の全体から探す",
+  "about": "開発、会話、知識、日記、タスクを、1 つの言葉でまとめて探します。",
+  "needs": [{ "part": "search-make", "why": "どこに書いたか覚えていない事を、見つけるためです。" }, { "part": "search-list", "why": "前に探した結果を、もう一度読むためです。" }],
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "part", "part": "search-make", "on": { "made": { "go": "search-report", "with": { "id": "{$event.id}" } } } },
+    {
+      "type": "section",
+      "title": "残してある報告",
+      "body": [{ "type": "part", "part": "search-list", "on": { "open": { "go": "search-report", "with": { "id": "{$event.id}" } } } }]
+    }
+  ]
+}

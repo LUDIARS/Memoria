@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-model-list",
+  "title": "仕事ごとの AI とモデル",
+  "reads": {"found": {"op": "setting-models.list"}},
+  "body": [
+    {"type": "text", "value": "次の仕事から効きます。検索などの道具が要る仕事で、道具を使えない AI を選ぶと、道具なしで動きます。", "tone": "soft"},
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "task",
+      "empty": "選べる仕事がありません。",
+      "title": "{label}",
+      "lines": ["{provider_label}　{model|or:既定のモデル}"],
+      "body": [
+        {
+          "type": "fold",
+          "title": "変える",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "provider",
+                  "label": "AI",
+                  "input": "select",
+                  "required": true,
+                  "value": "{provider}",
+                  "optionsFrom": {"from": "$reads.found.providers", "value": "{key}", "label": "{label}"}
+                },
+                {"name": "model", "label": "モデル", "input": "text", "value": "{model}", "blank": "", "hint": "空なら、既定のモデル。AI を変えた時は、その AI のモデルの名前にします。"}
+              ],
+              "submit": {"label": "保存する", "op": "setting-models.save", "input": {"task": "{task}"}, "look": "main", "done": "保存しました。"}
+            },
+            {
+              "type": "table",
+              "from": "models",
+              "key": "id",
+              "empty": "いまの AI には、選べるモデルがありません。",
+              "columns": [{"label": "いまの AI のモデル", "value": "{id}"}, {"label": "説明", "value": "{label}"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

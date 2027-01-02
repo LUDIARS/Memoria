@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-speed",
+  "title": "移動中とみなす速さ",
+  "reads": {"flags": {"op": "setting-flags.get"}},
+  "body": [
+    {"type": "text", "value": "これより速く動いている点は、作業場所にいたとは数えません。0 なら、速さでは見分けません。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [
+        {
+          "name": "workplace_max_speed_kmh",
+          "label": "速さ (km/h)",
+          "input": "number",
+          "required": true,
+          "value": "{$reads.flags.settings.workplace_max_speed_kmh}",
+          "hint": "0 から 200"
+        }
+      ],
+      "submit": {"label": "保存する", "op": "setting-flags.save", "look": "main", "done": "保存しました。"}
+    }
+  ]
+}

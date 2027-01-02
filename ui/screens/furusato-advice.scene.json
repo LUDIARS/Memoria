@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "furusato-advice",
+  "title": "ふるさと納税の AI の提案",
+  "needs": [{"part": "furusato-advice", "why": "残りの枠で何を選ぶかを、AI に聞きます。"}],
+  "state": {"year": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "ふるさと納税", "go": "furusato", "with": {"year": "{$state.year}"}}]},
+    {"type": "part", "part": "furusato-advice", "with": {"year": "{$state.year}"}}
+  ]
+}

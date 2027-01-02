@@ -1,0 +1,70 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "search-report",
+ "title": "探した報告",
+ "about": "見つかった記録を、種類ごとに読みます。",
+ "address": "#search-report",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"search-report","why":"どこに関わる記録が多いかを見て、元の記録を開くためです。"}],
+ "parts": ["search-report"],
+ "reads": [
+  {
+   "op": "search-reports.show",
+   "level": "read",
+   "about": "報告 1 つ",
+   "route": "GET /api/clever-search/reports/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "report.categories[].citations[].excerpt": {"type":"string","text":"文字","required":true},
+    "report.categories[].citations[].occurredAt": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "report.categories[].citations[].sourceId": {"type":"string","text":"文字","required":true},
+    "report.categories[].citations[].sourceType": {
+     "type": "string",
+     "enum": ["activity","external_chat","bookmark","dig","dictionary","note","diary","weekly_report","task","implementation_note"],
+     "text": "`activity` `external_chat` `bookmark` `dig` `dictionary` `note` `diary` `weekly_report` `task` `implementation_note`",
+     "required": true
+    },
+    "report.categories[].citations[].title": {"type":"string","text":"文字","required":true},
+    "report.categories[].count": {"type":"integer","text":"整数","required":true},
+    "report.categories[].key": {"type":"string","text":"文字","required":true},
+    "report.categories[].label": {"type":"string","text":"文字","required":true},
+    "report.categories[].representatives[].excerpt": {"type":"string","text":"文字","required":true},
+    "report.categories[].representatives[].occurredAt": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "report.categories[].representatives[].sourceId": {"type":"string","text":"文字","required":true},
+    "report.categories[].representatives[].sourceType": {
+     "type": "string",
+     "enum": ["activity","external_chat","bookmark","dig","dictionary","note","diary","weekly_report","task","implementation_note"],
+     "text": "`activity` `external_chat` `bookmark` `dig` `dictionary` `note` `diary` `weekly_report` `task` `implementation_note`",
+     "required": true
+    },
+    "report.categories[].representatives[].title": {"type":"string","text":"文字","required":true},
+    "report.categories[].sourceBreakdown[].count": {"type":"integer","text":"整数","required":true},
+    "report.categories[].sourceBreakdown[].sourceType": {
+     "type": "string",
+     "enum": ["activity","external_chat","bookmark","dig","dictionary","note","diary","weekly_report","task","implementation_note"],
+     "text": "`activity` `external_chat` `bookmark` `dig` `dictionary` `note` `diary` `weekly_report` `task` `implementation_note`",
+     "required": true
+    },
+    "report.categories[].summary": {"type":"string","text":"文字","required":true},
+    "report.createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "report.firstOccurredAt": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "report.lastOccurredAt": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "report.query": {"type":"string","text":"文字","required":true},
+    "report.searchElapsedMs": {"type":"number","text":"数","required":true},
+    "report.summary": {"type":"string","text":"文字","required":true},
+    "report.timeline[].count": {"type":"integer","text":"整数","required":true},
+    "report.timeline[].month": {"type":"string","text":"文字","required":true},
+    "report.totalHits": {"type":"integer","text":"整数","required":true},
+    "report.unavailable": {"type":"array","text":"文字の並び","required":false}
+   },
+   "empty": ["ありません。","一致する記録はありませんでした。"],
+   "errors": {"invalid report id":"番号が正しくありません。一覧から開き直してください。","report not found":"この報告は、もうありません。","local_only":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "Memoria を動かしている PC からだけ使える。引用は何千件にもなる。時刻には、ISO 8601 の物と UTC の「YYYY-MM-DD HH:MM:SS」の物が混ざるので、画面の口がそろえる。",
+   "parts": ["search-report"]
+  }
+ ],
+ "acts": [],
+ "links": ["#bookmark","#clever-search","#dictionary-entry"]
+}

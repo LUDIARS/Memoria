@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "tasks-done",
+  "title": "済んだタスク",
+  "about": "済みにしたタスクと目標を見直します。",
+  "needs": [{ "part": "task-done-list", "why": "終わらせた物を確かめ、間違えて済みにした物を戻すためです。" }],
+  "body": [
+    { "type": "link", "label": "タスクへ戻る", "go": "tasks" },
+    { "type": "part", "part": "task-done-list", "on": { "open": { "go": "task", "with": { "id": "{$event.id}", "status": "{$event.status}" } } } }
+  ]
+}

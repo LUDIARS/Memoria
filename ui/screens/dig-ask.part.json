@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-ask",
+  "title": "調べたい事を書く所",
+  "props": { "theme": { "type": "text", "default": "" }, "word": { "type": "text", "default": "" }, "from": { "type": "text", "default": "" } },
+  "emits": { "started": ["id", "theme"] },
+  "reads": { "engines": { "op": "dig.engines" } },
+  "body": [
+    { "type": "text", "value": "掘りたい話題を書くと、Web の検索と AI が、関連する記事を集めて整理します。同じテーマで何度も掘ると、前に集めた語と記事を引き継いで、まだ無い物を探します。", "tone": "soft" },
+    { "type": "text", "value": "「{$props.word}」について、何を知りたいですか。書き足してから押してください。", "tone": "accent", "when": { "path": "$props.word", "empty": false } },
+    { "type": "text", "value": "「{$props.from}」から来ました。", "tone": "soft", "when": { "path": "$props.from", "empty": false } },
+    {
+      "type": "form",
+      "fields": [
+        { "name": "query", "label": "調べたい事", "input": "textarea", "required": true, "max": 4000, "value": "{$props.word}", "hint": "例: 新しい描画の仕組みの速さを比べた記事と、うまい使い方を集めたい" },
+        { "name": "theme", "label": "テーマ", "input": "text", "max": 60, "value": "{$props.theme}", "hint": "空にすると、別の新しいテーマとして調べます。" },
+        {
+          "name": "search_engine",
+          "label": "検索エンジン",
+          "input": "select",
+          "value": "default",
+          "optionsFrom": { "from": "$reads.engines.items", "value": "{key}", "label": "{label}" }
+        }
+      ],
+      "submit": {
+        "label": "深く調べる",
+        "op": "dig.start",
+        "look": "main",
+        "done": "調べ始めました。",
+        "emit": { "event": "started", "with": { "id": "{$result.id}", "theme": "{$result.theme}" } }
+      }
+    }
+  ]
+}

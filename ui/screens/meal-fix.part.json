@@ -1,0 +1,74 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-fix",
+  "title": "食事の記録を直す所",
+  "props": {"id": {"type": "text"}},
+  "reads": {"one": {"op": "meals.get", "input": {"id": "{$props.id|num}"}}},
+  "body": [
+    {
+      "type": "fold",
+      "title": "内容とカロリーを直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "user_corrected_description",
+              "label": "食べた物",
+              "input": "textarea",
+              "value": "{$reads.one.meal.user_corrected_description??$reads.one.meal.description}",
+              "blank": "",
+              "hint": "空にすると、AI が読み取った内容に戻ります。"
+            },
+            {
+              "name": "user_corrected_calories",
+              "label": "カロリー (kcal)",
+              "input": "number",
+              "value": "{$reads.one.meal.user_corrected_calories}",
+              "blank": null,
+              "hint": "自分で決める時だけ入れます。空のまま内容を変えると、AI が推定し直します。"
+            }
+          ],
+          "submit": {"label": "保存する", "op": "meals.edit", "input": {"id": "{$props.id|num}"}, "look": "main", "done": "保存しました。"}
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "時刻を直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [{"name": "eaten_at", "label": "食べた時刻", "input": "datetime", "required": true, "value": "{$reads.one.meal.eaten_at}"}],
+          "submit": {"label": "保存する", "op": "meals.edit", "input": {"id": "{$props.id|num}"}, "look": "main", "done": "保存しました。"}
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "場所を直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {"name": "lat", "label": "緯度", "input": "number", "value": "{$reads.one.meal.lat}", "blank": null},
+            {"name": "lon", "label": "経度", "input": "number", "value": "{$reads.one.meal.lon}", "blank": null, "hint": "両方とも入れるか、両方とも空にします。"}
+          ],
+          "submit": {"label": "保存する", "op": "meals.edit", "input": {"id": "{$props.id|num}"}, "look": "main", "done": "保存しました。"}
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "メモを直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [{"name": "user_note", "label": "メモ", "input": "textarea", "value": "{$reads.one.meal.user_note}", "blank": ""}],
+          "submit": {"label": "保存する", "op": "meals.edit", "input": {"id": "{$props.id|num}"}, "look": "main", "done": "保存しました。"}
+        }
+      ]
+    }
+  ]
+}

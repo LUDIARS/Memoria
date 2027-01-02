@@ -1,0 +1,136 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spending-trend",
+  "title": "支出の傾向",
+  "about": "spending-shares は、割合 (share) を横の棒で描く。",
+  "props": { "currency": { "type": "text", "default": "" } },
+  "emits": { "pick": ["currency"] },
+  "reads": { "all": { "op": "spending.analyze", "input": { "currency": "{$props.currency}" } } },
+  "state": { "currency": "{$props.currency}" },
+  "body": [
+    {
+      "type": "filter",
+      "state": "currency",
+      "label": "通貨",
+      "as": "select",
+      "optionsFrom": { "from": "$reads.all.currencies", "value": "{value}" },
+      "all": "いちばん多い通貨",
+      "emit": { "event": "pick", "with": { "currency": "{$state.currency}" } }
+    },
+    {
+      "type": "text",
+      "value": "この期間の支出の記録はありません。Quaestor から取り込んでください。",
+      "tone": "soft",
+      "when": { "path": "$reads.all.analytics.record_count", "is": 0 }
+    },
+    {
+      "type": "section",
+      "title": "{$reads.all.analytics.date_from} から {$reads.all.analytics.date_to} まで",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "stat", "label": "合計", "value": "{$reads.all.analytics.total_amount|number} {$reads.all.analytics.currency}" },
+            { "type": "stat", "label": "1 日の平均", "value": "{$reads.all.analytics.daily_average|number} {$reads.all.analytics.currency}" },
+            { "type": "stat", "label": "前の月との差", "value": "{$reads.all.analytics.month_over_month.delta_amount|number|or:比べられません}" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "分類ごと",
+          "body": [
+            { "type": "custom", "draw": "spending-shares", "with": { "items": "{$reads.all.analytics.by_purchase_category}" } },
+            {
+              "type": "table",
+              "from": "$reads.all.analytics.by_purchase_category",
+              "key": "key",
+              "empty": "ありません。",
+              "columns": [
+                { "label": "名前", "value": "{label}" },
+                { "label": "金額", "value": "{amount|number} {$reads.all.analytics.currency}" },
+                { "label": "件数", "value": "{count}" }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "支払い方ごと",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.all.analytics.by_payment",
+              "key": "key",
+              "empty": "ありません。",
+              "columns": [
+                { "label": "名前", "value": "{label}" },
+                { "label": "金額", "value": "{amount|number} {$reads.all.analytics.currency}" },
+                { "label": "件数", "value": "{count}" }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "よく使う店",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.all.analytics.by_place",
+              "key": "key",
+              "empty": "ありません。",
+              "columns": [
+                { "label": "名前", "value": "{label}" },
+                { "label": "金額", "value": "{amount|number} {$reads.all.analytics.currency}" },
+                { "label": "件数", "value": "{count}" }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "月ごと",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.all.analytics.monthly_totals",
+              "key": "month",
+              "empty": "ありません。",
+              "columns": [{ "label": "月", "value": "{month}" }, { "label": "金額", "value": "{amount|number}" }, { "label": "件数", "value": "{count}" }]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "毎月の支払いらしい物",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.all.analytics.recurring_charges",
+              "key": "place_name",
+              "empty": "見つかっていません。",
+              "title": "{place_name|or:店の名前は不明}",
+              "lines": ["{amount|number} を {months|count} か月"]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "いつもより大きい支出",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.all.analytics.outliers",
+              "key": "id",
+              "empty": "見つかっていません。",
+              "title": "{place_name|or:店の名前は不明}",
+              "lines": ["{date}、{amount|number} (この分類の真ん中は {median_of_category|number})"]
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.all.analytics.record_count", "not": 0 }
+    }
+  ]
+}

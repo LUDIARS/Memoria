@@ -1,0 +1,79 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "queue-waiting",
+  "title": "動いている作業と、待っている作業",
+  "reads": { "queue": { "op": "queue.show" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "いま動いている作業も、待っている作業もありません。",
+      "tone": "soft",
+      "when": [
+        { "path": "$reads.queue.summary.items", "empty": true },
+        { "path": "$reads.queue.dig.items", "empty": true },
+        { "path": "$reads.queue.wordcloud.items", "empty": true },
+        { "path": "$reads.queue.diary.items", "empty": true },
+        { "path": "$reads.queue.weekly.items", "empty": true },
+        { "path": "$reads.queue.domain.items", "empty": true },
+        { "path": "$reads.queue.page.items", "empty": true },
+        { "path": "$reads.queue.meal.items", "empty": true },
+        { "path": "$reads.queue.ai_analysis.items", "empty": true }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "ブックマークの要約",
+      "when": { "path": "$reads.queue.summary.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.summary}" } }]
+    },
+    {
+      "type": "section",
+      "title": "ディグ",
+      "when": { "path": "$reads.queue.dig.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.dig}" } }]
+    },
+    {
+      "type": "section",
+      "title": "ワードクラウド",
+      "when": { "path": "$reads.queue.wordcloud.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.wordcloud}" } }]
+    },
+    {
+      "type": "section",
+      "title": "日記",
+      "when": { "path": "$reads.queue.diary.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.diary}" } }]
+    },
+    {
+      "type": "section",
+      "title": "週報",
+      "when": { "path": "$reads.queue.weekly.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.weekly}" } }]
+    },
+    {
+      "type": "section",
+      "title": "ドメインの分類",
+      "when": { "path": "$reads.queue.domain.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.domain}" } }]
+    },
+    {
+      "type": "section",
+      "title": "ページの情報",
+      "when": { "path": "$reads.queue.page.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.page}" } }]
+    },
+    {
+      "type": "section",
+      "title": "食事の解析",
+      "when": { "path": "$reads.queue.meal.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.meal}" } }]
+    },
+    {
+      "type": "section",
+      "title": "AI の分析 (接続先など)",
+      "when": { "path": "$reads.queue.ai_analysis.items", "empty": false },
+      "body": [{ "type": "part", "part": "queue-line", "with": { "line": "{$reads.queue.ai_analysis}" } }]
+    }
+  ]
+}

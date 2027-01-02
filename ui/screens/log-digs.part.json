@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-digs",
+  "title": "その日のディグの一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "open": ["id"] },
+  "reads": { "log": { "op": "log-digs.list", "input": { "date": "{$props.date}", "limit": 200 } } },
+  "words": { "status": { "pending": "調べている途中", "done": "済み", "error": "失敗" }, "tone": { "pending": "accent", "done": "plain", "error": "bad" } },
+  "body": [
+    { "type": "stat", "label": "ディグ", "value": "{$reads.log.total} 件" },
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "id",
+      "empty": "この日のディグはありません。",
+      "title": "{query}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}", "when": { "path": "status", "not": "done" } }],
+      "lines": ["{created_at|time}、情報源 {source_count} 件", { "value": "{summary}", "when": { "path": "summary", "empty": false } }],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    { "type": "text", "value": "200 件まで出します。", "tone": "soft" }
+  ]
+}

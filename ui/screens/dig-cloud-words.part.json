@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-cloud-words",
+  "title": "ワードクラウドの中の語",
+  "props": { "id": { "type": "text" } },
+  "state": { "kept": "true" },
+  "emits": { "dig": ["word", "from"] },
+  "reads": { "cloud": { "op": "word-clouds.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    { "type": "filter", "state": "kept", "label": "出す語", "options": [{ "value": "true", "label": "関係の濃い語" }, { "value": "false", "label": "関係の薄い語" }], "all": "すべて" },
+    {
+      "type": "list",
+      "from": "$reads.cloud.result.words",
+      "key": "word",
+      "title": "{word}",
+      "where": { "path": "kept", "is": "{$state.kept}" },
+      "sort": [{ "by": "weight", "down": true }],
+      "empty": "語はありません。",
+      "badges": [{ "value": "重み {weight|number}", "tone": "soft" }, { "value": "関係が薄い", "tone": "warn", "when": { "path": "kept", "is": false } }],
+      "lines": [
+        { "value": "{sources|number} 個の記事に出てきます。", "tone": "soft", "when": { "path": "kept", "is": true } },
+        { "value": "{reason|or:理由は書いてありません。}", "tone": "soft", "when": { "path": "kept", "is": false } }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "この語でする事",
+          "body": [
+            {
+              "type": "row",
+              "body": [
+                { "type": "link", "label": "この語を掘る", "emit": { "event": "dig", "with": { "word": "{word}", "from": "{$reads.cloud.label}" } } },
+                {
+                  "type": "action",
+                  "label": "辞書に足す",
+                  "op": "dict.add",
+                  "input": { "term": "{word}" },
+                  "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "もう辞書にあります。" }, "辞書に足しました。"]
+                },
+                {
+                  "type": "action",
+                  "label": "このワードクラウドとつないで辞書に足す",
+                  "op": "dict.add-from-source",
+                  "input": { "term": "{word}", "source_kind": "cloud", "source_id": "{$reads.cloud.id}" },
+                  "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "もう辞書にある語を、このワードクラウドとつなぎました。" }, "辞書に足して、このワードクラウドとつなぎました。"]
+                },
+                {
+                  "type": "action",
+                  "label": "今後出さない",
+                  "op": "dict-hidden-words.add",
+                  "input": { "word": "{word}" },
+                  "confirm": "「{word}」を、これから作るワードクラウドと図に出しません。下の「今後出さない語」から戻せます。",
+                  "done": "今後出しません。"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

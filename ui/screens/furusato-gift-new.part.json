@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-gift-new",
+  "title": "寄付した返礼品を記録する",
+  "emits": {"added": []},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "municipality", "label": "自治体", "input": "text", "required": true, "hint": "例: ○○市"},
+        {"name": "product_name", "label": "返礼品の名前", "input": "text", "required": true, "hint": "例: 米 10kg"},
+        {"name": "amount_yen", "label": "寄付した額 (円)", "input": "number", "required": true},
+        {"name": "category", "label": "分類", "input": "text", "hint": "例: 米、穀物"},
+        {"name": "year", "label": "年", "input": "number", "hint": "空なら今年"},
+        {"name": "donated_at", "label": "寄付した日", "input": "date", "hint": "空なら今日"},
+        {"name": "expected_ship_start", "label": "発送の予定の初め", "input": "date", "hint": "入れておくと、時期になったら届いたかを Discord で聞きます。"},
+        {"name": "expected_ship_end", "label": "発送の予定の終わり", "input": "date"}
+      ],
+      "submit": {"label": "記録する", "op": "furusato-gifts.add", "look": "main", "done": "「{$result.gift.product_name}」を記録しました。", "emit": {"event": "added"}}
+    }
+  ]
+}

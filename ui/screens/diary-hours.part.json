@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-hours",
+  "title": "時間帯ごとの記録",
+  "props": { "date": { "type": "text" } },
+  "reads": { "day": { "op": "diary.day", "input": { "date": "{$props.date}" } } },
+  "body": [
+    { "type": "custom", "draw": "hour-columns", "with": { "visits": "{$reads.day.live_metrics.hourly_visits}", "activity": "{$reads.day.live_metrics.activity.hourly}" } },
+    {
+      "type": "text",
+      "value": "見たページと開発の記録を、1 時間ごとに数えた棒です。見たページは {$reads.day.live_metrics.total_events|number} 件、開発の記録は {$reads.day.live_metrics.activity.total|number} 件です。",
+      "tone": "soft"
+    }
+  ]
+}

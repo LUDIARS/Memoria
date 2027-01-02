@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "book-finds",
+  "title": "新刊と薦める本",
+  "needs": [{"part": "book-release-list", "why": "好きな著者の新刊を見逃さないようにします。"}, {"part": "book-suggestion-list", "why": "次に読む本を見つけます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "本棚", "go": "books"}]},
+    {"type": "section", "title": "新刊", "body": [{"type": "part", "part": "book-release-list"}]},
+    {"type": "section", "title": "読んでみては", "body": [{"type": "part", "part": "book-suggestion-list"}]}
+  ]
+}

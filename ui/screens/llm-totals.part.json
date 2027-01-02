@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-totals",
+  "title": "今日と、これまでの全部",
+  "reads": { "usage": { "op": "llm.usage" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "今日",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            { "type": "stat", "label": "費用の目安 (ドル)", "value": "{$reads.usage.today.cost_usd|number}" },
+            { "type": "stat", "label": "トークン", "value": "{$reads.usage.today.total_tokens|number}" },
+            { "type": "stat", "label": "キャッシュが効いた割合 (1 が全部)", "value": "{$reads.usage.today.cache_hit_rate|number|or:分かりません}" },
+            { "type": "stat", "label": "会話", "value": "{$reads.usage.today.sessions|number}" },
+            { "type": "stat", "label": "応答", "value": "{$reads.usage.today.contexts|number}" }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "料金の分からない応答が {$reads.usage.today.unpriced_responses|number} 件あり、費用に入っていません。",
+          "tone": "soft",
+          "when": { "path": "$reads.usage.today.unpriced_responses", "not": 0 }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "これまでの全部",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            { "type": "stat", "label": "費用の目安 (ドル)", "value": "{$reads.usage.total.cost_usd|number}" },
+            { "type": "stat", "label": "トークン", "value": "{$reads.usage.total.total_tokens|number}" },
+            { "type": "stat", "label": "キャッシュが効いた割合 (1 が全部)", "value": "{$reads.usage.total.cache_hit_rate|number|or:分かりません}" },
+            { "type": "stat", "label": "会話", "value": "{$reads.usage.total.sessions|number}" },
+            { "type": "stat", "label": "応答", "value": "{$reads.usage.total.contexts|number}" }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "料金の分からない応答が {$reads.usage.total.unpriced_responses|number} 件あり、費用に入っていません。",
+          "tone": "soft",
+          "when": { "path": "$reads.usage.total.unpriced_responses", "not": 0 }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "value": "{$reads.usage.total.date_from} から {$reads.usage.total.date_to} までの記録です。",
+      "tone": "soft",
+      "when": { "path": "$reads.usage.total.date_from", "empty": false }
+    }
+  ]
+}

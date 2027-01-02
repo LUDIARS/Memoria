@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-changes",
+  "title": "増えた、減ったカテゴリ",
+  "reads": { "t": { "op": "trend-changes.list", "input": { "days": 7 } } },
+  "body": [
+    {
+      "type": "table",
+      "from": "$reads.t.items",
+      "key": "category",
+      "empty": "まだ記録がありません。",
+      "columns": [
+        { "label": "カテゴリ", "value": "{category}" },
+        { "label": "前の 7 日", "value": "{previous|number}" },
+        { "label": "この 7 日", "value": "{current|number}" },
+        { "label": "差", "value": "{delta|number}" }
+      ]
+    }
+  ]
+}

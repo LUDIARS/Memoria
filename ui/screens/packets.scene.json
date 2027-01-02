@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "packets",
+  "title": "通信の記録",
+  "about": "この PC が、どことどれだけ通信したかを見ます。Memoria は記録を読むだけで、取り始めたり止めたりはしません。",
+  "needs": [{"part": "packet-traffic", "why": "この PC が、見慣れない相手とつながっていないかを見ます。"}],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "相手ごと", "go": "packets"},
+        {"type": "link", "label": "プロセスごと", "go": "packet-processes"},
+        {"type": "link", "label": "登録した宛先", "go": "endpoints"},
+        {"type": "link", "label": "記録の始め方", "go": "settings-doc", "with": {"key": "packetmon"}}
+      ]
+    },
+    {"type": "part", "part": "packet-traffic", "on": {"open": {"go": "packet-target", "with": {"key": "{$event.key}", "side": "{$event.side}", "minutes": "{$event.minutes}"}}}}
+  ]
+}

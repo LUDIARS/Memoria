@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-apps",
+  "title": "アプリの時間",
+  "about": "その日に PC で使ったアプリと、仕事の時間です。",
+  "needs": [{ "part": "log-app-times", "why": "何に時間を使ったかを振り返るためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-apps", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "log-app-times", "with": { "date": "{$state.date}" }, "on": { "settings": { "go": "settings-ai" } } },
+    { "type": "link", "label": "アプリの辞書で分類を直す", "go": "apps" }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-failure-list",
+  "title": "見に行けなかった店",
+  "props": {"items": {"type": "list"}},
+  "body": [
+    {
+      "type": "fold",
+      "title": "見に行けなかった店 {$props.items|count} 件",
+      "body": [{"type": "list", "from": "$props.items", "key": "sourceId", "title": "{sourceName}", "lines": ["{message}"]}],
+      "when": {"path": "$props.items", "empty": false}
+    }
+  ]
+}

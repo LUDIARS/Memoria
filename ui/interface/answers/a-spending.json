@@ -1,0 +1,148 @@
+{
+  "spending.list": {
+    "level": "read",
+    "about": "Quaestor から取り込んだ支出",
+    "route": "GET /api/spending-logs",
+    "at": "native/server/src/spending_log/sync_routes.cpp",
+    "input": { "date?": "text:10", "source_kind?": "=receipt|transaction" },
+    "output": {
+      "records": [
+        {
+          "id": "text",
+          "source_kind": "=receipt|transaction",
+          "date": "text",
+          "occurred_at?": "iso?",
+          "amount": "number",
+          "currency": "text",
+          "place": { "name?": "text?", "google_maps_url?": "text?" },
+          "payment": { "kind": "=credit_card|bank|cash|digital_wallet|other|undetermined", "label?": "text?" },
+          "items": [{ "name": "text", "price": "number", "quantity?": "number?" }],
+          "purchase_category": "=food|clothing|toy|undetermined"
+        }
+      ],
+      "count": "integer",
+      "daily_summaries": [{ "date": "text", "currency": "text", "total_amount": "number" }]
+    },
+    "errors": ["date_from must be on or before date_to"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。画面の口は date を、date_from と date_to の両方に入れて渡す。期間や語の形が違う時、口は、見つかった所の並びを JSON の文にして断りの語に入れる。言い換え表に書けない。"
+  },
+  "spending-stays.list": {
+    "level": "read",
+    "about": "支出の時刻と、位置の記録を突き合わせた結果",
+    "route": "GET /api/spending-logs/stays",
+    "at": "native/server/src/spending_log/insight_routes.cpp",
+    "input": { "date?": "text:10" },
+    "output": {
+      "days": [
+        {
+          "date": "text",
+          "entries": [
+            {
+              "record_id": "text",
+              "status": "=confirmed_by_gps|time_matched|conflict|no_gps",
+              "distance_m?": "number?",
+              "enriched_place_name?": "text?"
+            }
+          ]
+        }
+      ]
+    },
+    "errors": ["date_from must be on or before date_to"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。画面の口は date を、date_from と date_to の両方に入れて渡す。期間や語の形が違う時、口は、見つかった所の並びを JSON の文にして断りの語に入れる。言い換え表に書けない。"
+  },
+  "spending.analyze": {
+    "level": "read",
+    "about": "支出の傾向",
+    "route": "GET /api/spending-logs/analytics",
+    "at": "native/server/src/spending_log/insight_routes.cpp",
+    "input": { "currency?": "text:8" },
+    "output": {
+      "currencies": ["text"],
+      "analytics": {
+        "currency": "text",
+        "date_from": "text",
+        "date_to": "text",
+        "record_count": "integer",
+        "total_amount": "number",
+        "daily_average": "number",
+        "by_purchase_category": [{ "key": "text", "label": "text", "amount": "number", "count": "integer", "share": "number" }],
+        "by_payment": [{ "key": "text", "label": "text", "amount": "number", "count": "integer", "share": "number" }],
+        "by_place": [{ "key": "text", "label": "text", "amount": "number", "count": "integer", "share": "number" }],
+        "monthly_totals": [{ "month": "text", "amount": "number", "count": "integer" }],
+        "month_over_month?": { "delta_amount": "number", "delta_ratio": "number", "?": true },
+        "recurring_charges": [{ "place_name": "text", "amount": "number", "months": ["text"], "payment_label?": "text?" }],
+        "outliers": [{ "id": "text", "date": "text", "place_name?": "text?", "amount": "number", "purchase_category": "text", "median_of_category": "number" }]
+      }
+    },
+    "errors": ["date_from must be on or before date_to"],
+    "note": "期間を渡さなければ、今日までの 30 日。通貨を渡さなければ、件数のいちばん多い通貨。share は 0 から 1。期間や語の形が違う時、口は、見つかった所の並びを JSON の文にして断りの語に入れる。言い換え表に書けない。"
+  },
+  "spending.fetch": {
+    "level": "write",
+    "about": "選んだ期間の支出を、Quaestor の物に入れ替える",
+    "route": "POST /api/spending-logs/sync",
+    "at": "native/server/src/spending_log/sync_routes.cpp",
+    "input": { "date_from?": "text", "date_to?": "text" },
+    "output": { "ok": "flag", "date_from": "text", "date_to": "text", "inserted_or_updated": "integer", "removed": "integer" },
+    "errors": [
+      "invalid JSON body",
+      "date_from must be on or before date_to",
+      "date range must not exceed 366 days",
+      "QUAESTOR_URL is not configured by Excubitor",
+      "Quaestor returned a different date range",
+      "stopping",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "日付を渡さなければ、今日までの 30 日。Quaestor が断った時の語は番号と中身が入るので、言い換え表に書けない。"
+  },
+  "spending-advice.list": {
+    "level": "read",
+    "about": "手元の LLM が作った助言と、渡すことへの同意",
+    "route": "GET /api/spending-logs/advice",
+    "at": "native/server/src/spending_log/advice_routes.cpp",
+    "input": {},
+    "output": {
+      "settings": { "consent": "flag", "base_url": "text", "model": "text" },
+      "reports": [
+        {
+          "id": "integer",
+          "date_from": "text",
+          "date_to": "text",
+          "currency": "text",
+          "provider_label": "text",
+          "model": "text",
+          "advice_markdown": "text",
+          "record_count": "integer",
+          "generated_at": "iso"
+        }
+      ]
+    },
+    "note": "助言は新しい順。"
+  },
+  "spending-advice.consent": {
+    "level": "human",
+    "about": "支出の記録を手元の LLM に渡すことに、同意するか取り消す",
+    "route": "PUT /api/spending-logs/advice/settings",
+    "at": "native/server/src/spending_log/advice_routes.cpp",
+    "input": { "consent": "flag" },
+    "output": { "ok": "flag", "settings": { "consent": "flag", "base_url": "text", "model": "text" }, "relay_scope_updated": "integer" },
+    "errors": ["invalid JSON body"],
+    "note": "取り込んである記録の全部の扱いも、合わせて変わる。"
+  },
+  "spending-advice.make": {
+    "level": "write",
+    "about": "手元の LLM に助言を作らせる",
+    "route": "POST /api/spending-logs/advice",
+    "at": "native/server/src/spending_log/advice_routes.cpp",
+    "input": { "currency?": "text:8" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "invalid JSON body",
+      "消費傾向の LLM 分析は未同意です (spending_advice.consent を有効にしてください)",
+      "対象期間に助言へ渡せる支出ログがありません",
+      "stopping",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "今日までの 30 日の分。終わるまで待つ。"
+  }
+}

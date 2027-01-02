@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-deals",
+  "title": "今日のお買い得",
+  "reads": {"deals": {"op": "shopping.deals"}},
+  "body": [
+    {"type": "action", "label": "いま集め直す", "op": "shopping.refresh", "done": "集め直しました。"},
+    {"type": "text", "value": "まだ集めていません。「いま集め直す」で、チラシとセールを集めてください。", "tone": "soft", "when": {"path": "$reads.deals.digest", "empty": true}},
+    {
+      "type": "section",
+      "body": [
+        {"type": "text", "value": "{$reads.deals.digest.date} のお買い得。{$reads.deals.digest.generatedAt|datetime} に集めました。", "tone": "soft"},
+        {"type": "part", "part": "shopping-offer-list", "with": {"items": "{$reads.deals.digest.items}", "empty": "お買い得の品は見つかりませんでした。"}},
+        {"type": "part", "part": "shopping-failure-list", "with": {"items": "{$reads.deals.digest.failures}"}}
+      ],
+      "when": {"path": "$reads.deals.digest", "empty": false}
+    }
+  ]
+}

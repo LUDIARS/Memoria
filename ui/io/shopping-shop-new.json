@@ -1,0 +1,36 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "shopping-shop-new",
+ "title": "見に行く店を足す",
+ "address": "#shopping-shop-new",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"shopping-shop-new","why":"近所の店やよく使う通販を足します。"}],
+ "parts": ["shopping-shop-new"],
+ "reads": [],
+ "acts": [
+  {
+   "op": "shopping-shops.add",
+   "level": "write",
+   "about": "見に行く店を足す",
+   "route": "POST /api/shopping/config/sources",
+   "planned": {"route":"POST /api/shopping/config/sources","why":"今の口は、店の並びの全部を 1 度に置き換える。1 店だけを足す、直す、外す組み立ては、今の画面のコード (ui/shopping/screens.cpp と ui/source_settings/source_config.cpp) にある。"},
+   "input": {
+    "name": {"type":"string","maxLength":80,"required":true,"from":["入力欄「店の名前」"]},
+    "kind": {"type":"string","enum":["flyer","online","sale"],"required":true,"from":["入力欄「種類」"]},
+    "pageUrl": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「チラシかセールのページ」"]},
+    "searchUrlTemplate": {"type":["string","null"],"required":false,"from":["入力欄「商品を探すページ」"]},
+    "shippingMode": {"type":"string","enum":["page","free","in_store","flat"],"required":true,"from":["入力欄「送料」"]},
+    "flatShippingYen": {"type":["integer","null"],"required":false,"from":["入力欄「決まった送料 (円)」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「この店を見に行く」"]}
+   },
+   "confirm": false,
+   "output": {"id":{"type":"string","text":"文字","required":true}},
+   "errors": {"invalid shopping config":"店の設定に正しくない所があります。集める時刻は 0 から 23、送料は 0 から 1000000、URL は http:// か https:// で始まる形にしてください。店は 30 までです。"},
+   "note": "店は 30 まで。番号は口が振る。",
+   "parts": ["shopping-shop-new"]
+  }
+ ],
+ "links": ["#shopping-shop","#shopping-shops"]
+}

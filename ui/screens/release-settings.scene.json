@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "release-settings",
+  "title": "見張るサイトの設定",
+  "about": "巡回の時刻と、見に行くサイトを決めます。",
+  "needs": [{ "part": "release-settings", "why": "いつ巡回し、いくつの版を出すかを決めます。" }, { "part": "release-source-list", "why": "何を見張っているかを確かめます。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "新しい版のまとめへ戻る", "go": "releases" }]
+    },
+    { "type": "section", "title": "巡回の設定", "body": [{ "type": "part", "part": "release-settings" }] },
+    {
+      "type": "section",
+      "title": "見張るサイト",
+      "body": [{ "type": "part", "part": "release-source-list", "on": { "open": { "go": "release-source", "with": { "id": "{$event.id}" } } } }]
+    },
+    { "type": "fold", "title": "サイトを足す", "body": [{ "type": "part", "part": "release-source-add" }] }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "furusato-wishes",
+  "title": "気になる返礼品",
+  "needs": [{"part": "furusato-wish-list", "why": "迷っている品を見比べ、寄付したら返礼品へ移します。"}],
+  "body": [{"type": "row", "body": [{"type": "link", "label": "ふるさと納税", "go": "furusato"}]}, {"type": "part", "part": "furusato-wish-list"}]
+}

@@ -1,0 +1,52 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "receipt-list",
+  "title": "その日のレシートの一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": {
+    "day": { "op": "spending.list", "input": { "date": "{$props.date}", "source_kind": "receipt" } },
+    "stays": { "op": "spending-stays.list", "input": { "date": "{$props.date}" } }
+  },
+  "words": {
+    "category": { "food": "食費", "clothing": "衣類", "toy": "趣味", "undetermined": "未分類" },
+    "pay": { "credit_card": "クレジットカード", "bank": "銀行", "cash": "現金", "digital_wallet": "電子マネー", "other": "その他", "undetermined": "不明" },
+    "gps": { "confirmed_by_gps": "その時刻に、そこにいました", "time_matched": "時刻だけ合います", "conflict": "別の場所にいました。通販か、後日の計上かもしれません", "no_gps": "位置の記録がありません" },
+    "tone": { "confirmed_by_gps": "good", "time_matched": "plain", "conflict": "warn", "no_gps": "soft" }
+  },
+  "body": [
+    { "type": "list", "from": "$reads.day.daily_summaries", "key": "currency", "title": "合計 {total_amount|number} {currency}" },
+    {
+      "type": "list",
+      "from": "$reads.day.records",
+      "key": "id",
+      "empty": "この日のレシートはありません。消費傾向の画面で、Quaestor から取り込めます。",
+      "title": "{place.name|or:店の名前は不明}",
+      "badges": [{ "value": "{amount|number} {currency}", "tone": "accent" }, { "value": "{purchase_category|words:category}" }],
+      "lines": ["{occurred_at|time|or:時刻は不明}、{payment.label??payment.kind|words:pay}"],
+      "body": [
+        {
+          "type": "table",
+          "from": "items",
+          "key": "name",
+          "empty": "品の内訳はありません。",
+          "columns": [{ "label": "品", "value": "{name}" }, { "label": "値段", "value": "{price|number}" }, { "label": "数", "value": "{quantity|or:1}" }]
+        },
+        {
+          "type": "list",
+          "from": "$reads.stays.days.0.entries",
+          "key": "record_id",
+          "where": { "path": "record_id", "is": "{$up.id}" },
+          "empty": "位置の記録とは、突き合わせていません。",
+          "title": "{status|words:gps}",
+          "badges": [{ "value": "位置", "tone": "{status|words:tone}" }],
+          "lines": [
+            { "value": "店まで {distance_m} m", "when": { "path": "distance_m", "empty": false } },
+            { "value": "この時の位置に場所の名前が無いので、この店の名前を使えます。", "when": { "path": "enriched_place_name", "empty": false } }
+          ]
+        },
+        { "type": "link", "label": "店の地図", "to": "{place.google_maps_url}", "when": { "path": "place.google_maps_url", "empty": false } }
+      ]
+    }
+  ]
+}

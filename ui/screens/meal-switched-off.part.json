@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-switched-off",
+  "title": "食事の記録か表示を切ってある時の知らせ",
+  "emits": {"settings": []},
+  "reads": {"flags": {"op": "setting-flags.get"}},
+  "body": [
+    {"type": "text", "value": "食事を表示しない設定です。記録があっても、ここには出ません。", "tone": "warn", "when": {"path": "$reads.flags.settings.meals_visible", "is": false}},
+    {"type": "text", "value": "食事を記録しない設定なので、登録したり直したりできません。", "tone": "warn", "when": {"path": "$reads.flags.settings.meals_enabled", "is": false}},
+    {
+      "type": "link",
+      "label": "設定を開く",
+      "emit": {"event": "settings"},
+      "when": {"any": [{"path": "$reads.flags.settings.meals_visible", "is": false}, {"path": "$reads.flags.settings.meals_enabled", "is": false}]}
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-meals",
+  "title": "この日の食事",
+  "props": { "date": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "day": { "op": "diary.day", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "text",
+      "value": "合計 {$reads.day.live_metrics.meals_total_calories|number} kcal",
+      "tone": "accent",
+      "when": { "path": "$reads.day.live_metrics.meals_total_calories", "empty": false }
+    },
+    {
+      "type": "detail",
+      "when": { "path": "$reads.day.live_metrics.meals_nutrients", "empty": false },
+      "rows": [
+        { "label": "たんぱく質", "value": "{$reads.day.live_metrics.meals_nutrients.protein_g|number} g" },
+        { "label": "脂質", "value": "{$reads.day.live_metrics.meals_nutrients.fat_g|number} g" },
+        { "label": "炭水化物", "value": "{$reads.day.live_metrics.meals_nutrients.carbs_g|number} g" },
+        { "label": "食物繊維", "value": "{$reads.day.live_metrics.meals_nutrients.fiber_g|number} g" },
+        { "label": "糖質", "value": "{$reads.day.live_metrics.meals_nutrients.sugar_g|number} g" },
+        { "label": "ナトリウム", "value": "{$reads.day.live_metrics.meals_nutrients.sodium_mg|number} mg" },
+        { "label": "三大栄養素の割合", "value": "{$reads.day.live_metrics.meals_pfc_label|or:分かりません}" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.day.live_metrics.meals",
+      "key": "id",
+      "title": "{description|or:まだ書いていない食事}",
+      "empty": "この日の食事の記録はありません。",
+      "lines": ["{eaten_at|time}・{total_calories|number|or:分かりません} kcal"],
+      "body": [
+        {
+          "type": "list",
+          "from": "additions",
+          "key": "name",
+          "title": "足した物: {name}",
+          "empty": "足した物はありません。",
+          "lines": [{ "value": "{calories|number} kcal", "when": { "path": "calories", "empty": false } }]
+        },
+        { "type": "link", "label": "写真と中身を見る", "emit": { "event": "open", "with": { "id": "{id}" } } }
+      ]
+    }
+  ]
+}

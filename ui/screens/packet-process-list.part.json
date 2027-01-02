@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "packet-process-list",
+  "title": "プロセスごとの通信の一覧",
+  "emits": {"open": ["process", "minutes"]},
+  "reads": {"found": {"op": "packets.processes", "input": {"since_minutes": "{$state.minutes|num}", "top_n": 200, "per_proc_top": 50}}},
+  "state": {"minutes": "5", "q": ""},
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "minutes",
+          "label": "期間",
+          "as": "select",
+          "options": [{"value": "5", "label": "直近 5 分"}, {"value": "15", "label": "直近 15 分"}, {"value": "30", "label": "直近 30 分"}, {"value": "60", "label": "直近 1 時間"}]
+        },
+        {"type": "filter", "state": "q", "label": "プロセスの名前で探す", "as": "text"}
+      ]
+    },
+    {"type": "text", "value": "{$reads.found.reason}", "tone": "warn", "when": {"path": "$reads.found.reason", "empty": false}},
+    {"type": "text", "value": "{$reads.found.generated_at|datetime} に数えました。", "tone": "soft"},
+    {
+      "type": "list",
+      "from": "$reads.found.processes",
+      "key": "process",
+      "where": {"path": "process", "has": "{$state.q}"},
+      "sort": [{"by": "total_count", "down": true}],
+      "empty": "この期間の接続はありません。",
+      "title": "{process}",
+      "lines": ["接続 {total_count|number}。出ていく相手 {outbound|count}、入ってくる相手 {inbound|count}", "{paths|join|or:場所は分かりません}"],
+      "body": [{"type": "link", "label": "開く", "emit": {"event": "open", "with": {"process": "{process}", "minutes": "{$state.minutes}"}}}]
+    }
+  ]
+}

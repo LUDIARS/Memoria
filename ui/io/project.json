@@ -1,0 +1,108 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "project",
+ "title": "リポジトリ",
+ "about": "リポジトリ 1 つの PR、Issue、コミットです。",
+ "address": "#project",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"project-view","why":"いまの様子と、確認の結果を見るためです。"},{"part":"project-items","why":"残っている PR と Issue を見るためです。"}],
+ "parts": ["project-commits","project-items","project-view"],
+ "reads": [
+  {
+   "op": "projects.list",
+   "level": "read",
+   "about": "見ているリポジトリ",
+   "route": "GET /api/repos",
+   "input": {},
+   "output": {
+    "items[].ci_conclusion": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].ci_run_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].ci_status": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].ci_url": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].ci_workflow_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].default_branch": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].fetch_error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].fetched_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].html_url": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].last_commit_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].last_commit_message": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].last_commit_url": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].open_issue_count": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].open_pr_count": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].owner": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["このリポジトリは、もう一覧にありません。"],
+   "errors": {},
+   "note": "前に GitHub から取った控えを返す。GitHub から来た時刻は ISO 8601、fetched_at は UTC の「YYYY-MM-DD HH:MM:SS」なので、画面の口が ISO 8601 に直して渡す。",
+   "parts": ["project-view"]
+  },
+  {
+   "op": "project-items.list",
+   "level": "read",
+   "about": "開いている PR と Issue",
+   "route": "GET /api/repos/{id}/items",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]},"limit":{"type":"integer","required":false,"from":["50"]}},
+   "output": {
+    "items[].author": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].html_url": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].kind": {"type":"string","enum":["pr","issue"],"text":"`pr` `issue`","required":true},
+    "items[].number": {"type":"integer","text":"整数","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updated_at": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false}
+   },
+   "empty": ["開いている PR と Issue はありません。"],
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not_found":"見つかりません。もう消されています。"},
+   "note": "新しい 50 件まで。",
+   "parts": ["project-items"]
+  },
+  {
+   "op": "project-commits.list",
+   "level": "read",
+   "about": "直近のコミット",
+   "route": "GET /api/repos/{id}/commits",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]},"limit":{"type":"integer","required":false,"from":["10"]}},
+   "output": {
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].author": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].html_url": {"type":"string","text":"文字","required":true},
+    "items[].message": {"type":"string","text":"文字","required":true},
+    "items[].sha": {"type":"string","text":"文字","required":true},
+    "items[].when": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false}
+   },
+   "empty": ["直近のコミットはありません。"],
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not_found":"見つかりません。もう消されています。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "その場で GitHub を読む。GitHub が断った時は、error に理由が入る。",
+   "parts": ["project-commits"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "projects.refresh",
+   "level": "write",
+   "about": "リポジトリ 1 つを GitHub から読み直す",
+   "route": "POST /api/repos/{id}/refresh",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not_found":"見つかりません。もう消されています。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "parts": ["project-view"]
+  },
+  {
+   "op": "projects.remove",
+   "level": "human",
+   "about": "リポジトリを一覧から外す。GitHub の物は変わらない",
+   "route": "DELETE /api/repos/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。"},
+   "parts": ["project-view"]
+  }
+ ],
+ "links": ["#projects"]
+}

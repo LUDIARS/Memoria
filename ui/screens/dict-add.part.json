@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dict-add",
+  "title": "単語を足す所",
+  "emits": { "added": ["id"] },
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "term", "label": "新しい単語", "input": "text", "required": true }],
+      "submit": {
+        "label": "足す",
+        "op": "dict.add",
+        "look": "main",
+        "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "その単語はもうあります。開きます。" }, "足しました。説明を書いてください。"],
+        "emit": { "event": "added", "with": { "id": "{$result.id}" } }
+      }
+    }
+  ]
+}

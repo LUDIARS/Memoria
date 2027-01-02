@@ -1,0 +1,15 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "hub-ai",
+ "title": "AI",
+ "about": "AI が調べ、書いた物と、AI の使い具合を見る所の入口です。",
+ "address": "#hub-ai",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [],
+ "parts": [],
+ "reads": [],
+ "acts": [],
+ "links": ["#advice","#articles","#digs","#llm","#queue","#recommend","#releases","#seeds","#settings-ai","#trend-topics"]
+}

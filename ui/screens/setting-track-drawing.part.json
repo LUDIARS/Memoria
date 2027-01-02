@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-track-drawing",
+  "title": "軌跡の描き方",
+  "reads": {"now": {"op": "setting-tracks.get"}},
+  "body": [
+    {"type": "text", "value": "位置が細かく揺れて見づらい時は、間引く距離を大きくします。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [
+        {"name": "decimate_meters", "label": "間引く距離 (m)", "input": "number", "required": true, "value": "{$reads.now.decimate_meters}", "hint": "0 から 1000。0 なら、全部の点を描きます。"},
+        {"name": "show_polyline", "label": "点を線でつなぐ", "input": "checkbox", "value": "{$reads.now.show_polyline}", "blank": false}
+      ],
+      "submit": {"label": "保存する", "op": "setting-tracks.save", "look": "main", "done": "保存しました。"}
+    }
+  ]
+}

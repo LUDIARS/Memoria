@@ -1,0 +1,206 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-api",
+ "title": "外のサービスとのつなぎ",
+ "about": "鍵の値は、ここでは見せず、入れる事もできません。今の画面で入れます。",
+ "address": "#settings-api",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-github","why":"日記にコミットが出るようにします。"},{"part":"setting-maps","why":"地図が出るようにします。"},{"part":"setting-personality","why":"自分の傾向を外へ渡すかどうかを決めます。"}],
+ "parts": ["setting-github","setting-maps","setting-openai","setting-personality","setting-steam","setting-track-drawing"],
+ "reads": [
+  {
+   "op": "setting-ai.get",
+   "level": "read",
+   "about": "AI の使い方の設定と、この Memoria の様子",
+   "route": "GET /api/llm/config",
+   "input": {},
+   "output": {"config.openai_api_key_set":{"type":"boolean","text":"真偽","required":true},"config.openai_model":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "config には、伏せた鍵の欄と、ローカル LLM の欄もある。画面では使わない。",
+   "parts": ["setting-openai"]
+  },
+  {
+   "op": "setting-github.get",
+   "level": "read",
+   "about": "GitHub につなぐ設定",
+   "route": "GET /api/diary/settings",
+   "input": {},
+   "output": {"github_repos":{"type":"array","text":"文字の並び","required":true},"github_token_set":{"type":"boolean","text":"真偽","required":true},"github_user":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-github"]
+  },
+  {
+   "op": "setting-maps.get",
+   "level": "read",
+   "about": "地図の鍵があるか",
+   "route": "GET /api/maps/config",
+   "input": {},
+   "output": {"hasKey":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "今の口は、鍵の値 (apiKey) も返す。画面の口は、hasKey だけを返す。",
+   "parts": ["setting-maps"]
+  },
+  {
+   "op": "setting-tracks.get",
+   "level": "read",
+   "about": "軌跡の描き方",
+   "route": "GET /api/tracks/settings",
+   "input": {},
+   "output": {"decimate_meters":{"type":"number","text":"数","required":true},"show_polyline":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-track-drawing"]
+  },
+  {
+   "op": "log-sampling.show",
+   "level": "read",
+   "about": "アプリと Steam の記録を取っているかと、Steam につなぐ設定",
+   "route": "GET /api/activity/settings",
+   "input": {},
+   "output": {"steam_api_key_set":{"type":"boolean","text":"真偽","required":true},"steam_id":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "鍵の値は返らない。",
+   "parts": ["setting-steam"]
+  },
+  {
+   "op": "setting-personality.get",
+   "level": "read",
+   "about": "性格の傾向を、外のサービスへ渡しているか",
+   "route": "GET /api/personality-export/status",
+   "input": {},
+   "output": {
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "expiresAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "hasToken": {"type":"boolean","text":"真偽","required":true},
+    "issuedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-personality"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-openai.save",
+   "level": "write",
+   "about": "OpenAI の既定のモデルを保存する",
+   "route": "PATCH /api/llm/config",
+   "input": {"openai_model":{"type":"string","required":true,"from":["入力欄「既定のモデル」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。",
+   "parts": ["setting-openai"]
+  },
+  {
+   "op": "setting-github.save",
+   "level": "write",
+   "about": "GitHub の名前を保存する",
+   "route": "POST /api/diary/settings",
+   "input": {"github_user":{"type":"string","required":true,"from":["入力欄「ユーザーの名前」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。",
+   "parts": ["setting-github"]
+  },
+  {
+   "op": "setting-github.check",
+   "level": "write",
+   "about": "保存してある GitHub の鍵が使えるかを確かめる",
+   "route": "POST /api/diary/test-github",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "error": {"type":"string","text":"文字","required":false},
+    "hint": {"type":"string","text":"文字","required":false},
+    "login": {"type":"string","text":"文字","required":false},
+    "ok": {"type":"boolean","text":"真偽","required":true},
+    "probes": {"type":"array","text":"並び","required":false},
+    "probes[].body": {"type":"string","text":"文字","required":false},
+    "probes[].error": {"type":"string","text":"文字","required":false},
+    "probes[].name": {"type":"string","text":"文字","required":false},
+    "probes[].status": {"type":"integer","text":"整数","required":false},
+    "scopes": {"type":"string","text":"文字","required":false}
+   },
+   "errors": {},
+   "note": "鍵が使えなくても 200 で、ok が false になる。鍵が無い時の error は「no token saved」。何も書き換えない。",
+   "parts": ["setting-github"]
+  },
+  {
+   "op": "setting-maps.find-key",
+   "level": "human",
+   "about": "この PC の gcloud から、地図の鍵を探して保存する",
+   "route": "POST /api/maps/config/auto-fetch",
+   "input": {},
+   "confirm": true,
+   "output": {
+    "error": {"type":"string","text":"文字","required":false},
+    "ok": {"type":"boolean","text":"真偽","required":true},
+    "picked": {"type":"any","text":"形の決まらない値","required":false},
+    "project": {"type":"string","text":"文字","required":false},
+    "reason": {
+     "type": "string",
+     "enum": ["not_installed","not_authenticated","no_project","no_keys","no_string","exec_failed"],
+     "text": "`not_installed` `not_authenticated` `no_project` `no_keys` `no_string` `exec_failed`",
+     "required": false
+    }
+   },
+   "errors": {},
+   "note": "見つからなくても 200 で、ok が false になる。今の口は、見つけた鍵の値も返す。画面の口は、鍵の値を落とす。",
+   "parts": ["setting-maps"]
+  },
+  {
+   "op": "setting-tracks.save",
+   "level": "write",
+   "about": "軌跡の描き方を保存する",
+   "route": "PATCH /api/tracks/settings",
+   "input": {"decimate_meters":{"type":"number","required":true,"from":["入力欄「間引く距離 (m)」"]},"show_polyline":{"type":"boolean","required":true,"from":["入力欄「点を線でつなぐ」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"decimate_meters must be 0-1000":"間引く距離は、0 から 1000 で入れてください。"},
+   "parts": ["setting-track-drawing"]
+  },
+  {
+   "op": "setting-steam.save",
+   "level": "write",
+   "about": "Steam の番号を保存する",
+   "route": "PATCH /api/activity/settings",
+   "input": {"steam_id":{"type":"string","required":true,"from":["入力欄「SteamID64」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。",
+   "parts": ["setting-steam"]
+  },
+  {
+   "op": "setting-personality.switch",
+   "level": "human",
+   "about": "性格の傾向を外へ渡す、やめる",
+   "route": "PATCH /api/personality-export/settings",
+   "input": {"enabled":{"type":"boolean","required":true,"from":["false","true"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid JSON body":"送った中身を読めませんでした。画面を開き直してください。","enabled must be a boolean":"送った中身を読めませんでした。画面を開き直してください。"},
+   "parts": ["setting-personality"]
+  },
+  {
+   "op": "setting-personality.revoke",
+   "level": "human",
+   "about": "性格の傾向を渡すための鍵を使えなくする",
+   "route": "DELETE /api/personality-export/token",
+   "input": {},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "parts": ["setting-personality"]
+  }
+ ],
+ "links": ["#projects","/ui/settings/api"]
+}

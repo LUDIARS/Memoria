@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-interest-add",
+  "title": "興味のテーマを足す所",
+  "body": [
+    { "type": "text", "value": "見たい記事を言葉で書いておくと、AI がそれに合わせて新しい記事を採点します。", "tone": "soft" },
+    {
+      "type": "form",
+      "fields": [
+        { "name": "label", "label": "テーマの名前", "input": "text", "required": true, "max": 80, "hint": "例: 生成 AI の使い方" },
+        { "name": "prompt", "label": "どんな記事を見たいか", "input": "textarea", "required": true, "max": 1000, "hint": "例: 企業の導入の事例、規則、新しい製品。求人は要らない" },
+        { "name": "weight", "label": "重み", "input": "number", "value": 1, "hint": "0 から 2 まで。大きいほど、このテーマに合う記事の点が上がります。" }
+      ],
+      "submit": { "label": "テーマを足す", "op": "news-interests.add", "look": "main", "done": "足しました。" }
+    }
+  ]
+}

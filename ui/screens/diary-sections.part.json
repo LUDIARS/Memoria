@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-sections",
+  "title": "ほかのサービスが書いた節",
+  "props": { "date": { "type": "text" } },
+  "reads": { "sections": { "op": "diary.sections", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.sections.items",
+      "key": "source",
+      "title": "{title}",
+      "empty": "ほかのサービスが書いた物はありません。",
+      "badges": [{ "value": "{source}", "tone": "soft" }],
+      "lines": [{ "value": "{updated_at|datetime} に更新", "tone": "soft" }],
+      "body": [
+        { "type": "custom", "draw": "markdown", "with": { "text": "{markdown}" } },
+        {
+          "type": "action",
+          "label": "この節を消す",
+          "op": "diary.section-remove",
+          "input": { "date": "{$props.date}", "source": "{source}" },
+          "look": "danger",
+          "confirm": "「{title}」({source}) を消します。元に戻せません。",
+          "done": "消しました。",
+          "screen": "/ui/diary?date={$props.date}"
+        }
+      ]
+    }
+  ]
+}

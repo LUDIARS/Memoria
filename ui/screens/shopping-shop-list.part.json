@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-shop-list",
+  "title": "見に行く店の一覧",
+  "emits": {"open": ["id"]},
+  "reads": {"config": {"op": "shopping.config"}},
+  "words": {"kind": {"flyer": "店頭のチラシ", "online": "ネットスーパー", "sale": "通販のセール"}, "shipping": {"page": "ページから読む", "in_store": "店頭 (0 円)", "free": "いつも無料", "flat": "決まった額"}},
+  "body": [
+    {"type": "text", "value": "送料を確かめられない品は、最安の比べから外します。店頭のチラシなら「店頭 (0 円)」、ネットの店なら「ページから読む」が目安です。", "tone": "soft"},
+    {
+      "type": "list",
+      "from": "$reads.config.sources",
+      "key": "id",
+      "empty": "見に行く店がありません。",
+      "title": "{name}",
+      "badges": [{"value": "{kind|words:kind}"}, {"value": "休み", "tone": "warn", "when": {"path": "enabled", "is": false}}],
+      "lines": ["送料: {shippingMode|words:shipping}", "{pageUrl}"],
+      "body": [{"type": "link", "label": "開く", "emit": {"event": "open", "with": {"id": "{id}"}}}]
+    }
+  ]
+}

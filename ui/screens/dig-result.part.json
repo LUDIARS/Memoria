@@ -1,0 +1,66 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-result",
+  "title": "ディグの様子とまとめ",
+  "props": { "id": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "dig": { "op": "dig.show", "input": { "id": "{$props.id|num}" } } },
+  "words": {
+    "digState": { "pending": "調べている途中", "done": "済み", "error": "失敗" },
+    "digTone": { "pending": "accent", "done": "good", "error": "bad" },
+    "engine": { "bing": "Bing", "duckduckgo": "DuckDuckGo" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.dig.query}",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "text", "value": "{$reads.dig.status|words:digState}", "tone": "{$reads.dig.status|words:digTone}" },
+            { "type": "text", "value": "テーマ: {$reads.dig.theme|or:なし}", "tone": "soft" },
+            { "type": "text", "value": "{$reads.dig.created_at|datetime} に始めました。", "tone": "soft" }
+          ]
+        },
+        { "type": "text", "value": "失敗しました: {$reads.dig.error|or:理由は分かりません}", "tone": "bad", "when": { "path": "$reads.dig.status", "is": "error" } },
+        {
+          "type": "section",
+          "when": { "path": "$reads.dig.status", "is": "pending" },
+          "body": [
+            { "type": "text", "value": "数秒で検索の結果、その後に AI の下見、最後に詳しいまとめが出ます。", "tone": "accent" },
+            {
+              "type": "section",
+              "title": "検索の結果 (AI はまだ見ていません)",
+              "when": { "path": "$reads.dig.raw_results", "empty": false },
+              "body": [{ "type": "part", "part": "dig-pages", "with": { "pages": "{$reads.dig.raw_results.results}" } }]
+            },
+            {
+              "type": "section",
+              "title": "AI の下見",
+              "when": { "path": "$reads.dig.preview", "empty": false },
+              "body": [
+                { "type": "custom", "draw": "markdown", "with": { "text": "{$reads.dig.preview.ai_overview}" } },
+                { "type": "part", "part": "dig-pages", "with": { "pages": "{$reads.dig.preview.results}" } }
+              ]
+            }
+          ]
+        },
+        { "type": "custom", "draw": "markdown", "with": { "text": "{$reads.dig.result.summary}" }, "when": { "path": "$reads.dig.result", "empty": false } }
+      ]
+    },
+    {
+      "type": "action",
+      "label": "このディグを消す",
+      "op": "dig.remove",
+      "input": { "id": "{$props.id|num}" },
+      "look": "danger",
+      "confirm": "このディグを消します。集めた記事とまとめも消え、元に戻せません。\n「{$reads.dig.query|truncate:60}」",
+      "done": "消しました。",
+      "screen": "/ui/dig?open={$props.id}",
+      "emit": { "event": "removed" },
+      "when": { "path": "$reads.dig.status", "in": ["done", "error"] }
+    }
+  ]
+}

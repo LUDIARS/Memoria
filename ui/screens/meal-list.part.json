@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-list",
+  "title": "食事の記録の一覧",
+  "emits": {"open": ["id"]},
+  "reads": {"meals": {"op": "meals.list", "input": {"limit": "{$state.limit|num}"}}},
+  "state": {"limit": "100"},
+  "body": [
+    {"type": "filter", "state": "limit", "label": "出す件数", "as": "select", "options": [{"value": "100", "label": "新しい 100 件"}, {"value": "500", "label": "新しい 500 件"}]},
+    {"type": "text", "value": "全部で {$reads.meals.total|number} 件。カロリーは、追加で食べた物を足す前の数です。", "tone": "soft"},
+    {
+      "type": "list",
+      "from": "$reads.meals.meals",
+      "key": "id",
+      "empty": "まだ食事の記録はありません。写真か、食べた物の名前から登録してください。",
+      "title": "{user_corrected_description??description|or:(まだ書いてありません)}",
+      "badges": [
+        {"value": "調べています", "tone": "accent", "when": {"path": "ai_status", "is": "pending"}},
+        {"value": "調べられませんでした", "tone": "bad", "when": {"path": "ai_status", "is": "error"}},
+        {"value": "追加で食べた物あり", "tone": "plain", "when": [{"path": "additions_json", "empty": false}, {"path": "additions_json", "not": "[]"}]}
+      ],
+      "lines": [
+        "{eaten_at|datetime}　{user_corrected_calories??calories|number|or:—} kcal",
+        {"value": "場所: {location_label}", "when": {"path": "location_label", "empty": false}},
+        {"value": "メモ: {user_note}", "when": {"path": "user_note", "empty": false}}
+      ],
+      "body": [{"type": "link", "label": "開く", "emit": {"event": "open", "with": {"id": "{id}"}}}]
+    }
+  ]
+}

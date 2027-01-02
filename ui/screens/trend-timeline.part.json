@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-timeline",
+  "title": "保存した数と開いた数の移り変わり",
+  "about": "trend-lines は、日 (date) を横に取り、lines に書いた欄を折れ線で描く。",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "reads": { "t": { "op": "trend-timeline.list", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    {
+      "type": "custom",
+      "draw": "trend-lines",
+      "with": { "items": "{$reads.t.items}", "lines": [{ "key": "saves", "label": "保存した数" }, { "key": "accesses", "label": "開いた数" }] }
+    }
+  ]
+}

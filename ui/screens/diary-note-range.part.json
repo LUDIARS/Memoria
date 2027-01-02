@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-note-range",
+  "title": "さかのぼる期間を決める所",
+  "props": { "from": { "type": "text", "default": "" }, "to": { "type": "text", "default": "" } },
+  "state": { "from": "{$props.from}", "to": "{$props.to}" },
+  "emits": { "range": ["from", "to"] },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "from", "label": "ここから (2026-01-31 の形)", "as": "text" },
+        { "type": "filter", "state": "to", "label": "ここまで", "as": "text" },
+        {
+          "type": "link",
+          "label": "この期間の日を見る",
+          "emit": { "event": "range", "with": { "from": "{$state.from}", "to": "{$state.to}" } },
+          "when": [{ "path": "$state.from", "empty": false }, { "path": "$state.to", "empty": false }]
+        }
+      ]
+    }
+  ]
+}

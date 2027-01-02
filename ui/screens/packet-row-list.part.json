@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "packet-row-list",
+  "title": "通信の相手の一覧",
+  "props": {"items": {"type": "list"}, "q": {"type": "text", "default": ""}, "only": {"type": "text", "default": ""}},
+  "emits": {"open": ["key"]},
+  "body": [
+    {
+      "type": "list",
+      "from": "$props.items",
+      "key": "key",
+      "where": [{"any": [{"path": "key", "has": "{$props.q}"}, {"path": "friendly_name", "has": "{$props.q}"}]}],
+      "sort": [{"by": "total_count", "down": true}],
+      "empty": "当てはまる相手はありません。",
+      "title": "{friendly_name??key}",
+      "badges": [
+        {"value": "登録済み", "tone": "good", "when": {"path": "registered", "is": true}},
+        {"value": "この PC と回線の中", "tone": "soft", "when": {"path": "is_localhost", "is": true}},
+        {"value": "サービス不明", "tone": "warn", "when": [{"path": "is_localhost", "is": false}, {"path": "friendly_name", "empty": true}]}
+      ],
+      "lines": ["{key}", "{total_count|number} パケット、番地 {unique_ips} 個"],
+      "body": [{"type": "link", "label": "開く", "emit": {"event": "open", "with": {"key": "{key}"}}}],
+      "when": {"path": "$props.only", "empty": true}
+    },
+    {
+      "type": "list",
+      "from": "$props.items",
+      "key": "key",
+      "where": [{"any": [{"path": "key", "has": "{$props.q}"}, {"path": "friendly_name", "has": "{$props.q}"}]}, {"path": "registered", "is": false}, {"path": "is_localhost", "is": false}],
+      "sort": [{"by": "total_count", "down": true}],
+      "empty": "当てはまる相手はありません。",
+      "title": "{friendly_name??key}",
+      "badges": [
+        {"value": "登録済み", "tone": "good", "when": {"path": "registered", "is": true}},
+        {"value": "この PC と回線の中", "tone": "soft", "when": {"path": "is_localhost", "is": true}},
+        {"value": "サービス不明", "tone": "warn", "when": [{"path": "is_localhost", "is": false}, {"path": "friendly_name", "empty": true}]}
+      ],
+      "lines": ["{key}", "{total_count|number} パケット、番地 {unique_ips} 個"],
+      "body": [{"type": "link", "label": "開く", "emit": {"event": "open", "with": {"key": "{key}"}}}],
+      "when": {"path": "$props.only", "is": "new"}
+    },
+    {
+      "type": "list",
+      "from": "$props.items",
+      "key": "key",
+      "where": [
+        {"any": [{"path": "key", "has": "{$props.q}"}, {"path": "friendly_name", "has": "{$props.q}"}]},
+        {"path": "friendly_name", "empty": true},
+        {"path": "is_localhost", "is": false}
+      ],
+      "sort": [{"by": "total_count", "down": true}],
+      "empty": "当てはまる相手はありません。",
+      "title": "{friendly_name??key}",
+      "badges": [
+        {"value": "登録済み", "tone": "good", "when": {"path": "registered", "is": true}},
+        {"value": "この PC と回線の中", "tone": "soft", "when": {"path": "is_localhost", "is": true}},
+        {"value": "サービス不明", "tone": "warn", "when": [{"path": "is_localhost", "is": false}, {"path": "friendly_name", "empty": true}]}
+      ],
+      "lines": ["{key}", "{total_count|number} パケット、番地 {unique_ips} 個"],
+      "body": [{"type": "link", "label": "開く", "emit": {"event": "open", "with": {"key": "{key}"}}}],
+      "when": {"path": "$props.only", "is": "unnamed"}
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-notices",
+  "title": "通知",
+  "about": "日記ができた時などに、端末へ知らせます。",
+  "needs": [{"part": "setting-device-list", "why": "どの端末に通知が届くかを確かめます。"}],
+  "body": [{"type": "part", "part": "setting-device-list"}]
+}

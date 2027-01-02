@@ -1,0 +1,78 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-text",
+  "title": "この日の日記",
+  "props": { "date": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "day": { "op": "diary.day", "input": { "date": "{$props.date}" } }, "queue": { "op": "queue.show" } },
+  "words": {
+    "dayState": { "absent": "まだありません", "pending": "作っている途中か、メモだけ", "done": "あり", "error": "失敗" },
+    "dayTone": { "absent": "soft", "pending": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "text", "value": "{$reads.day.status|words:dayState}", "tone": "{$reads.day.status|words:dayTone}" },
+        { "type": "text", "value": "作業の長さの見積り: {$reads.day.work_minutes} 分", "tone": "soft", "when": { "path": "$reads.day.work_minutes", "empty": false } }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.queue.diary.items",
+      "key": "seq",
+      "title": "この日の日記を書いています。",
+      "where": { "path": "date", "is": "{$props.date}" },
+      "empty": "いまは書いていません。",
+      "lines": [{ "value": "頼まれてから {enqueuedAt|ago}", "tone": "soft" }]
+    },
+    { "type": "text", "value": "書けませんでした: {$reads.day.error|or:理由は分かりません}", "tone": "bad", "when": { "path": "$reads.day.status", "is": "error" } },
+    { "type": "text", "value": "この日の日記はまだありません。「書かせる」を押すと、その日の記録から AI が書きます。", "tone": "soft", "when": { "path": "$reads.day.status", "is": "absent" } },
+    {
+      "type": "section",
+      "title": "した事",
+      "when": { "path": "$reads.day.work_content", "empty": false },
+      "body": [{ "type": "text", "value": "{$reads.day.work_content}" }]
+    },
+    {
+      "type": "section",
+      "title": "この日の見どころ",
+      "when": { "path": "$reads.day.highlights", "empty": false },
+      "body": [{ "type": "text", "value": "{$reads.day.highlights}" }]
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "action",
+          "label": [{ "when": { "path": "$reads.day.status", "is": "absent" }, "value": "日記を書かせる" }, "日記を書き直させる"],
+          "op": "diary.make",
+          "input": { "date": "{$props.date}" },
+          "look": "main",
+          "confirm": [{ "when": { "path": "$reads.day.work_content", "empty": true }, "value": "" }, "{$props.date} の日記を、いまの記録とメモから書き直します。今の文は、書き終わった時に置き換わり、元に戻せません。"],
+          "done": "頼みました。前に {$result.queue_depth} 件あります。"
+        },
+        {
+          "type": "action",
+          "label": "この日の AI 記事を作る",
+          "op": "diary-note.make",
+          "input": { "date": "{$props.date}" },
+          "done": "記事を {$result.articles|count} 本、記事のネタを {$result.seeds|count} 件作りました。"
+        },
+        {
+          "type": "action",
+          "label": "日記を消す",
+          "op": "diary.remove",
+          "input": { "date": "{$props.date}" },
+          "look": "danger",
+          "confirm": "{$props.date} の日記を消します。メモと、ほかのサービスが書いた節も消え、元に戻せません。元の記録は残ります。",
+          "done": "消しました。",
+          "screen": "/ui/diary?date={$props.date}",
+          "emit": { "event": "removed" },
+          "when": { "path": "$reads.day.status", "not": "absent" }
+        }
+      ]
+    }
+  ]
+}

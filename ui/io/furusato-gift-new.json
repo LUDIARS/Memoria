@@ -1,0 +1,36 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "furusato-gift-new",
+ "title": "返礼品を記録する",
+ "address": "#furusato-gift-new",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"furusato-gift-new","why":"寄付した品と額を、忘れないうちに残します。"}],
+ "parts": ["furusato-gift-new"],
+ "reads": [],
+ "acts": [
+  {
+   "op": "furusato-gifts.add",
+   "level": "write",
+   "about": "寄付した返礼品を記録する",
+   "route": "POST /plugins/furusato-nozei/api/gifts",
+   "input": {
+    "municipality": {"type":"string","required":true,"from":["入力欄「自治体」"]},
+    "product_name": {"type":"string","required":true,"from":["入力欄「返礼品の名前」"]},
+    "amount_yen": {"type":"integer","required":true,"from":["入力欄「寄付した額 (円)」"]},
+    "category": {"type":"string","required":false,"from":["入力欄「分類」"]},
+    "year": {"type":"integer","required":false,"from":["入力欄「年」"]},
+    "donated_at": {"type":"string","required":false,"from":["入力欄「寄付した日」"]},
+    "expected_ship_start": {"type":"string","required":false,"from":["入力欄「発送の予定の初め」"]},
+    "expected_ship_end": {"type":"string","required":false,"from":["入力欄「発送の予定の終わり」"]}
+   },
+   "confirm": false,
+   "output": {"gift.product_name":{"type":"string","text":"文字","required":true}},
+   "errors": {"municipality / product_name / amount_yen は必須":"自治体、返礼品の名前、寄付した額を入れてください。","本文は JSON のオブジェクトで送ってください":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "年と寄付した日は、渡さなければ今年と今日。",
+   "parts": ["furusato-gift-new"]
+  }
+ ],
+ "links": ["#furusato"]
+}

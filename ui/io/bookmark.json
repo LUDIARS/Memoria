@@ -1,0 +1,156 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "bookmark",
+ "title": "ブックマーク 1 つ",
+ "about": "保存したページの要約を読み、メモを書きます。",
+ "address": "#bookmark",
+ "menu": false,
+ "own": false,
+ "state": {"id":"","cloud":""},
+ "needs": [{"part":"bookmark-view","why":"何のページだったかを、開かずに思い出すためです。"},{"part":"bookmark-edit","why":"後で探せるように、カテゴリとメモを付けるためです。"}],
+ "parts": ["bookmark-accesses","bookmark-cloud","bookmark-cloud-make","bookmark-edit","bookmark-more","bookmark-view","bookmark-words"],
+ "reads": [
+  {
+   "op": "bookmarks.show",
+   "level": "read",
+   "about": "保存したページ 1 つと、いちばん新しいワードクラウド",
+   "route": "GET /api/bookmarks/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "access_count": {"type":"integer","text":"整数","required":true},
+    "categories": {"type":"array","text":"文字の並び","required":true},
+    "created_at": {"type":"string","text":"文字","required":true},
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "html_path": {"type":"string","text":"文字","required":true},
+    "id": {"type":"integer","text":"整数","required":true},
+    "last_accessed_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "memo": {"type":"string","text":"文字","required":true},
+    "status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "title": {"type":"string","text":"文字","required":true},
+    "url": {"type":"string","text":"文字","required":true},
+    "wordcloud": {"type":["object","null"],"text":"組 (空あり)","required":false},
+    "wordcloud.result.words[].kept": {"type":"boolean","text":"真偽","required":false},
+    "wordcloud.result.words[].sources": {"type":"number","text":"数","required":false},
+    "wordcloud.result.words[].weight": {"type":"number","text":"数","required":false},
+    "wordcloud.result.words[].word": {"type":"string","text":"文字","required":false}
+   },
+   "empty": ["語はありません。"],
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "wordcloud は、でき上がった物だけ。作っている途中の物は word-clouds.show で読む。words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["bookmark-edit","bookmark-more","bookmark-view","bookmark-words"]
+  },
+  {
+   "op": "word-clouds.show",
+   "level": "read",
+   "about": "ワードクラウド 1 つ。作っている途中の物も返す",
+   "route": "GET /api/wordcloud/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.cloud|num}"]}},
+   "output": {
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "label": {"type":"string","text":"文字","required":true},
+    "result.words[].kept": {"type":"boolean","text":"真偽","required":false},
+    "result.words[].sources": {"type":"number","text":"数","required":false},
+    "result.words[].weight": {"type":"number","text":"数","required":false},
+    "result.words[].word": {"type":"string","text":"文字","required":false},
+    "status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true}
+   },
+   "empty": ["語はありません。"],
+   "errors": {"not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。まとめた物の parent_word には、元のワードクラウドの番号の並びが入る。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["bookmark-cloud"]
+  },
+  {
+   "op": "bookmark-accesses.list",
+   "level": "read",
+   "about": "開いた日時",
+   "route": "GET /api/bookmarks/{id}/accesses",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {"items[].accessed_at":{"type":"string","text":"文字","required":true},"items[].id":{"type":"integer","text":"整数","required":true}},
+   "empty": ["まだ開いていません。"],
+   "errors": {},
+   "note": "新しい 50 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["bookmark-accesses"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "bookmarks.summarize",
+   "level": "write",
+   "about": "要約を AI に作り直させる",
+   "route": "POST /api/bookmarks/{id}/resummarize",
+   "input": {"id":{"type":"integer","required":true,"from":["{$reads.page.id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","html file missing":"保存したページが残っていないので、要約を作れません。","bookmark authorization required":"Memoria を動かしている PC の画面か、鍵を入れた Chrome 拡張からだけ行えます。"},
+   "note": "裏で動く。終わるまで status は pending。",
+   "parts": ["bookmark-view"]
+  },
+  {
+   "op": "bookmarks.edit",
+   "level": "write",
+   "about": "メモとカテゴリを直す",
+   "route": "PATCH /api/bookmarks/{id}",
+   "input": {
+    "categories": {"type":"string","required":false,"from":["入力欄「カテゴリ」"]},
+    "memo": {"type":"string","required":false,"from":["入力欄「メモ」"]},
+    "id": {"type":"integer","required":true,"from":["{$reads.page.id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "今の口は categories を文字の並びで受ける。画面の口が、カンマで区切った 1 つの文を並びに分けて渡す。",
+   "parts": ["bookmark-edit"]
+  },
+  {
+   "op": "bookmark-clouds.make",
+   "level": "write",
+   "about": "このページから、語を AI に抜き出させる",
+   "route": "POST /api/bookmarks/{id}/wordcloud",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "confirm": false,
+   "output": {"id":{"type":"integer","text":"整数","required":true}},
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "parts": ["bookmark-cloud-make"]
+  },
+  {
+   "op": "bookmarks.copy-to-note",
+   "level": "human",
+   "about": "保存したページを、Tabula の記事にする",
+   "route": "POST /api/bookmarks/{id}/reparse",
+   "input": {"id":{"type":"integer","required":true,"from":["{$reads.page.id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "invalid id": "番号が正しくありません。一覧から開き直してください。",
+    "bookmark snapshot not found": "保存したページが残っていないので、記事にできません。",
+    "cannot read the saved snapshot": "保存したページを読めませんでした。",
+    "snapshot contained no document": "保存したページに、記事にできる文がありませんでした。",
+    "Invalid Tabula response": "Tabula の答えを読めませんでした。少し待ってから、もう一度試してください。",
+    "Tabula import token is required": "Tabula へ送る鍵が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "local_tabula_only": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "Invalid URL": "Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Invalid Tabula endpoint": "Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Invalid MEMORIA_TABULA_MODE": "Tabula を手元と共有のどちらで使うかの設定が、正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "MEMORIA_TABULA_URL is required from the service catalog": "手元の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "TABULA_URL is required": "共有の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。"
+   },
+   "note": "同じ中身なら、同じ鍵で送る。Tabula が断った時の語は番号が入るので、言い換え表に書けない。",
+   "parts": ["bookmark-more"]
+  },
+  {
+   "op": "bookmarks.remove",
+   "level": "human",
+   "about": "ブックマークと、保存したページを消す",
+   "route": "DELETE /api/bookmarks/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$reads.page.id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "parts": ["bookmark-more"]
+  }
+ ],
+ "links": ["#bookmark","#bookmarks","#word","/api/bookmarks/{$props.id}/html"]
+}

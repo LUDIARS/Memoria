@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-research",
+  "title": "Gemini で調べた事",
+  "about": "Gemini の Web 版の答えを貼って残し、後から読みます。",
+  "needs": [{ "part": "log-research", "why": "前に調べた答えを、もう一度読むためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-research", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "fold", "title": "答えを貼って残す", "body": [{ "type": "part", "part": "log-research-add" }] },
+    { "type": "part", "part": "log-research", "with": { "date": "{$state.date}" } }
+  ]
+}

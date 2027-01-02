@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-presence",
+  "title": "帰宅と出発の見張り",
+  "reads": {"now": {"op": "setting-presence.get"}},
+  "words": {"zone": {"home": "自宅", "near": "近く", "away": "外"}},
+  "body": [
+    {"type": "text", "value": "家の近くに来た、家に着いた、家を出た、をきっかけに、一言とタスクを LINE や Discord へ送ります。", "tone": "soft"},
+    {"type": "text", "value": "自宅がまだ決まっていません。作業場所で自宅に印を付けるか、天気の場所を決めてください。", "tone": "warn", "when": {"path": "$reads.now.status.home", "empty": true}},
+    {
+      "type": "detail",
+      "rows": [
+        {"label": "自宅", "value": "{$reads.now.status.home.name} (半径 {$reads.now.status.home.radiusM} m)", "when": {"path": "$reads.now.status.home", "empty": false}},
+        {"label": "いま", "value": "{$reads.now.status.zone|words:zone|or:まだ分かりません}"},
+        {"label": "いちばん新しい位置", "value": "{$reads.now.status.gpsAgeMin} 分前", "when": {"path": "$reads.now.status.gpsAgeMin", "empty": false}},
+        {"label": "いちばん新しい位置", "value": "記録がありません", "when": {"path": "$reads.now.status.gpsAgeMin", "empty": true}}
+      ]
+    },
+    {
+      "type": "form",
+      "fields": [
+        {"name": "enabled", "label": "帰宅と出発を見張る", "input": "checkbox", "value": "{$reads.now.config.enabled}", "blank": false},
+        {"name": "nearRadiusM", "label": "「近く」の半径 (m)", "input": "number", "required": true, "value": "{$reads.now.config.nearRadiusM}", "hint": "300 から 5000"},
+        {"name": "hysteresisM", "label": "境目の余裕 (m)", "input": "number", "required": true, "value": "{$reads.now.config.hysteresisM}", "hint": "0 から 300"},
+        {"name": "staleMin", "label": "これより古い位置では決めない (分)", "input": "number", "required": true, "value": "{$reads.now.config.staleMin}", "hint": "1 から 120"},
+        {"name": "cooldownMin", "label": "同じ知らせを次に出すまで (分)", "input": "number", "required": true, "value": "{$reads.now.config.cooldownMin}", "hint": "0 から 180"}
+      ],
+      "submit": {"label": "保存する", "op": "setting-presence.save", "look": "main", "done": "保存しました。"}
+    }
+  ]
+}

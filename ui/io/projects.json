@@ -1,0 +1,82 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "projects",
+ "title": "プロジェクト",
+ "about": "見ているリポジトリの進み具合です。",
+ "address": "#projects",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"project-list","why":"どのリポジトリが動いていて、どこが失敗しているかを見るためです。"}],
+ "parts": ["project-add","project-list"],
+ "reads": [
+  {
+   "op": "projects.list",
+   "level": "read",
+   "about": "見ているリポジトリ",
+   "route": "GET /api/repos",
+   "input": {},
+   "output": {
+    "items[].ci_conclusion": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].ci_status": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].default_branch": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].fetch_error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].fetched_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].html_url": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].last_commit_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].last_commit_message": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].open_issue_count": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].open_pr_count": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].owner": {"type":"string","text":"文字","required":true},
+    "token_set": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": ["まだリポジトリがありません。URL か「持ち主/名前」を入れて足してください。"],
+   "errors": {},
+   "note": "前に GitHub から取った控えを返す。GitHub から来た時刻は ISO 8601、fetched_at は UTC の「YYYY-MM-DD HH:MM:SS」なので、画面の口が ISO 8601 に直して渡す。",
+   "parts": ["project-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "projects.add",
+   "level": "write",
+   "about": "リポジトリを一覧に足し、GitHub から読む",
+   "route": "POST /api/repos",
+   "input": {"url":{"type":"string","required":true,"from":["入力欄「GitHub の URL か「持ち主/名前」」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "リポジトリ URL または owner/name を入力してください": "GitHub の URL か「持ち主/名前」を入れてください。",
+    "GitHub の URL か owner/name 形式で入力してください": "GitHub の URL か「持ち主/名前」を入れてください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "もうある時の語は「登録済みです: 持ち主/名前」で、名前が入るので言い換え表に書けない。",
+   "parts": ["project-add"]
+  },
+  {
+   "op": "projects.refresh",
+   "level": "write",
+   "about": "リポジトリ 1 つを GitHub から読み直す",
+   "route": "POST /api/repos/{id}/refresh",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not_found":"見つかりません。もう消されています。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "parts": ["project-list"]
+  },
+  {
+   "op": "projects.refresh-all",
+   "level": "write",
+   "about": "全部のリポジトリを GitHub から読み直す",
+   "route": "POST /api/repos/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "parts": ["project-list"]
+  }
+ ],
+ "links": ["#hub-database","#project"]
+}

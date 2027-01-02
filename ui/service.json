@@ -1,0 +1,7 @@
+{
+  "service": "memoria",
+  "code": "Mm",
+  "name": "Memoria",
+  "backend": "C++",
+  "contract": "mm-front/1"
+}

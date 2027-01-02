@@ -1,0 +1,44 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "furusato-advice",
+ "title": "ふるさと納税の AI の提案",
+ "address": "#furusato-advice",
+ "menu": false,
+ "own": false,
+ "state": {"year":""},
+ "needs": [{"part":"furusato-advice","why":"残りの枠で何を選ぶかを、AI に聞きます。"}],
+ "parts": ["furusato-advice"],
+ "reads": [
+  {
+   "op": "furusato-advice.latest",
+   "level": "read",
+   "about": "いちばん新しい、AI の提案",
+   "route": "GET /plugins/furusato-nozei/api/suggestions/latest",
+   "input": {"year":{"type":"integer","required":false,"from":["{$props.year|num}"]}},
+   "output": {
+    "suggestion": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "suggestion.body_md": {"type":"string","text":"文字","required":false},
+    "suggestion.created_at": {"type":"string","text":"ISO 8601 の時刻","required":false}
+   },
+   "empty": [],
+   "errors": {},
+   "note": "まだ無ければ null。中身は Markdown。",
+   "parts": ["furusato-advice"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "furusato-advice.ask",
+   "level": "write",
+   "about": "記録と残りの枠をもとに、AI に提案を書かせる",
+   "route": "POST /plugins/furusato-nozei/api/suggest",
+   "input": {"year":{"type":"integer","required":false,"from":["{$props.year|num}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"本文は JSON のオブジェクトで送ってください":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "AI が失敗した時は 502 で、AI の側の文をそのまま返す。空の返事の時は「(提案の生成に失敗しました)」を提案として残す。",
+   "parts": ["furusato-advice"]
+  }
+ ],
+ "links": ["#furusato"]
+}

@@ -1,0 +1,978 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "memoria",
+ "contract": "mm-front/1",
+ "operations": {
+  "advice.latest": {"level":"read","about":"いちばん新しい AI のアドバイス","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "advice.write": {"level":"write","about":"直近 1 週間の記録から、AI にアドバイスを書かせる","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "apps.classify": {"level":"write","about":"AI に分類し直させ、終わるまで待つ","input":{"type":"object","additionalProperties":false,"properties":{"process":{"type":"string"}},"required":["process"]}},
+  "apps.edit": {
+   "level": "write",
+   "about": "アプリの表示名、種類、説明を直す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"process":{"type":"string"},"name":{"type":"string"},"kind":{"type":"string"},"description":{"type":"string"}},"required":["process"]}
+  },
+  "apps.list": {"level":"read","about":"使ったアプリと、その分類","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "article.list": {
+   "level": "read",
+   "about": "AI が書いた記事の一覧",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"limit":{"type":"integer"},"from":{"type":"string","maxLength":10},"to":{"type":"string","maxLength":10},"tag":{"type":"array","items":{"type":"string","maxLength":200}}},
+    "required": ["limit"]
+   }
+  },
+  "article.show": {"level":"read","about":"AI が書いた記事 1 つ","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "article.tags": {"level":"read","about":"記事のタグと、付いている数","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "article.to-tabula": {"level":"write","about":"記事を Tabula のノートに写す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "bookmark-accesses.list": {"level":"read","about":"開いた日時","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "bookmark-categories.list": {"level":"read","about":"カテゴリと、付いているブックマークの数","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "bookmark-clouds.make": {"level":"write","about":"このページから、語を AI に抜き出させる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "bookmarks.add-url": {"level":"write","about":"URL の先を取りに行って保存する","input":{"type":"object","additionalProperties":false,"properties":{"url":{"type":"string"}},"required":["url"]}},
+  "bookmarks.copy-to-note": {"level":"human","about":"保存したページを、Tabula の記事にする","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "bookmarks.edit": {
+   "level": "write",
+   "about": "メモとカテゴリを直す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"memo":{"type":"string"},"categories":{"type":"string"}},"required":["id"]}
+  },
+  "bookmarks.list": {
+   "level": "read",
+   "about": "保存したページの一覧",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "category": {"type":"string"},
+     "q": {"type":"string"},
+     "sort": {"type":"string","enum":["created_desc","created_asc","accessed_desc","accessed_asc","title_asc"]},
+     "limit": {"type":"integer"},
+     "offset": {"type":"integer"}
+    }
+   }
+  },
+  "bookmarks.remove": {"level":"human","about":"ブックマークと、保存したページを消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "bookmarks.show": {"level":"read","about":"保存したページ 1 つと、いちばん新しいワードクラウド","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "bookmarks.summarize": {"level":"write","about":"要約を AI に作り直させる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "books.add": {
+   "level": "write",
+   "about": "調べた本を本棚に入れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "title": {"type":"string","maxLength":300},
+     "authors": {"type":"array","items":{"type":"string"}},
+     "isbn13": {"type":["string","null"]},
+     "publisher": {"type":["string","null"]},
+     "series": {"type":["string","null"]},
+     "publishedOn": {"type":["string","null"]},
+     "coverUrl": {"type":["string","null"]},
+     "source": {"type":"string"},
+     "rating": {"type":["integer","null"]},
+     "review": {"type":["string","null"]}
+    },
+    "required": ["title"]
+   }
+  },
+  "books.add-by-hand": {
+   "level": "write",
+   "about": "題名と著者だけで、本を本棚に入れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"title":{"type":"string","maxLength":300},"author":{"type":"string","maxLength":120},"rating":{"type":["integer","null"]},"review":{"type":["string","null"]}},
+    "required": ["title"]
+   }
+  },
+  "books.check-releases": {"level":"write","about":"いま新刊を探す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "books.config": {"level":"read","about":"新刊と、薦める本の設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "books.fill-missing": {"level":"write","about":"出版社や表紙の欠けた本を、まとめて調べて補う","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "books.hide-release": {"level":"write","about":"新刊を見た印を付けて、一覧から下げる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "books.hide-suggestion": {"level":"write","about":"薦められた本を断り、もう出さない","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "books.import": {
+   "level": "write",
+   "about": "読んだ本の記録を取り込む",
+   "input": {"type":"object","additionalProperties":false,"properties":{"text":{"type":"string","maxLength":20971520},"format":{"type":"string","enum":["auto","csv","clippings"]}},"required":["text"]}
+  },
+  "books.import-state": {"level":"read","about":"読んだ本の記録を、前に取り込んだ日","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "books.list": {
+   "level": "read",
+   "about": "本棚の本。評価の高い順",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"minRating":{"type":"integer"},"q":{"type":"string","maxLength":200},"tag":{"type":"string","maxLength":40},"limit":{"type":"integer"},"offset":{"type":"integer"}}
+   }
+  },
+  "books.lookup": {
+   "level": "write",
+   "about": "題名から、本の情報を外のサービスで調べる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":200},"author":{"type":"string","maxLength":120}},"required":["query"]}
+  },
+  "books.make-suggestions": {"level":"write","about":"本棚の傾向から、薦める本を選び直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "books.rate": {"level":"write","about":"本の評価を変える","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"rating":{"type":["integer","null"]}},"required":["id","rating"]}},
+  "books.releases": {"level":"read","about":"見ている著者とシリーズの新刊","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "books.remove": {"level":"human","about":"本を本棚から消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "books.save-config": {
+   "level": "write",
+   "about": "新刊と、薦める本の設定を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "defaultsVersion": {"type":"integer"},
+     "enabled": {"type":"boolean"},
+     "weeklyDay": {"type":"integer"},
+     "weeklyHour": {"type":"integer"},
+     "watchMinRating": {"type":"integer"},
+     "maxWatchTargets": {"type":"integer"},
+     "newReleaseLookbackDays": {"type":"integer"},
+     "newReleaseLookaheadDays": {"type":"integer"},
+     "suggestionCount": {"type":"integer"},
+     "sources": {
+      "type": "object",
+      "properties": {"googleBooks":{"type":"boolean"},"openbd":{"type":"boolean"},"ndl":{"type":"boolean"},"rakuten":{"type":"boolean"}},
+      "required": ["googleBooks","openbd","ndl","rakuten"]
+     }
+    },
+    "required": ["defaultsVersion","enabled","weeklyDay","weeklyHour","watchMinRating","maxWatchTargets","newReleaseLookbackDays","newReleaseLookaheadDays","suggestionCount","sources"]
+   }
+  },
+  "books.suggestions": {"level":"read","about":"薦める本","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "diary-note.days": {
+   "level": "read",
+   "about": "日記のある日と、その日から作った AI 記事の数",
+   "input": {"type":"object","additionalProperties":false,"properties":{"from":{"type":"string","maxLength":10},"to":{"type":"string","maxLength":10}},"required":["from","to"]}
+  },
+  "diary-note.make": {"level":"write","about":"この日の作業の記録から、AI 記事とネタを作る","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
+  "diary-week.list": {"level":"read","about":"ひと月の週報","input":{"type":"object","additionalProperties":false,"properties":{"month":{"type":"string","maxLength":7}}}},
+  "diary-week.make": {"level":"write","about":"この週の週報を AI に書かせる","input":{"type":"object","additionalProperties":false,"properties":{"week":{"type":"string","maxLength":10}},"required":["week"]}},
+  "diary-week.remove": {"level":"human","about":"この週の週報を消す","input":{"type":"object","additionalProperties":false,"properties":{"week":{"type":"string","maxLength":10}},"required":["week"]}},
+  "diary-week.show": {"level":"read","about":"1 週間の週報","input":{"type":"object","additionalProperties":false,"properties":{"week":{"type":"string","maxLength":10}},"required":["week"]}},
+  "diary.bookmarks": {
+   "level": "read",
+   "about": "この日に足した、または開き直したブックマーク",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"date":{"type":"string","maxLength":10},"kind":{"type":"string","enum":["created","accessed"]},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["date","kind","limit"]
+   }
+  },
+  "diary.day": {"level":"read","about":"1 日の日記と、その日の記録の集計","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
+  "diary.make": {
+   "level": "write",
+   "about": "この日の日記を AI に書かせる、直させる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"improve":{"type":"string","maxLength":4000}},"required":["date"]}
+  },
+  "diary.month": {"level":"read","about":"ひと月の、日記の行がある日","input":{"type":"object","additionalProperties":false,"properties":{"month":{"type":"string","maxLength":7}}}},
+  "diary.remove": {"level":"human","about":"この日の日記を消す","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
+  "diary.save-notes": {
+   "level": "write",
+   "about": "この日のメモを保存する",
+   "input": {"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"notes":{"type":"string"}},"required":["date","notes"]}
+  },
+  "diary.section-remove": {
+   "level": "human",
+   "about": "ほかのサービスが書いた節を消す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"source":{"type":"string","maxLength":64}},"required":["date","source"]}
+  },
+  "diary.sections": {"level":"read","about":"ほかのサービスがこの日に書いた節","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
+  "diary.weather": {"level":"read","about":"この日に記録した天気","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
+  "dict-hidden-words.add": {"level":"write","about":"語を、ワードクラウドと傾向に出さないようにする","input":{"type":"object","additionalProperties":false,"properties":{"word":{"type":"string"}},"required":["word"]}},
+  "dict-hidden-words.list": {"level":"read","about":"今後出さない語","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "dict-hidden-words.remove": {"level":"write","about":"語を、また出すようにする","input":{"type":"object","additionalProperties":false,"properties":{"word":{"type":"string"}},"required":["word"]}},
+  "dict-links.remove": {
+   "level": "write",
+   "about": "記録とのつながりを外す。記録は残る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"integer"},"source_kind":{"type":"string","enum":["cloud","dig","bookmark"]},"source_id":{"type":"integer"}},
+    "required": ["id","source_kind","source_id"]
+   }
+  },
+  "dict.add": {"level":"write","about":"単語を足す","input":{"type":"object","additionalProperties":false,"properties":{"term":{"type":"string","maxLength":4000}},"required":["term"]}},
+  "dict.add-from-source": {
+   "level": "write",
+   "about": "単語を足して、出どころの記録とつなぐ",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "term": {"type":"string","maxLength":4000},
+     "source_kind": {"type":"string","enum":["dig","cloud","bookmark"]},
+     "source_id": {"type":"integer"},
+     "definition": {"type":"string"},
+     "notes": {"type":"string"}
+    },
+    "required": ["term","source_kind","source_id"]
+   }
+  },
+  "dict.edit": {
+   "level": "write",
+   "about": "単語、説明、メモを直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"integer"},"term":{"type":"string"},"definition":{"type":["string","null"]},"notes":{"type":["string","null"]}},
+    "required": ["id","term"]
+   }
+  },
+  "dict.list": {"level":"read","about":"自分用の用語辞書。言葉で絞れる","input":{"type":"object","additionalProperties":false,"properties":{"q":{"type":"string","maxLength":4000}}}},
+  "dict.remove": {"level":"human","about":"単語を辞書から消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "dict.show": {"level":"read","about":"単語 1 つと、つながっている記録","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "dig-cloud.around": {"level":"read","about":"ワードクラウドの親と子のつながり","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"radius":{"type":"integer"}},"required":["id"]}},
+  "dig-cloud.make": {
+   "level": "write",
+   "about": "ディグで集まった記事から、ワードクラウドを作る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"origin":{"type":"string","enum":["bookmarks","dig"]},"digId":{"type":"integer"},"parentCloudId":{"type":"integer"},"parentWord":{"type":"string","maxLength":400}},
+    "required": ["origin","digId"]
+   }
+  },
+  "dig-cloud.merge": {"level":"write","about":"いくつかのワードクラウドを 1 つにまとめる","input":{"type":"object","additionalProperties":false,"properties":{"cloudIds":{"type":"array","items":{"type":"string"}}},"required":["cloudIds"]}},
+  "dig-word.check": {
+   "level": "write",
+   "about": "語が、いまのワードクラウドと関係があるかを AI に見てもらう",
+   "input": {"type":"object","additionalProperties":false,"properties":{"word":{"type":"string","maxLength":400},"context":{"type":"string"}},"required":["word","context"]}
+  },
+  "dig.engines": {"level":"read","about":"選べる検索エンジン","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "dig.keep-pages": {
+   "level": "write",
+   "about": "ディグで集まったページをブックマークに入れる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"urls":{"type":"array","items":{"type":"string"}}},"required":["id","urls"]}
+  },
+  "dig.list": {"level":"read","about":"前に調べたディグ","input":{"type":"object","additionalProperties":false,"properties":{"theme":{"type":"string","maxLength":60}}}},
+  "dig.remove": {"level":"human","about":"ディグを消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "dig.show": {"level":"read","about":"ディグ 1 つの様子と結果","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "dig.start": {
+   "level": "write",
+   "about": "テーマを決めて、AI に深く調べさせる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"query":{"type":"string","maxLength":4000},"search_engine":{"type":"string","maxLength":40},"theme":{"type":"string","maxLength":60}},
+    "required": ["query"]
+   }
+  },
+  "dig.themes": {"level":"read","about":"ディグのテーマと、調べた数","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "domains.add-url": {"level":"write","about":"URL かホスト名を辞書に足し、AI に分類させる","input":{"type":"object","additionalProperties":false,"properties":{"url":{"type":"string"}},"required":["url"]}},
+  "domains.classify": {"level":"write","about":"AI に分類し直させる。辞書に無ければ足す","input":{"type":"object","additionalProperties":false,"properties":{"domain":{"type":"string"}},"required":["domain"]}},
+  "domains.classify-visited": {"level":"write","about":"開いた事があって辞書に無いサイトを、全部 AI に分類させる","input":{"type":"object","additionalProperties":false,"properties":{"force":{"type":"boolean"}}}},
+  "domains.edit": {
+   "level": "write",
+   "about": "サイトの分類と説明を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "domain": {"type":"string"},
+     "site_name": {"type":["string","null"]},
+     "description": {"type":["string","null"]},
+     "can_do": {"type":["string","null"]},
+     "kind": {"type":["string","null"]},
+     "notes": {"type":["string","null"]},
+     "domain_private": {"type":"boolean"}
+    },
+    "required": ["domain"]
+   }
+  },
+  "domains.list": {"level":"read","about":"サイトごとの分類と、開いた回数","input":{"type":"object","additionalProperties":false,"properties":{"q":{"type":"string"}}}},
+  "domains.remove": {"level":"human","about":"サイトを辞書から消す","input":{"type":"object","additionalProperties":false,"properties":{"domain":{"type":"string"}},"required":["domain"]}},
+  "domains.show": {"level":"read","about":"サイト 1 つの分類と説明","input":{"type":"object","additionalProperties":false,"properties":{"domain":{"type":"string"}},"required":["domain"]}},
+  "endpoints.add": {"level":"write","about":"通信の宛先を、知っている相手として登録する","input":{"type":"object","additionalProperties":false,"properties":{"key":{"type":"string"},"note":{"type":"string"}},"required":["key"]}},
+  "endpoints.known": {"level":"read","about":"はじめから入っている、通信の宛先の辞書","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "endpoints.list": {"level":"read","about":"自分で登録した通信の宛先","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "endpoints.remove": {"level":"human","about":"登録した宛先を消す","input":{"type":"object","additionalProperties":false,"properties":{"key":{"type":"string"}},"required":["key"]}},
+  "furusato-advice.ask": {"level":"write","about":"記録と残りの枠をもとに、AI に提案を書かせる","input":{"type":"object","additionalProperties":false,"properties":{"year":{"type":"integer"}}}},
+  "furusato-advice.latest": {"level":"read","about":"いちばん新しい、AI の提案","input":{"type":"object","additionalProperties":false,"properties":{"year":{"type":"integer"}}}},
+  "furusato-gifts.add": {
+   "level": "write",
+   "about": "寄付した返礼品を記録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "municipality": {"type":"string"},
+     "product_name": {"type":"string"},
+     "amount_yen": {"type":"integer"},
+     "year": {"type":"integer"},
+     "category": {"type":"string"},
+     "donated_at": {"type":"string"},
+     "expected_ship_start": {"type":"string"},
+     "expected_ship_end": {"type":"string"}
+    },
+    "required": ["municipality","product_name","amount_yen"]
+   }
+  },
+  "furusato-gifts.list": {"level":"read","about":"記録した返礼品","input":{"type":"object","additionalProperties":false,"properties":{"year":{"type":"integer"}}}},
+  "furusato-gifts.remove": {"level":"human","about":"返礼品の記録を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "furusato-gifts.set-arrived": {
+   "level": "write",
+   "about": "返礼品が届いた日を入れる、消す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"arrived_at":{"type":["string","null"]}},"required":["id","arrived_at"]}
+  },
+  "furusato-income.get": {"level":"read","about":"年収と家族、控除の上限の目安","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "furusato-income.save": {
+   "level": "write",
+   "about": "年収と家族を保存して、上限を計算し直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "annual_income_yen": {"type":"integer"},
+     "marital_status": {"type":"string","enum":["single","spouse_deduction"]},
+     "dependents_general": {"type":"integer"},
+     "dependents_specific": {"type":"integer"},
+     "social_insurance_rate": {"type":"number"},
+     "other_deductions_yen": {"type":"integer"}
+    }
+   }
+  },
+  "furusato-wishes.dismiss": {
+   "level": "write",
+   "about": "気になる品を見送る",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"status":{"type":"string","enum":["dismissed"]}},"required":["id","status"]}
+  },
+  "furusato-wishes.donate": {
+   "level": "write",
+   "about": "気になる品を寄付した事にして、返礼品へ移す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"integer"},"status":{"type":"string","enum":["donated"]},"amount_yen":{"type":"integer"},"year":{"type":"integer"}},
+    "required": ["id","status","amount_yen"]
+   }
+  },
+  "furusato-wishes.list": {"level":"read","about":"気になる返礼品","input":{"type":"object","additionalProperties":false,"properties":{"status":{"type":"string","enum":["watching","donated","dismissed"]}}}},
+  "furusato-wishes.remove": {"level":"human","about":"気になる品を一覧から消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "furusato.summary": {"level":"read","about":"1 年の寄付の合計と、控除の上限の目安","input":{"type":"object","additionalProperties":false,"properties":{"year":{"type":"integer"}}}},
+  "furusato.trends": {"level":"read","about":"記録した寄付の移り変わり","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "goals.evaluations": {"level":"read","about":"毎朝 7 時に残した、目標の進み具合","input":{"type":"object","additionalProperties":false,"properties":{"month":{"type":"string","maxLength":7}}}},
+  "goals.public": {"level":"read","about":"外に見せている目標","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "goals.roadmaps": {"level":"read","about":"事業ロードマップの進み","input":{"type":"object","additionalProperties":false,"properties":{"month":{"type":"string","maxLength":7}}}},
+  "llm.remaining": {"level":"read","about":"契約の枠をどれだけ使ったかの移り変わり","input":{"type":"object","additionalProperties":false,"properties":{"range":{"type":"string","enum":["3m","1m","1w","1d","1h"]}},"required":["range"]}},
+  "llm.sync": {"level":"write","about":"手元の記録を読んで、使用量を数え直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "llm.usage": {"level":"read","about":"LLM の使用量と、定価に直した費用の目安","input":{"type":"object","additionalProperties":false,"properties":{"from":{"type":"string","maxLength":10},"to":{"type":"string","maxLength":10}}}},
+  "log-browsing.show": {
+   "level": "read",
+   "about": "その日に見たページ、また開いたブックマーク、よく見たドメイン",
+   "input": {"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"visit_limit":{"type":"integer"}}}
+  },
+  "log-digs.list": {
+   "level": "read",
+   "about": "その日に始めたディグ",
+   "input": {"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"limit":{"type":"integer"},"offset":{"type":"integer"}}}
+  },
+  "log-errors.list": {"level":"read","about":"サーバが断った要求と、失敗した要求","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "log-events.list": {
+   "level": "read",
+   "about": "その日のコミット、AI への指示、タスクと Discord の動き",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"date":{"type":"string","maxLength":10},"kind":{"type":"string","enum":["git_commit","claude_code_prompt","gemini_prompt","codex_prompt"]},"limit":{"type":"integer"},"offset":{"type":"integer"}}
+   }
+  },
+  "log-games.list": {"level":"read","about":"その日に遊んだゲーム","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "log-research.keep": {
+   "level": "write",
+   "about": "調べた答えを残す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"title":{"type":"string"},"url":{"type":"string"},"content":{"type":"string"}},"required":["content"]}
+  },
+  "log-sampling.show": {"level":"read","about":"アプリと Steam の記録を取っているかと、Steam につなぐ設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "log-server-events.list": {"level":"read","about":"サーバの起動と停止","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "log-steam.list": {"level":"read","about":"Steam で最近遊んだゲーム","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "log-steam.resolve": {"level":"write","about":"名前の分からないゲームを、Steam のストアで調べる","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "log-steam.sample": {"level":"write","about":"Steam から、遊んだ時間をいま取る","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "log-throughput.collect": {"level":"write","about":"開発量を、いま集計する","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "log-throughput.show": {"level":"read","about":"日ごとのマージ、コミット、足した行数","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "log-uptime.show": {"level":"read","about":"サーバがいま動いている印","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "meal-additions.add": {
+   "level": "write",
+   "about": "追加で食べた物を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"integer"},"name":{"type":"string","maxLength":200},"calories":{"type":"number"},"added_at":{"type":"string","description":"ISO 8601 の時刻"}},
+    "required": ["id","name"]
+   }
+  },
+  "meal-additions.edit": {
+   "level": "write",
+   "about": "追加で食べた物を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"integer"},"idx":{"type":"integer"},"name":{"type":"string","maxLength":200},"calories":{"type":["number","null"]}},
+    "required": ["id","idx"]
+   }
+  },
+  "meal-additions.remove": {"level":"human","about":"追加で食べた物を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"idx":{"type":"integer"}},"required":["id","idx"]}},
+  "meals.add-by-hand": {
+   "level": "write",
+   "about": "写真なしで食事を記録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "description": {"type":"string"},
+     "eaten_at": {"type":"string","description":"ISO 8601 の時刻"},
+     "lat": {"type":"number"},
+     "lon": {"type":"number"},
+     "calories": {"type":"number"},
+     "user_note": {"type":"string"}
+    },
+    "required": ["description"]
+   }
+  },
+  "meals.edit": {
+   "level": "write",
+   "about": "食事の記録を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"integer"},
+     "user_corrected_description": {"type":"string"},
+     "user_corrected_calories": {"type":["number","null"]},
+     "eaten_at": {"type":"string","description":"ISO 8601 の時刻"},
+     "lat": {"type":["number","null"]},
+     "lon": {"type":["number","null"]},
+     "user_note": {"type":"string"}
+    },
+    "required": ["id"]
+   }
+  },
+  "meals.get": {"level":"read","about":"食事 1 件","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "meals.list": {
+   "level": "read",
+   "about": "食事の記録。新しく食べた順",
+   "input": {"type":"object","additionalProperties":false,"properties":{"from":{"type":"string"},"to":{"type":"string"},"limit":{"type":"integer"},"offset":{"type":"integer"}}}
+  },
+  "meals.reanalyze": {"level":"write","about":"写真か名前から、AI がもう一度調べる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "meals.remove": {"level":"human","about":"食事の記録と写真を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "news-feeds.add": {
+   "level": "write",
+   "about": "フィードを登録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"url":{"type":"string","maxLength":2000},"kind":{"type":"string","enum":["rss","hatena","google_trends"]},"category":{"type":"string","maxLength":40}},
+    "required": ["url"]
+   }
+  },
+  "news-feeds.find": {"level":"write","about":"サイトの URL から、登録できるフィードを探す","input":{"type":"object","additionalProperties":false,"properties":{"url":{"type":"string","maxLength":2000}},"required":["url"]}},
+  "news-feeds.list": {"level":"read","about":"登録してあるフィード","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news-feeds.presets": {"level":"read","about":"よく使うフィードの見本","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news-feeds.refresh": {"level":"write","about":"このフィードだけを今すぐ取りに行く","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "news-feeds.remove": {"level":"human","about":"フィードと、その記事を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "news-feeds.switch": {"level":"write","about":"フィードを休ませる、また取りに行かせる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"enabled":{"type":"boolean"}},"required":["id","enabled"]}},
+  "news-interests.add": {
+   "level": "write",
+   "about": "興味のテーマを足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"label":{"type":"string","maxLength":80},"prompt":{"type":"string","maxLength":1000},"weight":{"type":"number"}},
+    "required": ["label","prompt"]
+   }
+  },
+  "news-interests.list": {"level":"read","about":"採点に使う興味のテーマ","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news-interests.remove": {"level":"human","about":"興味のテーマを消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "news-interests.switch": {"level":"write","about":"興味のテーマを休ませる、また使う","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"enabled":{"type":"boolean"}},"required":["id","enabled"]}},
+  "news-settings.save": {
+   "level": "write",
+   "about": "ニュースの設定を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "enabled": {"type":"boolean"},
+     "auto_score": {"type":"boolean"},
+     "auto_summarize": {"type":"boolean"},
+     "notify_enabled": {"type":"boolean"},
+     "poll_interval_minutes": {"type":"number"},
+     "min_score_notify": {"type":"number"}
+    },
+    "required": ["enabled","auto_score","auto_summarize","notify_enabled"]
+   }
+  },
+  "news-settings.show": {"level":"read","about":"ニュースの取得、採点、要約、通知の設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news.article-read": {"level":"write","about":"記事を既読にする、外す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"read":{"type":"boolean"}},"required":["id","read"]}},
+  "news.article-score": {"level":"write","about":"記事 1 つを AI に採点し直させる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "news.article-star": {"level":"write","about":"記事にスターを付ける、外す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"starred":{"type":"boolean"}},"required":["id","starred"]}},
+  "news.article-summarize": {"level":"write","about":"記事 1 つを AI に要約させる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "news.articles": {
+   "level": "read",
+   "about": "記事の一覧",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"sort":{"type":"string","enum":["score","published"]},"starred":{"type":"string","maxLength":1},"limit":{"type":"integer"},"offset":{"type":"integer"}},
+    "required": ["sort","limit"]
+   }
+  },
+  "news.digest": {"level":"read","about":"いちばん新しいダイジェスト","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news.digest-make": {"level":"write","about":"最近の上位の記事から、今日のダイジェストを AI に書かせる","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news.post-to-discord": {"level":"human","about":"今日のダイジェストを Discord に投稿する","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news.refresh-all": {"level":"write","about":"全部のフィードを今すぐ取りに行く","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "news.rescore": {"level":"write","about":"全部の記事を、裏で採点し直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "notes.list": {"level":"read","about":"共有ワークスペースの記事の一覧","input":{"type":"object","additionalProperties":false,"properties":{"q":{"type":"string","maxLength":200},"offset":{"type":"integer"}}}},
+  "notes.place": {"level":"read","about":"ノートの置き場所 (Tabula) と、手元か共有か","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "notes.show": {"level":"read","about":"記事 1 つの本文","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","maxLength":100}},"required":["id"]}},
+  "packets.identify-process": {
+   "level": "write",
+   "about": "プロセスが何のアプリかを、AI に聞く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "process": {"type":"string"},
+     "pids": {"type":"array","items":{"type":"integer"}},
+     "paths": {"type":"array","items":{"type":"string"}},
+     "outbound": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {"proto":{"type":"string"},"remote_ip":{"type":"string"},"remote_port":{},"count":{"type":"integer"},"source":{"type":"array","items":{"type":"string"}}},
+       "required": ["proto","remote_ip","remote_port","count","source"]
+      }
+     },
+     "inbound": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {"proto":{"type":"string"},"remote_ip":{"type":"string"},"remote_port":{},"count":{"type":"integer"},"source":{"type":"array","items":{"type":"string"}}},
+       "required": ["proto","remote_ip","remote_port","count","source"]
+      }
+     }
+    },
+    "required": ["process"]
+   }
+  },
+  "packets.identify-target": {
+   "level": "write",
+   "about": "相手が何のサービスかを、AI に聞く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "target": {"type":"string"},
+     "remotes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {"proto":{"type":"string"},"remote_ip":{"type":"string"},"remote_port":{},"count":{"type":"integer"},"processes":{"type":"array","items":{"type":"string"}}},
+       "required": ["proto","remote_ip","remote_port","count"]
+      }
+     },
+     "hint": {"type":"string"},
+     "ptr": {"type":"string"},
+     "processes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"count":{"type":"integer"}},"required":["name","count"]}}
+    },
+    "required": ["target"]
+   }
+  },
+  "packets.inspect": {
+   "level": "human",
+   "about": "いま流れている通信の中身を、数秒だけ取って見る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"target":{"type":"string"},"adapter_index":{"type":"integer"},"max_packets":{"type":"integer"},"max_seconds":{"type":"integer"}},
+    "required": ["target","adapter_index"]
+   }
+  },
+  "packets.processes": {
+   "level": "read",
+   "about": "プロセスごとの通信",
+   "input": {"type":"object","additionalProperties":false,"properties":{"since_minutes":{"type":"integer"},"top_n":{"type":"integer"},"per_proc_top":{"type":"integer"}}}
+  },
+  "packets.summary": {
+   "level": "read",
+   "about": "この PC が、どことどれだけ通信したか",
+   "input": {"type":"object","additionalProperties":false,"properties":{"top_n":{"type":"integer"},"since_minutes":{"type":"integer"},"resolve_ptr":{"type":"string","enum":["0","1"]}}}
+  },
+  "project-commits.list": {"level":"read","about":"直近のコミット","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"limit":{"type":"integer"}},"required":["id"]}},
+  "project-items.list": {"level":"read","about":"開いている PR と Issue","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"limit":{"type":"integer"}},"required":["id"]}},
+  "projects.add": {"level":"write","about":"リポジトリを一覧に足し、GitHub から読む","input":{"type":"object","additionalProperties":false,"properties":{"url":{"type":"string"}},"required":["url"]}},
+  "projects.list": {"level":"read","about":"見ているリポジトリ","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "projects.refresh": {"level":"write","about":"リポジトリ 1 つを GitHub から読み直す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "projects.refresh-all": {"level":"write","about":"全部のリポジトリを GitHub から読み直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "projects.remove": {"level":"human","about":"リポジトリを一覧から外す。GitHub の物は変わらない","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "queue.show": {"level":"read","about":"裏で進む作業の、待っている物と終わった物","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "recommend.keep": {"level":"write","about":"おすすめのページをブックマークに入れる","input":{"type":"object","additionalProperties":false,"properties":{"urls":{"type":"array","items":{"type":"string"}}},"required":["urls"]}},
+  "recommend.refuse": {
+   "level": "write",
+   "about": "おすすめを「参考にならない」に入れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"title":{"type":"string","maxLength":300},"url":{"type":"string","maxLength":2000},"reason":{"type":"string","maxLength":1000}},
+    "required": ["title","url","reason"]
+   }
+  },
+  "recommend.run": {"level":"write","about":"おすすめを AI に作らせる","input":{"type":"object","additionalProperties":false,"properties":{"force":{"type":"boolean"}}}},
+  "recommend.show": {"level":"read","about":"最後の分析のおすすめと、参考にならないと断った物","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "release.config": {"level":"read","about":"巡回の設定と、見張るサイト","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "release.digest": {"level":"read","about":"見張っているサイトの新しい版のまとめ","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "release.refresh": {"level":"write","about":"見張っているサイトを今すぐ巡回する","input":{"type":"object","additionalProperties":false,"properties":{"source":{"type":"string","maxLength":80}}}},
+  "search-reports.list": {"level":"read","about":"残してある報告","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "search-reports.show": {"level":"read","about":"報告 1 つ","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "search.make": {
+   "level": "write",
+   "about": "Memoria の記録全体とタスクから探し、報告として残す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":120},"refresh":{"type":"boolean"}},"required":["query"]}
+  },
+  "seed.dismiss": {"level":"human","about":"ネタを却下する","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "seed.list": {"level":"read","about":"まだ記事にしていないネタ","input":{"type":"object","additionalProperties":false,"properties":{"status":{"type":"string","enum":["pending","requested","done","dismissed"]}}}},
+  "seed.write": {"level":"write","about":"ネタを 1 本の記事に書くように AI に頼む","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "setting-ai.get": {"level":"read","about":"AI の使い方の設定と、この Memoria の様子","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-ai.save-programs": {
+   "level": "write",
+   "about": "AI のコマンドの場所を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"claude":{"type":"string"},"gemini":{"type":"string"},"codex":{"type":"string"},"git_bash_path":{"type":"string"}},
+    "required": ["claude","gemini","codex"]
+   }
+  },
+  "setting-body.save": {
+   "level": "write",
+   "about": "からだの値を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "age": {"type":["number","null"]},
+     "sex": {"type":"string"},
+     "weight_kg": {"type":["number","null"]},
+     "height_cm": {"type":["number","null"]},
+     "activity_level": {"type":"string","enum":["sedentary","light","moderate","active","very_active"]}
+    },
+    "required": ["age","sex","weight_kg","height_cm","activity_level"]
+   }
+  },
+  "setting-devices.list": {"level":"read","about":"通知を受け取る端末","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-devices.remove": {"level":"human","about":"端末の通知をやめる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "setting-devices.test": {"level":"human","about":"登録した端末の全部へ、試しの通知を送る","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-discord.get": {"level":"read","about":"Discord Bot の設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-discord.save": {
+   "level": "human",
+   "about": "Discord Bot の設定を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "enabled": {"type":"boolean"},
+     "selfUserId": {"type":"string"},
+     "guildId": {"type":"string"},
+     "captureMessage": {"type":"boolean"},
+     "capturePresence": {"type":"boolean"},
+     "captureVoice": {"type":"boolean"},
+     "captureReaction": {"type":"boolean"},
+     "aiProcess": {"type":"boolean"},
+     "mentionNotify": {"type":"boolean"},
+     "announce": {"type":"boolean"},
+     "autoTask": {"type":"boolean"},
+     "autoMemo": {"type":"boolean"},
+     "autoBookmark": {"type":"boolean"},
+     "autoMeal": {"type":"boolean"},
+     "autoRecommend": {"type":"boolean"}
+    }
+   }
+  },
+  "setting-docs.get": {"level":"read","about":"手引き 1 つ","input":{"type":"object","additionalProperties":false,"properties":{"key":{"type":"string"}},"required":["key"]}},
+  "setting-docs.list": {"level":"read","about":"手引きの一覧","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-flags.get": {"level":"read","about":"機能の入切と、表示の設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-flags.save": {
+   "level": "write",
+   "about": "機能の入切と、表示の設定を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "tracks_enabled": {"type":"boolean"},
+     "tracks_visible": {"type":"boolean"},
+     "meals_enabled": {"type":"boolean"},
+     "meals_visible": {"type":"boolean"},
+     "tasks_reminder_enabled": {"type":"boolean"},
+     "tasks_reminder_hour": {"type":"integer"},
+     "tasks_reminder_minute": {"type":"integer"},
+     "tasks_reminder_nuntius_enabled": {"type":"boolean"},
+     "tasks_reminder_nuntius_url": {"type":"string"},
+     "workplace_geo_enabled": {"type":"boolean"},
+     "workplace_match_radius_m": {"type":"integer"},
+     "workplace_max_speed_kmh": {"type":"number"},
+     "bookmarks_auto_summarize": {"type":"boolean"},
+     "page_metadata_auto_fetch": {"type":"boolean"},
+     "domain_catalog_auto_classify": {"type":"boolean"},
+     "meals_auto_vision": {"type":"boolean"},
+     "diary_auto_generate": {"type":"boolean"},
+     "activity_app_sampling_enabled": {"type":"boolean"},
+     "activity_steam_enabled": {"type":"boolean"}
+    }
+   }
+  },
+  "setting-github.check": {"level":"write","about":"保存してある GitHub の鍵が使えるかを確かめる","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-github.get": {"level":"read","about":"GitHub につなぐ設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-github.save": {"level":"write","about":"GitHub の名前を保存する","input":{"type":"object","additionalProperties":false,"properties":{"github_user":{"type":"string"}},"required":["github_user"]}},
+  "setting-line.clear-token": {"level":"human","about":"LINE の鍵を消す","input":{"type":"object","additionalProperties":false,"properties":{"clearToken":{"type":"boolean"}},"required":["clearToken"]}},
+  "setting-line.get": {"level":"read","about":"LINE へ送る設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-line.save": {"level":"write","about":"LINE の送り先を保存する","input":{"type":"object","additionalProperties":false,"properties":{"to":{"type":"string"}},"required":["to"]}},
+  "setting-line.test": {"level":"human","about":"LINE へ、試しの文を送る","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-maps.find-key": {"level":"human","about":"この PC の gcloud から、地図の鍵を探して保存する","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-maps.get": {"level":"read","about":"地図の鍵があるか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-memo.save": {"level":"write","about":"日記にいつも添えるメモを保存する","input":{"type":"object","additionalProperties":false,"properties":{"diary_global_memo":{"type":"string"}},"required":["diary_global_memo"]}},
+  "setting-models.save": {
+   "level": "write",
+   "about": "仕事 1 つの AI とモデルを決める",
+   "input": {"type":"object","additionalProperties":false,"properties":{"task":{"type":"string"},"provider":{"type":"string"},"model":{"type":"string"}},"required":["task","provider","model"]}
+  },
+  "setting-openai.save": {"level":"write","about":"OpenAI の既定のモデルを保存する","input":{"type":"object","additionalProperties":false,"properties":{"openai_model":{"type":"string"}},"required":["openai_model"]}},
+  "setting-personality.get": {"level":"read","about":"性格の傾向を、外のサービスへ渡しているか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-personality.revoke": {"level":"human","about":"性格の傾向を渡すための鍵を使えなくする","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-personality.switch": {"level":"human","about":"性格の傾向を外へ渡す、やめる","input":{"type":"object","additionalProperties":false,"properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}},
+  "setting-presence.get": {"level":"read","about":"帰宅と出発の見張りと、知らせの決まり","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-presence.save": {
+   "level": "write",
+   "about": "帰宅と出発の見張りを保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"enabled":{"type":"boolean"},"nearRadiusM":{"type":"integer"},"hysteresisM":{"type":"integer"},"staleMin":{"type":"integer"},"cooldownMin":{"type":"integer"}},
+    "required": ["enabled","nearRadiusM","hysteresisM","staleMin","cooldownMin"]
+   }
+  },
+  "setting-relay.clear-token": {"level":"human","about":"中継の鍵を消す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-relay.get": {"level":"read","about":"LINE から話しかけるための中継の様子","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-rules.test": {"level":"human","about":"知らせを 1 つ、試しに送る","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "setting-steam.save": {"level":"write","about":"Steam の番号を保存する","input":{"type":"object","additionalProperties":false,"properties":{"steam_id":{"type":"string"}},"required":["steam_id"]}},
+  "setting-tracks.get": {"level":"read","about":"軌跡の描き方","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-tracks.save": {
+   "level": "write",
+   "about": "軌跡の描き方を保存する",
+   "input": {"type":"object","additionalProperties":false,"properties":{"decimate_meters":{"type":"number"},"show_polyline":{"type":"boolean"}},"required":["decimate_meters","show_polyline"]}
+  },
+  "shopping.config": {"level":"read","about":"見に行く店と、毎日集める時刻","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "shopping.deals": {"level":"read","about":"いちばん新しい、お買い得の一覧","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "shopping.refresh": {"level":"write","about":"いま店を見に行って、お買い得を集め直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "shopping.save-config": {
+   "level": "write",
+   "about": "毎日集めるかと、その時刻を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "defaultsVersion": {"type":"integer"},
+     "enabled": {"type":"boolean"},
+     "refreshHour": {"type":"integer"},
+     "maxItemsPerSource": {"type":"integer"},
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {"type":"string"},
+        "name": {"type":"string"},
+        "kind": {"type":"string","enum":["flyer","online","sale"]},
+        "pageUrl": {"type":"string"},
+        "searchUrlTemplate": {"type":["string","null"]},
+        "shippingMode": {"type":"string","enum":["page","free","in_store","flat"]},
+        "flatShippingYen": {"type":["integer","null"]},
+        "enabled": {"type":"boolean"}
+       },
+       "required": ["id","name","kind","pageUrl","shippingMode","enabled"]
+      }
+     }
+    },
+    "required": ["defaultsVersion","enabled","refreshHour","maxItemsPerSource","sources"]
+   }
+  },
+  "shopping.search": {"level":"write","about":"商品の名前で各店を見に行き、送料込みで比べる","input":{"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":120}},"required":["query"]}},
+  "spending-advice.consent": {"level":"human","about":"支出の記録を手元の LLM に渡すことに、同意するか取り消す","input":{"type":"object","additionalProperties":false,"properties":{"consent":{"type":"boolean"}},"required":["consent"]}},
+  "spending-advice.list": {"level":"read","about":"手元の LLM が作った助言と、渡すことへの同意","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "spending-advice.make": {"level":"write","about":"手元の LLM に助言を作らせる","input":{"type":"object","additionalProperties":false,"properties":{"currency":{"type":"string","maxLength":8}}}},
+  "spending-stays.list": {"level":"read","about":"支出の時刻と、位置の記録を突き合わせた結果","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "spending.analyze": {"level":"read","about":"支出の傾向","input":{"type":"object","additionalProperties":false,"properties":{"currency":{"type":"string","maxLength":8}}}},
+  "spending.fetch": {"level":"write","about":"選んだ期間の支出を、Quaestor の物に入れ替える","input":{"type":"object","additionalProperties":false,"properties":{"date_from":{"type":"string"},"date_to":{"type":"string"}}}},
+  "spending.list": {
+   "level": "read",
+   "about": "Quaestor から取り込んだ支出",
+   "input": {"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"source_kind":{"type":"string","enum":["receipt","transaction"]}}}
+  },
+  "task-categories.add": {"level":"write","about":"カテゴリを足す","input":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string"}},"required":["name"]}},
+  "task-categories.list": {"level":"read","about":"登録したカテゴリと、見ているリポジトリの名前","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "task-categories.remove": {"level":"write","about":"カテゴリを一覧から外す。付いているタスクはそのまま","input":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string"}},"required":["name"]}},
+  "tasks.add": {
+   "level": "write",
+   "about": "タスクか目標を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "title": {"type":"string"},
+     "details": {"type":"string"},
+     "status": {"type":"string","enum":["todo","doing","done"]},
+     "kind": {"type":"string","enum":["task","goal"]},
+     "creator_type": {"type":"string","enum":["human","ai"]},
+     "due_at": {"type":["string","null"]},
+     "category": {"type":["string","null"]}
+    },
+    "required": ["title"]
+   }
+  },
+  "tasks.edit": {
+   "level": "write",
+   "about": "タスクの書いた欄だけを直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"integer"},
+     "title": {"type":"string"},
+     "details": {"type":"string"},
+     "status": {"type":"string","enum":["todo","doing","done"]},
+     "kind": {"type":"string","enum":["task","goal"]},
+     "due_at": {"type":["string","null"]},
+     "category": {"type":["string","null"]}
+    },
+    "required": ["id"]
+   }
+  },
+  "tasks.list": {
+   "level": "read",
+   "about": "Actio にある自分のタスクと目標",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"status":{"type":"string","enum":["todo","doing","done"]},"kind":{"type":"string","enum":["task","goal","all"]},"limit":{"type":"integer"},"offset":{"type":"integer"}}
+   }
+  },
+  "tasks.remove": {"level":"human","about":"タスクを Actio から消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "track-days.list": {"level":"read","about":"位置の記録がある日と、点の数","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "track-key.show": {"level":"read","about":"位置を受ける口の鍵があるか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "track-source.show": {"level":"read","about":"端末から位置が届いているか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "track-stays.list": {"level":"read","about":"登録した作業場所に、1 時間以上いた記録","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "tracks.recent": {"level":"read","about":"新しく届いた位置","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "tracks.show-day": {"level":"read","about":"1 日に届いた位置の全部","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "transit-rides.add": {
+   "level": "write",
+   "about": "乗車を記録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "from_station": {"type":"string"},
+     "to_station": {"type":"string"},
+     "line_name": {"type":"string"},
+     "train_type": {"type":"string"},
+     "departure_at": {"type":"string","description":"ISO 8601 の時刻"},
+     "arrival_at": {"type":"string","description":"ISO 8601 の時刻"},
+     "duration_min": {"type":"integer"},
+     "fare_yen": {"type":"integer"},
+     "notes": {"type":"string"}
+    },
+    "required": ["from_station","to_station"]
+   }
+  },
+  "transit-rides.detect": {"level":"write","about":"GPS の記録から、乗車を探して足す","input":{"type":"object","additionalProperties":false,"properties":{"since":{"type":"string","description":"ISO 8601 の時刻"}}}},
+  "transit-rides.list": {"level":"read","about":"乗車の記録","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10},"limit":{"type":"integer"}}}},
+  "transit-rides.remove": {"level":"human","about":"乗車の記録を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "transit-stations.find": {
+   "level": "read",
+   "about": "名前の一部に合う駅。今いる所に近い駅と、大きな駅から",
+   "input": {"type":"object","additionalProperties":false,"properties":{"q":{"type":"string"},"limit":{"type":"integer"},"lat":{"type":"number"},"lon":{"type":"number"}}}
+  },
+  "trend-categories.list": {"level":"read","about":"カテゴリごとの保存数","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-changes.list": {"level":"read","about":"直近の期間と、その前の期間の、カテゴリごとの保存数","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-commits.show": {"level":"read","about":"期間の中の GitHub のコミット","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-domains.list": {"level":"read","about":"よく開く、保存済みのドメイン","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-keywords.list": {"level":"read","about":"よく見ている言葉","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-timeline.list": {"level":"read","about":"日ごとの、保存した数と開いた数","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-topic.summary": {"level":"read","about":"Tendentia が集めたトレンドの、ジャンルごとの注目","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "trend-visits.list": {"level":"read","about":"よく訪れるサイト。保存していない物も含む","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-walks.list": {"level":"read","about":"GPS から見た、日ごとの歩きと外出","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "trend-weight.show": {"level":"read","about":"カロリーの計算に使う体重","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "trend-work.list": {"level":"read","about":"日記から推定した、日ごとの作業時間 (分)","input":{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer"}}}},
+  "tutorial.extension": {"level":"read","about":"Chrome 拡張から届いているか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "tutorial.finish": {"level":"write","about":"案内を見終えた印を付ける","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "tutorial.restart": {"level":"write","about":"案内をもう一度始める","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "tutorial.server": {"level":"read","about":"この Memoria の番地","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather-decisions.judge": {
+   "level": "write",
+   "about": "判断が合っていたかを記録し、ルールを育てる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"verdict":{"type":"string","enum":["ok","ng"]}},"required":["id","verdict"]}
+  },
+  "weather-decisions.list": {"level":"read","about":"AI とルールの判断のうち、確かめ待ちの物","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "weather-place.save": {
+   "level": "write",
+   "about": "いつも天気を見る場所を決める。空で送ると、GPS の場所に戻す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"lat":{"type":["number","null"]},"lon":{"type":["number","null"]}},"required":["lat","lon"]}
+  },
+  "weather-place.show": {"level":"read","about":"いつも天気を見る場所","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather-sources.list": {"level":"read","about":"予報サイトと、使うか、鍵があるか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather.check-rain": {"level":"write","about":"自宅と、その曜日によく行く場所の雨を、いくつもの予報で確かめる","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather.compare": {"level":"write","about":"全部の予報サイトの、時間ごとの雨を並べて記録に残す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather.refresh": {"level":"write","about":"今日の天気を、いま取り直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather.today": {"level":"read","about":"今日の天気","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "word-clouds.show": {"level":"read","about":"ワードクラウド 1 つ。作っている途中の物も返す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "workplace-wifi.show": {"level":"read","about":"Memoria を動かしている PC の接続と、そこから決めた作業場所","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "workplaces.add": {
+   "level": "write",
+   "about": "作業場所を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {"type":"string"},
+     "address": {"type":["string","null"]},
+     "latitude": {"type":["number","null"]},
+     "longitude": {"type":["number","null"]},
+     "url": {"type":["string","null"]},
+     "tags": {"type":["string","null"]},
+     "wifi_ssids": {"type":["string","null"]},
+     "is_home": {"type":"boolean"},
+     "radius_m": {"type":["number","null"]},
+     "description": {"type":["string","null"]}
+    },
+    "required": ["name"]
+   }
+  },
+  "workplaces.check-in": {
+   "level": "write",
+   "about": "緯度と経度から、いまいる作業場所を記録する",
+   "input": {"type":"object","additionalProperties":false,"properties":{"latitude":{"type":"number"},"longitude":{"type":"number"}},"required":["latitude","longitude"]}
+  },
+  "workplaces.edit": {
+   "level": "write",
+   "about": "作業場所を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"integer"},
+     "name": {"type":"string"},
+     "address": {"type":["string","null"]},
+     "latitude": {"type":["number","null"]},
+     "longitude": {"type":["number","null"]},
+     "url": {"type":["string","null"]},
+     "tags": {"type":["string","null"]},
+     "wifi_ssids": {"type":["string","null"]},
+     "is_home": {"type":"boolean"},
+     "radius_m": {"type":["number","null"]},
+     "description": {"type":["string","null"]}
+    },
+    "required": ["id"]
+   }
+  },
+  "workplaces.list": {"level":"read","about":"登録した作業場所","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"},"offset":{"type":"integer"}}}},
+  "workplaces.remove": {"level":"human","about":"作業場所の登録を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}}
+ }
+}

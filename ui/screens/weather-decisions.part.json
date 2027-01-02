@@ -1,0 +1,42 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-decisions",
+  "title": "雨などの判断の確かめ",
+  "reads": { "waiting": { "op": "weather-decisions.list", "input": { "limit": 20 } } },
+  "body": [
+    { "type": "text", "value": "AI とルールの判断です。合っているかを答えるとルールが育ち、やがて AI を使わずに判断します。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.waiting.items",
+      "key": "id",
+      "empty": "確かめを待っている判断はありません。",
+      "title": "{rationale}",
+      "badges": [{ "value": "{domain}" }],
+      "lines": ["{createdAt|datetime}"],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "合っている",
+              "op": "weather-decisions.judge",
+              "input": { "id": "{id}", "verdict": "ok" },
+              "confirm": "「{rationale}」を「合っている」と記録します。後から変えられません。",
+              "done": "記録しました。"
+            },
+            {
+              "type": "action",
+              "label": "違う",
+              "op": "weather-decisions.judge",
+              "input": { "id": "{id}", "verdict": "ng" },
+              "confirm": "「{rationale}」を「違う」と記録します。後から変えられません。",
+              "done": "記録しました。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

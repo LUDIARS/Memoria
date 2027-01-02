@@ -1,0 +1,36 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-shop-new",
+  "title": "見に行く店を足す所",
+  "emits": {"added": ["id"]},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "name", "label": "店の名前", "input": "text", "required": true, "max": 80},
+        {
+          "name": "kind",
+          "label": "種類",
+          "input": "select",
+          "required": true,
+          "options": [{"value": "flyer", "label": "店頭のチラシ"}, {"value": "online", "label": "ネットスーパー"}, {"value": "sale", "label": "通販のセール"}],
+          "value": "flyer"
+        },
+        {"name": "pageUrl", "label": "チラシかセールのページ", "input": "text", "required": true, "hint": "https:// で始まる住所"},
+        {"name": "searchUrlTemplate", "label": "商品を探すページ", "input": "text", "blank": null, "hint": "商品の名前が入る所を、波かっこで囲んだ query にします。無ければ空にします。"},
+        {
+          "name": "shippingMode",
+          "label": "送料",
+          "input": "select",
+          "required": true,
+          "options": [{"value": "page", "label": "ページから読む"}, {"value": "in_store", "label": "店頭 (0 円)"}, {"value": "free", "label": "いつも無料"}, {"value": "flat", "label": "決まった額"}],
+          "value": "in_store"
+        },
+        {"name": "flatShippingYen", "label": "決まった送料 (円)", "input": "number", "blank": null, "when": {"path": "$input.shippingMode", "is": "flat"}, "hint": "0 から 1000000"},
+        {"name": "enabled", "label": "この店を見に行く", "input": "checkbox", "value": true, "blank": false}
+      ],
+      "submit": {"label": "足す", "op": "shopping-shops.add", "look": "main", "done": "足しました。", "emit": {"event": "added", "with": {"id": "{$result.id}"}}}
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-list",
+  "title": "サイトの辞書の一覧",
+  "emits": { "open": ["domain"] },
+  "reads": { "found": { "op": "domains.list", "input": { "q": "{$state.q}" } } },
+  "state": { "q": "" },
+  "words": { "status": { "pending": "分類中", "done": "済み", "error": "分類に失敗" }, "tone": { "pending": "accent", "done": "plain", "error": "bad" } },
+  "body": [
+    { "type": "filter", "state": "q", "label": "ドメイン、サイト名、説明から探す", "as": "text" },
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "domain",
+      "empty": "当てはまるサイトはありません。開いた記録ができると、自動で足されます。",
+      "title": "{site_name??domain}",
+      "badges": [
+        { "value": "{status|words:status}", "tone": "{status|words:tone}", "when": { "path": "status", "not": "done" } },
+        { "value": "{kind}", "when": { "path": "kind", "empty": false } },
+        { "value": "日記に出さない", "tone": "soft", "when": { "path": "domain_private", "is": 1 } }
+      ],
+      "lines": ["{domain}", "{description|truncate:200}", "今日 {visits_today} 回、この 7 日 {visits_week} 回"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "domain": "{domain}" } } }]
+    },
+    { "type": "text", "value": "500 件まで出します。", "tone": "soft" }
+  ]
+}

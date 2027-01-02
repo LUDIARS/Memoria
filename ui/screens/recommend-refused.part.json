@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "recommend-refused",
+  "title": "参考にならないリスト",
+  "reads": { "now": { "op": "recommend.show" } },
+  "body": [
+    { "type": "text", "value": "ここにある内容と判断の基準は、次から作るおすすめに使いません。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.now.not_useful_items",
+      "key": "id",
+      "title": "{title}",
+      "empty": "まだありません。",
+      "lines": ["次から出さない基準: {reason}", { "value": "{url}", "tone": "soft", "when": { "path": "url", "empty": false } }]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "llm-period",
+  "title": "期間ごとの AI の使用量",
+  "about": "期間を決めて、モデル、プロジェクト、会話ごとに見ます。",
+  "needs": [{ "part": "llm-period", "why": "どのモデルに、どれだけ掛かったかを見ます。" }, { "part": "llm-projects", "why": "どの作業に掛かったかを見ます。" }],
+  "state": { "from": "", "to": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の使用量へ戻る", "go": "llm" }] },
+    {
+      "type": "part",
+      "part": "llm-period",
+      "with": { "from": "{$state.from}", "to": "{$state.to}" },
+      "on": { "range": { "go": "llm-period", "with": { "from": "{$event.from}", "to": "{$event.to}" } } }
+    },
+    { "type": "section", "title": "プロジェクトごと", "body": [{ "type": "part", "part": "llm-projects", "with": { "from": "{$state.from}", "to": "{$state.to}" } }] },
+    { "type": "section", "title": "会話ごと", "body": [{ "type": "part", "part": "llm-sessions", "with": { "from": "{$state.from}", "to": "{$state.to}" } }] }
+  ]
+}

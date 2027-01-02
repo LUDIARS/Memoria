@@ -1,0 +1,62 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-app-times",
+  "title": "アプリを使った時間",
+  "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "settings": [] },
+  "reads": { "rules": { "op": "log-sampling.show" }, "times": { "op": "log-app-times.list", "input": { "date": "{$props.date}" } } },
+  "words": { "kind": { "game": "ゲーム", "work": "仕事", "browser": "ブラウザ", "messaging": "メッセージ", "media": "動画や音楽", "creative": "作る道具", "other": "その他" } },
+  "body": [
+    {
+      "type": "section",
+      "body": [{ "type": "text", "value": "アプリの記録は切ってあります。設定の「AI の使い方」で入れられます。" }, { "type": "link", "label": "設定を開く", "emit": { "event": "settings" } }],
+      "when": { "path": "$reads.rules.app_sampling", "is": false }
+    },
+    {
+      "type": "section",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "stat", "label": "仕事の時間", "value": "{$reads.times.work_minutes} 分" },
+            { "type": "stat", "label": "記録した回数", "value": "{$reads.times.samples} 回" }
+          ]
+        },
+        { "type": "text", "value": "{$reads.rules.app_sample_sec} 秒ごとに、前に出ているアプリを記録しています。", "tone": "soft" },
+        {
+          "type": "section",
+          "title": "種類ごと",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.times.by_kind",
+              "key": "kind",
+              "empty": "この日の記録はまだありません。",
+              "columns": [{ "label": "種類", "value": "{kind|words:kind}" }, { "label": "時間", "value": "{minutes} 分" }]
+            },
+            { "type": "text", "value": "「アプリの辞書」で分類してあるアプリだけを数えます。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "アプリごと",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.times.apps",
+              "key": "process_name",
+              "empty": "この日の記録はまだありません。",
+              "columns": [
+                { "label": "アプリ", "value": "{name??process_name}" },
+                { "label": "時間", "value": "{minutes} 分" },
+                { "label": "回数", "value": "{samples}" }
+              ]
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.rules.app_sampling", "is": true }
+    }
+  ]
+}

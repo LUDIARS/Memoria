@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-digs",
+  "title": "ディグ",
+  "about": "その日にディグで調べた事です。",
+  "needs": [{ "part": "log-digs", "why": "調べた答えを、もう一度読むためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-digs", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "log-digs", "with": { "date": "{$state.date}" }, "on": { "open": { "go": "dig", "with": { "id": "{$event.id}" } } } }
+  ]
+}

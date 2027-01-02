@@ -1,0 +1,124 @@
+{
+  "dict.list": {
+    "level": "read",
+    "about": "自分用の用語辞書。言葉で絞れる",
+    "route": "GET /api/dictionary",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "q?": "text:4000" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "term": "text",
+          "definition?": "text?",
+          "notes?": "text?",
+          "created_at": "text",
+          "updated_at": "text",
+          "link_count": "integer"
+        }
+      ]
+    },
+    "note": "q は、単語、説明、メモのどれかに含む物で絞る。全部が 1 度に返る。直した日時の新しい順。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+    "errors": ["same-machine access required"]
+  },
+  "dict.show": {
+    "level": "read",
+    "about": "単語 1 つと、つながっている記録",
+    "route": "GET /api/dictionary/{id}",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "id": "integer",
+      "term": "text",
+      "definition?": "text?",
+      "notes?": "text?",
+      "created_at": "text",
+      "updated_at": "text",
+      "links": [{ "source_kind": "=cloud|dig|bookmark", "source_id": "integer", "added_at": "text" }]
+    },
+    "errors": ["not found"],
+    "note": "時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "dict.add": {
+    "level": "write",
+    "about": "単語を足す",
+    "route": "POST /api/dictionary",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "term": "text:4000" },
+    "output": { "id": "integer", "existed": "flag" },
+    "errors": ["term required", "same-machine access required"],
+    "note": "同じ単語がもうあれば、その番号が返る。"
+  },
+  "dict.edit": {
+    "level": "write",
+    "about": "単語、説明、メモを直す",
+    "route": "PATCH /api/dictionary/{id}",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "id": "integer", "term": "text", "definition?": "text?", "notes?": "text?" },
+    "output": {
+      "id": "integer",
+      "term": "text",
+      "definition?": "text?",
+      "notes?": "text?",
+      "created_at": "text",
+      "updated_at": "text",
+      "links": [{ "source_kind": "text", "source_id": "integer", "added_at": "text" }]
+    },
+    "errors": ["not found", "term required", "同じ用語がもうあります"]
+  },
+  "dict.remove": {
+    "level": "human",
+    "about": "単語を辞書から消す",
+    "route": "DELETE /api/dictionary/{id}",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag" }
+  },
+  "dict-links.remove": {
+    "level": "write",
+    "about": "記録とのつながりを外す。記録は残る",
+    "route": "DELETE /api/dictionary/{id}/links",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "id": "integer", "source_kind": "=cloud|dig|bookmark", "source_id": "integer" },
+    "output": { "ok": "flag" },
+    "errors": ["source_kind required", "source_id required"]
+  },
+  "dict.add-from-source": {
+    "level": "write",
+    "about": "単語を足して、出どころの記録とつなぐ",
+    "route": "POST /api/dictionary/upsert-from-source",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "term": "text:4000", "source_kind": "=dig|cloud|bookmark", "source_id": "integer", "definition?": "text", "notes?": "text" },
+    "output": { "id": "integer", "existed": "flag" },
+    "errors": ["term required", "source_kind required", "source_id required", "same-machine access required"],
+    "note": "もうある単語では、渡した説明とメモだけが書き換わる。渡さなければ、つなぐだけになる。"
+  },
+  "dict-hidden-words.list": {
+    "level": "read",
+    "about": "今後出さない語",
+    "route": "GET /api/stopwords",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": {},
+    "output": { "items": [{ "word": "text", "lower": "text", "created_at": "text" }] },
+    "errors": ["same-machine access required"]
+  },
+  "dict-hidden-words.add": {
+    "level": "write",
+    "about": "語を、ワードクラウドと傾向に出さないようにする",
+    "route": "POST /api/stopwords",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "word": "text" },
+    "output": { "ok": "flag", "word": "text" },
+    "errors": ["word required", "same-machine access required"]
+  },
+  "dict-hidden-words.remove": {
+    "level": "write",
+    "about": "語を、また出すようにする",
+    "route": "DELETE /api/stopwords/{word}",
+    "at": "native/server/src/dictionary/routes.cpp",
+    "input": { "word": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["word is not a valid URI component", "same-machine access required"],
+    "note": "口は番地の語をもう一度戻して読む。画面の口は、2 回包んで渡す。"
+  }
+}

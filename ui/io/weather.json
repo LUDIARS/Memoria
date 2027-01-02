@@ -1,0 +1,157 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "weather",
+ "title": "天気",
+ "about": "今日の天気と、行く先の雨を確かめます。",
+ "address": "#weather",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"weather-today","why":"出かける前に、天気を見るためです。"},{"part":"weather-rain","why":"傘が要るかを、行く所ごとに決めるためです。"}],
+ "parts": ["weather-compare","weather-decisions","weather-hours","weather-rain","weather-today"],
+ "reads": [
+  {
+   "op": "weather.today",
+   "level": "read",
+   "about": "今日の天気",
+   "route": "GET /api/weather/today",
+   "input": {},
+   "output": {
+    "fetched_at": {"type":"integer","text":"時刻 (ミリ秒)","required":true},
+    "source": {"type":"string","enum":["cache","gps","fixed","query"],"text":"`cache` `gps` `fixed` `query`","required":false},
+    "summary": {"type":"object","text":"組","required":true},
+    "summary.icon": {"type":"string","text":"文字","required":true},
+    "summary.is_raining_now": {"type":"boolean","text":"真偽","required":true},
+    "summary.label": {"type":"string","text":"文字","required":true},
+    "summary.next_rain_start": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "summary.precipitation_sum": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "summary.temp_max": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "summary.temp_min": {"type":["number","null"],"text":"数 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {
+    "weather feature disabled": "天気の機能を切ってあります。",
+    "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "30 分以内に取った物があれば、それを返す。next_rain_start は、その場所の時間帯の「2026-01-02T14:00」。取れない時の語は「fetch failed: 理由」。",
+   "parts": ["weather-today"]
+  },
+  {
+   "op": "weather.coming-hours",
+   "level": "read",
+   "about": "これから 12 時間の、時刻ごとの天気",
+   "route": "GET /api/weather/today/hours",
+   "planned": {"route":"GET /api/weather/today/hours","why":"今の口は、時刻、気温、降水確率、天気の番号を、別々の長い並びで返す。1 時間ずつにまとめるのと番号を絵にするのは、C++ の画面 (ui/weather/today_view.cpp) がしている。"},
+   "input": {},
+   "output": {
+    "hours[].icon": {"type":"string","text":"文字","required":true},
+    "hours[].rain_chance": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "hours[].temperature": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "hours[].time": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["これからの予報はありません。"],
+   "errors": {
+    "weather feature disabled": "天気の機能を切ってあります。",
+    "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "time は今日の天気と同じ書き方。いまの時間の分は、30 分を過ぎるまで入れる。",
+   "parts": ["weather-hours"]
+  },
+  {
+   "op": "weather-decisions.list",
+   "level": "read",
+   "about": "AI とルールの判断のうち、確かめ待ちの物",
+   "route": "GET /api/blackbox/decisions",
+   "input": {"limit":{"type":"integer","required":false,"from":["20"]}},
+   "output": {
+    "items[].createdAt": {"type":"string","text":"文字","required":true},
+    "items[].domain": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].rationale": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["確かめを待っている判断はありません。"],
+   "errors": {},
+   "note": "雨のほかの判断も入る。",
+   "parts": ["weather-decisions"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "weather.refresh",
+   "level": "write",
+   "about": "今日の天気を、いま取り直す",
+   "route": "GET /api/weather/today?force=1",
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "weather feature disabled": "天気の機能を切ってあります。",
+    "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "GET だが、外の予報を取りに行き、控えを残すので、押した時だけ行う。",
+   "parts": ["weather-today"]
+  },
+  {
+   "op": "weather.check-rain",
+   "level": "write",
+   "about": "自宅と、その曜日によく行く場所の雨を、いくつもの予報で確かめる",
+   "route": "GET /api/weather/briefing",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "anyRain": {"type":"boolean","text":"真偽","required":true},
+    "entries[].onsetHour": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "entries[].place": {"type":"string","text":"文字","required":true},
+    "entries[].popAtOnset": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "entries[].rationale": {"type":"string","text":"文字","required":true},
+    "entries[].source": {"type":"string","enum":["rule","llm"],"text":"`rule` `llm`","required":true},
+    "entries[].sourcesFailed": {"type":"integer","text":"整数","required":true},
+    "entries[].sourcesUsed": {"type":"integer","text":"整数","required":true},
+    "entries[].status": {"type":"string","enum":["pending_review","auto"],"text":"`pending_review` `auto`","required":true},
+    "entries[].votesAtOnset.rain": {"type":"integer","text":"整数","required":false},
+    "entries[].votesAtOnset.total": {"type":"integer","text":"整数","required":false},
+    "entries[].willRain": {"type":"boolean","text":"真偽","required":false}
+   },
+   "errors": {"weather feature disabled":"天気の機能を切ってあります。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "GET だが、AI に聞く事があり、判断の控えも残すので、押した時だけ行う。失敗の語は「briefing failed: 理由」。",
+   "parts": ["weather-rain"]
+  },
+  {
+   "op": "weather.compare",
+   "level": "write",
+   "about": "全部の予報サイトの、時間ごとの雨を並べて記録に残す",
+   "route": "GET /api/weather/ensemble",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "hours[].avgPop": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "hours[].hour": {"type":"string","text":"文字","required":true},
+    "hours[].maxPrecipMm": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "hours[].votesRain": {"type":"integer","text":"整数","required":true},
+    "hours[].votesTotal": {"type":"integer","text":"整数","required":true},
+    "sources[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "sources[].id": {"type":"string","text":"文字","required":true},
+    "sources[].ok": {"type":"boolean","text":"真偽","required":true}
+   },
+   "errors": {"weather feature disabled":"天気の機能を切ってあります。","no location available":"どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "GET だが、記録を 1 件残すので、押した時だけ行う。失敗の語は「ensemble failed: 理由」。",
+   "parts": ["weather-compare"]
+  },
+  {
+   "op": "weather-decisions.judge",
+   "level": "write",
+   "about": "判断が合っていたかを記録し、ルールを育てる",
+   "route": "POST /api/blackbox/decisions/{id}/verdict",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]},"verdict":{"type":"string","enum":["ok","ng"],"required":true,"from":["ok","ng"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","verdict must be 'ok' or 'ng'":"「合っている」か「違う」で答えてください。","decision not found":"この判断は、もうありません。","the opposite verdict is already given":"もう逆の答えが記録されています。"},
+   "note": "1 度答えると、逆の答えには変えられない。",
+   "parts": ["weather-decisions"]
+  }
+ ],
+ "links": ["#hub-database","#weather-settings"]
+}

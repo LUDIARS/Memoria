@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "release-source-edit",
+  "title": "見張るサイト 1 つを直す所",
+  "props": { "id": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "config": { "op": "release.config" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.config.sources",
+      "key": "id",
+      "title": "{name}",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "empty": "このサイトは、もう見張っていません。",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 80, "value": "{name}" },
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "required": true,
+              "value": "{kind}",
+              "options": [
+                { "value": "github_releases", "label": "GitHub の Releases" },
+                { "value": "github_tags", "label": "GitHub のタグとリリースノート" },
+                { "value": "rss", "label": "RSS か Atom" },
+                { "value": "html", "label": "公式のページを AI が読む" }
+              ]
+            },
+            { "name": "url", "label": "URL", "input": "text", "required": true, "max": 2000, "value": "{url}", "hint": "GitHub はリポジトリ、RSS はフィード、公式のページは更新の履歴のページを入れます。" },
+            {
+              "name": "notesUrlTemplate",
+              "label": "リリースノートの URL",
+              "input": "text",
+              "value": "{notesUrlTemplate}",
+              "blank": null,
+              "hint": "「GitHub のタグ」の時だけ使います。版の名前が入る所には、tag か version を半角の波かっこで囲んで書きます。"
+            },
+            { "name": "includePattern", "label": "見る版の絞り込み", "input": "text", "max": 200, "value": "{includePattern}", "blank": null, "hint": "正規表現です。空なら全部の版を見ます。" },
+            { "name": "enabled", "label": "巡回する", "input": "checkbox", "value": "{enabled}", "blank": false }
+          ],
+          "submit": { "label": "保存する", "op": "release.source-save", "input": { "id": "{id}" }, "look": "main", "done": "保存しました。次の巡回から効きます。" }
+        },
+        {
+          "type": "action",
+          "label": "見張るのをやめる",
+          "op": "release.source-remove",
+          "input": { "id": "{id}" },
+          "look": "danger",
+          "confirm": "「{name}」を、見張るサイトから外します。集めた版のまとめも、次の巡回で消えます。",
+          "done": "外しました。",
+          "screen": "/ui/ai/releases/settings?source={id}",
+          "emit": { "event": "removed" }
+        }
+      ]
+    }
+  ]
+}

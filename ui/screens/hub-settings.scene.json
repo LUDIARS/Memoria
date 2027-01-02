@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-settings",
+  "title": "設定",
+  "about": "Memoria の設定と、この PC の通信の記録の入口です。",
+  "body": [
+    {
+      "type": "section",
+      "title": "はじめに",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {"type": "section", "body": [{"type": "link", "label": "はじめての Memoria", "go": "tutorial"}, {"type": "text", "value": "6 枚の案内で、はじめの設定をする", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "手引き", "go": "settings-setup"}, {"type": "text", "value": "外の道具とのつなぎ方を読む", "tone": "soft"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "自分に合わせる",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {"type": "section", "body": [{"type": "link", "label": "AI の使い方", "go": "settings-ai"}, {"type": "text", "value": "AI に自動でさせる事を決める", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "プロフィール", "go": "settings-profile"}, {"type": "text", "value": "からだの値と、日記に添えるメモを入れる", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "記録と表示", "go": "settings-privacy"}, {"type": "text", "value": "何を残し、何を見せるかを決める", "tone": "soft"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "つなぐ",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {"type": "section", "body": [{"type": "link", "label": "外のサービス", "go": "settings-api"}, {"type": "text", "value": "GitHub、地図、Steam などとつなぐ", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "通知", "go": "settings-notices"}, {"type": "text", "value": "知らせが届く端末を見る", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "Discord", "go": "settings-discord"}, {"type": "text", "value": "Discord Bot のする事を決める", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "帰宅と出発、LINE", "go": "settings-home"}, {"type": "text", "value": "家に着いた時と出た時に知らせる", "tone": "soft"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "この PC",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [{"type": "section", "body": [{"type": "link", "label": "通信の記録", "go": "packets"}, {"type": "text", "value": "この PC がどこと通信したかを見る", "tone": "soft"}]}]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "goals",
+ "title": "目標",
+ "address": "#goals",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"goal-own-list","why":"今月の目標が進んでいるかを、日ごとに確かめます。"}],
+ "parts": ["goal-own-list","goal-public-list"],
+ "reads": [
+  {
+   "op": "tasks.list",
+   "level": "read",
+   "about": "Actio にある自分のタスクと目標",
+   "route": "GET /api/tasks",
+   "input": {"kind":{"type":"string","enum":["task","goal","all"],"required":false,"from":["goal"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].details": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].due_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].status": {"type":"string","enum":["todo","doing","done"],"text":"`todo` `doing` `done`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["目標はありません。タスクの画面で、種類を目標にして足せます。"],
+   "errors": {
+    "limit must be a number": "件数の選び方が正しくありません。",
+    "limit must be a non-negative integer": "件数の選び方が正しくありません。",
+    "offset must be a number": "続きの場所が正しくありません。はじめから開き直してください。",
+    "offset must be a non-negative integer": "続きの場所が正しくありません。はじめから開き直してください。",
+    "Actio が時間内に答えません": "Actio が時間内に答えません。少し待ってから、もう一度試してください。",
+    "Actio の番地 (ACTIO_URL) が設定されていません": "Actio の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "Actio の番地 (ACTIO_URL) が正しくありません": "Actio の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Actio に届きません": "Actio につながりません。Actio が動いているかを確かめてください。",
+    "Actio が別の番地へ回しました": "Actio の番地が変わっています。Memoria を動かしている PC の設定を見てください。",
+    "Actio の答えが読めません": "Actio の答えを読めませんでした。少し待ってから、もう一度試してください。",
+    "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません": "タスクの置き場所の設定が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "kind を goal にすると、目標だけが返る。未着手、進行中、済みの順で、その中は期日の早い順に並ぶ。1 度に 200 件まで。期日は、日だけの物と時刻まである物が来る。カテゴリは、いくつもある時はカンマで区切った 1 つの文。 Actio が番号で断った時の語は「Actio が 500 を返しました」のように番号が入り、言い換え表に書けない。",
+   "parts": ["goal-own-list"]
+  },
+  {
+   "op": "goals.evaluations",
+   "level": "read",
+   "about": "毎朝 7 時に残した、目標の進み具合",
+   "route": "GET /api/goal-evals",
+   "input": {"month":{"type":"string","maxLength":7,"required":false,"from":["{$state.month}"]}},
+   "output": {
+    "[].date": {"type":"string","text":"文字","required":true},
+    "[].goal_id": {"type":"integer","text":"整数","required":true},
+    "[].id": {"type":"integer","text":"整数","required":true},
+    "[].status": {"type":"string","enum":["todo","doing","done"],"text":"`todo` `doing` `done`","required":true}
+   },
+   "empty": ["この月の評価はまだありません。毎朝 7 時に自動で残します。"],
+   "errors": {},
+   "note": "月を渡さなければ今月。今の口は、題名を引くために Actio も読み、Actio が止まっていると中の失敗 (500) になる。",
+   "parts": ["goal-own-list"]
+  },
+  {
+   "op": "goals.public",
+   "level": "read",
+   "about": "外に見せている目標",
+   "route": "GET /api/public-goals",
+   "input": {},
+   "output": {
+    "goals[].id": {"type":"string","text":"文字","required":true},
+    "goals[].members[].mediumTermTarget": {"type":"any","text":"形の決まらない値","required":true},
+    "goals[].members[].repo": {"type":"any","text":"形の決まらない値","required":true},
+    "goals[].summary": {"type":"string","text":"文字","required":true},
+    "goals[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["外に見せている目標はまだありません。","リポはありません。"],
+   "errors": {},
+   "note": "ファイルが無いか、形が違う時は 503 で、理由の文をそのまま返す (ファイルの場所が入るので、語の一覧には書けない)。",
+   "parts": ["goal-public-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#goal-roadmap"]
+}

@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "projects",
+  "title": "プロジェクト",
+  "about": "見ているリポジトリの進み具合です。",
+  "needs": [{ "part": "project-list", "why": "どのリポジトリが動いていて、どこが失敗しているかを見るためです。" }],
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "part", "part": "project-add" },
+    { "type": "part", "part": "project-list", "on": { "open": { "go": "project", "with": { "id": "{$event.id}" } } } }
+  ]
+}

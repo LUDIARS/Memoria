@@ -1,0 +1,104 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "book-finds",
+ "title": "新刊と薦める本",
+ "address": "#book-finds",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"book-release-list","why":"好きな著者の新刊を見逃さないようにします。"},{"part":"book-suggestion-list","why":"次に読む本を見つけます。"}],
+ "parts": ["book-release-list","book-suggestion-list"],
+ "reads": [
+  {
+   "op": "books.releases",
+   "level": "read",
+   "about": "見ている著者とシリーズの新刊",
+   "route": "GET /api/books/new-releases",
+   "input": {},
+   "output": {
+    "newReleases[].authors": {"type":"array","text":"文字の並び","required":true},
+    "newReleases[].coverUrl": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "newReleases[].id": {"type":"integer","text":"整数","required":true},
+    "newReleases[].publishedOn": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "newReleases[].title": {"type":"string","text":"文字","required":true},
+    "newReleases[].url": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "newReleases[].watchValue": {"type":"string","text":"文字","required":true},
+    "watchTargets": {"type":"array","text":"並び","required":true},
+    "watchTargets[].bookCount": {"type":"integer","text":"整数","required":true},
+    "watchTargets[].kind": {"type":"string","enum":["author","series"],"text":"`author` `series`","required":true},
+    "watchTargets[].value": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["新刊はまだありません。"],
+   "errors": {},
+   "parts": ["book-release-list"]
+  },
+  {
+   "op": "books.suggestions",
+   "level": "read",
+   "about": "薦める本",
+   "route": "GET /api/books/suggestions",
+   "input": {},
+   "output": {
+    "suggestions[].authors": {"type":"array","text":"文字の並び","required":true},
+    "suggestions[].coverUrl": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "suggestions[].id": {"type":"integer","text":"整数","required":true},
+    "suggestions[].origin": {"type":"string","enum":["llm","rakuten_ranking","google_rating"],"text":"`llm` `rakuten_ranking` `google_rating`","required":true},
+    "suggestions[].rating": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "suggestions[].reason": {"type":"string","text":"文字","required":true},
+    "suggestions[].title": {"type":"string","text":"文字","required":true},
+    "suggestions[].url": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["「おすすめを作る」を押すと、本棚の傾向から選びます。"],
+   "errors": {},
+   "parts": ["book-suggestion-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "books.check-releases",
+   "level": "write",
+   "about": "いま新刊を探す",
+   "route": "POST /api/books/new-releases/check",
+   "input": {},
+   "confirm": false,
+   "output": {"result.checkedTargets":{"type":"integer","text":"整数","required":true},"result.errors":{"type":"array","text":"文字の並び","required":true},"result.found":{"type":"array","text":"並び","required":true}},
+   "errors": {"新刊チェックが実行中です":"いま、新刊を探しています。終わるまで待ってください。","stopping":"Memoria を終わらせている所です。動き出してから、もう一度試してください。"},
+   "parts": ["book-release-list"]
+  },
+  {
+   "op": "books.hide-release",
+   "level": "write",
+   "about": "新刊を見た印を付けて、一覧から下げる",
+   "route": "POST /api/books/new-releases/{id}/dismiss",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid release id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。"},
+   "parts": ["book-release-list"]
+  },
+  {
+   "op": "books.make-suggestions",
+   "level": "write",
+   "about": "本棚の傾向から、薦める本を選び直す",
+   "route": "POST /api/books/suggestions/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {"result.errors":{"type":"array","text":"文字の並び","required":true},"result.suggestions":{"type":"array","text":"並び","required":true}},
+   "errors": {"サジェスト生成が実行中です":"いま、薦める本を選んでいます。終わるまで待ってください。","stopping":"Memoria を終わらせている所です。動き出してから、もう一度試してください。"},
+   "parts": ["book-suggestion-list"]
+  },
+  {
+   "op": "books.hide-suggestion",
+   "level": "write",
+   "about": "薦められた本を断り、もう出さない",
+   "route": "POST /api/books/suggestions/{id}/dismiss",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid suggestion id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。"},
+   "note": "同じ題名の本は、この後も薦めなくなる。戻す口は無い。",
+   "parts": ["book-suggestion-list"]
+  }
+ ],
+ "links": ["#books"]
+}

@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-rain",
+  "title": "自宅とよく行く所の雨",
+  "words": { "source": { "rule": "ルールの判断", "llm": "AI の判断" } },
+  "body": [
+    { "type": "text", "value": "自宅と、その曜日によく行く場所の雨を、いくつもの予報サイトで確かめます。", "tone": "soft" },
+    {
+      "type": "action",
+      "label": "雨を確かめる",
+      "op": "weather.check-rain",
+      "look": "main",
+      "done": "確かめました。",
+      "show": [
+        {
+          "type": "text",
+          "value": [{ "when": { "path": "$result.anyRain", "is": true }, "value": "雨の予報がある所があります。" }, "どこも雨の予報はありません。"],
+          "tone": [{ "when": { "path": "$result.anyRain", "is": true }, "value": "warn" }, "good"]
+        },
+        {
+          "type": "list",
+          "from": "$result.entries",
+          "key": "place",
+          "empty": "確かめる場所がありません。作業場所に自宅を登録してください。",
+          "title": "{place}",
+          "badges": [
+            { "value": "雨", "tone": "warn", "when": { "path": "willRain", "is": true } },
+            { "value": "雨なし", "tone": "good", "when": { "path": "willRain", "is": false } },
+            { "value": "{source|words:source}" },
+            { "value": "確かめ待ち", "tone": "accent", "when": { "path": "status", "is": "pending_review" } }
+          ],
+          "lines": [
+            { "value": "{onsetHour|time} ごろから。{votesAtOnset.total} 個の予報のうち {votesAtOnset.rain} 個が雨", "when": { "path": "onsetHour", "empty": false } },
+            { "value": "降水確率 {popAtOnset}%", "when": { "path": "popAtOnset", "empty": false } },
+            "{rationale}",
+            "{sourcesUsed} サイトを使い、{sourcesFailed} サイトは読めませんでした"
+          ]
+        }
+      ]
+    }
+  ]
+}

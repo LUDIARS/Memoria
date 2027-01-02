@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "task",
+  "title": "タスクを直す",
+  "about": "タスク 1 つの中身、期日、進み具合を変えます。",
+  "needs": [{ "part": "task-edit", "why": "タスク 1 つを直し、終わらせるためです。" }],
+  "state": { "id": "", "status": "" },
+  "body": [
+    { "type": "link", "label": "タスクへ戻る", "go": "tasks" },
+    { "type": "part", "part": "task-edit", "with": { "id": "{$state.id}", "status": "{$state.status}" }, "on": { "closed": { "go": "tasks" } } }
+  ]
+}

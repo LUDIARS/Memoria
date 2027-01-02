@@ -1,0 +1,53 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "packets",
+ "title": "通信の記録",
+ "about": "この PC が、どことどれだけ通信したかを見ます。Memoria は記録を読むだけで、取り始めたり止めたりはしません。",
+ "address": "#packets",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"packet-traffic","why":"この PC が、見慣れない相手とつながっていないかを見ます。"}],
+ "parts": ["packet-row-list","packet-traffic"],
+ "reads": [
+  {
+   "op": "packets.summary",
+   "level": "read",
+   "about": "この PC が、どことどれだけ通信したか",
+   "route": "GET /api/packet-monitor/summary",
+   "input": {"top_n":{"type":"integer","required":false,"from":["200"]},"since_minutes":{"type":"integer","required":false,"from":["{$state.minutes|num}"]}},
+   "output": {
+    "adapters": {"type":"array","text":"並び","required":true},
+    "adapters[].adapter": {"type":"string","text":"文字","required":false},
+    "adapters[].adapter_index": {"type":"integer","text":"整数","required":true},
+    "adapters[].alias": {"type":"string","text":"文字","required":false},
+    "adapters[].inbound[].friendly_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "adapters[].inbound[].is_localhost": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].inbound[].key": {"type":"string","text":"文字","required":true},
+    "adapters[].inbound[].registered": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].inbound[].total_count": {"type":"integer","text":"整数","required":true},
+    "adapters[].inbound[].unique_ips": {"type":"integer","text":"整数","required":true},
+    "adapters[].local_ips": {"type":"array","text":"文字の並び","required":true},
+    "adapters[].outbound[].friendly_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "adapters[].outbound[].is_localhost": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].outbound[].key": {"type":"string","text":"文字","required":true},
+    "adapters[].outbound[].registered": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].outbound[].total_count": {"type":"integer","text":"整数","required":true},
+    "adapters[].outbound[].unique_ips": {"type":"integer","text":"整数","required":true},
+    "adapters[].packet_counts.inbound": {"type":"integer","text":"整数","required":true},
+    "adapters[].packet_counts.off_adapter": {"type":"integer","text":"整数","required":true},
+    "adapters[].packet_counts.outbound": {"type":"integer","text":"整数","required":true},
+    "adapters[].packet_counts.self_loop": {"type":"integer","text":"整数","required":true},
+    "available": {"type":"boolean","text":"真偽","required":true},
+    "generated_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "reason": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["記録のある差し込み口がありません。","当てはまる相手はありません。"],
+   "errors": {},
+   "note": "top_n は 200 まで。since_minutes を渡さなければ、記録の全部を数える。",
+   "parts": ["packet-traffic"]
+  }
+ ],
+ "acts": [],
+ "links": ["#endpoints","#packet-processes","#packet-target","#packets","#settings-doc"]
+}

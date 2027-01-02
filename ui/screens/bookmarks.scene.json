@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "bookmarks",
+  "title": "ブックマーク",
+  "about": "保存したページを探して開きます。",
+  "needs": [{ "part": "bookmark-list", "why": "前に読んだページを、言葉やカテゴリで見つけるためです。" }],
+  "state": { "category": "", "q": "", "sort": "created_desc", "offset": "" },
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "part", "part": "bookmark-add" },
+    {
+      "type": "part",
+      "part": "bookmark-list",
+      "with": { "category": "{$state.category}", "q": "{$state.q}", "sort": "{$state.sort}", "offset": "{$state.offset}" },
+      "on": {
+        "look": { "go": "bookmarks", "with": { "category": "{$event.category}", "q": "{$event.q}", "sort": "{$event.sort}", "offset": "{$event.offset}" } },
+        "open": { "go": "bookmark", "with": { "id": "{$event.id}" } }
+      }
+    },
+    {
+      "type": "fold",
+      "title": "書き出しと取り込み",
+      "body": [
+        { "type": "text", "value": "ブックマークを JSON のファイルにして受け取り、別の Memoria に取り込めます。もうある URL は飛ばします。" },
+        { "type": "link", "label": "今の画面で書き出す、取り込む", "screen": "/ui/database/bookmarks" }
+      ]
+    },
+    { "type": "fold", "title": "ページの集め方", "body": [{ "type": "part", "part": "bookmark-help" }] }
+  ]
+}

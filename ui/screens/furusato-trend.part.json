@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-trend",
+  "title": "記録した寄付の移り変わり",
+  "reads": {"trend": {"op": "furusato.trends", "input": {"limit": 500}}},
+  "body": [
+    {
+      "type": "custom",
+      "draw": "lines",
+      "with": {"rows": "{$reads.trend.points}", "time": "at", "value": "value", "by": "series", "names": {"furusato_donation_yen": "寄付"}, "unit": " 円", "label": "記録した寄付"},
+      "when": {"path": "$reads.trend.points", "empty": false}
+    },
+    {
+      "type": "fold",
+      "title": "数で見る",
+      "body": [
+        {
+          "type": "table",
+          "from": "$reads.trend.points",
+          "key": "at",
+          "empty": "まだありません。",
+          "columns": [{"label": "記録した時", "value": "{at|datetime}"}, {"label": "額 (円)", "value": "{value|number}"}]
+        }
+      ]
+    },
+    {"type": "text", "value": "1 点が、記録した 1 件の額です。消した返礼品の分も残ります。", "tone": "soft"}
+  ]
+}

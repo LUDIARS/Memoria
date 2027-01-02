@@ -1,0 +1,46 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "trend-topics",
+ "title": "世の中のトレンド",
+ "about": "トレンドは Tendentia が集めています。ここでは、ジャンルごとの注目だけを出します。",
+ "address": "#trend-topics",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"trend-topic-summary","why":"いま世の中で何が話題かを、ジャンルごとに知ります。"}],
+ "parts": ["trend-topic-summary"],
+ "reads": [
+  {
+   "op": "trend-topic.summary",
+   "level": "read",
+   "about": "Tendentia が集めたトレンドの、ジャンルごとの注目",
+   "route": "GET /api/tendentia/summary",
+   "input": {},
+   "output": {
+    "available": {"type":"boolean","text":"真偽","required":true},
+    "openUrl": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "reason": {"type":"string","text":"文字","required":false},
+    "summary.crossHits[].sourceNames": {"type":"array","text":"文字の並び","required":false},
+    "summary.crossHits[].title": {"type":"string","text":"文字","required":false},
+    "summary.genres[].genre": {"type":"string","text":"文字","required":false},
+    "summary.genres[].highlights[].rank": {"type":"number","text":"数","required":false},
+    "summary.genres[].highlights[].reasons": {"type":"array","text":"文字の並び","required":false},
+    "summary.genres[].highlights[].sourceName": {"type":"string","text":"文字","required":false},
+    "summary.genres[].highlights[].title": {"type":"string","text":"文字","required":false},
+    "summary.genres[].highlights[].url": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "summary.genres[].label": {"type":"string","text":"文字","required":false},
+    "summary.lastCrawledAt": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["ありません。","いまは、新しく出た物も、急に上がった物もありません。"],
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "Tendentia につながらない時も 200 で、available が偽になり、reason に理由の文が入る。reasons は cross、new、up のほかの語も、そのまま通る。",
+   "parts": ["trend-topic-summary"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-ai"]
+}

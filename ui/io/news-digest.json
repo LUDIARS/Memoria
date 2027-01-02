@@ -1,0 +1,67 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "news-digest",
+ "title": "今日のニュースのまとめ",
+ "about": "最近の上位の記事を、AI がまとめた文です。",
+ "address": "#news-digest",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"news-digest","why":"今日、何が話題かを短い文で知ります。"}],
+ "parts": ["news-digest","news-refresh"],
+ "reads": [
+  {
+   "op": "news.digest",
+   "level": "read",
+   "about": "いちばん新しいダイジェスト",
+   "route": "GET /api/rss/digest",
+   "input": {},
+   "output": {"digest":{"type":["object","null"],"text":"組 (空あり)","required":true},"digest.content":{"type":"string","text":"文字","required":false},"digest.date":{"type":"string","text":"文字","required":false}},
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "content は Markdown。article_ids は JSON の文字。今日の物とは限らない。",
+   "parts": ["news-digest"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "news.refresh-all",
+   "level": "write",
+   "about": "全部のフィードを今すぐ取りに行く",
+   "route": "POST /api/rss/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "feeds": {"type":"integer","text":"整数","required":true},
+    "newArticles": {"type":"integer","text":"整数","required":true},
+    "scored": {"type":"integer","text":"整数","required":true},
+    "skipped": {"type":"boolean","text":"真偽","required":false}
+   },
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "ほかの取得が動いている時は、断らずに skipped が真で返る。",
+   "parts": ["news-refresh"]
+  },
+  {
+   "op": "news.digest-make",
+   "level": "write",
+   "about": "最近の上位の記事から、今日のダイジェストを AI に書かせる",
+   "route": "POST /api/rss/digest",
+   "input": {},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "ダイジェストの素材になる記事がありません": "まとめる元になる記事がありません。先に、フィードを登録して更新してください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "今日の分がもうあれば書き換える。答えは書き終えてから返る (1 分半まで)。AI が答えない時は、理由の無い 500 になる。",
+   "parts": ["news-digest"]
+  }
+ ],
+ "links": ["#hub-news"]
+}

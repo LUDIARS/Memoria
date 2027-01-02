@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-release-list",
+  "title": "見ている著者とシリーズの新刊",
+  "reads": {"found": {"op": "books.releases"}},
+  "words": {"kind": {"author": "著者", "series": "シリーズ"}},
+  "body": [
+    {
+      "type": "action",
+      "label": "いま新刊を探す",
+      "op": "books.check-releases",
+      "done": "{$result.result.checkedTargets} 件の著者とシリーズを調べて、新刊が {$result.result.found|count} 冊ありました。調べられなかった物は {$result.result.errors|count} 件です。"
+    },
+    {"type": "text", "value": "本に評価を付けると、その著者とシリーズの新刊を見に行きます。", "tone": "soft", "when": {"path": "$reads.found.watchTargets", "empty": true}},
+    {
+      "type": "fold",
+      "title": "見ている著者とシリーズ",
+      "body": [
+        {
+          "type": "table",
+          "from": "$reads.found.watchTargets",
+          "key": "value",
+          "columns": [{"label": "名前", "value": "{value}"}, {"label": "種類", "value": "{kind|words:kind}"}, {"label": "本棚の冊数", "value": "{bookCount}"}]
+        }
+      ],
+      "when": {"path": "$reads.found.watchTargets", "empty": false}
+    },
+    {
+      "type": "list",
+      "from": "$reads.found.newReleases",
+      "key": "id",
+      "empty": "新刊はまだありません。",
+      "title": "{title}",
+      "lines": ["{authors|join|or:著者は分かりません}", {"value": "{publishedOn} 発売", "when": {"path": "publishedOn", "empty": false}}, "「{watchValue}」の新刊"],
+      "body": [
+        {"type": "custom", "draw": "book-cover", "with": {"url": "{coverUrl}", "title": "{title}"}, "when": {"path": "coverUrl", "empty": false}},
+        {
+          "type": "row",
+          "body": [
+            {"type": "link", "label": "詳しく見る", "to": "{url}", "when": {"path": "url", "empty": false}},
+            {"type": "action", "label": "見た", "op": "books.hide-release", "input": {"id": "{id}"}, "done": "一覧から下げました。"}
+          ]
+        }
+      ]
+    }
+  ]
+}

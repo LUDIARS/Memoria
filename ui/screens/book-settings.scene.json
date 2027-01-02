@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "book-settings",
+  "title": "本の設定",
+  "needs": [{"part": "book-settings", "why": "いつ新刊を見に行き、どの評価から手がかりにするかを決めます。"}, {"part": "book-import", "why": "ほかで付けていた記録を、打ち直さずに入れます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "本棚", "go": "books"}]},
+    {"type": "section", "title": "新刊と薦める本", "body": [{"type": "part", "part": "book-settings"}]},
+    {"type": "section", "title": "本を探す所", "body": [{"type": "part", "part": "book-sources"}]},
+    {"type": "section", "title": "欠けた情報", "body": [{"type": "part", "part": "book-fill"}]},
+    {"type": "section", "title": "読んだ本の記録を取り込む", "body": [{"type": "part", "part": "book-import"}]}
+  ]
+}

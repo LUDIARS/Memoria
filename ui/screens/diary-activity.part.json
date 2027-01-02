@@ -1,0 +1,54 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-activity",
+  "title": "この日の開発の記録",
+  "props": { "date": { "type": "text" } },
+  "state": { "offset": "0" },
+  "reads": { "activity": { "op": "log-events.list", "input": { "date": "{$props.date}", "limit": 100, "offset": "{$state.offset|num}" } } },
+  "words": {
+    "actKind": {
+      "git_commit": "コミット",
+      "claude_code_prompt": "Claude Code への指示",
+      "gemini_prompt": "Gemini への指示",
+      "codex_prompt": "Codex への指示",
+      "task_created": "タスクを足した",
+      "task_done": "タスクを終えた",
+      "task_updated": "タスクを直した",
+      "discord_message": "Discord の投稿",
+      "discord_presence": "Discord の様子",
+      "discord_voice": "Discord の通話",
+      "discord_reaction": "Discord の反応"
+    }
+  },
+  "body": [
+    { "type": "text", "value": "全部で {$reads.activity.total|number} 件です。新しい順に、100 件ずつ出します。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.activity.items",
+      "key": "id",
+      "title": "{content|truncate:240|or:中身の記録なし}",
+      "empty": "この日の記録はありません。",
+      "badges": [{ "value": "{kind|words:actKind}", "tone": "soft" }],
+      "lines": [{ "value": "{occurred_at|time}・{source} {ref_id|truncate:12}", "tone": "soft" }]
+    },
+    {
+      "type": "filter",
+      "state": "offset",
+      "label": "出す所",
+      "as": "select",
+      "options": [
+        { "value": "0", "label": "1 件目から" },
+        { "value": "100", "label": "101 件目から" },
+        { "value": "200", "label": "201 件目から" },
+        { "value": "300", "label": "301 件目から" },
+        { "value": "400", "label": "401 件目から" },
+        { "value": "500", "label": "501 件目から" },
+        { "value": "600", "label": "601 件目から" },
+        { "value": "700", "label": "701 件目から" },
+        { "value": "800", "label": "801 件目から" },
+        { "value": "900", "label": "901 件目から" }
+      ]
+    }
+  ]
+}

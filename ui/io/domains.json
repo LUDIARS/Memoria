@@ -1,0 +1,65 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "domains",
+ "title": "サイトの辞書",
+ "about": "よく見るサイトが何のサイトかを覚えておきます。",
+ "address": "#domains",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"domain-list","why":"見ているサイトが何の物かを確かめるためです。"}],
+ "parts": ["domain-add","domain-list"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "サイトごとの分類と、開いた回数",
+   "route": "GET /api/domains",
+   "input": {"q":{"type":"string","required":false,"from":["{$state.q}"]}},
+   "output": {
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].domain": {"type":"string","text":"文字","required":true},
+    "items[].domain_private": {"type":"integer","text":"整数","required":true},
+    "items[].kind": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].site_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].visits_today": {"type":"integer","text":"整数","required":true},
+    "items[].visits_week": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["当てはまるサイトはありません。開いた記録ができると、自動で足されます。"],
+   "errors": {},
+   "note": "500 件まで。今日よく開いた順。",
+   "parts": ["domain-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "domains.add-url",
+   "level": "write",
+   "about": "URL かホスト名を辞書に足し、AI に分類させる",
+   "route": "POST /api/domains/from-url",
+   "input": {"url":{"type":"string","required":true,"from":["入力欄「URL かホスト名」"]}},
+   "confirm": false,
+   "output": {"domain":{"type":"string","text":"文字","required":true},"duplicate":{"type":"boolean","text":"真偽","required":true}},
+   "errors": {
+    "url required": "URL かホスト名を入れてください。",
+    "invalid url: Invalid URL": "URL かホスト名が正しくありません。",
+    "url or hostname required": "URL かホスト名を入れてください。",
+    "localhost / loopback はスキップされます": "Memoria を動かしている PC の番地は、サイトの辞書に入れられません。"
+   },
+   "parts": ["domain-add"]
+  },
+  {
+   "op": "domains.classify-visited",
+   "level": "write",
+   "about": "開いた事があって辞書に無いサイトを、全部 AI に分類させる",
+   "route": "POST /api/domains/recatalog-all",
+   "input": {"force":{"type":"boolean","required":false,"from":["false"]}},
+   "confirm": true,
+   "output": {"queued":{"type":"integer","text":"整数","required":true},"skipped_existing":{"type":"integer","text":"整数","required":true}},
+   "errors": {},
+   "parts": ["domain-add"]
+  }
+ ],
+ "links": ["#domain","#hub-database"]
+}

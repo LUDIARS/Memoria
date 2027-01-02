@@ -1,0 +1,66 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "app-detail",
+ "title": "アプリ",
+ "about": "アプリ 1 つの名前、種類、説明を直します。",
+ "address": "#app-detail",
+ "menu": false,
+ "own": false,
+ "state": {"process":""},
+ "needs": [{"part":"app-edit","why":"AI の分類が違う時に、直すためです。"}],
+ "parts": ["app-edit"],
+ "reads": [
+  {
+   "op": "apps.list",
+   "level": "read",
+   "about": "使ったアプリと、その分類",
+   "route": "GET /api/activity/applications",
+   "input": {},
+   "output": {
+    "items[].classified_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].kind": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].process_name": {"type":"string","text":"文字","required":true},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true}
+   },
+   "empty": ["このアプリは見つかりません。"],
+   "errors": {},
+   "note": "1000 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["app-edit"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "apps.edit",
+   "level": "write",
+   "about": "アプリの表示名、種類、説明を直す",
+   "route": "PATCH /api/activity/applications/{processName}",
+   "input": {
+    "name": {"type":"string","required":false,"from":["入力欄「表示する名前」"]},
+    "kind": {"type":"string","required":false,"from":["入力欄「種類」"]},
+    "description": {"type":"string","required":false,"from":["入力欄「説明」"]},
+    "process": {"type":"string","required":true,"from":["{process_name}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "空の文で送った欄は空になる。口は番地の名前をもう一度戻して読む。画面の口は、2 回包んで渡す。",
+   "parts": ["app-edit"]
+  },
+  {
+   "op": "apps.classify",
+   "level": "write",
+   "about": "AI に分類し直させ、終わるまで待つ",
+   "route": "POST /api/activity/applications/{processName}/classify-now",
+   "input": {"process":{"type":"string","required":true,"from":["{process_name}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"stopping":"Memoria を終わらせている所です。動き出してから、もう一度試してください。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "AI が失敗した時は、その理由がそのまま断りの語になるので、言い換え表に書けない。自分で直した欄は変わらない。口は番地の名前をもう一度戻して読む。画面の口は、2 回包んで渡す。",
+   "parts": ["app-edit"]
+  }
+ ],
+ "links": ["#apps"]
+}

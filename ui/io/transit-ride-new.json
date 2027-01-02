@@ -1,0 +1,36 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "transit-ride-new",
+ "title": "乗車を記録する",
+ "address": "#transit-ride-new",
+ "menu": false,
+ "own": false,
+ "state": {"from":"","to":""},
+ "needs": [{"part":"transit-ride-new","why":"GPS で拾えなかった乗車も残します。"}],
+ "parts": ["transit-ride-new"],
+ "reads": [],
+ "acts": [
+  {
+   "op": "transit-rides.add",
+   "level": "write",
+   "about": "乗車を記録する",
+   "route": "POST /api/transit/rides",
+   "input": {
+    "from_station": {"type":"string","required":true,"from":["入力欄「出発の駅」"]},
+    "to_station": {"type":"string","required":true,"from":["入力欄「到着の駅」"]},
+    "line_name": {"type":"string","required":false,"from":["入力欄「路線」"]},
+    "train_type": {"type":"string","required":false,"from":["入力欄「種別」"]},
+    "departure_at": {"type":"string","description":"ISO 8601 の時刻","required":false,"from":["入力欄「出発の時刻」"]},
+    "arrival_at": {"type":"string","description":"ISO 8601 の時刻","required":false,"from":["入力欄「到着の時刻」"]},
+    "fare_yen": {"type":"integer","required":false,"from":["入力欄「運賃 (円)」"]},
+    "duration_min": {"type":"integer","required":false,"from":["入力欄「かかった時間 (分)」"]},
+    "notes": {"type":"string","required":false,"from":["入力欄「メモ」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"from_station / to_station required":"出発の駅と到着の駅を入れてください。"},
+   "parts": ["transit-ride-new"]
+  }
+ ],
+ "links": ["#transit-rides"]
+}

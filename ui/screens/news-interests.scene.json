@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-interests",
+  "title": "興味のテーマ",
+  "about": "AI が記事を採点する時の、あなたの好みです。",
+  "needs": [{ "part": "news-interest-add", "why": "見たい記事を言葉で伝えます。" }, { "part": "news-interest-list", "why": "いま何を好みとして採点しているかを確かめます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" }, { "type": "part", "part": "news-refresh" }] },
+    { "type": "section", "title": "テーマを足す", "body": [{ "type": "part", "part": "news-interest-add" }] },
+    { "type": "section", "title": "いまのテーマ", "body": [{ "type": "part", "part": "news-interest-list" }] }
+  ]
+}

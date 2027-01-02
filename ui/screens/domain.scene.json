@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "domain",
+  "title": "サイト",
+  "about": "サイト 1 つの説明と、開いた回数です。",
+  "needs": [{ "part": "domain-view", "why": "どれだけ開いているかを見るためです。" }, { "part": "domain-edit", "why": "AI の説明が違う時に、直すためです。" }],
+  "state": { "domain": "" },
+  "body": [
+    { "type": "link", "label": "サイトの辞書へ戻る", "go": "domains" },
+    { "type": "part", "part": "domain-view", "with": { "domain": "{$state.domain}" } },
+    { "type": "part", "part": "domain-edit", "with": { "domain": "{$state.domain}" }, "on": { "removed": { "go": "domains" } } }
+  ]
+}

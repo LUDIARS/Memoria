@@ -1,0 +1,80 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "diary",
+ "title": "日記",
+ "about": "1 日の終わりに、その日の記録を AI が文にまとめます。毎日 0 時 5 分に、前の日の分を自動で作ります。",
+ "address": "#diary",
+ "menu": true,
+ "own": false,
+ "state": {"month":""},
+ "needs": [{"part":"diary-open","why":"読みたい日をすぐに開きます。"},{"part":"diary-days","why":"どの日に日記があるかを見て、選びます。"},{"part":"diary-weeks","why":"1 週間のまとめを選びます。"}],
+ "parts": ["diary-calendar","diary-days","diary-open","diary-weeks"],
+ "reads": [
+  {
+   "op": "diary.month",
+   "level": "read",
+   "about": "ひと月の、日記の行がある日",
+   "route": "GET /api/diary",
+   "input": {"month":{"type":"string","maxLength":7,"required":false,"from":["{$props.month}"]}},
+   "output": {
+    "items[].date": {"type":"string","text":"文字","required":true},
+    "items[].notes": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].work_content": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].work_minutes": {"type":["integer","null"],"text":"整数 (空あり)","required":true},
+    "month": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この月の日記はまだありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "month が無いか、形が違えば今月。メモだけの日も pending になる (書いている途中の日と見分ける欄が無い)。",
+   "parts": ["diary-days"]
+  },
+  {
+   "op": "diary-week.list",
+   "level": "read",
+   "about": "ひと月の週報",
+   "route": "GET /api/weekly",
+   "input": {"month":{"type":"string","maxLength":7,"required":false,"from":["{$props.month}"]}},
+   "output": {
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].week_end": {"type":"string","text":"文字","required":true},
+    "items[].week_start": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この月の週報はまだありません。毎週日曜の夜に自動で作ります。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "まだ作っていない週は返らない。月をまたぐ週は、始まりの月にだけ入る。",
+   "parts": ["diary-weeks"]
+  },
+  {
+   "op": "diary.calendar",
+   "level": "read",
+   "about": "ひと月の全部の日と週の、日記と週報の様子",
+   "route": "GET /api/diary/calendar?month=",
+   "planned": {"route":"GET /api/diary/calendar?month=","why":"今の口は、行のある日だけを返す。日記の無い日、曜日、週の番号、前と次の月、メモだけの日と書いている途中の日の見分けは、サーバの画面が組み立てている (`native/server/src/ui/diary/month_view.cpp`)。"},
+   "input": {"month":{"type":"string","maxLength":7,"required":false,"from":["{$props.month}"]}},
+   "output": {
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].day": {"type":"integer","text":"整数","required":true},
+    "days[].isFuture": {"type":"boolean","text":"真偽","required":true},
+    "days[].isToday": {"type":"boolean","text":"真偽","required":true},
+    "days[].state": {"type":"string","enum":["none","memo","writing","done","error"],"text":"`none` `memo` `writing` `done` `error`","required":true},
+    "days[].weekday": {"type":"string","text":"文字","required":true},
+    "next": {"type":"string","text":"文字","required":true},
+    "previous": {"type":"string","text":"文字","required":true},
+    "today": {"type":"string","text":"文字","required":true},
+    "weeks[].number": {"type":"integer","text":"整数","required":true},
+    "weeks[].state": {"type":"string","enum":["none","writing","done","error"],"text":"`none` `writing` `done` `error`","required":true},
+    "weeks[].week_end": {"type":"string","text":"文字","required":true},
+    "weeks[].week_start": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["日がありません。","週がありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "month が無ければ今月。weeks は、前の月から続く週も入れる。",
+   "parts": ["diary-calendar"]
+  }
+ ],
+ "acts": [],
+ "links": ["#diary","#diary-ai-notes","#diary-day","#diary-week","#settings-profile"]
+}

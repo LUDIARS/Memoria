@@ -1,0 +1,56 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "log-digs",
+ "title": "ディグ",
+ "about": "その日にディグで調べた事です。",
+ "address": "#log-digs",
+ "menu": false,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"log-digs","why":"調べた答えを、もう一度読むためです。"}],
+ "parts": ["log-day-pick","log-digs"],
+ "reads": [
+  {
+   "op": "log-days.show",
+   "level": "read",
+   "about": "ログで見る日の前後と、選べる日",
+   "route": "GET /api/worklog/days",
+   "planned": {"route":"GET /api/worklog/days","why":"今は C++ の画面 (ui/parts.cpp の day_bar) が、前の日、次の日、今日を計算している。宣言では日付を計算できない。"},
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "days": {"type":"array","text":"並び","required":true},
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].label": {"type":"string","text":"文字","required":true},
+    "label": {"type":"string","text":"文字","required":true},
+    "next": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "previous": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
+   "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
+   "parts": ["log-day-pick"]
+  },
+  {
+   "op": "log-digs.list",
+   "level": "read",
+   "about": "その日に始めたディグ",
+   "route": "GET /api/diary/{date}/digs",
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].created_at": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].query": {"type":"string","text":"文字","required":true},
+    "items[].source_count": {"type":"integer","text":"整数","required":true},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].summary": {"type":"string","text":"文字","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["この日のディグはありません。"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "1 度に 200 件まで。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["log-digs"]
+  }
+ ],
+ "acts": [],
+ "links": ["#dig","#hub-worklog","#log-digs"]
+}

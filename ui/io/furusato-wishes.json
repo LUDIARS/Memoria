@@ -1,0 +1,73 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "furusato-wishes",
+ "title": "気になる返礼品",
+ "address": "#furusato-wishes",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"furusato-wish-list","why":"迷っている品を見比べ、寄付したら返礼品へ移します。"}],
+ "parts": ["furusato-wish-list"],
+ "reads": [
+  {
+   "op": "furusato-wishes.list",
+   "level": "read",
+   "about": "気になる返礼品",
+   "route": "GET /plugins/furusato-nozei/api/bookmarks",
+   "input": {},
+   "output": {
+    "bookmarks[].amount_yen": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "bookmarks[].id": {"type":"integer","text":"整数","required":true},
+    "bookmarks[].municipality": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "bookmarks[].product_name": {"type":"string","text":"文字","required":true},
+    "bookmarks[].status": {"type":"string","enum":["watching","donated","dismissed"],"text":"`watching` `donated` `dismissed`","required":true},
+    "bookmarks[].url": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["気になる品はありません。"],
+   "errors": {},
+   "parts": ["furusato-wish-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "furusato-wishes.donate",
+   "level": "write",
+   "about": "気になる品を寄付した事にして、返礼品へ移す",
+   "route": "PATCH /plugins/furusato-nozei/api/bookmarks/{id}",
+   "input": {
+    "amount_yen": {"type":"integer","required":true,"from":["入力欄「寄付した額 (円)」"]},
+    "id": {"type":"integer","required":true,"from":["{id}"]},
+    "status": {"type":"string","enum":["donated"],"required":true,"from":["donated"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","本文は JSON のオブジェクトで送ってください":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "年は、渡さなければ今年。続けて押しても、返礼品は 1 つしか作らない。",
+   "parts": ["furusato-wish-list"]
+  },
+  {
+   "op": "furusato-wishes.dismiss",
+   "level": "write",
+   "about": "気になる品を見送る",
+   "route": "PATCH /plugins/furusato-nozei/api/bookmarks/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]},"status":{"type":"string","enum":["dismissed"],"required":true,"from":["dismissed"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","本文は JSON のオブジェクトで送ってください":"送った中身を読めませんでした。画面を開き直してください。"},
+   "parts": ["furusato-wish-list"]
+  },
+  {
+   "op": "furusato-wishes.remove",
+   "level": "human",
+   "about": "気になる品を一覧から消す",
+   "route": "DELETE /plugins/furusato-nozei/api/bookmarks/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "note": "無い番号でも断らない。",
+   "parts": ["furusato-wish-list"]
+  }
+ ],
+ "links": ["#furusato"]
+}

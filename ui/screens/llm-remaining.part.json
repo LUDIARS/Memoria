@@ -1,0 +1,86 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-remaining",
+  "title": "契約の枠の使い具合",
+  "state": { "range": "1w" },
+  "reads": { "left": { "op": "llm.remaining", "input": { "range": "{$state.range}" } } },
+  "body": [
+    {
+      "type": "filter",
+      "state": "range",
+      "label": "長さ",
+      "options": [
+        { "value": "3m", "label": "3 か月" },
+        { "value": "1m", "label": "1 か月" },
+        { "value": "1w", "label": "1 週間" },
+        { "value": "1d", "label": "1 日" },
+        { "value": "1h", "label": "1 時間" }
+      ]
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "Claude",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.left.points",
+              "key": "ts",
+              "title": "{ts|seconds|datetime} の時点",
+              "where": { "path": "provider", "is": "claude-code" },
+              "sort": [{ "by": "ts", "down": true }],
+              "limit": 1,
+              "empty": "この期間の記録はありません。",
+              "badges": [{ "value": "{plan}", "tone": "soft", "when": { "path": "plan", "empty": false } }],
+              "lines": [
+                "週の枠: {usedWeeklyPct|number|or:分かりません} % を使用",
+                { "value": "{resetWeeklyAt|seconds|datetime} に元へ戻ります", "tone": "soft", "when": { "path": "resetWeeklyAt", "empty": false } },
+                "短い枠: {used5hPct|number|or:分かりません} % を使用",
+                { "value": "{reset5hAt|seconds|datetime} に元へ戻ります", "tone": "soft", "when": { "path": "reset5hAt", "empty": false } }
+              ]
+            },
+            {
+              "type": "custom",
+              "draw": "llm-remaining-chart",
+              "with": { "provider": "claude-code", "points": "{$reads.left.points}", "from": "{$reads.left.from}", "to": "{$reads.left.to}" }
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "Codex",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.left.points",
+              "key": "ts",
+              "title": "{ts|seconds|datetime} の時点",
+              "where": { "path": "provider", "is": "codex-cli" },
+              "sort": [{ "by": "ts", "down": true }],
+              "limit": 1,
+              "empty": "この期間の記録はありません。",
+              "badges": [{ "value": "{plan}", "tone": "soft", "when": { "path": "plan", "empty": false } }],
+              "lines": [
+                "週の枠: {usedWeeklyPct|number|or:分かりません} % を使用",
+                { "value": "{resetWeeklyAt|seconds|datetime} に元へ戻ります", "tone": "soft", "when": { "path": "resetWeeklyAt", "empty": false } },
+                "短い枠: {used5hPct|number|or:分かりません} % を使用",
+                { "value": "{reset5hAt|seconds|datetime} に元へ戻ります", "tone": "soft", "when": { "path": "reset5hAt", "empty": false } }
+              ]
+            },
+            {
+              "type": "custom",
+              "draw": "llm-remaining-chart",
+              "with": { "provider": "codex-cli", "points": "{$reads.left.points}", "from": "{$reads.left.from}", "to": "{$reads.left.to}" }
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "100 % に着くと、枠が元へ戻るまで使えません。線の無い所は、記録がありません。", "tone": "soft" },
+    { "type": "link", "label": "始まりの日時を選んで見る (今の画面)", "screen": "/ui/llm" }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-sources",
+  "title": "本を探す所を選ぶ",
+  "reads": {"config": {"op": "books.config"}},
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "text", "value": "Google Books: 使う", "when": {"path": "$reads.config.sources.googleBooks", "is": true}},
+        {"type": "text", "value": "Google Books: 使わない", "tone": "soft", "when": {"path": "$reads.config.sources.googleBooks", "is": false}},
+        {
+          "type": "action",
+          "label": "Google Books を使わない",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": false, "openbd": "{$reads.config.sources.openbd}", "ndl": "{$reads.config.sources.ndl}", "rakuten": "{$reads.config.sources.rakuten}"}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.googleBooks", "is": true}
+        },
+        {
+          "type": "action",
+          "label": "Google Books を使う",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": true, "openbd": "{$reads.config.sources.openbd}", "ndl": "{$reads.config.sources.ndl}", "rakuten": "{$reads.config.sources.rakuten}"}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.googleBooks", "is": false}
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {"type": "text", "value": "openBD: 使う", "when": {"path": "$reads.config.sources.openbd", "is": true}},
+        {"type": "text", "value": "openBD: 使わない", "tone": "soft", "when": {"path": "$reads.config.sources.openbd", "is": false}},
+        {
+          "type": "action",
+          "label": "openBD を使わない",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": "{$reads.config.sources.googleBooks}", "openbd": false, "ndl": "{$reads.config.sources.ndl}", "rakuten": "{$reads.config.sources.rakuten}"}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.openbd", "is": true}
+        },
+        {
+          "type": "action",
+          "label": "openBD を使う",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": "{$reads.config.sources.googleBooks}", "openbd": true, "ndl": "{$reads.config.sources.ndl}", "rakuten": "{$reads.config.sources.rakuten}"}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.openbd", "is": false}
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {"type": "text", "value": "国会図書館サーチ: 使う", "when": {"path": "$reads.config.sources.ndl", "is": true}},
+        {"type": "text", "value": "国会図書館サーチ: 使わない", "tone": "soft", "when": {"path": "$reads.config.sources.ndl", "is": false}},
+        {
+          "type": "action",
+          "label": "国会図書館サーチ を使わない",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": "{$reads.config.sources.googleBooks}", "openbd": "{$reads.config.sources.openbd}", "ndl": false, "rakuten": "{$reads.config.sources.rakuten}"}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.ndl", "is": true}
+        },
+        {
+          "type": "action",
+          "label": "国会図書館サーチ を使う",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": "{$reads.config.sources.googleBooks}", "openbd": "{$reads.config.sources.openbd}", "ndl": true, "rakuten": "{$reads.config.sources.rakuten}"}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.ndl", "is": false}
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {"type": "text", "value": "楽天ブックス: 使う", "when": {"path": "$reads.config.sources.rakuten", "is": true}},
+        {"type": "text", "value": "楽天ブックス: 使わない", "tone": "soft", "when": {"path": "$reads.config.sources.rakuten", "is": false}},
+        {
+          "type": "action",
+          "label": "楽天ブックス を使わない",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": "{$reads.config.sources.googleBooks}", "openbd": "{$reads.config.sources.openbd}", "ndl": "{$reads.config.sources.ndl}", "rakuten": false}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.rakuten", "is": true}
+        },
+        {
+          "type": "action",
+          "label": "楽天ブックス を使う",
+          "op": "books.save-config",
+          "input": {
+            "defaultsVersion": "{$reads.config.defaultsVersion}",
+            "enabled": "{$reads.config.enabled}",
+            "weeklyDay": "{$reads.config.weeklyDay}",
+            "weeklyHour": "{$reads.config.weeklyHour}",
+            "watchMinRating": "{$reads.config.watchMinRating}",
+            "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+            "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+            "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+            "suggestionCount": "{$reads.config.suggestionCount}",
+            "sources": {"googleBooks": "{$reads.config.sources.googleBooks}", "openbd": "{$reads.config.sources.openbd}", "ndl": "{$reads.config.sources.ndl}", "rakuten": true}
+          },
+          "done": "変えました。",
+          "when": {"path": "$reads.config.sources.rakuten", "is": false}
+        }
+      ]
+    },
+    {"type": "text", "value": "楽天のアプリ ID は入っています ({$reads.config.rakutenApplicationId})。", "when": {"path": "$reads.config.rakutenApplicationId", "empty": false}},
+    {"type": "text", "value": "楽天のアプリ ID が無いので、楽天ブックスは使われません。", "tone": "soft", "when": {"path": "$reads.config.rakutenApplicationId", "empty": true}},
+    {"type": "link", "label": "アプリ ID を入れる (今の画面)", "screen": "/ui/books"}
+  ]
+}

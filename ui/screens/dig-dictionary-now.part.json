@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-dictionary-now",
+  "title": "この言葉の、いまの辞書の説明",
+  "props": { "term": { "type": "text" } },
+  "reads": { "found": { "op": "dict.list", "input": { "q": "{$props.term}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "id",
+      "title": "辞書にある説明: {definition|truncate:200|or:まだ書いてありません}",
+      "where": { "path": "term", "is": "{$props.term}" },
+      "empty": "この言葉は、まだ辞書にありません。"
+    }
+  ]
+}

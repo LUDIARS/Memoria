@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-doc",
+  "title": "手引き 1 つ",
+  "needs": [{"part": "setting-doc-view", "why": "手順を読みながら設定します。"}],
+  "state": {"key": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "手引きの一覧", "go": "settings-setup"}]},
+    {"type": "text", "value": "一覧から選んでください。", "tone": "soft", "when": {"path": "$state.key", "empty": true}},
+    {"type": "part", "part": "setting-doc-view", "with": {"key": "{$state.key}"}, "when": {"path": "$state.key", "empty": false}}
+  ]
+}

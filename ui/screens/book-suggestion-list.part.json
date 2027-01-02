@@ -1,0 +1,30 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-suggestion-list",
+  "title": "薦める本",
+  "reads": {"found": {"op": "books.suggestions"}},
+  "words": {"origin": {"llm": "AI のおすすめ", "rakuten_ranking": "楽天の売れ筋", "google_rating": "Google で高い評価"}},
+  "body": [
+    {"type": "action", "label": "おすすめを作る", "op": "books.make-suggestions", "done": "{$result.result.suggestions|count} 冊を選びました。調べられなかった物は {$result.result.errors|count} 件です。"},
+    {
+      "type": "list",
+      "from": "$reads.found.suggestions",
+      "key": "id",
+      "empty": "「おすすめを作る」を押すと、本棚の傾向から選びます。",
+      "title": "{title}",
+      "badges": [{"value": "{origin|words:origin}"}, {"value": "★{rating}", "when": [{"path": "rating", "empty": false}, {"path": "rating", "not": 0}]}],
+      "lines": ["{authors|join|or:著者は分かりません}", "{reason}"],
+      "body": [
+        {"type": "custom", "draw": "book-cover", "with": {"url": "{coverUrl}", "title": "{title}"}, "when": {"path": "coverUrl", "empty": false}},
+        {
+          "type": "row",
+          "body": [
+            {"type": "link", "label": "詳しく見る", "to": "{url}", "when": {"path": "url", "empty": false}},
+            {"type": "action", "label": "興味なし", "op": "books.hide-suggestion", "input": {"id": "{id}"}, "confirm": "「{title}」を下げます。同じ題名の本は、この後も薦めません。", "done": "下げました。"}
+          ]
+        }
+      ]
+    }
+  ]
+}

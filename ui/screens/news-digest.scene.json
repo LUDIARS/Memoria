@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-digest",
+  "title": "今日のニュースのまとめ",
+  "about": "最近の上位の記事を、AI がまとめた文です。",
+  "needs": [{ "part": "news-digest", "why": "今日、何が話題かを短い文で知ります。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" }, { "type": "part", "part": "news-refresh" }] },
+    { "type": "part", "part": "news-digest" }
+  ]
+}

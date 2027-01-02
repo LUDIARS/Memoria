@@ -1,0 +1,55 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "furusato-income",
+ "title": "年収と控除",
+ "address": "#furusato-income",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"furusato-income","why":"自分の上限の目安を出します。"}],
+ "parts": ["furusato-income"],
+ "reads": [
+  {
+   "op": "furusato-income.get",
+   "level": "read",
+   "about": "年収と家族、控除の上限の目安",
+   "route": "GET /plugins/furusato-nozei/api/settings",
+   "input": {},
+   "output": {
+    "limit.limitYen": {"type":"integer","text":"整数","required":true},
+    "limit.note": {"type":"string","text":"文字","required":true},
+    "settings.annual_income_yen": {"type":"integer","text":"整数","required":true},
+    "settings.dependents_general": {"type":"integer","text":"整数","required":true},
+    "settings.dependents_specific": {"type":"integer","text":"整数","required":true},
+    "settings.marital_status": {"type":"string","enum":["single","spouse_deduction"],"text":"`single` `spouse_deduction`","required":true},
+    "settings.other_deductions_yen": {"type":"integer","text":"整数","required":true},
+    "settings.social_insurance_rate": {"type":"number","text":"数","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["furusato-income"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "furusato-income.save",
+   "level": "write",
+   "about": "年収と家族を保存して、上限を計算し直す",
+   "route": "POST /plugins/furusato-nozei/api/settings",
+   "input": {
+    "annual_income_yen": {"type":"integer","required":false,"from":["入力欄「年収 (円)」"]},
+    "marital_status": {"type":"string","enum":["single","spouse_deduction"],"required":false,"from":["入力欄「配偶者控除」"]},
+    "dependents_general": {"type":"integer","required":false,"from":["入力欄「扶養している家族 (人)」"]},
+    "dependents_specific": {"type":"integer","required":false,"from":["入力欄「扶養している 19 歳から 22 歳の家族 (人)」"]},
+    "social_insurance_rate": {"type":"number","required":false,"from":["入力欄「社会保険料の割合」"]},
+    "other_deductions_yen": {"type":"integer","required":false,"from":["入力欄「そのほかの控除 (円)」"]}
+   },
+   "confirm": false,
+   "output": {"limit.limitYen":{"type":"integer","text":"整数","required":true}},
+   "errors": {"本文は JSON のオブジェクトで送ってください":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "社会保険料の割合は 0 から 0.3 に収める。",
+   "parts": ["furusato-income"]
+  }
+ ],
+ "links": ["#furusato"]
+}

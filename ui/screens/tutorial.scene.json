@@ -1,0 +1,92 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "tutorial",
+  "title": "はじめての Memoria",
+  "about": "はじめに決めておく事と、できる事を、6 枚で案内します。",
+  "needs": [{"part": "tutorial-steps", "why": "はじめに決める事を、順番に済ませます。"}],
+  "state": {"step": "1"},
+  "body": [
+    {"type": "part", "part": "tutorial-steps", "with": {"step": "{$state.step}"}, "on": {"pick": {"go": "tutorial", "with": {"step": "{$event.step}"}}}},
+    {
+      "type": "section",
+      "title": "通知の許可",
+      "body": [
+        {"type": "text", "value": "要約、日記、調べ物が終わった時に、ブラウザの通知で知らせます。登録すると、ブラウザが許可を聞きます。"},
+        {"type": "link", "label": "通知を受け取る端末を見る", "go": "settings-notices"},
+        {"type": "text", "value": "作業場所、食事の登録、地図は、使う時にブラウザが位置の許可を聞きます。1 日の軌跡は、iPhone の OwnTracks から届きます。使わなければ、位置は集めず、どこにも送りません。"}
+      ],
+      "when": {"path": "$state.step", "is": "1"}
+    },
+    {"type": "section", "title": "AI に自動でさせる事", "body": [{"type": "part", "part": "setting-auto"}], "when": {"path": "$state.step", "is": "2"}},
+    {"type": "section", "title": "Chrome 拡張", "body": [{"type": "part", "part": "tutorial-extension"}], "when": {"path": "$state.step", "is": "3"}},
+    {
+      "type": "section",
+      "title": "ノート",
+      "body": [{"type": "text", "value": "この端末に溜めたノートを、見て、書き直せます。AI の記事やブックマークも、ノートに入れられます。"}, {"type": "link", "label": "ノートを開く", "go": "notes"}],
+      "when": {"path": "$state.step", "is": "4"}
+    },
+    {"type": "section", "title": "iPhone の位置", "body": [{"type": "part", "part": "tutorial-location", "on": {"guide": {"go": "track-settings"}}}], "when": {"path": "$state.step", "is": "5"}},
+    {"type": "section", "title": "地図の鍵", "body": [{"type": "part", "part": "setting-maps"}], "when": {"path": "$state.step", "is": "5"}},
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "知識を集める",
+          "body": [
+            {"type": "link", "label": "ブックマーク", "go": "bookmarks"},
+            {"type": "text", "value": "拡張で保存したページと、AI の要約", "tone": "soft"},
+            {"type": "link", "label": "深く調べる", "go": "digs"},
+            {"type": "text", "value": "1 つの事を深く調べる", "tone": "soft"},
+            {"type": "link", "label": "辞書", "go": "dictionary"},
+            {"type": "text", "value": "調べ物で出会った言葉を溜める", "tone": "soft"},
+            {"type": "link", "label": "ノート", "go": "notes"},
+            {"type": "text", "value": "書き溜める場所", "tone": "soft"}
+          ]
+        },
+        {
+          "type": "section",
+          "title": "自分の動きを残す",
+          "body": [
+            {"type": "link", "label": "日記と週報", "go": "diary"},
+            {"type": "text", "value": "1 日と 1 週間を、AI が文章にまとめる", "tone": "soft"},
+            {"type": "link", "label": "傾向", "go": "trends"},
+            {"type": "text", "value": "よく見る分野と言葉の移り変わり", "tone": "soft"},
+            {"type": "link", "label": "タスク", "go": "tasks"},
+            {"type": "text", "value": "やる事。Actio と同じ物が見える", "tone": "soft"},
+            {"type": "link", "label": "ログ", "go": "hub-worklog"},
+            {"type": "text", "value": "予定、コード、ブラウジングなど 1 日の記録", "tone": "soft"}
+          ]
+        },
+        {
+          "type": "section",
+          "title": "場所とからだ",
+          "body": [
+            {"type": "link", "label": "軌跡", "go": "tracks"},
+            {"type": "text", "value": "1 日の動きを、地図 1 枚で見る", "tone": "soft"},
+            {"type": "link", "label": "食事", "go": "meals"},
+            {"type": "text", "value": "写真から、料理の名前とカロリーを推定する", "tone": "soft"},
+            {"type": "link", "label": "作業場所", "go": "workplaces"},
+            {"type": "text", "value": "家や図書館にいた時間を残す", "tone": "soft"}
+          ]
+        },
+        {
+          "type": "section",
+          "title": "AI に聞く",
+          "body": [
+            {"type": "link", "label": "おすすめ", "go": "recommend"},
+            {"type": "text", "value": "次に読むと面白そうな物を、AI が選ぶ", "tone": "soft"},
+            {"type": "link", "label": "ニュース", "go": "hub-news"},
+            {"type": "text", "value": "気になるサイトの新しい記事", "tone": "soft"},
+            {"type": "link", "label": "ドメイン", "go": "domains"},
+            {"type": "text", "value": "サイトが何の場所かを、AI が分類する", "tone": "soft"}
+          ]
+        }
+      ],
+      "when": {"path": "$state.step", "is": "6"}
+    },
+    {"type": "part", "part": "tutorial-finish"}
+  ]
+}

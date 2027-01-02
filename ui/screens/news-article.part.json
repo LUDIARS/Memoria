@@ -1,0 +1,60 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-article",
+  "title": "記事 1 つの中身と、できる事",
+  "about": "一覧の中に置く。読む物は持たない。",
+  "props": { "article": { "type": "object" } },
+  "words": { "kind": { "rss": "RSS", "hatena": "はてブ", "google_trends": "トレンド" } },
+  "body": [
+    { "type": "text", "value": "{$props.article.summary}", "when": { "path": "$props.article.summary", "empty": false } },
+    { "type": "text", "value": "AI の要約: {$props.article.ai_summary}", "tone": "accent", "when": { "path": "$props.article.ai_summary", "empty": false } },
+    { "type": "text", "value": "選んだ訳: {$props.article.ai_reason}", "tone": "soft", "when": { "path": "$props.article.ai_reason", "empty": false } },
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "記事を開く", "to": "{$props.article.url}" },
+        {
+          "type": "action",
+          "label": "スターを付ける",
+          "op": "news.article-star",
+          "input": { "id": "{$props.article.id}", "starred": true },
+          "done": "スターを付けました。",
+          "when": { "path": "$props.article.starred", "is": 0 }
+        },
+        {
+          "type": "action",
+          "label": "スターを外す",
+          "op": "news.article-star",
+          "input": { "id": "{$props.article.id}", "starred": false },
+          "done": "スターを外しました。",
+          "when": { "path": "$props.article.starred", "is": 1 }
+        },
+        {
+          "type": "action",
+          "label": "既読にする",
+          "op": "news.article-read",
+          "input": { "id": "{$props.article.id}", "read": true },
+          "done": "既読にしました。",
+          "when": { "path": "$props.article.read_at", "empty": true }
+        },
+        {
+          "type": "action",
+          "label": "未読に戻す",
+          "op": "news.article-read",
+          "input": { "id": "{$props.article.id}", "read": false },
+          "done": "未読に戻しました。",
+          "when": { "path": "$props.article.read_at", "empty": false }
+        },
+        { "type": "action", "label": "AI に要約させる", "op": "news.article-summarize", "input": { "id": "{$props.article.id}" }, "done": "要約しました。" },
+        {
+          "type": "action",
+          "label": "採点し直す",
+          "op": "news.article-score",
+          "input": { "id": "{$props.article.id}" },
+          "done": [{ "when": { "path": "$result.score", "empty": true }, "value": "採点できませんでした。興味のテーマがあるかと、AI の設定を確かめてください。" }, "採点しました。"]
+        }
+      ]
+    }
+  ]
+}

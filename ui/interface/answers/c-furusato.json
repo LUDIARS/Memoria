@@ -1,0 +1,299 @@
+{
+  "furusato.summary": {
+    "level": "read",
+    "about": "1 年の寄付の合計と、控除の上限の目安",
+    "route": "GET /plugins/furusato-nozei/api/summary",
+    "at": "native/server/src/furusato/planning_routes.cpp",
+    "input": {"year?": "integer"},
+    "output": {"year": "integer", "totalDonatedYen": "integer", "limitYen": "integer", "remainingYen": "integer", "years": ["integer"]},
+    "note": "年を渡さなければ今年。金額はどれも目安。"
+  },
+  "furusato-gifts.list": {
+    "level": "read",
+    "about": "記録した返礼品",
+    "route": "GET /plugins/furusato-nozei/api/gifts",
+    "at": "native/server/src/furusato/gift_routes.cpp",
+    "input": {"year?": "integer"},
+    "output": {
+      "gifts": [
+        {
+          "id": "integer",
+          "year": "integer",
+          "municipality": "text",
+          "product_name": "text",
+          "category?": "text?",
+          "amount_yen": "integer",
+          "donated_at?": "text?",
+          "expected_ship_start?": "text?",
+          "expected_ship_end?": "text?",
+          "arrived_at?": "text?",
+          "notified_at?": "text?",
+          "reminded_at?": "text?",
+          "source_url?": "text?",
+          "image_url?": "text?",
+          "memo?": "text?",
+          "created_at": "iso",
+          "updated_at": "iso"
+        }
+      ]
+    },
+    "note": "年を渡さなければ、全部の年を返す。"
+  },
+  "furusato-gifts.add": {
+    "level": "write",
+    "about": "寄付した返礼品を記録する",
+    "route": "POST /plugins/furusato-nozei/api/gifts",
+    "at": "native/server/src/furusato/gift_routes.cpp",
+    "input": {
+      "municipality": "text",
+      "product_name": "text",
+      "amount_yen": "integer",
+      "year?": "integer",
+      "category?": "text",
+      "donated_at?": "text",
+      "expected_ship_start?": "text",
+      "expected_ship_end?": "text"
+    },
+    "output": {
+      "ok": "flag",
+      "gift": {
+        "id": "integer",
+        "year": "integer",
+        "municipality": "text",
+        "product_name": "text",
+        "category?": "text?",
+        "amount_yen": "integer",
+        "donated_at?": "text?",
+        "expected_ship_start?": "text?",
+        "expected_ship_end?": "text?",
+        "arrived_at?": "text?",
+        "notified_at?": "text?",
+        "reminded_at?": "text?",
+        "source_url?": "text?",
+        "image_url?": "text?",
+        "memo?": "text?",
+        "created_at": "iso",
+        "updated_at": "iso"
+      }
+    },
+    "errors": ["municipality / product_name / amount_yen は必須", "本文は JSON のオブジェクトで送ってください"],
+    "note": "年と寄付した日は、渡さなければ今年と今日。"
+  },
+  "furusato-gifts.set-arrived": {
+    "level": "write",
+    "about": "返礼品が届いた日を入れる、消す",
+    "route": "PATCH /plugins/furusato-nozei/api/gifts/{id}",
+    "at": "native/server/src/furusato/gift_routes.cpp",
+    "input": {"id": "integer", "arrived_at": "text?"},
+    "output": {
+      "ok": "flag",
+      "gift": {
+        "id": "integer",
+        "year": "integer",
+        "municipality": "text",
+        "product_name": "text",
+        "category?": "text?",
+        "amount_yen": "integer",
+        "donated_at?": "text?",
+        "expected_ship_start?": "text?",
+        "expected_ship_end?": "text?",
+        "arrived_at?": "text?",
+        "notified_at?": "text?",
+        "reminded_at?": "text?",
+        "source_url?": "text?",
+        "image_url?": "text?",
+        "memo?": "text?",
+        "created_at": "iso",
+        "updated_at": "iso"
+      }
+    },
+    "errors": ["municipality / product_name は空にできません", "not found", "本文は JSON のオブジェクトで送ってください"]
+  },
+  "furusato-gifts.remove": {
+    "level": "human",
+    "about": "返礼品の記録を消す",
+    "route": "DELETE /plugins/furusato-nozei/api/gifts/{id}",
+    "at": "native/server/src/furusato/gift_routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "note": "無い番号でも断らない。寄付の移り変わりの記録は消えずに残る。"
+  },
+  "furusato-wishes.list": {
+    "level": "read",
+    "about": "気になる返礼品",
+    "route": "GET /plugins/furusato-nozei/api/bookmarks",
+    "at": "native/server/src/furusato/bookmark_routes.cpp",
+    "input": {"status?": "=watching|donated|dismissed"},
+    "output": {
+      "bookmarks": [
+        {
+          "id": "integer",
+          "site?": "text?",
+          "municipality?": "text?",
+          "product_name": "text",
+          "amount_yen?": "integer?",
+          "url": "text",
+          "image_url?": "text?",
+          "category?": "text?",
+          "memo?": "text?",
+          "status": "=watching|donated|dismissed",
+          "created_at": "iso",
+          "converted_gift_id?": "integer?"
+        }
+      ]
+    }
+  },
+  "furusato-wishes.donate": {
+    "level": "write",
+    "about": "気になる品を寄付した事にして、返礼品へ移す",
+    "route": "PATCH /plugins/furusato-nozei/api/bookmarks/{id}",
+    "at": "native/server/src/furusato/bookmark_routes.cpp",
+    "input": {"id": "integer", "status": "=donated", "amount_yen": "integer", "year?": "integer"},
+    "output": {
+      "ok": "flag",
+      "bookmark": {
+        "id": "integer",
+        "site?": "text?",
+        "municipality?": "text?",
+        "product_name": "text",
+        "amount_yen?": "integer?",
+        "url": "text",
+        "image_url?": "text?",
+        "category?": "text?",
+        "memo?": "text?",
+        "status": "=watching|donated|dismissed",
+        "created_at": "iso",
+        "converted_gift_id?": "integer?"
+      },
+      "gift?": {
+        "id": "integer",
+        "year": "integer",
+        "municipality": "text",
+        "product_name": "text",
+        "category?": "text?",
+        "amount_yen": "integer",
+        "donated_at?": "text?",
+        "expected_ship_start?": "text?",
+        "expected_ship_end?": "text?",
+        "arrived_at?": "text?",
+        "notified_at?": "text?",
+        "reminded_at?": "text?",
+        "source_url?": "text?",
+        "image_url?": "text?",
+        "memo?": "text?",
+        "created_at": "iso",
+        "updated_at": "iso"
+      }
+    },
+    "errors": ["not found", "本文は JSON のオブジェクトで送ってください"],
+    "note": "年は、渡さなければ今年。続けて押しても、返礼品は 1 つしか作らない。"
+  },
+  "furusato-wishes.dismiss": {
+    "level": "write",
+    "about": "気になる品を見送る",
+    "route": "PATCH /plugins/furusato-nozei/api/bookmarks/{id}",
+    "at": "native/server/src/furusato/bookmark_routes.cpp",
+    "input": {"id": "integer", "status": "=dismissed"},
+    "output": {
+      "ok": "flag",
+      "bookmark": {
+        "id": "integer",
+        "site?": "text?",
+        "municipality?": "text?",
+        "product_name": "text",
+        "amount_yen?": "integer?",
+        "url": "text",
+        "image_url?": "text?",
+        "category?": "text?",
+        "memo?": "text?",
+        "status": "=watching|donated|dismissed",
+        "created_at": "iso",
+        "converted_gift_id?": "integer?"
+      }
+    },
+    "errors": ["not found", "本文は JSON のオブジェクトで送ってください"]
+  },
+  "furusato-wishes.remove": {
+    "level": "human",
+    "about": "気になる品を一覧から消す",
+    "route": "DELETE /plugins/furusato-nozei/api/bookmarks/{id}",
+    "at": "native/server/src/furusato/bookmark_routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "note": "無い番号でも断らない。"
+  },
+  "furusato-advice.latest": {
+    "level": "read",
+    "about": "いちばん新しい、AI の提案",
+    "route": "GET /plugins/furusato-nozei/api/suggestions/latest",
+    "at": "native/server/src/furusato/planning_routes.cpp",
+    "input": {"year?": "integer"},
+    "output": {"suggestion": {"?": true, "id": "integer", "year": "integer", "body_md": "text", "created_at": "iso"}},
+    "note": "まだ無ければ null。中身は Markdown。"
+  },
+  "furusato-advice.ask": {
+    "level": "write",
+    "about": "記録と残りの枠をもとに、AI に提案を書かせる",
+    "route": "POST /plugins/furusato-nozei/api/suggest",
+    "at": "native/server/src/furusato/planning_routes.cpp",
+    "input": {"year?": "integer"},
+    "output": {"ok": "flag", "suggestion": {"id": "integer", "year": "integer", "body_md": "text", "created_at": "iso"}},
+    "errors": ["本文は JSON のオブジェクトで送ってください"],
+    "note": "AI が失敗した時は 502 で、AI の側の文をそのまま返す。空の返事の時は「(提案の生成に失敗しました)」を提案として残す。"
+  },
+  "furusato-income.get": {
+    "level": "read",
+    "about": "年収と家族、控除の上限の目安",
+    "route": "GET /plugins/furusato-nozei/api/settings",
+    "at": "native/server/src/furusato/planning_routes.cpp",
+    "output": {
+      "settings": {
+        "annual_income_yen": "integer",
+        "marital_status": "=single|spouse_deduction",
+        "dependents_general": "integer",
+        "dependents_specific": "integer",
+        "social_insurance_rate": "number",
+        "other_deductions_yen": "integer",
+        "updated_at": "iso"
+      },
+      "limit": {"limitYen": "integer", "employmentIncomeYen": "integer", "incomeTaxRatePercent": "number", "residentTaxIncomeLevyYen": "integer", "note": "text"}
+    }
+  },
+  "furusato-income.save": {
+    "level": "write",
+    "about": "年収と家族を保存して、上限を計算し直す",
+    "route": "POST /plugins/furusato-nozei/api/settings",
+    "at": "native/server/src/furusato/planning_routes.cpp",
+    "input": {
+      "annual_income_yen?": "integer",
+      "marital_status?": "=single|spouse_deduction",
+      "dependents_general?": "integer",
+      "dependents_specific?": "integer",
+      "social_insurance_rate?": "number",
+      "other_deductions_yen?": "integer"
+    },
+    "output": {
+      "settings": {
+        "annual_income_yen": "integer",
+        "marital_status": "=single|spouse_deduction",
+        "dependents_general": "integer",
+        "dependents_specific": "integer",
+        "social_insurance_rate": "number",
+        "other_deductions_yen": "integer",
+        "updated_at": "iso"
+      },
+      "limit": {"limitYen": "integer", "employmentIncomeYen": "integer", "incomeTaxRatePercent": "number", "residentTaxIncomeLevyYen": "integer", "note": "text"}
+    },
+    "errors": ["本文は JSON のオブジェクトで送ってください"],
+    "note": "社会保険料の割合は 0 から 0.3 に収める。"
+  },
+  "furusato.trends": {
+    "level": "read",
+    "about": "記録した寄付の移り変わり",
+    "route": "GET /api/plugins/furusato-nozei/trends",
+    "at": "native/server/src/user_apps/routes.cpp",
+    "input": {"limit?": "integer"},
+    "output": {"ok": "flag", "series": ["text"], "points": [{"plugin_id": "text", "series": "text", "value": "number", "unit?": "text?", "at": "iso"}]},
+    "note": "全部の年を古い順に返す。1 点は、記録した 1 件の額。消した返礼品の分も残っている。"
+  }
+}

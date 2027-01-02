@@ -1,0 +1,68 @@
+{
+  "article.list": {
+    "level": "read",
+    "about": "AI が書いた記事の一覧",
+    "route": "GET /api/ai/articles",
+    "at": "native/server/src/ai_hub/article_routes.cpp",
+    "input": { "limit": "integer", "from?": "text:10", "to?": "text:10", "tag?": ["text:200"] },
+    "output": {
+      "articles": [
+        {
+          "id": "integer",
+          "title": "text",
+          "body_md": "text",
+          "topic_key": "text?",
+          "source_refs": [{ "kind?": "text", "ref?": "text", "repo?": "text?" }],
+          "origin": "=digest|requested",
+          "for_date": "text?",
+          "tags": [{ "category": "text", "value": "text" }],
+          "note_id": "text?",
+          "created_at": "iso"
+        }
+      ]
+    },
+    "errors": ["same-machine access required"],
+    "note": "tag は「分類:値」をいくつでも。全部が付いている記事に絞る。形の違う日付と、「:」の無い tag は、断らずに無視する。limit は 500 まで。全部で何件かは返らない。"
+  },
+  "article.show": {
+    "level": "read",
+    "about": "AI が書いた記事 1 つ",
+    "route": "GET /api/ai/articles/{id}",
+    "at": "native/server/src/ai_hub/article_routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "article": {
+        "id": "integer",
+        "title": "text",
+        "body_md": "text",
+        "topic_key": "text?",
+        "source_refs": [{ "kind?": "text", "ref?": "text", "repo?": "text?" }],
+        "origin": "=digest|requested",
+        "for_date": "text?",
+        "tags": [{ "category": "text", "value": "text" }],
+        "note_id": "text?",
+        "created_at": "iso"
+      }
+    },
+    "errors": ["invalid id", "not found", "same-machine access required"]
+  },
+  "article.tags": {
+    "level": "read",
+    "about": "記事のタグと、付いている数",
+    "route": "GET /api/ai/tags",
+    "at": "native/server/src/ai_hub/article_routes.cpp",
+    "input": {},
+    "output": { "tags": [{ "category": "text", "value": "text", "count": "integer" }], "total": "integer" },
+    "errors": ["same-machine access required"]
+  },
+  "article.to-tabula": {
+    "level": "write",
+    "about": "記事を Tabula のノートに写す",
+    "route": "POST /api/ai/articles/{id}/transcribe",
+    "at": "native/server/src/ai_hub/article_routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "note": { "id": "text" }, "url": "text" },
+    "errors": ["invalid id", "not found", "local_tabula_only", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "2 回目からは、同じノートを開く。Tabula が答えない時は 502 で、error に Tabula の側の文が入る (決まった語ではない)。"
+  }
+}

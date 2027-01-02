@@ -1,0 +1,12 @@
+{
+  "dict-links.list": {
+    "level": "read",
+    "about": "つながっている記録の名前と、元のページ",
+    "route": "GET /api/dictionary/{id}/links",
+    "why": "今の口は種類と番号だけを返す。名前は C++ の画面 (ui/dictionary/entry_views.cpp) が 1 件ずつ読んで付けている。",
+    "input": { "id": "integer" },
+    "output": { "items": [{ "source_kind": "=cloud|dig|bookmark", "source_id": "integer", "label?": "text?", "url?": "text?" }] },
+    "errors": ["not found"],
+    "note": "もう無い記録は、label を空にする。url はブックマークの時だけ。"
+  }
+}

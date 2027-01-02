@@ -1,0 +1,59 @@
+{
+  "seed.list": {
+    "level": "read",
+    "about": "まだ記事にしていないネタ",
+    "route": "GET /api/ai/seeds",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": { "status?": "=pending|requested|done|dismissed" },
+    "output": {
+      "seeds": [
+        {
+          "id": "integer",
+          "title": "text",
+          "summary": "text?",
+          "angle": "text?",
+          "source_refs": [{ "kind?": "text", "ref?": "text", "repo?": "text?" }],
+          "for_date": "text?",
+          "status": "=pending|requested|done|dismissed",
+          "article_id": "integer?",
+          "created_at": "iso"
+        }
+      ]
+    },
+    "errors": ["same-machine access required"],
+    "note": "status を省くと pending。新しい順に 100 件まで。"
+  },
+  "seed.write": {
+    "level": "write",
+    "about": "ネタを 1 本の記事に書くように AI に頼む",
+    "route": "POST /api/ai/seeds/{id}/request",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "article": {
+        "id": "integer",
+        "title": "text",
+        "body_md": "text",
+        "topic_key": "text?",
+        "source_refs": [{ "kind?": "text", "ref?": "text", "repo?": "text?" }],
+        "origin": "=digest|requested",
+        "for_date": "text?",
+        "tags": [{ "category": "text", "value": "text" }],
+        "note_id": "text?",
+        "created_at": "iso"
+      }
+    },
+    "errors": ["invalid id", "not found", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "書き終えてから返る (6 分まで)。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。"
+  },
+  "seed.dismiss": {
+    "level": "human",
+    "about": "ネタを却下する",
+    "route": "POST /api/ai/seeds/{id}/dismiss",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag" },
+    "errors": ["invalid id", "not found", "same-machine access required"],
+    "note": "元に戻す口は無い。"
+  }
+}

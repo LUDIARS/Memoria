@@ -1,0 +1,77 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-calendar",
+  "title": "月の暦",
+  "props": { "month": { "type": "text", "default": "" } },
+  "emits": { "open": ["date"], "month": ["month"], "week": ["week"] },
+  "reads": { "calendar": { "op": "diary.calendar", "input": { "month": "{$props.month}" } } },
+  "words": {
+    "calState": { "none": "まだありません", "memo": "メモだけ", "writing": "作っている途中", "done": "あり", "error": "失敗" },
+    "calTone": { "none": "soft", "memo": "plain", "writing": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "link",
+          "label": "前の月",
+          "emit": { "event": "month", "with": { "month": "{$reads.calendar.previous}" } },
+          "when": { "path": "$reads.calendar.previous", "empty": false }
+        },
+        {
+          "type": "link",
+          "label": "次の月",
+          "emit": { "event": "month", "with": { "month": "{$reads.calendar.next}" } },
+          "when": { "path": "$reads.calendar.next", "empty": false }
+        },
+        {
+          "type": "link",
+          "label": "今日を開く",
+          "emit": { "event": "open", "with": { "date": "{$reads.calendar.today}" } },
+          "when": { "path": "$reads.calendar.today", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "日",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.calendar.days",
+              "key": "date",
+              "title": "{day} 日 ({weekday})",
+              "empty": "日がありません。",
+              "badges": [
+                { "value": "今日", "tone": "accent", "when": { "path": "isToday", "is": true } },
+                { "value": "{state|words:calState}", "tone": "{state|words:calTone}", "when": { "path": "isFuture", "is": false } }
+              ],
+              "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "date": "{date}" } }, "when": { "path": "isFuture", "is": false } }]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "週",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.calendar.weeks",
+              "key": "week_start",
+              "title": "第 {number} 週 ({week_start|date} から {week_end|date})",
+              "empty": "週がありません。",
+              "badges": [{ "value": "{state|words:calState}", "tone": "{state|words:calTone}" }],
+              "body": [{ "type": "link", "label": "週報を開く", "emit": { "event": "week", "with": { "week": "{week_start}" } } }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

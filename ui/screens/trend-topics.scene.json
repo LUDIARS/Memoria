@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "trend-topics",
+  "title": "世の中のトレンド",
+  "about": "トレンドは Tendentia が集めています。ここでは、ジャンルごとの注目だけを出します。",
+  "needs": [{ "part": "trend-topic-summary", "why": "いま世の中で何が話題かを、ジャンルごとに知ります。" }],
+  "body": [{ "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }] }, { "type": "part", "part": "trend-topic-summary" }]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "search-make",
+  "title": "記録の全体から探す所",
+  "emits": { "made": ["id"] },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "query", "label": "探したい言葉", "input": "text", "required": true, "max": 120 },
+        { "name": "refresh", "label": "残してある報告を使わずに、作り直す", "input": "checkbox", "blank": false }
+      ],
+      "submit": {
+        "label": "探す",
+        "op": "search.make",
+        "look": "main",
+        "done": [{ "when": { "path": "$result.cached", "is": true }, "value": "残してある報告を開きます。" }, "報告を作りました。"],
+        "emit": { "event": "made", "with": { "id": "{$result.reportId}" } }
+      }
+    },
+    { "type": "text", "value": "探した言葉は、外の AI へ送りません。Memoria を動かしている PC からだけ使えます。", "tone": "soft" }
+  ]
+}

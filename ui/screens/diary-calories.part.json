@@ -1,0 +1,52 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-calories",
+  "title": "食べた量と使った量",
+  "props": { "date": { "type": "text" } },
+  "emits": { "settings": [] },
+  "reads": { "day": { "op": "diary.day", "input": { "date": "{$props.date}" } } },
+  "words": {
+    "sex": { "male": "男性", "female": "女性" },
+    "level": { "sedentary": "ほとんど動かない", "light": "少し動く", "moderate": "ふつう", "active": "よく動く", "very_active": "とてもよく動く" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "when": { "path": "$reads.day.live_metrics.caloric_balance", "empty": true },
+      "body": [{ "type": "text", "value": "体の情報がまだありません。設定の「プロフィール」で入れると、ちょうどよい量と、使った量を計算します。" }, { "type": "link", "label": "体の情報を入れる", "emit": { "event": "settings" } }]
+    },
+    {
+      "type": "section",
+      "when": { "path": "$reads.day.live_metrics.caloric_balance", "empty": false },
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "食べた量", "value": "{$reads.day.live_metrics.caloric_balance.intake|number|or:分かりません} kcal" },
+            {
+              "label": "使った量",
+              "value": "{$reads.day.live_metrics.caloric_balance.expenditure_total|number} kcal (何もしなくても使う分 {$reads.day.live_metrics.caloric_balance.bmr|number}、歩いた分 {$reads.day.live_metrics.caloric_balance.walking_kcal|number})"
+            },
+            { "label": "ちょうどよい量", "value": "{$reads.day.live_metrics.caloric_balance.tdee|number} kcal" },
+            {
+              "label": "ちょうどよい量との差",
+              "value": "{$reads.day.live_metrics.caloric_balance.diff_vs_target|number} kcal",
+              "when": { "path": "$reads.day.live_metrics.caloric_balance.diff_vs_target", "empty": false }
+            },
+            {
+              "label": "使った量との差",
+              "value": "{$reads.day.live_metrics.caloric_balance.diff_vs_expenditure|number} kcal",
+              "when": { "path": "$reads.day.live_metrics.caloric_balance.diff_vs_expenditure", "empty": false }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{$reads.day.live_metrics.caloric_balance.profile.sex|words:sex}、{$reads.day.live_metrics.caloric_balance.profile.age} 歳、{$reads.day.live_metrics.caloric_balance.profile.weight_kg} kg、{$reads.day.live_metrics.caloric_balance.profile.height_cm} cm、動く量は「{$reads.day.live_metrics.caloric_balance.profile.activity_level|words:level}」で計算しています。",
+          "tone": "soft"
+        }
+      ]
+    }
+  ]
+}

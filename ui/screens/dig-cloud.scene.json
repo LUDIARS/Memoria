@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "dig-cloud",
+  "title": "ワードクラウド",
+  "about": "集まった記事から AI が抜き出した語です。語から、さらに掘れます。",
+  "needs": [{ "part": "dig-cloud-view", "why": "このワードクラウドが何の話かを知ります。" }, { "part": "dig-cloud-words", "why": "気になる語を見つけて、次に掘る所を決めます。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "深く調べる画面へ戻る", "go": "digs" }] },
+    { "type": "text", "value": "ディグからワードクラウドを作るか、つながりの中から選んでください。", "tone": "soft", "when": { "path": "$state.id", "empty": true } },
+    {
+      "type": "part",
+      "part": "dig-cloud-view",
+      "with": { "id": "{$state.id}" },
+      "on": { "open": { "go": "dig-cloud", "with": { "id": "{$event.id}" } } },
+      "when": { "path": "$state.id", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "dig-cloud-words",
+      "with": { "id": "{$state.id}" },
+      "on": { "dig": { "go": "digs", "with": { "word": "{$event.word}", "from": "{$event.from}", "parent": "{$state.id}" } } },
+      "when": { "path": "$state.id", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "dig-cloud-own-word",
+      "with": { "id": "{$state.id}" },
+      "on": { "dig": { "go": "digs", "with": { "word": "{$event.word}", "from": "{$event.from}", "parent": "{$state.id}" } } },
+      "when": { "path": "$state.id", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "ワードクラウドのつながり",
+      "when": { "path": "$state.id", "empty": false },
+      "body": [{ "type": "part", "part": "dig-cloud-around", "with": { "id": "{$state.id}" }, "on": { "open": { "go": "dig-cloud", "with": { "id": "{$event.id}" } } } }]
+    },
+    {
+      "type": "fold",
+      "title": "元になったページ",
+      "when": { "path": "$state.id", "empty": false },
+      "body": [{ "type": "part", "part": "dig-cloud-pages", "with": { "id": "{$state.id}" } }]
+    },
+    { "type": "fold", "title": "今後出さない語", "body": [{ "type": "part", "part": "dict-hidden-words" }] }
+  ]
+}

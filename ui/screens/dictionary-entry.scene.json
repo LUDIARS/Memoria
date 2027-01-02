@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "dictionary-entry",
+  "title": "単語",
+  "about": "単語 1 つの説明を書き、つながる記録を開きます。",
+  "needs": [{ "part": "dict-edit", "why": "自分の言葉で、説明を書くためです。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "辞書へ戻る", "go": "dictionary" },
+    { "type": "part", "part": "dict-edit", "with": { "id": "{$state.id}" }, "on": { "removed": { "go": "dictionary" } } },
+    {
+      "type": "section",
+      "title": "つながっている記録",
+      "body": [
+        {
+          "type": "part",
+          "part": "dict-links",
+          "with": { "id": "{$state.id}" },
+          "on": { "bookmark": { "go": "bookmark", "with": { "id": "{$event.id}" } }, "dig": { "go": "dig", "with": { "id": "{$event.id}" } }, "cloud": { "go": "dig-cloud", "with": { "id": "{$event.id}" } } }
+        }
+      ]
+    }
+  ]
+}

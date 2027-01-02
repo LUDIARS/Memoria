@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-day",
+  "title": "1 日の食事の記録",
+  "emits": {"open": ["id"]},
+  "state": {"date": ""},
+  "body": [
+    {"type": "filter", "state": "date", "label": "日付 (例 2026-01-02)", "as": "text"},
+    {"type": "text", "value": "日付を入れると、その日の記録が出ます。", "tone": "soft", "when": {"path": "$state.date", "empty": true}},
+    {
+      "type": "part",
+      "part": "meal-day-list",
+      "with": {"date": "{$state.date}"},
+      "on": {"open": {"emit": {"event": "open", "with": {"id": "{$event.id}"}}}},
+      "when": {"path": "$state.date", "empty": false}
+    }
+  ]
+}

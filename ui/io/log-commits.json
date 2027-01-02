@@ -1,0 +1,63 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "log-commits",
+ "title": "GitHub",
+ "about": "その日のコミットです。",
+ "address": "#log-commits",
+ "menu": false,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"log-commits","why":"その日に何を作ったかを、リポジトリごとに振り返るためです。"}],
+ "parts": ["log-commits","log-day-pick"],
+ "reads": [
+  {
+   "op": "log-days.show",
+   "level": "read",
+   "about": "ログで見る日の前後と、選べる日",
+   "route": "GET /api/worklog/days",
+   "planned": {"route":"GET /api/worklog/days","why":"今は C++ の画面 (ui/parts.cpp の day_bar) が、前の日、次の日、今日を計算している。宣言では日付を計算できない。"},
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "days": {"type":"array","text":"並び","required":true},
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].label": {"type":"string","text":"文字","required":true},
+    "label": {"type":"string","text":"文字","required":true},
+    "next": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "previous": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
+   "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
+   "parts": ["log-day-pick"]
+  },
+  {
+   "op": "log-events.list",
+   "level": "read",
+   "about": "その日のコミット、AI への指示、タスクと Discord の動き",
+   "route": "GET /api/activity/events",
+   "input": {
+    "date": {"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]},
+    "kind": {"type":"string","enum":["git_commit","claude_code_prompt","gemini_prompt","codex_prompt"],"required":false,"from":["git_commit"]},
+    "limit": {"type":"integer","required":false,"from":["500"]}
+   },
+   "output": {
+    "items[].content": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].metadata.author": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].metadata.branch": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].occurred_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].ref_id": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].source": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["この日のコミットはありません。"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順。kind を省くと、全部の種類が返る。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。",
+   "parts": ["log-commits"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-worklog","#log-commits"]
+}

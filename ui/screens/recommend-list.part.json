@@ -1,0 +1,66 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "recommend-list",
+  "title": "おすすめの一覧",
+  "reads": { "now": { "op": "recommend.show" } },
+  "words": { "axis": { "stagnation": "行き詰まりをほどく", "news_antenna": "足りない所を補う" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.now.items",
+      "key": "url",
+      "title": "{title}",
+      "when": { "path": "$reads.now.available", "is": true },
+      "empty": "いま出せるおすすめはありません。「おすすめを作る」を押して始めてください。",
+      "badges": [
+        { "value": "{axis|words:axis}", "tone": "accent" },
+        { "value": "ブラウザの履歴", "tone": "soft", "when": { "path": "agent_kinds", "has": "browser_history" } },
+        { "value": "ブックマーク", "tone": "soft", "when": { "path": "agent_kinds", "has": "bookmarks" } },
+        { "value": "コミット", "tone": "soft", "when": { "path": "agent_kinds", "has": "git_commits" } },
+        { "value": "AI への指示", "tone": "soft", "when": { "path": "agent_kinds", "has": "claude_prompts" } },
+        { "value": "ゲームとアプリ", "tone": "soft", "when": { "path": "agent_kinds", "has": "games_apps" } },
+        { "value": "ノートとディグ", "tone": "soft", "when": { "path": "agent_kinds", "has": "notes_digs" } },
+        { "value": "ニュース", "tone": "soft", "when": { "path": "agent_kinds", "has": "news" } },
+        { "value": "AI 記事", "tone": "soft", "when": { "path": "agent_kinds", "has": "ai_articles" } }
+      ],
+      "lines": [
+        { "value": "なぜ: {why}", "when": { "path": "why", "empty": false } },
+        { "value": "得られる物: {expected_value}", "when": { "path": "expected_value", "empty": false } },
+        { "value": "{url}", "tone": "soft" }
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "ページを開く", "to": "{url}" },
+            {
+              "type": "action",
+              "label": "ブックマークに入れる",
+              "op": "recommend.keep",
+              "input": { "urls": ["{url}"] },
+              "done": [
+                { "when": { "path": "$result.results.0.status", "is": "duplicate" }, "value": "もうブックマークにあります。" },
+                { "when": { "path": "$result.results.0.status", "in": ["error", "skipped"] }, "value": "入れられませんでした: {$result.results.0.error}" },
+                "入れました。要約ができるまで少し待ってください。"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "参考にならない",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "reason", "label": "同じ考え方の物を、次から出さないための判断の基準", "input": "textarea", "required": true, "max": 1000, "value": "この提案は参考にならないため、同じ趣旨の提案は不要。" }
+              ],
+              "submit": { "label": "参考にならないリストに入れる", "op": "recommend.refuse", "input": { "title": "{title}", "url": "{url}" }, "done": "リストに入れました。次に作る時から効きます。" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

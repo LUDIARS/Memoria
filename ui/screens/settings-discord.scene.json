@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-discord",
+  "title": "Discord",
+  "needs": [{"part": "setting-discord", "why": "Discord の発言から、何を残し、何をさせるかを決めます。"}],
+  "body": [{"type": "part", "part": "setting-discord"}]
+}

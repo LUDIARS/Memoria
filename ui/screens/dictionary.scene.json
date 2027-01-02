@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "dictionary",
+  "title": "辞書",
+  "about": "調べた言葉を、自分の説明で残します。",
+  "needs": [{ "part": "dict-list", "why": "前に調べた言葉の意味を、引き直すためです。" }, { "part": "dict-add", "why": "出会った言葉を、忘れる前に残すためです。" }],
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "part", "part": "dict-add", "on": { "added": { "go": "dictionary-entry", "with": { "id": "{$event.id}" } } } },
+    { "type": "part", "part": "dict-list", "on": { "open": { "go": "dictionary-entry", "with": { "id": "{$event.id}" } } } },
+    { "type": "fold", "title": "今後出さない語", "body": [{ "type": "part", "part": "dict-hidden-words" }] }
+  ]
+}

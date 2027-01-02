@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "workplace",
+  "title": "作業場所を直す",
+  "about": "作業場所 1 つの位置と説明を直します。",
+  "needs": [{ "part": "workplace-edit", "why": "位置や WiFi の名前が変わった時に、直すためです。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "作業場所へ戻る", "go": "workplaces" },
+    { "type": "part", "part": "workplace-edit", "with": { "id": "{$state.id}" }, "on": { "saved": { "go": "workplaces" } } },
+    { "type": "fold", "title": "いまの WiFi の名前", "body": [{ "type": "part", "part": "workplace-wifi" }] }
+  ]
+}

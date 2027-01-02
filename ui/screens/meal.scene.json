@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "meal",
+  "title": "食事 1 件",
+  "needs": [{"part": "meal-view", "why": "写真と、AI が読み取った中身を確かめます。"}, {"part": "meal-fix", "why": "読み取りが違った時に、自分で直します。"}, {"part": "meal-addition-add", "why": "後から食べた物も、同じ食事に足します。"}],
+  "state": {"id": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "食事の一覧", "go": "meals"}]},
+    {"type": "text", "value": "一覧から選んでください。", "tone": "soft", "when": {"path": "$state.id", "empty": true}},
+    {"type": "part", "part": "meal-view", "with": {"id": "{$state.id}"}, "on": {"removed": {"go": "meals"}}, "when": {"path": "$state.id", "empty": false}},
+    {"type": "section", "title": "違う所を直す", "body": [{"type": "part", "part": "meal-fix", "with": {"id": "{$state.id}"}}], "when": {"path": "$state.id", "empty": false}},
+    {
+      "type": "section",
+      "title": "追加で食べた物",
+      "body": [
+        {"type": "part", "part": "meal-addition-add", "with": {"id": "{$state.id}"}},
+        {"type": "part", "part": "meal-addition-list", "with": {"id": "{$state.id}"}}
+      ],
+      "when": {"path": "$state.id", "empty": false}
+    }
+  ]
+}

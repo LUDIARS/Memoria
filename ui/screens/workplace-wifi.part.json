@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "workplace-wifi",
+  "title": "Memoria を動かしている PC の接続",
+  "reads": { "net": { "op": "workplace-wifi.show" } },
+  "words": { "source": { "wifi": "WiFi の名前", "wired": "有線 (自宅とみなす)" } },
+  "body": [
+    { "type": "text", "value": "いまいる場所の判定を切っているので、調べていません。", "tone": "soft", "when": { "path": "$reads.net.supported", "is": false } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "WiFi の名前", "value": "{$reads.net.ssid|or:つながっていません}" },
+        { "label": "電波の番号", "value": "{$reads.net.bssid|or:分かりません}" },
+        { "label": "有線", "value": [{ "when": { "path": "$reads.net.wired", "is": true }, "value": "つながっています" }, "つながっていません"] },
+        { "label": "作業場所", "value": "{$reads.net.workplace.name|or:当てはまる登録がありません}" },
+        { "label": "何で決めたか", "value": "{$reads.net.source|words:source|or:決めていません}" }
+      ],
+      "when": { "path": "$reads.net.supported", "is": true }
+    }
+  ]
+}

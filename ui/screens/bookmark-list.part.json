@@ -1,0 +1,102 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-list",
+  "title": "保存したページの一覧",
+  "props": {
+    "category": { "type": "text", "default": "" },
+    "q": { "type": "text", "default": "" },
+    "sort": { "type": "text", "default": "created_desc" },
+    "offset": { "type": "text", "default": "" }
+  },
+  "emits": { "look": ["category", "q", "sort", "offset"], "open": ["id"] },
+  "reads": {
+    "page": {
+      "op": "bookmarks.list",
+      "input": { "category": "{$state.category}", "q": "{$state.q}", "sort": "{$state.sort}", "limit": 100, "offset": "{$state.offset|num}" }
+    },
+    "names": { "op": "bookmark-categories.list" }
+  },
+  "state": { "category": "{$props.category}", "q": "{$props.q}", "sort": "{$props.sort}", "offset": "{$props.offset}" },
+  "words": { "status": { "pending": "要約中", "done": "済み", "error": "要約に失敗" }, "tone": { "pending": "accent", "done": "plain", "error": "bad" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "q",
+          "label": "題名、URL、要約、メモから探す",
+          "as": "text",
+          "emit": { "event": "look", "with": { "category": "{$state.category}", "q": "{$state.q}", "sort": "{$state.sort}", "offset": "" } }
+        },
+        {
+          "type": "filter",
+          "state": "category",
+          "label": "カテゴリ",
+          "as": "select",
+          "optionsFrom": { "from": "$reads.names.items", "value": "{category}", "label": "{category} ({count} 件)" },
+          "all": "すべて",
+          "emit": { "event": "look", "with": { "category": "{$state.category}", "q": "{$state.q}", "sort": "{$state.sort}", "offset": "" } }
+        },
+        {
+          "type": "filter",
+          "state": "sort",
+          "label": "並び順",
+          "as": "select",
+          "options": [
+            { "value": "created_desc", "label": "追加日の新しい順" },
+            { "value": "created_asc", "label": "追加日の古い順" },
+            { "value": "accessed_desc", "label": "最後に開いた順" },
+            { "value": "accessed_asc", "label": "長く開いていない順" },
+            { "value": "title_asc", "label": "題名の順" }
+          ],
+          "emit": { "event": "look", "with": { "category": "{$state.category}", "q": "{$state.q}", "sort": "{$state.sort}", "offset": "" } }
+        },
+        {
+          "type": "filter",
+          "state": "offset",
+          "label": "何件目から",
+          "as": "select",
+          "options": [
+            { "value": "100", "label": "101 件目から" },
+            { "value": "200", "label": "201 件目から" },
+            { "value": "300", "label": "301 件目から" },
+            { "value": "400", "label": "401 件目から" },
+            { "value": "500", "label": "501 件目から" },
+            { "value": "600", "label": "601 件目から" },
+            { "value": "700", "label": "701 件目から" },
+            { "value": "800", "label": "801 件目から" },
+            { "value": "900", "label": "901 件目から" }
+          ],
+          "all": "はじめから",
+          "emit": { "event": "look", "with": { "category": "{$state.category}", "q": "{$state.q}", "sort": "{$state.sort}", "offset": "{$state.offset}" } }
+        }
+      ]
+    },
+    { "type": "text", "value": "全部で {$reads.page.total} 件。100 件ずつ出します。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.page.items",
+      "key": "id",
+      "empty": "当てはまるブックマークはありません。",
+      "title": "{title}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}", "when": { "path": "status", "not": "done" } }],
+      "lines": [
+        "{url}",
+        "{summary|truncate:200}",
+        { "value": "カテゴリ: {categories|join}", "when": { "path": "categories", "empty": false } },
+        "追加 {created_at|datetime}、最後に開いた {last_accessed_at|datetime|or:まだ}、{access_count} 回"
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } },
+            { "type": "link", "label": "元のページ", "to": "{url}" }
+          ]
+        }
+      ]
+    }
+  ]
+}

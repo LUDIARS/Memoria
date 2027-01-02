@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-work",
+  "title": "作業場所にいた時間",
+  "props": { "date": { "type": "text" } },
+  "emits": { "map": ["date"] },
+  "reads": { "work": { "op": "track-stays.list", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.work.items",
+      "key": "started_at",
+      "title": "{workplace_name|or:名前の無い場所}",
+      "empty": "登録した作業場所に 1 時間以上いた記録はありません。",
+      "badges": [
+        { "value": "自宅", "tone": "soft", "when": { "path": "is_home", "is": true } },
+        { "value": "仕事中", "tone": "good", "when": { "path": "is_working", "is": true } },
+        { "value": "休み", "tone": "soft", "when": { "path": "is_working", "is": false } }
+      ],
+      "lines": [
+        "{started_at|time} から {ended_at|time} まで ({duration_min|number} 分)",
+        { "value": "コミット {activity_counts.git_commit|or:0} 件、Claude Code への指示 {activity_counts.claude_code_prompt|or:0} 件", "tone": "soft" }
+      ]
+    },
+    { "type": "text", "value": "自宅では、開発の記録がある時だけを仕事中と数えます。", "tone": "soft" },
+    { "type": "link", "label": "軌跡を地図で見る", "emit": { "event": "map", "with": { "date": "{$props.date}" } } }
+  ]
+}

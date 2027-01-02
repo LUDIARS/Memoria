@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-news",
+  "title": "ニュース",
+  "about": "登録したフィードの記事を、読む所と、集め方を決める所の入口です。",
+  "body": [
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "読む",
+          "body": [
+            { "type": "link", "label": "今日のまとめ", "go": "news-digest" },
+            { "type": "text", "value": "最近の上位の記事を、AI が 1 つの文にまとめます。", "tone": "soft" },
+            { "type": "link", "label": "おすすめの順", "go": "news-discover" },
+            { "type": "text", "value": "あなたの興味に合う記事から並べます。", "tone": "soft" },
+            { "type": "link", "label": "新しい順", "go": "news-latest" },
+            { "type": "text", "value": "届いた記事を、新しい物から見ます。", "tone": "soft" },
+            { "type": "link", "label": "スターを付けた記事", "go": "news-starred" },
+            { "type": "text", "value": "後で読む物を見返します。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "集め方",
+          "body": [
+            { "type": "link", "label": "フィード", "go": "news-feeds" },
+            { "type": "text", "value": "記事を取りに行くサイトを決めます。", "tone": "soft" },
+            { "type": "link", "label": "興味のテーマ", "go": "news-interests" },
+            { "type": "text", "value": "採点に使う好みを、言葉で書きます。", "tone": "soft" },
+            { "type": "link", "label": "ニュースの設定", "go": "news-settings" },
+            { "type": "text", "value": "取りに行く間隔、自動の採点、通知、投稿を決めます。", "tone": "soft" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-server-events",
+  "title": "サーバの起動と停止の一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": { "log": { "op": "log-server-events.list", "input": { "date": "{$props.date}" } } },
+  "words": {
+    "type": { "start": "起動", "stop": "停止", "downtime": "5 分を超えて停止", "restart": "5 分以内に再起動" },
+    "tone": { "start": "good", "stop": "soft", "downtime": "bad", "restart": "accent" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "id",
+      "empty": "この日の起動や停止はありません。",
+      "title": "{type|words:type}",
+      "badges": [{ "value": "{occurred_at|time}", "tone": "{type|words:tone}" }],
+      "lines": [
+        { "value": "{occurred_at|datetime} から {ended_at|datetime} まで", "when": { "path": "ended_at", "empty": false } },
+        { "value": "{duration_ms|number} ミリ秒", "when": { "path": "duration_ms", "empty": false } }
+      ]
+    }
+  ]
+}

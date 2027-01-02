@@ -1,0 +1,173 @@
+{
+  "shopping.config": {
+    "level": "read",
+    "about": "見に行く店と、毎日集める時刻",
+    "route": "GET /api/shopping/config",
+    "at": "native/server/src/shopping/routes.cpp",
+    "output": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "refreshHour": "integer",
+      "maxItemsPerSource": "integer",
+      "sources": [
+        {
+          "id": "text",
+          "name": "text",
+          "kind": "=flyer|online|sale",
+          "pageUrl": "text",
+          "searchUrlTemplate?": "text?",
+          "shippingMode": "=page|free|in_store|flat",
+          "flatShippingYen?": "integer?",
+          "enabled": "flag"
+        }
+      ]
+    }
+  },
+  "shopping.save-config": {
+    "level": "write",
+    "about": "毎日集めるかと、その時刻を保存する",
+    "route": "PUT /api/shopping/config",
+    "at": "native/server/src/shopping/routes.cpp",
+    "input": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "refreshHour": "integer",
+      "maxItemsPerSource": "integer",
+      "sources": [
+        {
+          "id": "text",
+          "name": "text",
+          "kind": "=flyer|online|sale",
+          "pageUrl": "text",
+          "searchUrlTemplate?": "text?",
+          "shippingMode": "=page|free|in_store|flat",
+          "flatShippingYen?": "integer?",
+          "enabled": "flag"
+        }
+      ]
+    },
+    "output": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "refreshHour": "integer",
+      "maxItemsPerSource": "integer",
+      "sources": [
+        {
+          "id": "text",
+          "name": "text",
+          "kind": "=flyer|online|sale",
+          "pageUrl": "text",
+          "searchUrlTemplate?": "text?",
+          "shippingMode": "=page|free|in_store|flat",
+          "flatShippingYen?": "integer?",
+          "enabled": "flag"
+        }
+      ]
+    },
+    "errors": ["invalid shopping config"],
+    "note": "今の口は、設定の全部を置き換える。画面は、読んだ店の並びと件数をそのまま渡し、入切と時刻だけを変える。断る時は、どの欄が違うかを issues に入れて返す。"
+  },
+  "shopping.deals": {
+    "level": "read",
+    "about": "いちばん新しい、お買い得の一覧",
+    "route": "GET /api/shopping/deals",
+    "at": "native/server/src/shopping/routes.cpp",
+    "output": {
+      "digest": {
+        "?": true,
+        "date": "text",
+        "generatedAt": "iso",
+        "items": [
+          {
+            "sourceId": "text",
+            "sourceName": "text",
+            "sourceKind": "text",
+            "title": "text",
+            "url": "text",
+            "priceYen": "number",
+            "shippingYen?": "number?",
+            "totalYen?": "number?",
+            "shippingEvidence?": "text",
+            "saleLabel?": "text?",
+            "observedAt": "iso"
+          }
+        ],
+        "failures": [{"sourceId": "text", "sourceName": "text", "message": "text"}]
+      }
+    },
+    "note": "まだ集めていなければ digest が null。"
+  },
+  "shopping.refresh": {
+    "level": "write",
+    "about": "いま店を見に行って、お買い得を集め直す",
+    "route": "POST /api/shopping/deals/refresh",
+    "at": "native/server/src/shopping/routes.cpp",
+    "output": {
+      "digest": {
+        "?": true,
+        "date": "text",
+        "generatedAt": "iso",
+        "items": [
+          {
+            "sourceId": "text",
+            "sourceName": "text",
+            "sourceKind": "text",
+            "title": "text",
+            "url": "text",
+            "priceYen": "number",
+            "shippingYen?": "number?",
+            "totalYen?": "number?",
+            "shippingEvidence?": "text",
+            "saleLabel?": "text?",
+            "observedAt": "iso"
+          }
+        ],
+        "failures": [{"sourceId": "text", "sourceName": "text", "message": "text"}]
+      }
+    },
+    "errors": ["shopping crawl already running", "stopping"]
+  },
+  "shopping.search": {
+    "level": "write",
+    "about": "商品の名前で各店を見に行き、送料込みで比べる",
+    "route": "POST /api/shopping/search",
+    "at": "native/server/src/shopping/routes.cpp",
+    "input": {"query": "text:120"},
+    "output": {
+      "query": "text",
+      "searchedAt": "iso",
+      "winner": {
+        "?": true,
+        "sourceId": "text",
+        "sourceName": "text",
+        "sourceKind": "text",
+        "title": "text",
+        "url": "text",
+        "priceYen": "number",
+        "shippingYen?": "number?",
+        "totalYen?": "number?",
+        "shippingEvidence?": "text",
+        "saleLabel?": "text?",
+        "observedAt": "iso"
+      },
+      "offers": [
+        {
+          "sourceId": "text",
+          "sourceName": "text",
+          "sourceKind": "text",
+          "title": "text",
+          "url": "text",
+          "priceYen": "number",
+          "shippingYen?": "number?",
+          "totalYen?": "number?",
+          "shippingEvidence?": "text",
+          "saleLabel?": "text?",
+          "observedAt": "iso"
+        }
+      ],
+      "failures": [{"sourceId": "text", "sourceName": "text", "message": "text"}]
+    },
+    "errors": ["商品名を1〜120文字で入力してください", "shopping crawl already running", "stopping"],
+    "note": "結果はどこにも残らない。送料まで分かった候補が無ければ winner は null。"
+  }
+}

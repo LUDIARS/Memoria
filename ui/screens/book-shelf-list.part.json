@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-shelf-list",
+  "title": "本棚の本を絞って見る所",
+  "props": {"least": {"type": "number"}},
+  "reads": {"books": {"op": "books.list", "input": {"q": "{$state.q}", "minRating": "{$state.least|num}", "limit": "{$state.limit|num}"}}},
+  "state": {"q": "", "least": "{$props.least}", "limit": "60"},
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "filter", "state": "q", "label": "題名、著者、感想、札で探す", "as": "text"},
+        {
+          "type": "filter",
+          "state": "least",
+          "label": "評価",
+          "as": "select",
+          "options": [{"value": "1", "label": "★1 から"}, {"value": "2", "label": "★2 から"}, {"value": "3", "label": "★3 から"}, {"value": "4", "label": "★4 から"}, {"value": "5", "label": "★5 だけ"}],
+          "all": "全部の本"
+        },
+        {
+          "type": "filter",
+          "state": "limit",
+          "label": "出す冊数",
+          "as": "select",
+          "options": [{"value": "60", "label": "60 冊"}, {"value": "200", "label": "200 冊"}, {"value": "1000", "label": "1000 冊"}]
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.books.books",
+      "key": "id",
+      "empty": "当てはまる本はありません。まだ 1 冊も無ければ、「本を登録する」から入れてください。",
+      "title": "{title}",
+      "badges": [{"value": "★{rating}", "tone": "accent", "when": {"path": "rating", "empty": false}}, {"value": "評価なし", "tone": "soft", "when": {"path": "rating", "empty": true}}],
+      "lines": [
+        "{authors|join|or:著者は分かりません}",
+        {"value": "{publisher}　{publishedOn}", "when": {"any": [{"path": "publisher", "empty": false}, {"path": "publishedOn", "empty": false}]}},
+        {"value": "{readOn} に読み終えた", "when": {"path": "readOn", "empty": false}},
+        {"value": "札: {tags|join}", "when": {"path": "tags", "empty": false}},
+        {"value": "{review}", "when": {"path": "review", "empty": false}}
+      ],
+      "body": [
+        {"type": "custom", "draw": "book-cover", "with": {"url": "{coverUrl}", "title": "{title}"}, "when": {"path": "coverUrl", "empty": false}},
+        {
+          "type": "form",
+          "fields": [{"name": "rating", "label": "評価", "input": "number", "value": "{rating}", "blank": null, "hint": "1 から 5。空なら、評価なし。"}],
+          "submit": {"label": "評価を変える", "op": "books.rate", "input": {"id": "{id}"}, "look": "plain", "done": "変えました。"}
+        },
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "books.remove",
+          "input": {"id": "{id}"},
+          "look": "danger",
+          "confirm": "「{title}」を、評価と感想ごと本棚から消します。元に戻せません。",
+          "done": "消しました。",
+          "screen": "/ui/books"
+        }
+      ]
+    }
+  ]
+}

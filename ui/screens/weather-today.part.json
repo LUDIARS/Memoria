@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-today",
+  "title": "今日の天気",
+  "reads": { "card": { "op": "weather.today" } },
+  "words": { "source": { "cache": "前に取った時の所", "gps": "いまいる所", "fixed": "決めた所", "query": "指定した所" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.card.summary.icon} {$reads.card.summary.label}",
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "stat", "label": "最高気温 (℃)", "value": "{$reads.card.summary.temp_max|or:不明}" },
+            { "type": "stat", "label": "最低気温 (℃)", "value": "{$reads.card.summary.temp_min|or:不明}" },
+            { "type": "stat", "label": "降水の合計 (mm)", "value": "{$reads.card.summary.precipitation_sum|or:不明}" }
+          ]
+        },
+        {
+          "type": "text",
+          "value": [
+            { "when": { "path": "$reads.card.summary.is_raining_now", "is": true }, "value": "いま降っています。" },
+            {
+              "when": { "path": "$reads.card.summary.next_rain_start", "empty": false },
+              "value": "{$reads.card.summary.next_rain_start|time} ごろから雨の予報です。"
+            },
+            "今日は雨の予報はありません。"
+          ],
+          "tone": [{ "when": { "path": "$reads.card.summary.is_raining_now", "is": true }, "value": "warn" }, "plain"]
+        },
+        { "type": "text", "value": "{$reads.card.fetched_at|datetime} に取った予報。場所は{$reads.card.source|words:source}。", "tone": "soft" },
+        { "type": "action", "label": "いま取り直す", "op": "weather.refresh", "done": "取り直しました。" }
+      ],
+      "when": { "path": "$reads.card.summary", "empty": false }
+    }
+  ]
+}

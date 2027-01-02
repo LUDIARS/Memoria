@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-rising-words",
+  "title": "検索が急に増えている言葉",
+  "reads": { "rising": { "op": "news.rising-words", "input": { "limit": 20 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.rising.items",
+      "key": "id",
+      "title": "{title}",
+      "empty": "トレンドのフィードに、新しい言葉はありません。",
+      "badges": [{ "value": "{traffic} 検索", "tone": "warn", "when": { "path": "traffic", "empty": false } }],
+      "lines": [{ "value": "{feed_title}・{published_at|datetime}", "tone": "soft", "when": { "path": "published_at", "empty": false } }],
+      "body": [
+        {
+          "type": "list",
+          "from": "related",
+          "key": "title",
+          "title": "{title}",
+          "empty": "関連の記事はありません。",
+          "lines": [{ "value": "{source}", "tone": "soft" }],
+          "body": [{ "type": "link", "label": "開く", "to": "{url}", "when": { "path": "url", "empty": false } }]
+        }
+      ]
+    }
+  ]
+}

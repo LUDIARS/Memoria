@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-revisits",
+  "title": "また開いたブックマーク",
+  "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "open": ["id"] },
+  "reads": { "day": { "op": "log-browsing.show", "input": { "date": "{$props.date}", "visit_limit": 2000 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.day.revisits",
+      "key": "id",
+      "empty": "この日に、また開いたブックマークはありません。",
+      "title": "{title??url}",
+      "lines": ["{last_seen_at|time}、{visit_count} 回"],
+      "body": [{ "type": "link", "label": "ブックマークを見る", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

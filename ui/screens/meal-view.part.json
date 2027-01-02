@@ -1,0 +1,51 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-view",
+  "title": "食事 1 件の中身",
+  "props": {"id": {"type": "text"}},
+  "emits": {"removed": []},
+  "reads": {"one": {"op": "meals.get", "input": {"id": "{$props.id|num}"}}},
+  "words": {"time": {"manual": "自分で入れた", "exif": "写真に書かれていた", "post": "登録した時"}},
+  "body": [
+    {"type": "custom", "draw": "meal-photo", "with": {"path": "/api/meals/{$props.id}/photo", "about": "食事の写真"}, "when": {"path": "$reads.one.meal.photo_path", "empty": false}},
+    {"type": "text", "value": "写真はありません。", "tone": "soft", "when": {"path": "$reads.one.meal.photo_path", "empty": true}},
+    {"type": "text", "value": "写真か名前から、AI が調べています。", "tone": "accent", "when": {"path": "$reads.one.meal.ai_status", "is": "pending"}},
+    {"type": "text", "value": "AI が調べられませんでした。{$reads.one.meal.ai_error}", "tone": "bad", "when": {"path": "$reads.one.meal.ai_status", "is": "error"}},
+    {
+      "type": "detail",
+      "rows": [
+        {"label": "食べた物", "value": "{$reads.one.meal.user_corrected_description??$reads.one.meal.description|or:(まだ書いてありません)}"},
+        {"label": "食べた時刻", "value": "{$reads.one.meal.eaten_at|datetime}"},
+        {"label": "時刻の元", "value": "{$reads.one.meal.eaten_at_source|words:time}"},
+        {"label": "カロリー", "value": "{$reads.one.meal.user_corrected_calories??$reads.one.meal.calories|number|or:—} kcal"},
+        {"label": "場所", "value": "{$reads.one.meal.location_label|or:分かりません}"},
+        {"label": "メモ", "value": "{$reads.one.meal.user_note|or:なし}"}
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "写真を大きく見る", "screen": "/api/meals/{$props.id}/photo", "when": {"path": "$reads.one.meal.photo_path", "empty": false}},
+        {
+          "type": "link",
+          "label": "地図で見る",
+          "to": "https://www.google.com/maps?q={$reads.one.meal.lat},{$reads.one.meal.lon}",
+          "when": [{"path": "$reads.one.meal.lat", "empty": false}, {"path": "$reads.one.meal.lon", "empty": false}]
+        },
+        {"type": "action", "label": "もう一度調べる", "op": "meals.reanalyze", "input": {"id": "{$props.id|num}"}, "done": "もう一度調べています。"},
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "meals.remove",
+          "input": {"id": "{$props.id|num}"},
+          "look": "danger",
+          "confirm": "{$reads.one.meal.eaten_at|datetime} の「{$reads.one.meal.user_corrected_description??$reads.one.meal.description|or:食事}」を、写真ごと消します。元に戻せません。",
+          "done": "消しました。",
+          "screen": "/ui/meals/{$props.id}",
+          "emit": {"event": "removed"}
+        }
+      ]
+    }
+  ]
+}

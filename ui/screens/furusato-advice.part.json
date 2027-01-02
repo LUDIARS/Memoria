@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-advice",
+  "title": "AI の提案",
+  "props": {"year": {"type": "text", "default": ""}},
+  "reads": {"last": {"op": "furusato-advice.latest", "input": {"year": "{$props.year|num}"}}},
+  "body": [
+    {"type": "text", "value": "押した時だけ、記録、気になる品、残りの枠をもとに AI が提案します。数十秒かかります。", "tone": "soft"},
+    {"type": "action", "label": "おすすめを聞く", "op": "furusato-advice.ask", "input": {"year": "{$props.year|num}"}, "look": "main", "done": "提案ができました。"},
+    {"type": "text", "value": "まだ提案はありません。", "tone": "soft", "when": {"path": "$reads.last.suggestion", "empty": true}},
+    {
+      "type": "section",
+      "title": "{$reads.last.suggestion.created_at|datetime} の提案",
+      "body": [{"type": "custom", "draw": "markdown", "with": {"text": "{$reads.last.suggestion.body_md}"}}],
+      "when": {"path": "$reads.last.suggestion", "empty": false}
+    }
+  ]
+}

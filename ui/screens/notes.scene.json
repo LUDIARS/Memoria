@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "notes",
+  "title": "ノート",
+  "about": "共有ワークスペースの記事を探して読みます。書くのは Tabula です。",
+  "needs": [{ "part": "note-list", "why": "前に書いた記事を探すためです。" }],
+  "state": { "q": "", "offset": "" },
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    {
+      "type": "part",
+      "part": "note-list",
+      "with": { "q": "{$state.q}", "offset": "{$state.offset}" },
+      "on": {
+        "look": { "go": "notes", "with": { "q": "{$event.q}", "offset": "{$event.offset}" } },
+        "open": { "go": "note", "with": { "id": "{$event.id}" } }
+      }
+    }
+  ]
+}

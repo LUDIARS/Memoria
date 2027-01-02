@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-feeds",
+  "title": "フィード",
+  "about": "記事を取りに行くサイトを、足す、休ませる、消す所です。",
+  "needs": [{ "part": "news-feed-add", "why": "読みたいサイトを登録します。" }, { "part": "news-feed-list", "why": "ちゃんと取れているかを確かめ、要らない物を外します。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" }, { "type": "part", "part": "news-refresh" }] },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        { "type": "section", "title": "フィードを足す", "body": [{ "type": "part", "part": "news-feed-add" }] },
+        { "type": "section", "title": "サイトから探す", "body": [{ "type": "part", "part": "news-feed-find" }] }
+      ]
+    },
+    { "type": "fold", "title": "よく使うフィードから選ぶ", "body": [{ "type": "part", "part": "news-feed-presets" }] },
+    { "type": "section", "title": "登録してあるフィード", "body": [{ "type": "part", "part": "news-feed-list" }] }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-settings",
+  "title": "ニュースの設定",
+  "reads": { "now": { "op": "news-settings.show" } },
+  "body": [
+    {
+      "type": "form",
+      "title": "取得と採点",
+      "fields": [
+        { "name": "enabled", "label": "決まった間隔で取りに行く", "input": "checkbox", "value": "{$reads.now.enabled}", "blank": false },
+        { "name": "auto_score", "label": "新しい記事を AI が自動で採点する", "input": "checkbox", "value": "{$reads.now.auto_score}", "blank": false },
+        {
+          "name": "auto_summarize",
+          "label": "点の高い新しい記事を AI が自動で要約する",
+          "input": "checkbox",
+          "value": "{$reads.now.auto_summarize}",
+          "blank": false,
+          "hint": "AI を使う量が増えます。"
+        },
+        { "name": "notify_enabled", "label": "点の高い記事を通知する", "input": "checkbox", "value": "{$reads.now.notify_enabled}", "blank": false },
+        {
+          "name": "poll_interval_minutes",
+          "label": "取りに行く間隔 (分)",
+          "input": "number",
+          "required": true,
+          "value": "{$reads.now.poll_interval_minutes}",
+          "hint": "5 より小さい数は 5 になります。"
+        },
+        {
+          "name": "min_score_notify",
+          "label": "通知する点",
+          "input": "number",
+          "required": true,
+          "value": "{$reads.now.min_score_notify}",
+          "hint": "0 から 1 まで。この点より高い記事を知らせます。"
+        }
+      ],
+      "submit": { "label": "保存する", "op": "news-settings.save", "look": "main", "done": "保存しました。" }
+    }
+  ]
+}

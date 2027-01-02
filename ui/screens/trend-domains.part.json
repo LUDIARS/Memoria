@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-domains",
+  "title": "よく開く、保存済みのサイト",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "emits": { "open": ["domain"] },
+  "reads": { "t": { "op": "trend-domains.list", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.t.items",
+      "key": "domain",
+      "empty": "まだ記録がありません。",
+      "title": "{domain}",
+      "lines": ["{hits|number} 回"],
+      "body": [{ "type": "link", "label": "サイトの説明", "emit": { "event": "open", "with": { "domain": "{domain}" } } }]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-work",
+  "title": "日ごとの作業時間",
+  "about": "trend-work-hours は、日ごとの棒と、直近 7 日の合計を描く。",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "reads": { "t": { "op": "trend-work.list", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    { "type": "custom", "draw": "trend-work-hours", "with": { "items": "{$reads.t.items}" } },
+    { "type": "text", "value": "日記を作る時に、見たページの流れから AI が推定した時間です。日記の無い日は出ません。", "tone": "soft" }
+  ]
+}

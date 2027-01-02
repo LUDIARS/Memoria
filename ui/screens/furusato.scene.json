@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "furusato",
+  "title": "ふるさと納税",
+  "needs": [{"part": "furusato-summary", "why": "あとどれだけ寄付できるかを確かめます。"}, {"part": "furusato-gifts", "why": "寄付した品が届いたかを確かめます。"}],
+  "state": {"year": ""},
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "気になる品", "go": "furusato-wishes"},
+        {"type": "link", "label": "AI の提案", "go": "furusato-advice", "with": {"year": "{$state.year}"}},
+        {"type": "link", "label": "年収と控除", "go": "furusato-income"}
+      ]
+    },
+    {"type": "part", "part": "furusato-summary", "with": {"year": "{$state.year}"}, "on": {"pick": {"go": "furusato", "with": {"year": "{$event.year}"}}}},
+    {
+      "type": "section",
+      "title": "返礼品",
+      "body": [{"type": "link", "label": "返礼品を記録する", "go": "furusato-gift-new"}, {"type": "part", "part": "furusato-gifts", "with": {"year": "{$state.year}"}}]
+    },
+    {"type": "section", "title": "寄付の移り変わり", "body": [{"type": "part", "part": "furusato-trend"}]}
+  ]
+}

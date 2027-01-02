@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-shelf",
+  "title": "本棚",
+  "about": "開いた時は、設定で「お気に入り」とみなす評価から上だけを出す。",
+  "reads": {"all": {"op": "books.list", "input": {"limit": 1}}, "config": {"op": "books.config"}},
+  "body": [
+    {"type": "text", "value": "全部で {$reads.all.counts.total|number} 冊。評価を付けた本は {$reads.all.counts.rated|number} 冊。"},
+    {"type": "part", "part": "book-shelf-list", "with": {"least": "{$reads.config.watchMinRating}"}}
+  ]
+}

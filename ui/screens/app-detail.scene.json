@@ -1,0 +1,10 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "app-detail",
+  "title": "アプリ",
+  "about": "アプリ 1 つの名前、種類、説明を直します。",
+  "needs": [{ "part": "app-edit", "why": "AI の分類が違う時に、直すためです。" }],
+  "state": { "process": "" },
+  "body": [{ "type": "link", "label": "アプリの辞書へ戻る", "go": "apps" }, { "type": "part", "part": "app-edit", "with": { "process": "{$state.process}" } }]
+}

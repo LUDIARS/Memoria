@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-errors",
+  "title": "失敗した要求の一覧",
+  "reads": { "log": { "op": "log-errors.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "id",
+      "empty": "記録された失敗はありません。",
+      "title": "{method} {path}",
+      "badges": [{ "value": "HTTP {status}", "tone": "warn" }],
+      "lines": ["{occurred_at|datetime}"]
+    },
+    { "type": "text", "value": "新しい 200 件まで。Memoria を動かしている PC からだけ見られます。", "tone": "soft" }
+  ]
+}

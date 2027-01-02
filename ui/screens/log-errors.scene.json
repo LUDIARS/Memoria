@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-errors",
+  "title": "エラー",
+  "about": "サーバが断った要求と、失敗した要求です。",
+  "needs": [{ "part": "log-errors", "why": "動かない時に、何が失敗したかを見つけるためです。" }],
+  "body": [{ "type": "link", "label": "ログへ戻る", "go": "hub-worklog" }, { "type": "part", "part": "log-errors" }]
+}

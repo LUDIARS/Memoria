@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-api",
+  "title": "外のサービスとのつなぎ",
+  "about": "鍵の値は、ここでは見せず、入れる事もできません。今の画面で入れます。",
+  "needs": [{"part": "setting-github", "why": "日記にコミットが出るようにします。"}, {"part": "setting-maps", "why": "地図が出るようにします。"}, {"part": "setting-personality", "why": "自分の傾向を外へ渡すかどうかを決めます。"}],
+  "body": [
+    {"type": "section", "title": "OpenAI", "body": [{"type": "part", "part": "setting-openai"}]},
+    {"type": "section", "title": "GitHub", "body": [{"type": "part", "part": "setting-github", "on": {"projects": {"go": "projects"}}}]},
+    {"type": "section", "title": "地図の鍵", "body": [{"type": "part", "part": "setting-maps"}]},
+    {"type": "section", "title": "軌跡の描き方", "body": [{"type": "part", "part": "setting-track-drawing"}]},
+    {"type": "section", "title": "Steam", "body": [{"type": "part", "part": "setting-steam"}]},
+    {"type": "section", "title": "性格の傾向を渡す", "body": [{"type": "part", "part": "setting-personality"}]}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "dig",
+  "title": "調べた結果",
+  "about": "1 つの問いについて、集まった記事と AI のまとめです。",
+  "needs": [{ "part": "dig-result", "why": "問いの答えを、まとめで読みます。" }, { "part": "dig-sources", "why": "元の記事を確かめ、残したい物をブックマークに入れます。" }],
+  "state": { "id": "", "parent": "", "via": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "深く調べる画面へ戻る", "go": "digs" }] },
+    { "type": "text", "value": "一覧からディグを選んでください。", "tone": "soft", "when": { "path": "$state.id", "empty": true } },
+    { "type": "part", "part": "dig-result", "with": { "id": "{$state.id}" }, "on": { "removed": { "go": "digs" } }, "when": { "path": "$state.id", "empty": false } },
+    { "type": "part", "part": "dig-word-graph", "with": { "id": "{$state.id}" }, "when": { "path": "$state.id", "empty": false } },
+    {
+      "type": "part",
+      "part": "dig-cloud-make",
+      "with": { "id": "{$state.id}", "parent": "{$state.parent}", "via": "{$state.via}" },
+      "on": { "made": { "go": "dig-cloud", "with": { "id": "{$event.id}" } } },
+      "when": { "path": "$state.id", "empty": false }
+    },
+    { "type": "part", "part": "dig-dictionary", "with": { "id": "{$state.id}" }, "when": { "path": "$state.id", "empty": false } },
+    { "type": "part", "part": "dig-sources", "with": { "id": "{$state.id}" }, "when": { "path": "$state.id", "empty": false } }
+  ]
+}

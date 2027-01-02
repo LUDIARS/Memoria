@@ -1,0 +1,89 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-rule",
+ "title": "帰宅と出発の知らせ 1 つ",
+ "address": "#settings-rule",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"setting-rule-edit","why":"届く文や送り先を直します。"}],
+ "parts": ["setting-rule-edit"],
+ "reads": [
+  {
+   "op": "setting-rules.get",
+   "level": "read",
+   "about": "帰宅と出発の知らせ 1 つを、欄ごとに",
+   "route": "GET /api/home-presence/rules/{id}",
+   "planned": {"route":"GET /api/home-presence/rules/{id}","why":"今の答えでは、送り先が並びになっている。「LINE へ送るか」を入力欄の初めの値にできない。"},
+   "input": {"id":{"type":"string","required":true,"from":["{$props.id}"]}},
+   "output": {
+    "categories": {"type":"string","text":"文字","required":true},
+    "channel": {"type":"string","text":"文字","required":true},
+    "deadline": {"type":"string","enum":["all","due_today_or_overdue"],"text":"`all` `due_today_or_overdue`","required":true},
+    "discord": {"type":"boolean","text":"真偽","required":true},
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "event": {"type":"string","enum":["approach","arrive","depart"],"text":"`approach` `arrive` `depart`","required":true},
+    "includeTasks": {"type":"boolean","text":"真偽","required":true},
+    "line": {"type":"boolean","text":"真偽","required":true},
+    "message": {"type":"string","text":"文字","required":true},
+    "name": {"type":"string","text":"文字","required":true},
+    "sendWhenEmpty": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。","not found":"見つかりません。もう消されています。"},
+   "note": "categories は「, 」で区切った 1 つの文字。",
+   "parts": ["setting-rule-edit"]
+  },
+  {
+   "op": "setting-presence.get",
+   "level": "read",
+   "about": "帰宅と出発の見張りと、知らせの決まり",
+   "route": "GET /api/home-presence",
+   "input": {},
+   "output": {"choices.channels":{"type":"array","text":"文字の並び","required":true}},
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-rule-edit"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-rules.save",
+   "level": "write",
+   "about": "帰宅と出発の知らせを直す",
+   "route": "PUT /api/home-presence/rules/{id}",
+   "planned": {"route":"PUT /api/home-presence/rules/{id}","why":"今の口は、決まりの並びの全部を 1 度に置き換える。1 つだけ足す、直す、消す組み立ては、今の画面のコード (ui/settings/home_screens.cpp と presence_rules.cpp) にある。"},
+   "input": {
+    "name": {"type":"string","maxLength":80,"required":true,"from":["入力欄「名前」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「この知らせを使う」"]},
+    "event": {"type":"string","enum":["approach","arrive","depart"],"required":true,"from":["入力欄「きっかけ」"]},
+    "message": {"type":"string","maxLength":200,"required":false,"from":["入力欄「一言」"]},
+    "includeTasks": {"type":"boolean","required":true,"from":["入力欄「条件に合うタスクを添える」"]},
+    "categories": {"type":"string","required":false,"from":["入力欄「タスクの分類」"]},
+    "deadline": {"type":"string","enum":["all","due_today_or_overdue"],"required":true,"from":["入力欄「タスクの期限」"]},
+    "sendWhenEmpty": {"type":"boolean","required":true,"from":["入力欄「当てはまるタスクが無くても送る」"]},
+    "line": {"type":"boolean","required":true,"from":["入力欄「LINE へ送る」"]},
+    "discord": {"type":"boolean","required":true,"from":["入力欄「Discord へ送る」"]},
+    "channel": {"type":"string","required":false,"from":["入力欄「Discord のチャンネル」"]},
+    "id": {"type":"string","required":true,"from":["{$props.id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。","not found":"見つかりません。もう消されています。"},
+   "parts": ["setting-rule-edit"]
+  },
+  {
+   "op": "setting-rules.remove",
+   "level": "human",
+   "about": "帰宅と出発の知らせを消す",
+   "route": "DELETE /api/home-presence/rules/{id}",
+   "planned": {"route":"DELETE /api/home-presence/rules/{id}","why":"今の口は、決まりの並びの全部を 1 度に置き換える。1 つだけ足す、直す、消す組み立ては、今の画面のコード (ui/settings/home_screens.cpp と presence_rules.cpp) にある。"},
+   "input": {"id":{"type":"string","required":true,"from":["{$props.id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。","not found":"見つかりません。もう消されています。"},
+   "parts": ["setting-rule-edit"]
+  }
+ ],
+ "links": ["#settings-home"]
+}

@@ -1,0 +1,107 @@
+{
+  "tracks.show-day": {
+    "level": "read",
+    "about": "1 日に届いた位置の全部",
+    "route": "GET /api/locations",
+    "at": "native/server/src/locations/routes.cpp",
+    "input": { "date?": "text:10" },
+    "output": {
+      "date?": "text",
+      "points": [
+        {
+          "id": "integer",
+          "device_id?": "text?",
+          "recorded_at": "text",
+          "lat": "number",
+          "lon": "number",
+          "accuracy_m?": "number?",
+          "velocity_kmh?": "number?",
+          "place_name?": "text?",
+          "place_address?": "text?"
+        }
+      ]
+    },
+    "errors": ["date must be YYYY-MM-DD"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は全部の日を返す。軌跡を見せない設定の時は、points が空になる。"
+  },
+  "tracks.recent": {
+    "level": "read",
+    "about": "新しく届いた位置",
+    "route": "GET /api/locations/recent",
+    "at": "native/server/src/locations/routes.cpp",
+    "input": { "limit?": "integer" },
+    "output": {
+      "points": [
+        {
+          "id": "integer",
+          "device_id?": "text?",
+          "recorded_at": "text",
+          "lat": "number",
+          "lon": "number",
+          "accuracy_m?": "number?",
+          "velocity_kmh?": "number?",
+          "place_name?": "text?",
+          "place_address?": "text?"
+        }
+      ],
+      "decimated": "number",
+      "pool": "integer"
+    },
+    "errors": ["limit must be a number"],
+    "note": "設定で間引きを入れていると、近い点はまとまる。"
+  },
+  "track-days.list": {
+    "level": "read",
+    "about": "位置の記録がある日と、点の数",
+    "route": "GET /api/locations/days",
+    "at": "native/server/src/locations/routes.cpp",
+    "input": { "limit?": "integer" },
+    "output": { "days": [{ "day": "text", "points": "integer", "first_at": "text", "last_at": "text" }] }
+  },
+  "track-stays.list": {
+    "level": "read",
+    "about": "登録した作業場所に、1 時間以上いた記録",
+    "route": "GET /api/work-sessions",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": { "date?": "text:10" },
+    "output": {
+      "date": "text",
+      "items": [
+        {
+          "workplace_id": "integer",
+          "workplace_name": "text",
+          "workplace_address": "text",
+          "started_at": "text",
+          "ended_at": "text",
+          "duration_min": "number",
+          "points_count": "integer",
+          "is_home": "flag",
+          "is_working": "flag",
+          "activity_counts": { "*": "integer" }
+        }
+      ],
+      "tallies?": { "home_minutes": "number", "workplace_minutes": "number", "by_workplace": { "*": "number" } }
+    },
+    "errors": ["date=YYYY-MM-DD required", "same-machine access required"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。1 時間より短い滞在は items に入らず、tallies にだけ入る。GPS の無い日は tallies が付かない。"
+  },
+  "track-source.show": {
+    "level": "read",
+    "about": "端末から位置が届いているか",
+    "route": "GET /api/external/stats",
+    "at": "native/server/src/external_sources/routes.cpp",
+    "input": {},
+    "output": {
+      "location": { "configured": "flag", "active": "flag", "count_24h": "integer", "count_7d": "integer", "device_count": "integer", "latest?": "text?" }
+    }
+  },
+  "track-key.show": {
+    "level": "read",
+    "about": "位置を受ける口の鍵があるか",
+    "route": "GET /api/locations/settings",
+    "at": "native/server/src/settings/routes.cpp",
+    "input": {},
+    "output": { "has_key": "flag", "source": "text" },
+    "note": "口は鍵の頭と終わりも返すが、画面の口は渡さない。"
+  }
+}

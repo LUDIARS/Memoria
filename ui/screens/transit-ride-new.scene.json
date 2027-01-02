@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "transit-ride-new",
+  "title": "乗車を記録する",
+  "needs": [{"part": "transit-ride-new", "why": "GPS で拾えなかった乗車も残します。"}],
+  "state": {"from": "", "to": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "乗車の記録", "go": "transit-rides"}]},
+    {"type": "part", "part": "transit-ride-new", "with": {"start": "{$state.from}", "end": "{$state.to}"}, "on": {"added": {"go": "transit-rides"}}}
+  ]
+}

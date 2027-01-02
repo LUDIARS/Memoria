@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-domains",
+  "title": "よく見たサイト",
+  "props": { "date": { "type": "text" } },
+  "emits": { "open": ["domain"] },
+  "reads": { "day": { "op": "diary.day", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.day.live_metrics.top_domains",
+      "key": "domain",
+      "title": "{site_name??domain}",
+      "limit": 12,
+      "empty": "この日に見たページの記録はありません。",
+      "badges": [{ "value": "{count|number} 件", "tone": "accent" }, { "value": "{kind}", "tone": "soft", "when": { "path": "kind", "empty": false } }],
+      "lines": [{ "value": "{description}", "when": { "path": "description", "empty": false } }, { "value": "{domain}・{active_hours|count} つの時間帯", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "サイトの説明を開く", "emit": { "event": "open", "with": { "domain": "{domain}" } } }]
+    }
+  ]
+}

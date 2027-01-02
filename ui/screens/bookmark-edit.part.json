@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-edit",
+  "title": "カテゴリとメモを直す所",
+  "props": { "id": { "type": "text" } },
+  "reads": { "page": { "op": "bookmarks.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {
+          "name": "categories",
+          "label": "カテゴリ",
+          "input": "text",
+          "value": "{$reads.page.categories|join:,}",
+          "hint": "カンマで区切って、いくつも書けます。",
+          "blank": ""
+        },
+        { "name": "memo", "label": "メモ", "input": "textarea", "value": "{$reads.page.memo}", "blank": "" }
+      ],
+      "submit": { "label": "保存する", "op": "bookmarks.edit", "input": { "id": "{$reads.page.id}" }, "look": "main", "done": "保存しました。" }
+    }
+  ]
+}

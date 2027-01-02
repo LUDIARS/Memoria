@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-throughput",
+  "title": "日ごとの開発量",
+  "about": "throughput-chart は、期間の合計と 1 日の平均、日ごとの棒、マージの多いリポジトリを描く。",
+  "reads": { "dev": { "op": "log-throughput.show", "input": { "days": "{$state.days|num}" } } },
+  "state": { "days": "30" },
+  "body": [
+    {
+      "type": "filter",
+      "state": "days",
+      "label": "期間",
+      "options": [{ "value": "7", "label": "7 日" }, { "value": "30", "label": "30 日" }, { "value": "90", "label": "90 日" }]
+    },
+    {
+      "type": "row",
+      "body": [
+        { "type": "text", "value": "最後の集計: {$reads.dev.sync.lastFinishedAt|datetime|or:まだ}", "tone": "soft" },
+        { "type": "text", "value": "集計しています。", "tone": "accent", "when": { "path": "$reads.dev.sync.running", "is": true } }
+      ]
+    },
+    {
+      "type": "text",
+      "value": "集計に失敗しました: {$reads.dev.sync.lastError}",
+      "tone": "bad",
+      "when": { "path": "$reads.dev.sync.lastError", "empty": false }
+    },
+    {
+      "type": "action",
+      "label": "いま集計する",
+      "op": "log-throughput.collect",
+      "done": "集計を始めました。",
+      "when": { "path": "$reads.dev.sync.running", "is": false }
+    },
+    { "type": "custom", "draw": "throughput-chart", "with": { "days": "{$reads.dev.days}" } },
+    {
+      "type": "table",
+      "from": "$reads.dev.days",
+      "key": "day",
+      "empty": "まだ集計していません。",
+      "columns": [
+        { "label": "日", "value": "{day}" },
+        { "label": "マージ", "value": "{rvMerged|number|or:まだ}" },
+        { "label": "コミット", "value": "{commits|number|or:まだ}" },
+        { "label": "足した行数", "value": "{codeAdditions|number|or:まだ}" }
+      ]
+    },
+    {
+      "type": "text",
+      "value": "マージは、Revisor でマージした PR の数です。コミットは、GitHub の既定の枝に載った物の数です。足した行数は、マージでないコミットで足したソースの行数で、自動で作る物を除きます。日付は日本時間です。",
+      "tone": "soft"
+    }
+  ]
+}

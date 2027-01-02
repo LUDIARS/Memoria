@@ -1,0 +1,27 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-doc",
+ "title": "手引き 1 つ",
+ "address": "#settings-doc",
+ "menu": false,
+ "own": false,
+ "state": {"key":""},
+ "needs": [{"part":"setting-doc-view","why":"手順を読みながら設定します。"}],
+ "parts": ["setting-doc-view"],
+ "reads": [
+  {
+   "op": "setting-docs.get",
+   "level": "read",
+   "about": "手引き 1 つ",
+   "route": "GET /api/setup-docs/{key}",
+   "input": {"key":{"type":"string","required":true,"from":["{$props.key}"]}},
+   "output": {"body":{"type":"string","text":"文字","required":true},"title":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "中身は Markdown。",
+   "parts": ["setting-doc-view"]
+  }
+ ],
+ "acts": [],
+ "links": ["#settings-setup"]
+}

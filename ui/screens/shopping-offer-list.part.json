@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-offer-list",
+  "title": "見つけた品の一覧",
+  "props": {"items": {"type": "list"}, "empty": {"type": "text"}, "best": {"type": "text", "default": "(なし)"}},
+  "body": [
+    {
+      "type": "list",
+      "from": "$props.items",
+      "key": "url",
+      "empty": "{$props.empty}",
+      "title": "{title}",
+      "badges": [{"value": "最安", "tone": "good", "when": {"path": "url", "is": "{$props.best}"}}, {"value": "{saleLabel}", "tone": "accent", "when": {"path": "saleLabel", "empty": false}}],
+      "lines": [
+        "{sourceName}",
+        {"value": "総額 {totalYen|number} 円", "when": {"path": "totalYen", "empty": false}},
+        {"value": "総額は分かりません", "tone": "warn", "when": {"path": "totalYen", "empty": true}},
+        {"value": "品 {priceYen|number} 円、送料 {shippingYen|number} 円", "when": {"path": "shippingYen", "empty": false}},
+        {"value": "品 {priceYen|number} 円。送料を確かめられないので、最安の比べから外しています", "when": {"path": "shippingYen", "empty": true}}
+      ],
+      "body": [{"type": "link", "label": "店のページを開く", "to": "{url}"}]
+    }
+  ]
+}

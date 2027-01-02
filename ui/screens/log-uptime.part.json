@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-uptime",
+  "title": "サーバがいま動いているか",
+  "reads": { "up": { "op": "log-uptime.show" } },
+  "body": [
+    { "type": "text", "value": "サーバが動いている記録が、まだありません。", "tone": "soft", "when": { "path": "$reads.up.heartbeat", "empty": true } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "起動した日時", "value": "{$reads.up.heartbeat.server_started_at|datetime}" },
+        { "label": "動いている長さ", "value": "{$reads.up.heartbeat.server_started_at|ago}" },
+        { "label": "最後の記録", "value": "{$reads.up.heartbeat.last_heartbeat_at|datetime}" }
+      ],
+      "when": { "path": "$reads.up.heartbeat", "empty": false }
+    }
+  ]
+}

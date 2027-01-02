@@ -1,0 +1,37 @@
+{
+  "log-days.show": {
+    "level": "read",
+    "about": "ログで見る日の前後と、選べる日",
+    "route": "GET /api/worklog/days",
+    "why": "今は C++ の画面 (ui/parts.cpp の day_bar) が、前の日、次の日、今日を計算している。宣言では日付を計算できない。",
+    "input": { "date?": "text:10" },
+    "output": { "date": "text", "label": "text", "previous": "text", "next?": "text?", "days": [{ "date": "text", "label": "text" }] },
+    "errors": ["invalid date"],
+    "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。"
+  },
+  "log-research.list": {
+    "level": "read",
+    "about": "Gemini の Web 版で調べた答えの控え",
+    "route": "GET /api/external-chat/research",
+    "why": "今の口 (/api/external-chat/messages) は日で絞れず、題と URL を、文字にした JSON の中に入れて返す。C++ の画面 (ui/worklog/prompt_views.cpp) が 200 件を読んで選んでいる。",
+    "input": { "date?": "text:10" },
+    "output": { "items": [{ "id": "integer", "title?": "text?", "url?": "text?", "content": "text", "received_at": "iso" }] },
+    "errors": ["invalid date"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。"
+  },
+  "log-app-times.list": {
+    "level": "read",
+    "about": "アプリごとと、種類ごとの、使った時間 (分)",
+    "route": "GET /api/activity/app-times",
+    "why": "今の口 (/api/activity/apps と /api/activity/work-time) は秒で返し、C++ の画面 (ui/worklog/app_usage_view.cpp) が分に直し、回数を足している。",
+    "input": { "date?": "text:10" },
+    "output": {
+      "apps": [{ "process_name": "text", "name?": "text?", "minutes": "integer", "samples": "integer" }],
+      "by_kind": [{ "kind": "text", "minutes": "integer" }],
+      "samples": "integer",
+      "work_minutes": "integer"
+    },
+    "errors": ["invalid date"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。by_kind は時間の長い順。"
+  }
+}

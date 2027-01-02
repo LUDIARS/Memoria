@@ -1,0 +1,71 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spending-advice",
+  "title": "手元の LLM の助言",
+  "props": { "currency": { "type": "text", "default": "" } },
+  "reads": { "help": { "op": "spending-advice.list" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "送り先は、この PC の中の {$reads.help.settings.base_url} ({$reads.help.settings.model}) だけです。クラウドの AI へは送りません。",
+      "tone": "soft"
+    },
+    {
+      "type": "section",
+      "body": [
+        { "type": "text", "value": "支出の記録を手元の LLM に渡すと、助言を作れます。" },
+        {
+          "type": "action",
+          "label": "渡すことに同意する",
+          "op": "spending-advice.consent",
+          "input": { "consent": true },
+          "confirm": "取り込んである支出の記録の全部を、この PC の中の LLM ({$reads.help.settings.base_url}) に渡してよいことにします。後から取り消せます。",
+          "done": "同意を記録しました。",
+          "screen": "/ui/worklog/spending"
+        }
+      ],
+      "when": { "path": "$reads.help.settings.consent", "is": false }
+    },
+    {
+      "type": "section",
+      "body": [
+        { "type": "text", "value": "支出の記録を、手元の LLM に渡すことに同意しています。" },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "助言を作る",
+              "op": "spending-advice.make",
+              "input": { "currency": "{$props.currency}" },
+              "look": "main",
+              "done": "助言を作りました。"
+            },
+            {
+              "type": "action",
+              "label": "同意を取り消す",
+              "op": "spending-advice.consent",
+              "input": { "consent": false },
+              "confirm": "支出の記録を、手元の LLM に渡さないようにします。作った助言は残ります。",
+              "done": "同意を取り消しました。",
+              "screen": "/ui/worklog/spending"
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.help.settings.consent", "is": true }
+    },
+    {
+      "type": "list",
+      "from": "$reads.help.reports",
+      "key": "id",
+      "where": { "path": "currency", "is": "{$props.currency}" },
+      "limit": 5,
+      "empty": "まだ助言はありません。",
+      "title": "{date_from} から {date_to} まで ({currency})",
+      "lines": ["{generated_at|datetime}、{provider_label} / {model}、{record_count} 件の記録から"],
+      "body": [{ "type": "custom", "draw": "markdown", "with": { "text": "{advice_markdown}" } }]
+    }
+  ]
+}

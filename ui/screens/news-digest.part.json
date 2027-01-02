@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-digest",
+  "title": "今日のまとめ",
+  "reads": { "news": { "op": "news.digest" } },
+  "body": [
+    { "type": "text", "value": "まだまとめがありません。下のボタンで、最近の上位の記事から作れます。", "tone": "soft", "when": { "path": "$reads.news.digest", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$reads.news.digest.date|date} のまとめ",
+      "when": { "path": "$reads.news.digest", "empty": false },
+      "body": [{ "type": "custom", "draw": "markdown", "with": { "text": "{$reads.news.digest.content}" } }]
+    },
+    {
+      "type": "action",
+      "label": [{ "when": { "path": "$reads.news.digest", "empty": true }, "value": "まとめを作る" }, "まとめを作り直す"],
+      "op": "news.digest-make",
+      "input": {},
+      "look": "main",
+      "confirm": [{ "when": { "path": "$reads.news.digest", "empty": true }, "value": "" }, "今日のまとめを、いまの記事から書き直します。今日の分がもうあれば、置き換わります。"],
+      "done": "まとめを作りました。"
+    },
+    { "type": "text", "value": "AI が書くので、1 分ほど待ちます。", "tone": "soft" }
+  ]
+}

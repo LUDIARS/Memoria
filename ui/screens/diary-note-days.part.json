@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-note-days",
+  "title": "AI 記事を作る日を選ぶ所",
+  "props": { "from": { "type": "text" }, "to": { "type": "text" } },
+  "state": { "made": "0" },
+  "emits": { "open": ["date"] },
+  "reads": { "days": { "op": "diary-note.days", "input": { "from": "{$props.from}", "to": "{$props.to}" } } },
+  "body": [
+    { "type": "filter", "state": "made", "label": "出す日", "options": [{ "value": "0", "label": "まだ作っていない日" }], "all": "すべて" },
+    { "type": "text", "value": "この期間に、日記のある日は {$reads.days.days|count} 日です。", "tone": "soft" },
+    {
+      "type": "action",
+      "label": "まだの日を、古い順に全部作る",
+      "op": "diary-note.make-range",
+      "input": { "from": "{$props.from}", "to": "{$props.to}" },
+      "look": "main",
+      "confirm": "{$props.from} から {$props.to} までの、まだ記事の無い日を、裏で順に全部作ります。1 日に数分かかり、AI をたくさん使います。",
+      "done": "{$result.queued} 日分を頼みました。"
+    },
+    {
+      "type": "list",
+      "from": "$reads.days.days",
+      "key": "date",
+      "title": "{date|date}",
+      "where": { "path": "articleCount", "is": "{$state.made}" },
+      "sort": [{ "by": "date" }],
+      "empty": "ありません。日記が無いか、もう全部作ってあります。",
+      "badges": [{ "value": "記事 {articleCount} 本", "tone": "soft" }],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "日記を開く", "emit": { "event": "open", "with": { "date": "{date}" } } },
+            {
+              "type": "action",
+              "label": "この日の記事を作る",
+              "op": "diary-note.make",
+              "input": { "date": "{date}" },
+              "done": "記事を {$result.articles|count} 本、記事のネタを {$result.seeds|count} 件作りました。"
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "作った物は、AI が書いた記事の一覧に出ます。", "tone": "soft" }
+  ]
+}

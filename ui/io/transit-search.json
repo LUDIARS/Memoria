@@ -1,0 +1,44 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "transit-search",
+ "title": "経路を調べる",
+ "address": "#transit-search",
+ "menu": false,
+ "own": false,
+ "state": {"from":"","to":""},
+ "needs": [{"part":"transit-station-pick","why":"出発と到着の駅を、打ち間違えずに決めます。"},{"part":"transit-route","why":"経路を開き、乗ったらそのまま残します。"}],
+ "parts": ["transit-route","transit-station-pick"],
+ "reads": [
+  {
+   "op": "transit-stations.find",
+   "level": "read",
+   "about": "名前の一部に合う駅。今いる所に近い駅と、大きな駅から",
+   "route": "GET /api/transit/stations/local",
+   "input": {"q":{"type":"string","required":false,"from":["{$state.q}"]},"limit":{"type":"integer","required":false,"from":["8"]}},
+   "output": {
+    "items[].is_terminal": {"type":"boolean","text":"真偽","required":true},
+    "items[].lines": {"type":"array","text":"文字の並び","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].prefecture": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["合う駅がありません。住所は、上の「そのまま使う」で入れられます。"],
+   "errors": {},
+   "note": "名前が空なら、空の並びを返す。その時は gps_source が付かない。limit は 1 から 50。",
+   "parts": ["transit-station-pick"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "transit-rides.add",
+   "level": "write",
+   "about": "乗車を記録する",
+   "route": "POST /api/transit/rides",
+   "input": {"from_station":{"type":"string","required":true,"from":["{$props.start}"]},"to_station":{"type":"string","required":true,"from":["{$props.end}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"from_station / to_station required":"出発の駅と到着の駅を入れてください。"},
+   "parts": ["transit-route"]
+  }
+ ],
+ "links": ["#transit-ride-new","#transit-rides","#transit-search"]
+}

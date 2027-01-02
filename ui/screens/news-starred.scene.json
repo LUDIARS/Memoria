@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-starred",
+  "title": "スターを付けた記事",
+  "about": "スターを付けた記事を、新しい物から並べます。",
+  "needs": [{ "part": "news-article-list", "why": "後で読もうと印を付けた記事を見返します。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" },
+        { "type": "link", "label": "おすすめの順", "go": "news-discover" },
+        { "type": "link", "label": "新しい順", "go": "news-latest" },
+        { "type": "part", "part": "news-refresh" }
+      ]
+    },
+    { "type": "part", "part": "news-article-list", "with": { "sort": "published", "starred": "1", "nothing": "スターを付けた記事はまだありません。" } }
+  ]
+}

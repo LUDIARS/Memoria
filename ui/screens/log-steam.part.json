@@ -1,0 +1,56 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-steam",
+  "title": "Steam で最近遊んだゲーム",
+  "emits": { "settings": [] },
+  "reads": { "rules": { "op": "log-sampling.show" }, "games": { "op": "log-steam.list" } },
+  "body": [
+    {
+      "type": "section",
+      "body": [{ "type": "text", "value": "Steam の記録は切ってあります。設定の「AI の使い方」で入れられます。" }, { "type": "link", "label": "設定を開く", "emit": { "event": "settings" } }],
+      "when": { "path": "$reads.rules.steam_enabled", "is": false }
+    },
+    {
+      "type": "section",
+      "body": [
+        {
+          "type": "text",
+          "value": [{ "when": { "path": "$reads.rules.steam_api_key_set", "is": true }, "value": "Steam の Web API から取っています。" }, "この PC の Steam のファイルから取っています。"],
+          "tone": "soft"
+        },
+        {
+          "type": "table",
+          "from": "$reads.games.items",
+          "key": "appid",
+          "limit": 30,
+          "empty": "まだ記録がありません。「いま取る」を押すと、すぐに取ります。",
+          "columns": [
+            { "label": "ゲーム", "value": "{name}" },
+            { "label": "この 2 週間", "value": "{playtime_2weeks_min|number|or:0} 分" },
+            { "label": "全部で", "value": "{playtime_forever_min|number|or:0} 分" }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.rules.steam_enabled", "is": true }
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "action",
+          "label": "いま取る",
+          "op": "log-steam.sample",
+          "done": [{ "when": { "path": "$result.error", "empty": false }, "value": "取れませんでした: {$result.error}" }, "{$result.count} 件を取りました。"]
+        },
+        {
+          "type": "action",
+          "label": "名前を調べる",
+          "op": "log-steam.resolve",
+          "done": "名前が分かった物 {$result.resolved} 件、見つからなかった物 {$result.notFound} 件、調べられなかった物 {$result.errors} 件。"
+        }
+      ]
+    },
+    { "type": "text", "value": "「名前を調べる」は、この PC に入っていないゲームの名前を、Steam のストアで調べます。", "tone": "soft" }
+  ]
+}

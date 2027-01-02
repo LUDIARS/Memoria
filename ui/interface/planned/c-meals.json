@@ -1,0 +1,45 @@
+{
+  "meals.of-day": {
+    "level": "read",
+    "about": "1 日の食事の記録",
+    "route": "GET /api/meals?date={date}",
+    "why": "今の口は、時刻の文字の範囲で絞る。日付から、その日の始まりと終わりの時刻を作る所は、今の画面のコード (ui/meals/meal_cards.cpp) にだけある。日付を受けて、サーバの時刻の帯で切る口が要る。",
+    "input": {"date": "text:10"},
+    "output": {
+      "meals": [
+        {
+          "id": "integer",
+          "photo_path": "text",
+          "eaten_at": "iso",
+          "eaten_at_source": "=manual|exif|post",
+          "lat?": "number?",
+          "lon?": "number?",
+          "location_label?": "text?",
+          "location_source?": "text?",
+          "description?": "text?",
+          "calories?": "integer?",
+          "items_json?": "text?",
+          "nutrients_json?": "text?",
+          "ai_status": "=pending|done|error",
+          "ai_error?": "text?",
+          "user_note?": "text?",
+          "user_corrected_description?": "text?",
+          "user_corrected_calories?": "integer?",
+          "additions_json?": "text?",
+          "created_at": "text",
+          "updated_at": "text"
+        }
+      ],
+      "total": "integer"
+    }
+  },
+  "meal-additions.list": {
+    "level": "read",
+    "about": "1 件の食事に追加した物と、足したカロリー",
+    "route": "GET /api/meals/{id}/additions",
+    "why": "今の答えでは、追加した物が JSON の文字 (additions_json) の中にあり、画面の宣言から読めない。足した合計も、今の画面のコードが計算している。",
+    "input": {"id": "integer"},
+    "output": {"items": [{"index": "integer", "name": "text", "calories?": "integer?", "added_at?": "iso?"}], "total_calories?": "integer?"},
+    "errors": ["meals are hidden", "not found"]
+  }
+}

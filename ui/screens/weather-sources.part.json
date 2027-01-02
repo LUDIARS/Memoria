@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-sources",
+  "title": "使っている予報サイト",
+  "reads": { "all": { "op": "weather-sources.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.sources",
+      "key": "id",
+      "empty": "予報サイトがありません。",
+      "title": "{label}",
+      "badges": [
+        { "value": "使っている", "tone": "good", "when": { "path": "enabled", "is": true } },
+        { "value": "使っていない", "tone": "soft", "when": { "path": "enabled", "is": false } },
+        { "value": "鍵が要ります", "tone": "warn", "when": { "path": "available", "is": false } }
+      ]
+    },
+    {
+      "type": "detail",
+      "rows": [
+        {
+          "label": "OpenWeatherMap の鍵",
+          "value": [{ "when": { "path": "$reads.all.has_openweathermap_key", "is": true }, "value": "入っています" }, "入っていません"]
+        },
+        { "label": "WeatherAPI.com の鍵", "value": [{ "when": { "path": "$reads.all.has_weatherapi_key", "is": true }, "value": "入っています" }, "入っていません"] }
+      ]
+    },
+    { "type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/database/weather?open=settings" },
+    { "type": "text", "value": "いつもの予報に鍵は要りません。ほかのサイトも合わせて確かめたい時だけ入れます。", "tone": "soft" }
+  ]
+}

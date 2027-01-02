@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "tutorial-extension",
+  "title": "Chrome 拡張の入れ方と、つながったか",
+  "reads": {"state": {"op": "tutorial.extension"}, "server": {"op": "tutorial.server"}},
+  "body": [
+    {"type": "text", "value": "見ているページを Memoria に保存するための拡張です。はじめに 1 度だけ入れます。", "tone": "soft"},
+    {"type": "text", "value": "1. ブラウザの新しいタブで chrome://extensions を開く"},
+    {"type": "text", "value": "2. 右上の「デベロッパー モード」を入れる"},
+    {"type": "text", "value": "3. 「パッケージ化されていない拡張機能を読み込む」で、Memoria のリポの extension フォルダを選ぶ"},
+    {"type": "text", "value": "4. 拡張のオプションで、サーバの住所が {$reads.server.extension_url} になっているかを確かめる"},
+    {"type": "text", "value": "5. どこかのページを開き、右上の Memoria のボタンを押す"},
+    {"type": "text", "value": "拡張とつながっています。", "tone": "good", "when": {"path": "$reads.state.active", "is": true}},
+    {
+      "type": "text",
+      "value": "最後に届いたのは {$reads.state.last_seen|datetime} です。",
+      "tone": "warn",
+      "when": [{"path": "$reads.state.active", "is": false}, {"path": "$reads.state.last_seen", "empty": false}]
+    },
+    {"type": "text", "value": "拡張から届くのを待っています。", "tone": "warn", "when": [{"path": "$reads.state.active", "is": false}, {"path": "$reads.state.last_seen", "empty": true}]},
+    {"type": "text", "value": "スマホには拡張がありません。Memoria を「ホーム画面に追加」して、共有のメニューから保存します。", "tone": "soft"}
+  ]
+}

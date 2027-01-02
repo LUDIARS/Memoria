@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-settings",
+  "title": "新刊と薦める本の設定",
+  "reads": {"config": {"op": "books.config"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "enabled", "label": "週に 1 度、新刊を見に行き、薦める本を選び直す", "input": "checkbox", "value": "{$reads.config.enabled}", "blank": false},
+        {"name": "weeklyDay", "label": "曜日", "input": "number", "required": true, "value": "{$reads.config.weeklyDay}", "hint": "0 が日曜、1 が月曜、6 が土曜"},
+        {"name": "weeklyHour", "label": "時刻 (時)", "input": "number", "required": true, "value": "{$reads.config.weeklyHour}", "hint": "0 から 23"},
+        {"name": "watchMinRating", "label": "お気に入りとみなす評価", "input": "number", "required": true, "value": "{$reads.config.watchMinRating}", "hint": "★ いくつから上か。1 から 5"},
+        {"name": "suggestionCount", "label": "薦める本の数", "input": "number", "required": true, "value": "{$reads.config.suggestionCount}", "hint": "1 から 30"}
+      ],
+      "submit": {
+        "label": "保存する",
+        "op": "books.save-config",
+        "input": {
+          "defaultsVersion": "{$reads.config.defaultsVersion}",
+          "maxWatchTargets": "{$reads.config.maxWatchTargets}",
+          "newReleaseLookbackDays": "{$reads.config.newReleaseLookbackDays}",
+          "newReleaseLookaheadDays": "{$reads.config.newReleaseLookaheadDays}",
+          "sources": "{$reads.config.sources}"
+        },
+        "look": "main",
+        "done": "保存しました。"
+      }
+    }
+  ]
+}

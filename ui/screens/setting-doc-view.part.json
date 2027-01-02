@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-doc-view",
+  "title": "手引き 1 つの中身",
+  "props": {"key": {"type": "text"}},
+  "reads": {"doc": {"op": "setting-docs.get", "input": {"key": "{$props.key}"}}},
+  "body": [{"type": "section", "title": "{$reads.doc.title}", "body": [{"type": "custom", "draw": "markdown", "with": {"text": "{$reads.doc.body}"}}]}]
+}

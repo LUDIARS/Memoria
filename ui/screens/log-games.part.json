@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-games",
+  "title": "その日に遊んだゲームの一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": { "rules": { "op": "log-sampling.show" }, "log": { "op": "log-games.list", "input": { "date": "{$props.date}" } } },
+  "words": { "source": { "steam": "Steam", "app": "アプリ" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "アプリと Steam の記録は、どちらも切ってあります。",
+      "tone": "soft",
+      "when": [{ "path": "$reads.rules.app_sampling", "is": false }, { "path": "$reads.rules.steam_enabled", "is": false }]
+    },
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "detail",
+      "empty": "この日のゲームの記録はありません。",
+      "title": "{title}",
+      "badges": [{ "value": "{source|words:source}" }],
+      "lines": [{ "value": "{duration_min} 分", "when": { "path": "duration_min", "empty": false } }, "{occurred_at|time}、{detail}"]
+    }
+  ]
+}

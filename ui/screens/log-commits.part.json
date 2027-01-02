@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-commits",
+  "title": "コミットの一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": { "log": { "op": "log-events.list", "input": { "date": "{$props.date}", "kind": "git_commit", "limit": 500 } } },
+  "body": [
+    { "type": "stat", "label": "コミット", "value": "{$reads.log.total} 件" },
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "id",
+      "group": { "by": "{source|or:不明なリポジトリ}", "title": "{group} ({size} 件)" },
+      "empty": "この日のコミットはありません。",
+      "title": "{content|truncate:120}",
+      "badges": [{ "value": "{metadata.branch}", "when": { "path": "metadata.branch", "empty": false } }],
+      "lines": ["{occurred_at|time}、{ref_id|truncate:7}、{metadata.author|or:書いた人は不明}"],
+      "body": [{ "type": "fold", "title": "全文", "body": [{ "type": "text", "value": "{content}" }] }]
+    },
+    { "type": "text", "value": "新しい 500 件まで出します。", "tone": "soft" }
+  ]
+}

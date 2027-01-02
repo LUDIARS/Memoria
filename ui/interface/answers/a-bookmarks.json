@@ -1,0 +1,204 @@
+{
+  "bookmarks.list": {
+    "level": "read",
+    "about": "保存したページの一覧",
+    "route": "GET /api/bookmarks",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": {
+      "category?": "text",
+      "q?": "text",
+      "sort?": "=created_desc|created_asc|accessed_desc|accessed_asc|title_asc",
+      "limit?": "integer",
+      "offset?": "integer"
+    },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "url": "text",
+          "title": "text",
+          "html_path": "text",
+          "summary?": "text?",
+          "memo": "text",
+          "status": "=pending|done|error",
+          "error?": "text?",
+          "created_at": "text",
+          "updated_at": "text",
+          "last_accessed_at?": "text?",
+          "access_count": "integer",
+          "categories": ["text"]
+        }
+      ],
+      "total": "integer",
+      "limit": "number",
+      "offset": "number"
+    },
+    "errors": ["limit must be a number", "limit must be a non-negative integer", "offset must be a number", "offset must be a non-negative integer"],
+    "note": "1 度に 200 件まで。題名、URL、要約、メモから探す。created_desc は口の知らない語だが、知らない語は追加日の新しい順になる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "bookmarks.show": {
+    "level": "read",
+    "about": "保存したページ 1 つと、いちばん新しいワードクラウド",
+    "route": "GET /api/bookmarks/{id}",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "id": "integer",
+      "url": "text",
+      "title": "text",
+      "html_path": "text",
+      "summary?": "text?",
+      "memo": "text",
+      "status": "=pending|done|error",
+      "error?": "text?",
+      "created_at": "text",
+      "updated_at": "text",
+      "last_accessed_at?": "text?",
+      "access_count": "integer",
+      "categories": ["text"],
+      "wordcloud?": {
+        "id": "integer",
+        "label": "text",
+        "status": "=pending|done|error",
+        "error?": "text?",
+        "created_at": "text",
+        "result?": { "summary?": "text?", "words": [{ "word": "text", "weight": "number", "sources": "number", "kept": "flag", "reason": "text" }], "?": true },
+        "?": true
+      }
+    },
+    "errors": ["not found"],
+    "note": "wordcloud は、でき上がった物だけ。作っている途中の物は word-clouds.show で読む。words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "bookmarks.add-url": {
+    "level": "write",
+    "about": "URL の先を取りに行って保存する",
+    "route": "POST /api/bookmarks/from-url",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": { "url": "text" },
+    "output": { "id": "integer", "duplicate?": "flag", "title?": "text", "queued?": "flag", "queueDepth?": "integer" },
+    "errors": ["url (http/https) required", "stopping", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "bookmark authorization required", "application/json required"],
+    "note": "もう保存してあれば duplicate が付く。取りに行けない時の語は「fetch / save failed: 理由」で、理由が入るので言い換え表に書けない。"
+  },
+  "bookmarks.edit": {
+    "level": "write",
+    "about": "メモとカテゴリを直す",
+    "route": "PATCH /api/bookmarks/{id}",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": { "id": "integer", "memo?": "text", "categories?": "text" },
+    "output": {
+      "id": "integer",
+      "url": "text",
+      "title": "text",
+      "html_path": "text",
+      "summary?": "text?",
+      "memo": "text",
+      "status": "=pending|done|error",
+      "error?": "text?",
+      "created_at": "text",
+      "updated_at": "text",
+      "last_accessed_at?": "text?",
+      "access_count": "integer",
+      "categories": ["text"]
+    },
+    "errors": ["not found"],
+    "note": "今の口は categories を文字の並びで受ける。画面の口が、カンマで区切った 1 つの文を並びに分けて渡す。"
+  },
+  "bookmarks.remove": {
+    "level": "human",
+    "about": "ブックマークと、保存したページを消す",
+    "route": "DELETE /api/bookmarks/{id}",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag" }
+  },
+  "bookmarks.summarize": {
+    "level": "write",
+    "about": "要約を AI に作り直させる",
+    "route": "POST /api/bookmarks/{id}/resummarize",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag", "queued": "flag", "queueDepth": "integer" },
+    "errors": ["not found", "html file missing", "bookmark authorization required"],
+    "note": "裏で動く。終わるまで status は pending。"
+  },
+  "bookmark-accesses.list": {
+    "level": "read",
+    "about": "開いた日時",
+    "route": "GET /api/bookmarks/{id}/accesses",
+    "at": "native/server/src/bookmarks/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "items": [{ "id": "integer", "accessed_at": "text" }] },
+    "note": "新しい 50 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "bookmark-categories.list": {
+    "level": "read",
+    "about": "カテゴリと、付いているブックマークの数",
+    "route": "GET /api/categories",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": {},
+    "output": { "items": [{ "category": "text", "count": "integer" }] }
+  },
+  "bookmark-clouds.make": {
+    "level": "write",
+    "about": "このページから、語を AI に抜き出させる",
+    "route": "POST /api/bookmarks/{id}/wordcloud",
+    "at": "native/server/src/word_clouds/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "id": "integer", "queued": "flag" },
+    "errors": ["not found"]
+  },
+  "word-clouds.show": {
+    "level": "read",
+    "about": "ワードクラウド 1 つ。作っている途中の物も返す",
+    "route": "GET /api/wordcloud/{id}",
+    "at": "native/server/src/word_clouds/routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "id": "integer",
+      "origin": "=bookmarks|bookmark|dig|merged",
+      "origin_dig_id": "integer?",
+      "origin_bookmark_id": "integer?",
+      "parent_cloud_id": "integer?",
+      "parent_word": "text?",
+      "label": "text",
+      "status": "=pending|done|error",
+      "error": "text?",
+      "created_at": "text",
+      "result": {
+        "?": true,
+        "summary": "text",
+        "words": [{ "word": "text", "weight": "number", "sources": "number", "kept": "flag", "reason": "text" }],
+        "merged_from?": [{ "id": "integer", "label": "text" }],
+        "base_summary?": "text"
+      },
+      "related_pages": [{ "url": "text", "title": "text", "snippet": "text", "kind": "=bookmark|dig-source" }]
+    },
+    "errors": ["not found", "same-machine access required"],
+    "note": "words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。まとめた物の parent_word には、元のワードクラウドの番号の並びが入る。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "bookmarks.copy-to-note": {
+    "level": "human",
+    "about": "保存したページを、Tabula の記事にする",
+    "route": "POST /api/bookmarks/{id}/reparse",
+    "at": "native/server/src/tabula/note_routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag", "kind": "text", "url": "text", "note": { "id": "text" } },
+    "errors": [
+      "invalid id",
+      "bookmark snapshot not found",
+      "cannot read the saved snapshot",
+      "snapshot contained no document",
+      "Invalid Tabula response",
+      "Tabula import token is required",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください",
+      "stopping",
+      "local_tabula_only",
+      "Invalid URL",
+      "Invalid Tabula endpoint",
+      "Invalid MEMORIA_TABULA_MODE",
+      "MEMORIA_TABULA_URL is required from the service catalog",
+      "TABULA_URL is required"
+    ],
+    "note": "同じ中身なら、同じ鍵で送る。Tabula が断った時の語は番号が入るので、言い換え表に書けない。"
+  }
+}

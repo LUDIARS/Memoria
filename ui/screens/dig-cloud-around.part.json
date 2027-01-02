@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-cloud-around",
+  "title": "ワードクラウドのつながりと、まとめる所",
+  "props": { "id": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "around": { "op": "dig-cloud.around", "input": { "id": "{$props.id|num}", "radius": 3 } } },
+  "words": { "depth": { "0": "いま見ているワードクラウド", "1": "1 つ隣", "2": "2 つ先", "3": "3 つ先" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.around.nodes",
+      "key": "id",
+      "title": "{label}",
+      "empty": "つながるワードクラウドはありません。",
+      "badges": [{ "value": "{depth|words:depth}", "tone": "soft" }, { "value": "まとめたワードクラウド", "tone": "accent", "when": { "path": "origin", "is": "merged" } }],
+      "lines": [
+        { "value": "語「{parent_word}」から", "tone": "soft", "when": [{ "path": "parent_word", "empty": false }, { "path": "origin", "not": "merged" }] },
+        { "value": "いちばん重い語: {top_words.0.word}", "when": { "path": "top_words", "empty": false } },
+        { "value": "{summary}", "tone": "soft", "when": { "path": "summary", "empty": false } },
+        { "value": "この先に、あと {truncated_children} つあります。", "tone": "soft", "when": { "path": "truncated_children", "not": 0 } }
+      ],
+      "body": [{ "type": "link", "label": "このワードクラウドを開く", "emit": { "event": "open", "with": { "id": "{id}" } }, "when": { "path": "depth", "not": 0 } }]
+    },
+    {
+      "type": "fold",
+      "title": "ワードクラウドをまとめる",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "cloudIds",
+              "label": "まとめるワードクラウド",
+              "input": "checks",
+              "required": true,
+              "optionsFrom": { "from": "$reads.around.nodes", "value": "{id}", "label": "{label}" },
+              "hint": "でき上がっているワードクラウドを 2 つ以上選びます。元のワードクラウドは残ります。"
+            }
+          ],
+          "submit": { "label": "選んだワードクラウドを 1 つにまとめる", "op": "dig-cloud.merge", "done": "まとめました。", "emit": { "event": "open", "with": { "id": "{$result.id}" } } }
+        }
+      ]
+    }
+  ]
+}

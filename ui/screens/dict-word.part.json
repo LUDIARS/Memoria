@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dict-word",
+  "title": "1 つの語でできる事",
+  "props": { "word": { "type": "text" }, "source": { "type": "text", "default": "" }, "cloud": { "type": "text", "default": "" } },
+  "emits": { "dig": ["word", "source"] },
+  "body": [
+    { "type": "text", "value": "{$props.word}", "tone": "accent" },
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "この語を調べる", "emit": { "event": "dig", "with": { "word": "{$props.word}", "source": "{$props.source}" } } },
+        {
+          "type": "action",
+          "label": "辞書に足す",
+          "op": "dict.add",
+          "input": { "term": "{$props.word}" },
+          "look": "main",
+          "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "もう辞書にあります。" }, "辞書に足しました。"]
+        },
+        {
+          "type": "action",
+          "label": "ワードクラウドとつないで辞書に足す",
+          "op": "dict.add-from-source",
+          "input": { "term": "{$props.word}", "source_kind": "cloud", "source_id": "{$props.cloud|num}" },
+          "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "もう辞書にあるので、つなぎました。" }, "辞書に足して、つなぎました。"],
+          "when": { "path": "$props.cloud", "empty": false }
+        },
+        {
+          "type": "action",
+          "label": "今後出さない",
+          "op": "dict-hidden-words.add",
+          "input": { "word": "{$props.word}" },
+          "confirm": "「{$props.word}」を、ワードクラウドと傾向に出さないようにします。辞書の画面から、また出せます。",
+          "done": "出さないようにしました。"
+        }
+      ]
+    }
+  ]
+}

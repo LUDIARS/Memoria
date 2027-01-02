@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-wish-list",
+  "title": "気になる返礼品の一覧",
+  "reads": {"found": {"op": "furusato-wishes.list"}},
+  "state": {"status": ""},
+  "words": {"status": {"watching": "見ている", "donated": "寄付した", "dismissed": "見送った"}, "tone": {"watching": "accent", "donated": "good", "dismissed": "soft"}},
+  "body": [
+    {"type": "text", "value": "Chrome 拡張を入れて、ふるさと納税のサイトで「気になるリストに追加」を押すと、ここに入ります。", "tone": "soft"},
+    {
+      "type": "filter",
+      "state": "status",
+      "label": "様子",
+      "options": [{"value": "watching", "label": "見ている"}, {"value": "donated", "label": "寄付した"}, {"value": "dismissed", "label": "見送った"}],
+      "all": "全部"
+    },
+    {
+      "type": "list",
+      "from": "$reads.found.bookmarks",
+      "key": "id",
+      "where": {"path": "status", "is": "{$state.status}"},
+      "empty": "気になる品はありません。",
+      "title": "{product_name}",
+      "badges": [{"value": "{status|words:status}", "tone": "{status|words:tone}"}],
+      "lines": ["{municipality|or:自治体は分かりません}　{amount_yen|number|or:—} 円"],
+      "body": [
+        {"type": "link", "label": "品のページを開く", "to": "{url}"},
+        {
+          "type": "form",
+          "fields": [{"name": "amount_yen", "label": "寄付した額 (円)", "input": "number", "required": true, "value": "{amount_yen}"}],
+          "submit": {"label": "寄付した", "op": "furusato-wishes.donate", "input": {"id": "{id}", "status": "donated"}, "look": "plain", "done": "返礼品に移しました。"},
+          "when": {"path": "status", "is": "watching"}
+        },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "見送る",
+              "op": "furusato-wishes.dismiss",
+              "input": {"id": "{id}", "status": "dismissed"},
+              "done": "見送りにしました。",
+              "when": {"path": "status", "is": "watching"}
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "furusato-wishes.remove",
+              "input": {"id": "{id}"},
+              "look": "danger",
+              "confirm": "「{product_name}」を、気になる品から消します。元に戻せません。",
+              "done": "消しました。",
+              "screen": "/ui/userapps/furusato?view=wishes"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

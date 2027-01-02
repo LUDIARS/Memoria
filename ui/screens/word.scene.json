@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "word",
+  "title": "語",
+  "about": "ワードクラウドや傾向で見つけた語を、調べる、辞書に足す、出さないようにする所です。",
+  "needs": [{ "part": "dict-word", "why": "気になった語を、その場で次につなげるためです。" }],
+  "state": { "word": "", "source": "", "cloud": "" },
+  "body": [
+    { "type": "link", "label": "辞書を開く", "go": "dictionary" },
+    { "type": "part", "part": "dict-word", "with": { "word": "{$state.word}", "source": "{$state.source}", "cloud": "{$state.cloud}" }, "on": { "dig": { "go": "digs", "with": { "word": "{$event.word}", "from": "{$event.source}" } } } }
+  ]
+}

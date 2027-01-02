@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "release-source-add",
+  "title": "見張るサイトを足す所",
+  "body": [
+    { "type": "text", "value": "いちばん安定するのは GitHub の Releases と RSS です。どちらも無い公式のページは、本文を AI に渡して版を読み取ります。スクリプトで描くページでは読み取れません。", "tone": "soft" },
+    {
+      "type": "form",
+      "fields": [
+        { "name": "name", "label": "名前", "input": "text", "required": true, "max": 80 },
+        {
+          "name": "kind",
+          "label": "種類",
+          "input": "select",
+          "required": true,
+          "value": "github_releases",
+          "options": [
+            { "value": "github_releases", "label": "GitHub の Releases" },
+            { "value": "github_tags", "label": "GitHub のタグとリリースノート" },
+            { "value": "rss", "label": "RSS か Atom" },
+            { "value": "html", "label": "公式のページを AI が読む" }
+          ]
+        },
+        { "name": "url", "label": "URL", "input": "text", "required": true, "max": 2000, "hint": "GitHub はリポジトリ、RSS はフィード、公式のページは更新の履歴のページを入れます。" },
+        { "name": "notesUrlTemplate", "label": "リリースノートの URL", "input": "text", "blank": null, "hint": "「GitHub のタグ」の時だけ使います。版の名前が入る所には、tag か version を半角の波かっこで囲んで書きます。" },
+        { "name": "includePattern", "label": "見る版の絞り込み", "input": "text", "max": 200, "blank": null, "hint": "正規表現です。空なら全部の版を見ます。" },
+        { "name": "enabled", "label": "巡回する", "input": "checkbox", "value": true, "blank": false }
+      ],
+      "submit": { "label": "サイトを足す", "op": "release.source-add", "look": "main", "done": "足しました。次の巡回から見ます。" }
+    }
+  ]
+}

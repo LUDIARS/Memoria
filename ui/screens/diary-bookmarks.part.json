@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-bookmarks",
+  "title": "この日のブックマーク",
+  "about": "kind は created (足した物) か accessed (開き直した物)。",
+  "props": { "date": { "type": "text" }, "kind": { "type": "text" }, "nothing": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "saved": { "op": "diary.bookmarks", "input": { "date": "{$props.date}", "kind": "{$props.kind}", "limit": 200 } } },
+  "body": [
+    { "type": "text", "value": "{$reads.saved.total} 件のうち、200 件まで出します。", "tone": "soft", "when": { "path": "$reads.saved.items", "empty": false } },
+    {
+      "type": "list",
+      "from": "$reads.saved.items",
+      "key": "id",
+      "title": "{title??url}",
+      "empty": "{$props.nothing}",
+      "badges": [{ "value": "{access_count} 回", "tone": "soft", "when": { "path": "access_count", "empty": false } }],
+      "lines": [{ "value": "{summary|truncate:200}", "when": { "path": "summary", "empty": false } }, { "value": "{url}", "tone": "soft" }],
+      "body": [
+        {
+          "type": "row",
+          "body": [{ "type": "link", "label": "ページを開く", "to": "{url}" }, { "type": "link", "label": "ブックマークで見る", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+        }
+      ]
+    }
+  ]
+}

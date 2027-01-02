@@ -1,0 +1,65 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "notes",
+ "title": "ノート",
+ "about": "共有ワークスペースの記事を探して読みます。書くのは Tabula です。",
+ "address": "#notes",
+ "menu": false,
+ "own": false,
+ "state": {"q":"","offset":""},
+ "needs": [{"part":"note-list","why":"前に書いた記事を探すためです。"}],
+ "parts": ["note-list"],
+ "reads": [
+  {
+   "op": "notes.place",
+   "level": "read",
+   "about": "ノートの置き場所 (Tabula) と、手元か共有か",
+   "route": "GET /api/tabula",
+   "input": {},
+   "output": {"mode":{"type":"string","enum":["local","shared"],"text":"`local` `shared`","required":true},"url":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "local_tabula_only": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "Invalid URL": "Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Invalid Tabula endpoint": "Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Invalid MEMORIA_TABULA_MODE": "Tabula を手元と共有のどちらで使うかの設定が、正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "MEMORIA_TABULA_URL is required from the service catalog": "手元の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "TABULA_URL is required": "共有の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。"
+   },
+   "note": "mode が local の時、url は /tabula/ から始まる道。",
+   "parts": ["note-list"]
+  },
+  {
+   "op": "notes.list",
+   "level": "read",
+   "about": "共有ワークスペースの記事の一覧",
+   "route": "GET /api/tabula/pages",
+   "input": {"q":{"type":"string","maxLength":200,"required":false,"from":["{$state.q}"]},"offset":{"type":"integer","required":false,"from":["{$props.offset|num}"]}},
+   "output": {
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].ownerName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updatedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "nextOffset": {"type":["integer","null"],"text":"整数 (空あり)","required":false}
+   },
+   "empty": ["共有の記事はありません。"],
+   "errors": {
+    "invalid offset": "続きの場所が正しくありません。はじめから開き直してください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "local_tabula_only": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "Invalid URL": "Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Invalid Tabula endpoint": "Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Invalid MEMORIA_TABULA_MODE": "Tabula を手元と共有のどちらで使うかの設定が、正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "MEMORIA_TABULA_URL is required from the service catalog": "手元の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "TABULA_URL is required": "共有の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "Tabula read token is required": "Tabula を読む鍵が設定されていません。Memoria を動かしている PC の設定を見てください。"
+   },
+   "note": "答えは Tabula の物をそのまま渡す。形は Node 版の画面 (server/public/src/tabula-feed.ts) の型から取った。Tabula が断った時の語は「Tabula の取得に失敗しました (番号)」で、番号が入るので言い換え表に書けない。",
+   "parts": ["note-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-database","#note","#notes","/ui/notes"]
+}

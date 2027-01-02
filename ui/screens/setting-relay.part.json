@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-relay",
+  "title": "LINE から話しかけるための中継",
+  "reads": {"now": {"op": "setting-relay.get"}},
+  "body": [
+    {"type": "text", "value": "LINE の公式アカウントは Concordia が受け、「タスク」「にっき」などの Memoria あての発言だけを、ここへ渡します。鍵を作って Concordia に入れ、つなぎたいトークで、決まった数字を送ります。", "tone": "soft"},
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.now.token_set", "is": true}},
+    {"type": "text", "value": "鍵がないので、止まっています。", "tone": "warn", "when": {"path": "$reads.now.token_set", "is": false}},
+    {"type": "text", "value": "つながっているトークは {$reads.now.linked_talks} 件です。"},
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "鍵と、つなぐ数字を出す (今の画面)", "screen": "/ui/settings/home"},
+        {
+          "type": "action",
+          "label": "鍵を消す",
+          "op": "setting-relay.clear-token",
+          "look": "danger",
+          "confirm": "中継の鍵を消します。つながっているトーク {$reads.now.linked_talks} 件からの発言が、届かなくなります。",
+          "done": "鍵を消しました。",
+          "screen": "/ui/settings/home",
+          "when": {"path": "$reads.now.token_set", "is": true}
+        }
+      ]
+    }
+  ]
+}

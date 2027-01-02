@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-categories",
+  "title": "カテゴリごとの保存数",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "emits": { "open": ["category"] },
+  "reads": { "t": { "op": "trend-categories.list", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.t.items",
+      "key": "category",
+      "empty": "まだ記録がありません。",
+      "title": "{category}",
+      "lines": ["{count|number} 件"],
+      "body": [{ "type": "link", "label": "このカテゴリを見る", "emit": { "event": "open", "with": { "category": "{category}" } } }]
+    }
+  ]
+}

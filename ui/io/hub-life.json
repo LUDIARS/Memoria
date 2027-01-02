@@ -1,0 +1,15 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "hub-life",
+ "title": "くらし",
+ "about": "毎日の記録と、買い物、本、目標の入口です。",
+ "address": "#hub-life",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [],
+ "parts": [],
+ "reads": [],
+ "acts": [],
+ "links": ["#books","#furusato","#goals","#meals","#meals-day","#shopping","#shopping-shop-new","#transit-rides","#transit-search"]
+}

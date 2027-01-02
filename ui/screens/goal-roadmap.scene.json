@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "goal-roadmap",
+  "title": "事業ロードマップの進み",
+  "needs": [{"part": "goal-roadmap-list", "why": "事業ごとに、月の目標がどこまで進んだかを見ます。"}],
+  "body": [{"type": "row", "body": [{"type": "link", "label": "目標", "go": "goals"}]}, {"type": "part", "part": "goal-roadmap-list"}]
+}

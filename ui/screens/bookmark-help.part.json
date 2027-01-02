@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-help",
+  "title": "ブックマークの集め方",
+  "body": [
+    { "type": "text", "value": "ブラウザの拡張のボタンで、見ているページを保存できます。保存すると、AI が要約とカテゴリを付けます。" },
+    { "type": "text", "value": "スマホでは、Memoria をホーム画面に足してから、共有のメニューで Memoria を選びます。iPhone の Safari は共有のメニューに出ないので、ショートカットを使います。" },
+    { "type": "link", "label": "iPhone のショートカットの作り方", "to": "https://github.com/LUDIARS/Memoria/blob/main/docs/mobile-share.md" },
+    { "type": "text", "value": "要約を自動で作らないようにするには、設定の「AI 自動処理」を切ります。", "tone": "soft" }
+  ]
+}

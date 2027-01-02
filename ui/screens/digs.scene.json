@@ -1,0 +1,36 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "digs",
+  "title": "深く調べる",
+  "about": "テーマを決めて、AI に Web を深く調べてもらいます。",
+  "needs": [{ "part": "dig-ask", "why": "知りたい事を書いて、調べてもらいます。" }, { "part": "dig-list", "why": "前に調べた結果を開き直します。" }],
+  "state": { "theme": "", "word": "", "from": "", "parent": "", "via": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }, { "type": "link", "label": "辞書", "go": "dictionary" }] },
+    {
+      "type": "part",
+      "part": "dig-ask",
+      "with": { "theme": "{$state.theme}", "word": "{$state.word}", "from": "{$state.from}" },
+      "on": { "started": { "go": "dig", "with": { "id": "{$event.id}", "parent": "{$state.parent}", "via": "{$state.word}" } } }
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "テーマ",
+          "body": [
+            { "type": "part", "part": "dig-theme-pick", "with": { "now": "{$state.theme}" }, "on": { "pick": { "go": "digs", "with": { "theme": "{$event.theme}" } } } }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "前に調べた物",
+          "body": [{ "type": "part", "part": "dig-list", "with": { "theme": "{$state.theme}" }, "on": { "open": { "go": "dig", "with": { "id": "{$event.id}" } } } }]
+        }
+      ]
+    }
+  ]
+}

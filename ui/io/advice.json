@@ -1,0 +1,50 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "advice",
+ "title": "AI のアドバイス",
+ "about": "直近 1 週間の記録を見て、AI が次にするとよい事を書きます。",
+ "address": "#advice",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"advice-today","why":"自分の記録から、次に何をするとよいかを知ります。"}],
+ "parts": ["advice-today"],
+ "reads": [
+  {
+   "op": "advice.latest",
+   "level": "read",
+   "about": "いちばん新しい AI のアドバイス",
+   "route": "GET /api/ai/advice/latest",
+   "input": {},
+   "output": {
+    "advice": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "advice.body_md": {"type":"string","text":"文字","required":false},
+    "advice.created_at": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "advice.for_date": {"type":"string","text":"文字","required":false}
+   },
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "data_summary (元にした物の数) も返るが、画面では使わない。",
+   "parts": ["advice-today"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "advice.write",
+   "level": "write",
+   "about": "直近 1 週間の記録から、AI にアドバイスを書かせる",
+   "route": "POST /api/ai/advice/run-now",
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "書き終えてから返る (4 分まで)。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。",
+   "parts": ["advice-today"]
+  }
+ ],
+ "links": ["#hub-ai"]
+}

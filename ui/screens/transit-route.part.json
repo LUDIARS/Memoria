@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "transit-route",
+  "title": "選んだ区間の経路を開き、乗車を残す所",
+  "props": {"start": {"type": "text"}, "end": {"type": "text"}},
+  "body": [
+    {"type": "text", "value": "{$props.start} から {$props.end} まで"},
+    {"type": "link", "label": "Google Maps で経路を見る", "to": "https://www.google.com/maps/dir/?api=1&origin={$props.start}&destination={$props.end}&travelmode=transit"},
+    {"type": "text", "value": "乗り換えと時刻は、Google Maps で確かめてください。", "tone": "soft"},
+    {
+      "type": "action",
+      "label": "この区間に乗ったと記録する",
+      "op": "transit-rides.add",
+      "input": {"from_station": "{$props.start}", "to_station": "{$props.end}"},
+      "look": "main",
+      "done": "乗車を記録しました。"
+    }
+  ]
+}

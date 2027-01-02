@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "goal-public-list",
+  "title": "外に見せている目標",
+  "reads": {"found": {"op": "goals.public"}},
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.goals",
+      "key": "id",
+      "empty": "外に見せている目標はまだありません。",
+      "title": "{title}",
+      "lines": ["{summary}"],
+      "body": [
+        {
+          "type": "table",
+          "from": "members",
+          "key": "repo",
+          "empty": "リポはありません。",
+          "columns": [{"label": "リポ", "value": "{repo}"}, {"label": "中期の目標 (%)", "value": "{mediumTermTarget}"}]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-guide",
+  "title": "OwnTracks の設定のしかた",
+  "body": [
+    { "type": "text", "value": "1. 「位置を受ける鍵」で鍵を作り、控えます。全部見えるのは 1 度だけです。" },
+    { "type": "text", "value": "2. PC と iPhone を、同じ Tailscale などの VPN に入れます。受け口をインターネットにそのまま出すと、位置が外から見えかねません。" },
+    { "type": "text", "value": "3. iPhone の OwnTracks で、次のように入れます。" },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "Mode", "value": "MQTT" },
+        { "label": "Host", "value": "PC の VPN の番地" },
+        { "label": "Port", "value": "1883" },
+        { "label": "WebSocket", "value": "切る" },
+        { "label": "User", "value": "好きな名前" },
+        { "label": "Password", "value": "作った鍵" },
+        { "label": "Reporting", "value": "Move。電池を長持ちさせるなら Significant" }
+      ]
+    },
+    { "type": "text", "value": "4. MQTT が使えない時は、Mode を HTTP にし、URL に「公開している番地/api/locations/ingest」、Password に作った鍵を入れます。" },
+    { "type": "text", "value": "5. やめる時は、OwnTracks の送信を切り、鍵をなくします。" },
+    { "type": "link", "label": "くわしい手順", "to": "https://github.com/LUDIARS/Memoria/blob/main/docs/mqtt-vpn-setup.md" }
+  ]
+}

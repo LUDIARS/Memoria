@@ -1,0 +1,64 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "workplaces",
+ "title": "作業場所",
+ "about": "よく作業する場所を登録し、いまいる所を記録します。",
+ "address": "#workplaces",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"workplace-list","why":"どの場所を登録したかと、その様子を見るためです。"}],
+ "parts": ["workplace-check-in","workplace-list"],
+ "reads": [
+  {
+   "op": "setting-flags.get",
+   "level": "read",
+   "about": "機能の入切と、表示の設定",
+   "route": "GET /api/privacy/settings",
+   "input": {},
+   "output": {"settings.workplace_geo_enabled":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["workplace-check-in"]
+  },
+  {
+   "op": "workplaces.list",
+   "level": "read",
+   "about": "登録した作業場所",
+   "route": "GET /api/work-locations",
+   "input": {},
+   "output": {
+    "items[].address": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].is_home": {"type":"integer","text":"整数","required":true},
+    "items[].latitude": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].longitude": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].owner_user_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].tags": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].url": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].wifi_ssids": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["まだ登録した場所がありません。「場所を足す」から登録できます。"],
+   "errors": {},
+   "note": "はじめは 200 件、多くて 500 件。",
+   "parts": ["workplace-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "workplaces.check-in",
+   "level": "write",
+   "about": "緯度と経度から、いまいる作業場所を記録する",
+   "route": "POST /api/work-locations/checkin",
+   "input": {"latitude":{"type":"number","required":true,"from":["入力欄「緯度」"]},"longitude":{"type":"number","required":true,"from":["入力欄「経度」"]}},
+   "confirm": false,
+   "output": {"distance_m":{"type":["number","null"],"text":"数 (空あり)","required":false},"matched":{"type":"boolean","text":"真偽","required":true},"workplace.name":{"type":"string","text":"文字","required":false}},
+   "errors": {"latitude+longitude required":"緯度と経度の両方を入れてください。","workplace_geo disabled":"いまいる場所の判定を切ってあります。設定の「記録と表示」で入れられます。"},
+   "note": "近くに登録した場所が無ければ、いまいる場所は空になる。",
+   "parts": ["workplace-check-in"]
+  }
+ ],
+ "links": ["#hub-database","#settings-privacy","#workplace","#workplace-new"]
+}

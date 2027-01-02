@@ -1,0 +1,94 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "dictionary-entry",
+ "title": "単語",
+ "about": "単語 1 つの説明を書き、つながる記録を開きます。",
+ "address": "#dictionary-entry",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"dict-edit","why":"自分の言葉で、説明を書くためです。"}],
+ "parts": ["dict-edit","dict-links"],
+ "reads": [
+  {
+   "op": "dict.show",
+   "level": "read",
+   "about": "単語 1 つと、つながっている記録",
+   "route": "GET /api/dictionary/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "definition": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "id": {"type":"integer","text":"整数","required":true},
+    "notes": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "term": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["dict-edit"]
+  },
+  {
+   "op": "dict-links.list",
+   "level": "read",
+   "about": "つながっている記録の名前と、元のページ",
+   "route": "GET /api/dictionary/{id}/links",
+   "planned": {"route":"GET /api/dictionary/{id}/links","why":"今の口は種類と番号だけを返す。名前は C++ の画面 (ui/dictionary/entry_views.cpp) が 1 件ずつ読んで付けている。"},
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "items[].label": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].source_id": {"type":"integer","text":"整数","required":true},
+    "items[].source_kind": {"type":"string","enum":["cloud","dig","bookmark"],"text":"`cloud` `dig` `bookmark`","required":true},
+    "items[].url": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["つながっている記録はありません。"],
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "もう無い記録は、label を空にする。url はブックマークの時だけ。",
+   "parts": ["dict-links"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "dict.edit",
+   "level": "write",
+   "about": "単語、説明、メモを直す",
+   "route": "PATCH /api/dictionary/{id}",
+   "input": {
+    "term": {"type":"string","required":true,"from":["入力欄「単語」"]},
+    "definition": {"type":["string","null"],"required":false,"from":["入力欄「説明」"]},
+    "notes": {"type":["string","null"],"required":false,"from":["入力欄「メモ」"]},
+    "id": {"type":"integer","required":true,"from":["{$reads.entry.id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","term required":"単語を書いてください。","同じ用語がもうあります":"同じ単語がもうあります。"},
+   "parts": ["dict-edit"]
+  },
+  {
+   "op": "dict.remove",
+   "level": "human",
+   "about": "単語を辞書から消す",
+   "route": "DELETE /api/dictionary/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$reads.entry.id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "parts": ["dict-edit"]
+  },
+  {
+   "op": "dict-links.remove",
+   "level": "write",
+   "about": "記録とのつながりを外す。記録は残る",
+   "route": "DELETE /api/dictionary/{id}/links",
+   "input": {
+    "id": {"type":"integer","required":true,"from":["{$props.id|num}"]},
+    "source_kind": {"type":"string","enum":["cloud","dig","bookmark"],"required":true,"from":["{source_kind}"]},
+    "source_id": {"type":"integer","required":true,"from":["{source_id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {"source_kind required":"つなぐ記録を選び直してください。","source_id required":"つなぐ記録を選び直してください。"},
+   "parts": ["dict-links"]
+  }
+ ],
+ "links": ["#bookmark","#dictionary","#dig","#dig-cloud"]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-digs",
+  "title": "この日に調べた事",
+  "props": { "date": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "digs": { "op": "log-digs.list", "input": { "date": "{$props.date}", "limit": 200 } } },
+  "words": { "digState": { "pending": "調べている途中", "done": "済み", "error": "失敗" }, "digTone": { "pending": "accent", "done": "good", "error": "bad" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.digs.items",
+      "key": "id",
+      "title": "{query|truncate:80}",
+      "empty": "この日に調べた事はありません。",
+      "badges": [{ "value": "{status|words:digState}", "tone": "{status|words:digTone}" }, { "value": "記事 {source_count} 件", "tone": "soft" }],
+      "lines": [{ "value": "{summary|truncate:200}", "when": { "path": "summary", "empty": false } }],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

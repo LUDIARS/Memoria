@@ -1,0 +1,59 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "workplace-new",
+ "title": "作業場所を足す",
+ "about": "カフェや図書館など、よく作業する場所を登録します。",
+ "address": "#workplace-new",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"workplace-add","why":"登録しておくと、いた時間を場所ごとに見られるためです。"}],
+ "parts": ["workplace-add","workplace-wifi"],
+ "reads": [
+  {
+   "op": "workplace-wifi.show",
+   "level": "read",
+   "about": "Memoria を動かしている PC の接続と、そこから決めた作業場所",
+   "route": "GET /api/wifi/current",
+   "input": {},
+   "output": {
+    "bssid": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "source": {"type":["string","null"],"enum":["wifi","wired",null],"text":"`wifi` `wired` (空あり)","required":false},
+    "ssid": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "supported": {"type":"boolean","text":"真偽","required":true},
+    "wired": {"type":"boolean","text":"真偽","required":false},
+    "workplace.name": {"type":"string","text":"文字","required":false}
+   },
+   "empty": [],
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "判定を切っている時は supported が false で、ほかの欄は無い。",
+   "parts": ["workplace-wifi"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "workplaces.add",
+   "level": "write",
+   "about": "作業場所を足す",
+   "route": "POST /api/work-locations",
+   "input": {
+    "name": {"type":"string","required":true,"from":["入力欄「名前」"]},
+    "address": {"type":["string","null"],"required":false,"from":["入力欄「住所」"]},
+    "latitude": {"type":["number","null"],"required":false,"from":["入力欄「緯度」"]},
+    "longitude": {"type":["number","null"],"required":false,"from":["入力欄「経度」"]},
+    "url": {"type":["string","null"],"required":false,"from":["入力欄「URL」"]},
+    "tags": {"type":["string","null"],"required":false,"from":["入力欄「タグ」"]},
+    "wifi_ssids": {"type":["string","null"],"required":false,"from":["入力欄「WiFi の名前」"]},
+    "is_home": {"type":"boolean","required":false,"from":["入力欄「自宅」"]},
+    "radius_m": {"type":["number","null"],"required":false,"from":["入力欄「同じ場所とみなす半径 (m)」"]},
+    "description": {"type":["string","null"],"required":false,"from":["入力欄「メモ」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"name required":"名前を書いてください。"},
+   "note": "半径は 1 m から 50000 m に丸める。自宅は 1 つだけで、ここで自宅にすると、ほかの自宅は外れる。",
+   "parts": ["workplace-add"]
+  }
+ ],
+ "links": ["#workplaces","/ui/database/workplace?open=here"]
+}

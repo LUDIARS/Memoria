@@ -1,0 +1,75 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "shopping-shops",
+ "title": "見に行く店",
+ "address": "#shopping-shops",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"shopping-schedule","why":"いつ集めるかを決めます。"},{"part":"shopping-shop-list","why":"どの店を見に行くかを確かめます。"}],
+ "parts": ["shopping-schedule","shopping-shop-list"],
+ "reads": [
+  {
+   "op": "shopping.config",
+   "level": "read",
+   "about": "見に行く店と、毎日集める時刻",
+   "route": "GET /api/shopping/config",
+   "input": {},
+   "output": {
+    "defaultsVersion": {"type":"integer","text":"整数","required":true},
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "maxItemsPerSource": {"type":"integer","text":"整数","required":true},
+    "refreshHour": {"type":"integer","text":"整数","required":true},
+    "sources": {"type":"array","text":"並び","required":true},
+    "sources[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "sources[].id": {"type":"string","text":"文字","required":true},
+    "sources[].kind": {"type":"string","enum":["flyer","online","sale"],"text":"`flyer` `online` `sale`","required":true},
+    "sources[].name": {"type":"string","text":"文字","required":true},
+    "sources[].pageUrl": {"type":"string","text":"文字","required":true},
+    "sources[].shippingMode": {"type":"string","enum":["page","free","in_store","flat"],"text":"`page` `free` `in_store` `flat`","required":true}
+   },
+   "empty": ["見に行く店がありません。"],
+   "errors": {},
+   "parts": ["shopping-schedule","shopping-shop-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "shopping.save-config",
+   "level": "write",
+   "about": "毎日集めるかと、その時刻を保存する",
+   "route": "PUT /api/shopping/config",
+   "input": {
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「毎日、お買い得を集める」"]},
+    "refreshHour": {"type":"integer","required":true,"from":["入力欄「集める時刻 (時)」"]},
+    "defaultsVersion": {"type":"integer","required":true,"from":["{$reads.config.defaultsVersion}"]},
+    "maxItemsPerSource": {"type":"integer","required":true,"from":["{$reads.config.maxItemsPerSource}"]},
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {"type":"string"},
+       "name": {"type":"string"},
+       "kind": {"type":"string","enum":["flyer","online","sale"]},
+       "pageUrl": {"type":"string"},
+       "searchUrlTemplate": {"type":["string","null"]},
+       "shippingMode": {"type":"string","enum":["page","free","in_store","flat"]},
+       "flatShippingYen": {"type":["integer","null"]},
+       "enabled": {"type":"boolean"}
+      },
+      "required": ["id","name","kind","pageUrl","shippingMode","enabled"]
+     },
+     "required": true,
+     "from": ["{$reads.config.sources}"]
+    }
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid shopping config":"店の設定に正しくない所があります。集める時刻は 0 から 23、送料は 0 から 1000000、URL は http:// か https:// で始まる形にしてください。店は 30 までです。"},
+   "note": "今の口は、設定の全部を置き換える。画面は、読んだ店の並びと件数をそのまま渡し、入切と時刻だけを変える。断る時は、どの欄が違うかを issues に入れて返す。",
+   "parts": ["shopping-schedule"]
+  }
+ ],
+ "links": ["#shopping","#shopping-shop","#shopping-shop-new"]
+}

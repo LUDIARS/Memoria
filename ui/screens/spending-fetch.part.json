@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spending-fetch",
+  "title": "Quaestor から取り込む所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "date_from", "label": "はじめの日", "input": "date" }, { "name": "date_to", "label": "おわりの日", "input": "date" }],
+      "submit": {
+        "label": "取り込む",
+        "op": "spending.fetch",
+        "look": "plain",
+        "confirm": "選んだ期間の支出の記録を、Quaestor の物に入れ替えます。Quaestor から無くなった記録は、ここからも消えます。日を選ばなければ、今日までの 30 日です。",
+        "done": "{$result.date_from} から {$result.date_to} までを取り込みました。書いた物 {$result.inserted_or_updated} 件、消した物 {$result.removed} 件。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-ai",
+  "title": "AI",
+  "about": "AI が調べ、書いた物と、AI の使い具合を見る所の入口です。",
+  "body": [
+    {
+      "type": "grid",
+      "columns": 3,
+      "body": [
+        {
+          "type": "section",
+          "title": "読む",
+          "body": [
+            { "type": "link", "label": "おすすめ", "go": "recommend" },
+            { "type": "text", "value": "いまの自分に役立つ読み物を選んでもらいます。", "tone": "soft" },
+            { "type": "link", "label": "AI が書いた記事", "go": "articles" },
+            { "type": "text", "value": "作業の記録から生まれた記事を読みます。", "tone": "soft" },
+            { "type": "link", "label": "記事のネタ", "go": "seeds" },
+            { "type": "text", "value": "記事にする題材を選びます。", "tone": "soft" },
+            { "type": "link", "label": "AI のアドバイス", "go": "advice" },
+            { "type": "text", "value": "次にするとよい事を書いてもらいます。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "調べる",
+          "body": [
+            { "type": "link", "label": "深く調べる", "go": "digs" },
+            { "type": "text", "value": "テーマを決めて、Web を深く調べてもらいます。", "tone": "soft" },
+            { "type": "link", "label": "ソフトの新しい版", "go": "releases" },
+            { "type": "text", "value": "使っている道具の更新を、日本語のまとめで見ます。", "tone": "soft" },
+            { "type": "link", "label": "世の中のトレンド", "go": "trend-topics" },
+            { "type": "text", "value": "ジャンルごとに、いま話題の物を見ます。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "様子",
+          "body": [
+            { "type": "link", "label": "AI の使用量", "go": "llm" },
+            { "type": "text", "value": "使った量と、契約の枠の残りを見ます。", "tone": "soft" },
+            { "type": "link", "label": "裏で進む作業", "go": "queue" },
+            { "type": "text", "value": "頼んだ作業が進んでいるかを見ます。", "tone": "soft" },
+            { "type": "link", "label": "AI の設定", "go": "settings-ai" },
+            { "type": "text", "value": "どの AI を使うかを決めます。", "tone": "soft" }
+          ]
+        }
+      ]
+    }
+  ]
+}

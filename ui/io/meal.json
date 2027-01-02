@@ -1,0 +1,150 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "meal",
+ "title": "食事 1 件",
+ "address": "#meal",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"meal-view","why":"写真と、AI が読み取った中身を確かめます。"},{"part":"meal-fix","why":"読み取りが違った時に、自分で直します。"},{"part":"meal-addition-add","why":"後から食べた物も、同じ食事に足します。"}],
+ "parts": ["meal-addition-add","meal-addition-list","meal-fix","meal-view"],
+ "reads": [
+  {
+   "op": "meals.get",
+   "level": "read",
+   "about": "食事 1 件",
+   "route": "GET /api/meals/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "meal.ai_error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meal.ai_status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "meal.calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "meal.description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meal.eaten_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "meal.eaten_at_source": {"type":"string","enum":["manual","exif","post"],"text":"`manual` `exif` `post`","required":true},
+    "meal.lat": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "meal.location_label": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meal.lon": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "meal.photo_path": {"type":"string","text":"文字","required":true},
+    "meal.user_corrected_calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "meal.user_corrected_description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meal.user_note": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {"meals are hidden":"食事を画面に出さない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。"},
+   "parts": ["meal-fix","meal-view"]
+  },
+  {
+   "op": "meal-additions.list",
+   "level": "read",
+   "about": "1 件の食事に追加した物と、足したカロリー",
+   "route": "GET /api/meals/{id}/additions",
+   "planned": {"route":"GET /api/meals/{id}/additions","why":"今の答えでは、追加した物が JSON の文字 (additions_json) の中にあり、画面の宣言から読めない。足した合計も、今の画面のコードが計算している。"},
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "items[].added_at": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "items[].calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].index": {"type":"integer","text":"整数","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "total_calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false}
+   },
+   "empty": ["追加で食べた物はありません。"],
+   "errors": {"meals are hidden":"食事を画面に出さない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。"},
+   "parts": ["meal-addition-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "meals.reanalyze",
+   "level": "write",
+   "about": "写真か名前から、AI がもう一度調べる",
+   "route": "POST /api/meals/{id}/reanalyze",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"meals are disabled":"食事を記録しない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。"},
+   "parts": ["meal-view"]
+  },
+  {
+   "op": "meals.remove",
+   "level": "human",
+   "about": "食事の記録と写真を消す",
+   "route": "DELETE /api/meals/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"meals are disabled":"食事を記録しない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。"},
+   "parts": ["meal-view"]
+  },
+  {
+   "op": "meals.edit",
+   "level": "write",
+   "about": "食事の記録を直す",
+   "route": "PATCH /api/meals/{id}",
+   "input": {
+    "user_corrected_description": {"type":"string","required":false,"from":["入力欄「食べた物」"]},
+    "user_corrected_calories": {"type":["number","null"],"required":false,"from":["入力欄「カロリー (kcal)」"]},
+    "id": {"type":"integer","required":true,"from":["{$props.id|num}"]},
+    "eaten_at": {"type":"string","description":"ISO 8601 の時刻","required":false,"from":["入力欄「食べた時刻」"]},
+    "lat": {"type":["number","null"],"required":false,"from":["入力欄「緯度」"]},
+    "lon": {"type":["number","null"],"required":false,"from":["入力欄「経度」"]},
+    "user_note": {"type":"string","required":false,"from":["入力欄「メモ」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"meals are disabled":"食事を記録しない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。","json body required":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "書いた欄だけを直す。内容を変え、同じ時にカロリーを空にすると、AI が推定し直す。緯度と経度は、両方とも数か、両方とも空の時だけ効く。",
+   "parts": ["meal-fix"]
+  },
+  {
+   "op": "meal-additions.add",
+   "level": "write",
+   "about": "追加で食べた物を足す",
+   "route": "POST /api/meals/{id}/additions",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「食べた物」"]},
+    "calories": {"type":"number","required":false,"from":["入力欄「カロリー (kcal)」"]},
+    "id": {"type":"integer","required":true,"from":["{$props.id|num}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "meals are disabled": "食事を記録しない設定です。設定の「記録と表示」で変えられます。",
+    "not found": "見つかりません。もう消されています。",
+    "json body required": "送った中身を読めませんでした。画面を開き直してください。",
+    "name (string) required": "食べた物を書いてください。",
+    "name too long (max 200)": "食べた物は、200 文字までにしてください。"
+   },
+   "parts": ["meal-addition-add"]
+  },
+  {
+   "op": "meal-additions.edit",
+   "level": "write",
+   "about": "追加で食べた物を直す",
+   "route": "PATCH /api/meals/{id}/additions/{idx}",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":false,"from":["入力欄「食べた物」"]},
+    "calories": {"type":["number","null"],"required":false,"from":["入力欄「カロリー (kcal)」"]},
+    "id": {"type":"integer","required":true,"from":["{$props.id|num}"]},
+    "idx": {"type":"integer","required":true,"from":["{index}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"meals are disabled":"食事を記録しない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。","index out of range":"その品は、もうありません。画面を開き直してください。","json body required":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "番号は並びの位置 (0 から)。前の物が消えると、後ろの番号が 1 つずつ詰まる。",
+   "parts": ["meal-addition-list"]
+  },
+  {
+   "op": "meal-additions.remove",
+   "level": "human",
+   "about": "追加で食べた物を消す",
+   "route": "DELETE /api/meals/{id}/additions/{idx}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]},"idx":{"type":"integer","required":true,"from":["{index}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"meals are disabled":"食事を記録しない設定です。設定の「記録と表示」で変えられます。","not found":"見つかりません。もう消されています。","index out of range":"その品は、もうありません。画面を開き直してください。"},
+   "parts": ["meal-addition-list"]
+  }
+ ],
+ "links": ["#meals","/api/meals/{$props.id}/photo"]
+}

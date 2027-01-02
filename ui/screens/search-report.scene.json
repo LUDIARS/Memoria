@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "search-report",
+  "title": "探した報告",
+  "about": "見つかった記録を、種類ごとに読みます。",
+  "needs": [{ "part": "search-report", "why": "どこに関わる記録が多いかを見て、元の記録を開くためです。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "探す所へ戻る", "go": "clever-search" },
+    {
+      "type": "part",
+      "part": "search-report",
+      "with": { "id": "{$state.id}" },
+      "on": {
+        "bookmark": { "go": "bookmark", "with": { "id": "{$event.id}" } },
+        "dictionary": { "go": "dictionary-entry", "with": { "id": "{$event.id}" } }
+      }
+    }
+  ]
+}

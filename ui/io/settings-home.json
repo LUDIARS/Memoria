@@ -1,0 +1,162 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-home",
+ "title": "帰宅と出発、LINE",
+ "address": "#settings-home",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-presence","why":"家に着いた、出た、を見分けられるようにします。"},{"part":"setting-rule-list","why":"いつ、何が、どこへ届くかを確かめます。"},{"part":"setting-line","why":"知らせが LINE に届くようにします。"}],
+ "parts": ["setting-line","setting-presence","setting-relay","setting-rule-list"],
+ "reads": [
+  {
+   "op": "setting-presence.get",
+   "level": "read",
+   "about": "帰宅と出発の見張りと、知らせの決まり",
+   "route": "GET /api/home-presence",
+   "input": {},
+   "output": {
+    "config.cooldownMin": {"type":"integer","text":"整数","required":true},
+    "config.enabled": {"type":"boolean","text":"真偽","required":true},
+    "config.hysteresisM": {"type":"integer","text":"整数","required":true},
+    "config.nearRadiusM": {"type":"integer","text":"整数","required":true},
+    "config.staleMin": {"type":"integer","text":"整数","required":true},
+    "rules[].destinations[].channel": {"type":"string","text":"文字","required":false},
+    "rules[].destinations[].kind": {"type":"string","enum":["line","discord"],"text":"`line` `discord`","required":true},
+    "rules[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "rules[].event": {"type":"string","enum":["approach","arrive","depart"],"text":"`approach` `arrive` `depart`","required":true},
+    "rules[].filter.categories": {"type":"array","text":"文字の並び","required":true},
+    "rules[].filter.deadline": {"type":"string","enum":["all","due_today_or_overdue"],"text":"`all` `due_today_or_overdue`","required":true},
+    "rules[].id": {"type":"string","text":"文字","required":true},
+    "rules[].includeTasks": {"type":"boolean","text":"真偽","required":true},
+    "rules[].message": {"type":"string","text":"文字","required":true},
+    "rules[].name": {"type":"string","text":"文字","required":true},
+    "rules[].sendWhenEmpty": {"type":"boolean","text":"真偽","required":true},
+    "status.gpsAgeMin": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "status.home": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "status.home.name": {"type":"string","text":"文字","required":false},
+    "status.home.radiusM": {"type":"number","text":"数","required":false},
+    "status.zone": {"type":["string","null"],"enum":["home","near","away",null],"text":"`home` `near` `away` (空あり)","required":false}
+   },
+   "empty": ["まだ知らせはありません。「知らせを足す」で作ります。","送り先がありません。"],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-presence","setting-rule-list"]
+  },
+  {
+   "op": "setting-line.get",
+   "level": "read",
+   "about": "LINE へ送る設定",
+   "route": "GET /api/line/settings",
+   "input": {},
+   "output": {"to":{"type":"string","text":"文字","required":true},"token_set":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-line"]
+  },
+  {
+   "op": "setting-relay.get",
+   "level": "read",
+   "about": "LINE から話しかけるための中継の様子",
+   "route": "GET /api/line/relay",
+   "input": {},
+   "output": {"linked_talks":{"type":"integer","text":"整数","required":true},"token_set":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-relay"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-presence.save",
+   "level": "write",
+   "about": "帰宅と出発の見張りを保存する",
+   "route": "PUT /api/home-presence",
+   "input": {
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「帰宅と出発を見張る」"]},
+    "nearRadiusM": {"type":"integer","required":true,"from":["入力欄「「近く」の半径 (m)」"]},
+    "hysteresisM": {"type":"integer","required":true,"from":["入力欄「境目の余裕 (m)」"]},
+    "staleMin": {"type":"integer","required":true,"from":["入力欄「これより古い位置では決めない (分)」"]},
+    "cooldownMin": {"type":"integer","required":true,"from":["入力欄「同じ知らせを次に出すまで (分)」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。","config must be an object":"送った中身を読めませんでした。画面を開き直してください。"},
+   "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { config: { … } } を受ける。数は決まった範囲に丸める。",
+   "parts": ["setting-presence"]
+  },
+  {
+   "op": "setting-rules.test",
+   "level": "human",
+   "about": "知らせを 1 つ、試しに送る",
+   "route": "POST /api/home-presence/rules/{id}/test",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {
+    "count": {"type":"integer","text":"整数","required":false},
+    "results[].kind": {"type":"string","enum":["line","discord"],"text":"`line` `discord`","required":false},
+    "results[].ok": {"type":"boolean","text":"真偽","required":false},
+    "results[].reason": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "errors": {
+    "admin authorization required": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "not_found": "見つかりません。もう消されています。",
+    "送り先がありません": "送り先がありません。LINE か Discord を選んでください。",
+    "どこにも届きませんでした": "どこにも届きませんでした。LINE と Discord の設定を確かめてください。"
+   },
+   "note": "今の口は、断る時に error を返さず、reason か、送り先ごとの results に理由を入れる。画面の口は、reason を error に直し、どこにも届かない時は「どこにも届きませんでした」とする。",
+   "parts": ["setting-rule-list"]
+  },
+  {
+   "op": "setting-line.save",
+   "level": "write",
+   "about": "LINE の送り先を保存する",
+   "route": "PUT /api/line/settings",
+   "input": {"to":{"type":"string","required":true,"from":["入力欄「送り先の ID」"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。","送り先 ID は U / C / R で始まる 33 文字の ID を入れてください":"送り先は、U か C か R で始まる 33 文字の ID を入れてください。"},
+   "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。",
+   "parts": ["setting-line"]
+  },
+  {
+   "op": "setting-line.test",
+   "level": "human",
+   "about": "LINE へ、試しの文を送る",
+   "route": "POST /api/line/test",
+   "input": {},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "admin authorization required": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "LINE のチャネルアクセストークンが未設定です": "LINE の鍵がありません。設定の「帰宅と出発、LINE」から入れてください。",
+    "LINE の送り先 ID が未設定です": "LINE の送り先がありません。設定の「帰宅と出発、LINE」で入れてください。",
+    "LINE につながりませんでした": "LINE につながりませんでした。少し待ってから、もう一度試してください。"
+   },
+   "note": "LINE が断った時は「LINE が 400 を返しました」のように、番号と中身の入った文になる。",
+   "parts": ["setting-line"]
+  },
+  {
+   "op": "setting-line.clear-token",
+   "level": "human",
+   "about": "LINE の鍵を消す",
+   "route": "PUT /api/line/settings",
+   "input": {"clearToken":{"type":"boolean","required":true,"from":["true"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-line"]
+  },
+  {
+   "op": "setting-relay.clear-token",
+   "level": "human",
+   "about": "中継の鍵を消す",
+   "route": "DELETE /api/line/relay/token",
+   "input": {},
+   "confirm": true,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-relay"]
+  }
+ ],
+ "links": ["#settings-rule","#settings-rule-new","/ui/settings/home"]
+}

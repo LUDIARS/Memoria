@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "bookmark",
+  "title": "ブックマーク 1 つ",
+  "about": "保存したページの要約を読み、メモを書きます。",
+  "needs": [{ "part": "bookmark-view", "why": "何のページだったかを、開かずに思い出すためです。" }, { "part": "bookmark-edit", "why": "後で探せるように、カテゴリとメモを付けるためです。" }],
+  "state": { "id": "", "cloud": "" },
+  "body": [
+    { "type": "link", "label": "ブックマークへ戻る", "go": "bookmarks" },
+    { "type": "part", "part": "bookmark-view", "with": { "id": "{$state.id}" } },
+    { "type": "section", "title": "カテゴリとメモ", "body": [{ "type": "part", "part": "bookmark-edit", "with": { "id": "{$state.id}" } }] },
+    {
+      "type": "section",
+      "title": "ワードクラウド",
+      "body": [
+        {
+          "type": "part",
+          "part": "bookmark-cloud-make",
+          "with": { "id": "{$state.id}" },
+          "on": { "made": { "go": "bookmark", "with": { "id": "{$state.id}", "cloud": "{$event.cloud}" } } }
+        },
+        {
+          "type": "part",
+          "part": "bookmark-cloud",
+          "with": { "cloud": "{$state.cloud}" },
+          "on": { "word": { "go": "word", "with": { "word": "{$event.word}", "source": "{$event.source}" } } },
+          "when": { "path": "$state.cloud", "empty": false }
+        },
+        {
+          "type": "part",
+          "part": "bookmark-words",
+          "with": { "id": "{$state.id}" },
+          "on": { "word": { "go": "word", "with": { "word": "{$event.word}", "source": "{$event.source}" } } },
+          "when": { "path": "$state.cloud", "empty": true }
+        }
+      ]
+    },
+    { "type": "fold", "title": "開いた日時", "body": [{ "type": "part", "part": "bookmark-accesses", "with": { "id": "{$state.id}" } }] },
+    {
+      "type": "section",
+      "title": "ほかの操作",
+      "body": [{ "type": "part", "part": "bookmark-more", "with": { "id": "{$state.id}" }, "on": { "removed": { "go": "bookmarks" } } }]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-addition-add",
+  "title": "追加で食べた物を足す所",
+  "props": {"id": {"type": "text"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "name", "label": "食べた物", "input": "text", "required": true, "max": 200, "hint": "例: アイスクリーム"},
+        {"name": "calories", "label": "カロリー (kcal)", "input": "number", "hint": "空なら、AI が推定します。"}
+      ],
+      "submit": {"label": "足す", "op": "meal-additions.add", "input": {"id": "{$props.id|num}"}, "look": "main", "done": "足しました。"}
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "diary-day-health",
+  "title": "1 日の体と移動",
+  "about": "この日の食事、使った力、移動です。",
+  "needs": [{ "part": "diary-meals", "why": "この日に何をどれだけ食べたかを見ます。" }, { "part": "diary-calories", "why": "食べ過ぎか、足りないかを知ります。" }],
+  "state": { "date": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "日記へ戻る", "go": "diary" },
+        { "type": "link", "label": "この日の日記", "go": "diary-day", "with": { "date": "{$state.date}" }, "when": { "path": "$state.date", "empty": false } },
+        { "type": "link", "label": "この日の記録", "go": "diary-day-records", "with": { "date": "{$state.date}" }, "when": { "path": "$state.date", "empty": false } }
+      ]
+    },
+    { "type": "text", "value": "日記の画面から、日を選んでください。", "tone": "soft", "when": { "path": "$state.date", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$state.date|date}",
+      "when": { "path": "$state.date", "empty": false },
+      "body": [
+        { "type": "text", "value": "{$state.date} の記録です。", "tone": "soft" },
+        {
+          "type": "section",
+          "title": "食事",
+          "body": [{ "type": "part", "part": "diary-meals", "with": { "date": "{$state.date}" }, "on": { "open": { "go": "meal", "with": { "id": "{$event.id}" } } } }, { "type": "link", "label": "食事の画面を開く", "go": "meals" }]
+        },
+        { "type": "section", "title": "食べた量と使った量", "body": [{ "type": "part", "part": "diary-calories", "with": { "date": "{$state.date}" }, "on": { "settings": { "go": "settings-profile" } } }] },
+        {
+          "type": "section",
+          "title": "移動と滞在",
+          "body": [
+            { "type": "part", "part": "diary-movement", "with": { "date": "{$state.date}" } },
+            { "type": "link", "label": "軌跡を地図で見る", "go": "tracks", "with": { "date": "{$state.date}" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

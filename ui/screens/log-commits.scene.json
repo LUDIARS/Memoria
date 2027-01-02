@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-commits",
+  "title": "GitHub",
+  "about": "その日のコミットです。",
+  "needs": [{ "part": "log-commits", "why": "その日に何を作ったかを、リポジトリごとに振り返るためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-commits", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "log-commits", "with": { "date": "{$state.date}" } }
+  ]
+}

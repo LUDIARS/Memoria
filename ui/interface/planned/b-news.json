@@ -1,0 +1,24 @@
+{
+  "news.rising-words": {
+    "level": "read",
+    "about": "Google トレンドの記事の、検索の数と関連の記事",
+    "route": "GET /api/rss/articles/trends",
+    "why": "今は記事の meta_json に JSON の文字で入っていて、サーバの画面が読み解いている (`native/server/src/ui/rss/article_card.cpp`)。宣言の画面は、文字の中を読めない。",
+    "input": { "limit?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "title": "text",
+          "url": "text",
+          "traffic": "text?",
+          "feed_title": "text?",
+          "published_at": "iso?",
+          "related": [{ "title": "text", "url": "text?", "source": "text" }]
+        }
+      ]
+    },
+    "errors": ["same-machine access required"],
+    "note": "新しい順。related は 3 件まで。"
+  }
+}

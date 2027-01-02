@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-discover",
+  "title": "おすすめの順の記事",
+  "about": "興味のテーマに合う記事から並べます。",
+  "needs": [{ "part": "news-article-list", "why": "自分の興味に合う記事を、上から選んで読みます。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" },
+        { "type": "link", "label": "新しい順", "go": "news-latest" },
+        { "type": "link", "label": "スター", "go": "news-starred" },
+        { "type": "part", "part": "news-refresh" }
+      ]
+    },
+    { "type": "part", "part": "news-article-list", "with": { "sort": "score", "nothing": "記事がありません。フィードを登録し、興味のテーマを書いてください。" } },
+    { "type": "fold", "title": "検索が急に増えている言葉", "body": [{ "type": "part", "part": "news-rising-words" }] }
+  ]
+}

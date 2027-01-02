@@ -1,0 +1,122 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "book-settings",
+ "title": "本の設定",
+ "address": "#book-settings",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"book-settings","why":"いつ新刊を見に行き、どの評価から手がかりにするかを決めます。"},{"part":"book-import","why":"ほかで付けていた記録を、打ち直さずに入れます。"}],
+ "parts": ["book-fill","book-import","book-settings","book-sources"],
+ "reads": [
+  {
+   "op": "books.config",
+   "level": "read",
+   "about": "新刊と、薦める本の設定",
+   "route": "GET /api/books/config",
+   "input": {},
+   "output": {
+    "defaultsVersion": {"type":"integer","text":"整数","required":true},
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "maxWatchTargets": {"type":"integer","text":"整数","required":true},
+    "newReleaseLookaheadDays": {"type":"integer","text":"整数","required":true},
+    "newReleaseLookbackDays": {"type":"integer","text":"整数","required":true},
+    "rakutenApplicationId": {"type":"string","text":"文字","required":true},
+    "sources": {"type":"object","text":"組","required":true},
+    "sources.googleBooks": {"type":"boolean","text":"真偽","required":true},
+    "sources.ndl": {"type":"boolean","text":"真偽","required":true},
+    "sources.openbd": {"type":"boolean","text":"真偽","required":true},
+    "sources.rakuten": {"type":"boolean","text":"真偽","required":true},
+    "suggestionCount": {"type":"integer","text":"整数","required":true},
+    "watchMinRating": {"type":"integer","text":"整数","required":true},
+    "weeklyDay": {"type":"integer","text":"整数","required":true},
+    "weeklyHour": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "note": "楽天のアプリ ID は、終わりの 4 文字のほかを隠した形で返る。",
+   "parts": ["book-settings","book-sources"]
+  },
+  {
+   "op": "books.import-state",
+   "level": "read",
+   "about": "読んだ本の記録を、前に取り込んだ日",
+   "route": "GET /api/books/import/state",
+   "input": {},
+   "output": {"state.lastImportedCount":{"type":"integer","text":"整数","required":true},"state.lastImportedOn":{"type":["string","null"],"text":"文字 (空あり)","required":false}},
+   "empty": [],
+   "errors": {},
+   "parts": ["book-import"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "books.save-config",
+   "level": "write",
+   "about": "新刊と、薦める本の設定を保存する",
+   "route": "PUT /api/books/config",
+   "input": {
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「週に 1 度、新刊を見に行き、薦める本を選び直す」","{$reads.config.enabled}"]},
+    "weeklyDay": {"type":"integer","required":true,"from":["入力欄「曜日」","{$reads.config.weeklyDay}"]},
+    "weeklyHour": {"type":"integer","required":true,"from":["入力欄「時刻 (時)」","{$reads.config.weeklyHour}"]},
+    "watchMinRating": {"type":"integer","required":true,"from":["入力欄「お気に入りとみなす評価」","{$reads.config.watchMinRating}"]},
+    "suggestionCount": {"type":"integer","required":true,"from":["入力欄「薦める本の数」","{$reads.config.suggestionCount}"]},
+    "defaultsVersion": {"type":"integer","required":true,"from":["{$reads.config.defaultsVersion}"]},
+    "maxWatchTargets": {"type":"integer","required":true,"from":["{$reads.config.maxWatchTargets}"]},
+    "newReleaseLookbackDays": {"type":"integer","required":true,"from":["{$reads.config.newReleaseLookbackDays}"]},
+    "newReleaseLookaheadDays": {"type":"integer","required":true,"from":["{$reads.config.newReleaseLookaheadDays}"]},
+    "sources": {
+     "type": "object",
+     "properties": {"googleBooks":{"type":"boolean"},"openbd":{"type":"boolean"},"ndl":{"type":"boolean"},"rakuten":{"type":"boolean"}},
+     "required": true,
+     "from": [
+      "{$reads.config.sources}",
+      "{\"googleBooks\":false,\"openbd\":\"{$reads.config.sources.openbd}\",\"ndl\":\"{$reads.config.sources.ndl}\",\"rakuten\":\"{$reads.config.sources.rakuten}\"}",
+      "{\"googleBooks\":true,\"openbd\":\"{$reads.config.sources.openbd}\",\"ndl\":\"{$reads.config.sources.ndl}\",\"rakuten\":\"{$reads.config.sources.rakuten}\"}",
+      "{\"googleBooks\":\"{$reads.config.sources.googleBooks}\",\"openbd\":false,\"ndl\":\"{$reads.config.sources.ndl}\",\"rakuten\":\"{$reads.config.sources.rakuten}\"}",
+      "{\"googleBooks\":\"{$reads.config.sources.googleBooks}\",\"openbd\":true,\"ndl\":\"{$reads.config.sources.ndl}\",\"rakuten\":\"{$reads.config.sources.rakuten}\"}",
+      "{\"googleBooks\":\"{$reads.config.sources.googleBooks}\",\"openbd\":\"{$reads.config.sources.openbd}\",\"ndl\":false,\"rakuten\":\"{$reads.config.sources.rakuten}\"}",
+      "{\"googleBooks\":\"{$reads.config.sources.googleBooks}\",\"openbd\":\"{$reads.config.sources.openbd}\",\"ndl\":true,\"rakuten\":\"{$reads.config.sources.rakuten}\"}",
+      "{\"googleBooks\":\"{$reads.config.sources.googleBooks}\",\"openbd\":\"{$reads.config.sources.openbd}\",\"ndl\":\"{$reads.config.sources.ndl}\",\"rakuten\":false}",
+      "{\"googleBooks\":\"{$reads.config.sources.googleBooks}\",\"openbd\":\"{$reads.config.sources.openbd}\",\"ndl\":\"{$reads.config.sources.ndl}\",\"rakuten\":true}"
+     ]
+    }
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid books config":"設定に正しくない所があります。曜日は 0 から 6、時刻は 0 から 23、評価は 1 から 5、冊数は 1 から 30 です。"},
+   "note": "今の口は、設定の全部を置き換える。楽天のアプリ ID を渡さなければ、前の値が残る。",
+   "parts": ["book-settings","book-sources"]
+  },
+  {
+   "op": "books.fill-missing",
+   "level": "write",
+   "about": "出版社や表紙の欠けた本を、まとめて調べて補う",
+   "route": "POST /api/books/enrich-missing",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "result.results[].filled": {"type":"array","text":"文字の並び","required":true},
+    "result.results[].id": {"type":"integer","text":"整数","required":true},
+    "result.results[].title": {"type":"string","text":"文字","required":true},
+    "result.results[].warning": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "result.targets": {"type":"integer","text":"整数","required":true}
+   },
+   "errors": {"書誌の補完が実行中です":"いま、欠けた情報を補っています。終わるまで待ってください。","stopping":"Memoria を終わらせている所です。動き出してから、もう一度試してください。"},
+   "note": "1 度に 20 冊まで。",
+   "parts": ["book-fill"]
+  },
+  {
+   "op": "books.import",
+   "level": "write",
+   "about": "読んだ本の記録を取り込む",
+   "route": "POST /api/books/import",
+   "input": {"text":{"type":"string","maxLength":20971520,"required":true,"from":["入力欄「取り込む中身」"]},"format":{"type":"string","enum":["auto","csv","clippings"],"required":false,"from":["auto"]}},
+   "confirm": false,
+   "output": {"result.inserted":{"type":"integer","text":"整数","required":true},"result.parsed":{"type":"integer","text":"整数","required":true},"result.updated":{"type":"integer","text":"整数","required":true}},
+   "errors": {"invalid import payload":"取り込む中身を読めませんでした。20 MB までの文を貼り付けてください。"},
+   "parts": ["book-import"]
+  }
+ ],
+ "links": ["#books","/ui/books"]
+}

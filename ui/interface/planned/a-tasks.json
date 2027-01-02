@@ -1,0 +1,59 @@
+{
+  "tasks.overview": {
+    "level": "read",
+    "about": "いま見るタスクと、カテゴリごとの済んでいない件数",
+    "route": "GET /api/tasks/overview",
+    "why": "今は C++ の画面 (ui/tasks/board.cpp) が、一覧を読んでから期日を今日と比べ、件数を数えている。画面の側で今日と比べないために、答えの欄にする。",
+    "input": {},
+    "output": {
+      "unfinished": "integer",
+      "uncategorized": "integer",
+      "categories": [{ "name": "text", "count": "integer" }],
+      "now": [{ "id": "integer", "title": "text", "status": "=todo|doing|done", "due_at?": "text?", "is_overdue": "flag" }]
+    },
+    "errors": [
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "now は、期限切れ、今日が期限、期日の無い物。categories には、まだタスクの無い登録済みの物も 0 件で入れる。"
+  },
+  "tasks.move-due": {
+    "level": "write",
+    "about": "期日を、今日・明日・今週の土曜の終わりにする",
+    "route": "POST /api/tasks/{id}/due",
+    "why": "今は画面の tasks.js が、C++ の作った日時を期日の欄に入れている。宣言では日時を計算できない。",
+    "input": { "id": "integer", "day": "=today|tomorrow|weekend" },
+    "output": {
+      "task": {
+        "id": "integer",
+        "title": "text",
+        "details?": "text?",
+        "status": "=todo|doing|done",
+        "kind?": "text?",
+        "creator_type?": "text?",
+        "due_at?": "text?",
+        "category?": "text?",
+        "created_at?": "text?",
+        "updated_at?": "text?"
+      }
+    },
+    "errors": [
+      "not found",
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "時刻は 23:59。"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "diary-week",
+  "title": "1 週間の週報",
+  "about": "1 週間の日記を、AI が 1 つにまとめた文です。",
+  "needs": [{ "part": "diary-week-text", "why": "その週に何が進んだかを、まとめて読みます。" }],
+  "state": { "week": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "日記へ戻る", "go": "diary" }] },
+    { "type": "text", "value": "日記の画面から、週を選んでください。", "tone": "soft", "when": { "path": "$state.week", "empty": true } },
+    {
+      "type": "part",
+      "part": "diary-week-text",
+      "with": { "week": "{$state.week}" },
+      "on": { "removed": { "go": "diary" } },
+      "when": { "path": "$state.week", "empty": false }
+    }
+  ]
+}

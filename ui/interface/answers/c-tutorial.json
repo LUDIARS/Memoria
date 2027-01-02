@@ -1,0 +1,26 @@
+{
+  "tutorial.extension": {
+    "level": "read",
+    "about": "Chrome 拡張から届いているか",
+    "route": "GET /api/extension/status",
+    "at": "native/server/src/browsing/routes.cpp",
+    "output": {"configured": "flag", "active": "flag", "last_seen?": "iso?", "age_ms?": "integer"},
+    "note": "5 分以内に届いていれば active。"
+  },
+  "tutorial.server": {
+    "level": "read",
+    "about": "この Memoria の番地",
+    "route": "GET /api/server/info",
+    "at": "native/server/src/settings/routes.cpp",
+    "output": {"port": "integer", "extension_url": "text", "data_dir": "text", "platform": "text"}
+  },
+  "tutorial.finish": {"level": "write", "about": "案内を見終えた印を付ける", "route": "POST /api/tutorial/complete", "at": "native/server/src/settings/routes.cpp", "output": {"ok": "flag"}},
+  "tutorial.restart": {
+    "level": "write",
+    "about": "案内をもう一度始める",
+    "route": "POST /api/tutorial/reset",
+    "at": "native/server/src/settings/routes.cpp",
+    "output": {"ok": "flag"},
+    "note": "見終えた印だけを外す。決めた設定は残る。"
+  }
+}

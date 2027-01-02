@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-top-domains",
+  "title": "その日によく見たサイト",
+  "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "domain": ["domain"] },
+  "reads": { "day": { "op": "log-browsing.show", "input": { "date": "{$props.date}", "visit_limit": 2000 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.day.top_domains",
+      "key": "domain",
+      "empty": "記録はありません。",
+      "title": "{domain}",
+      "lines": ["{pages} ページ、{visits} 回"],
+      "body": [
+        {
+          "type": "link",
+          "label": "サイトの説明",
+          "emit": { "event": "domain", "with": { "domain": "{domain}" } },
+          "when": { "path": "catalog_status", "empty": false }
+        },
+        {
+          "type": "action",
+          "label": "サイトを辞書に足す",
+          "op": "domains.classify",
+          "input": { "domain": "{domain}" },
+          "done": "辞書に足しました。分類には少し掛かります。",
+          "when": { "path": "catalog_status", "empty": true }
+        }
+      ]
+    }
+  ]
+}

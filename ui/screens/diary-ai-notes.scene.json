@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "diary-ai-notes",
+  "title": "AI 記事をさかのぼって作る",
+  "about": "日記のある日の作業の記録から、後からでも AI 記事を作れます。1 日に数分かかります。",
+  "needs": [{ "part": "diary-note-range", "why": "どの期間をさかのぼるかを決めます。" }, { "part": "diary-note-days", "why": "まだ記事の無い日を見つけて、作らせます。" }],
+  "state": { "from": "", "to": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "日記へ戻る", "go": "diary" }, { "type": "link", "label": "AI が書いた記事", "go": "articles" }] },
+    {
+      "type": "part",
+      "part": "diary-note-range",
+      "with": { "from": "{$state.from}", "to": "{$state.to}" },
+      "on": { "range": { "go": "diary-ai-notes", "with": { "from": "{$event.from}", "to": "{$event.to}" } } }
+    },
+    {
+      "type": "part",
+      "part": "diary-note-days",
+      "with": { "from": "{$state.from}", "to": "{$state.to}" },
+      "on": { "open": { "go": "diary-day", "with": { "date": "{$event.date}" } } },
+      "when": [{ "path": "$state.from", "empty": false }, { "path": "$state.to", "empty": false }]
+    }
+  ]
+}

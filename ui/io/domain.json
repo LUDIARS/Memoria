@@ -1,0 +1,99 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "domain",
+ "title": "サイト",
+ "about": "サイト 1 つの説明と、開いた回数です。",
+ "address": "#domain",
+ "menu": false,
+ "own": false,
+ "state": {"domain":""},
+ "needs": [{"part":"domain-view","why":"どれだけ開いているかを見るためです。"},{"part":"domain-edit","why":"AI の説明が違う時に、直すためです。"}],
+ "parts": ["domain-edit","domain-view"],
+ "reads": [
+  {
+   "op": "domains.list",
+   "level": "read",
+   "about": "サイトごとの分類と、開いた回数",
+   "route": "GET /api/domains",
+   "input": {"q":{"type":"string","required":false,"from":["{$props.domain}"]}},
+   "output": {
+    "items[].domain": {"type":"string","text":"文字","required":true},
+    "items[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].site_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].user_edited": {"type":"integer","text":"整数","required":true},
+    "items[].visits_today": {"type":"integer","text":"整数","required":true},
+    "items[].visits_total": {"type":"integer","text":"整数","required":true},
+    "items[].visits_week": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["開いた回数の一覧に、このサイトはありません。"],
+   "errors": {},
+   "note": "500 件まで。今日よく開いた順。",
+   "parts": ["domain-view"]
+  },
+  {
+   "op": "domains.show",
+   "level": "read",
+   "about": "サイト 1 つの分類と説明",
+   "route": "GET /api/domains/{domain}",
+   "input": {"domain":{"type":"string","required":true,"from":["{$props.domain}"]}},
+   "output": {
+    "can_do": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "domain": {"type":"string","text":"文字","required":true},
+    "domain_private": {"type":"integer","text":"整数","required":true},
+    "kind": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "notes": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "site_name": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "parts": ["domain-edit"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "domains.edit",
+   "level": "write",
+   "about": "サイトの分類と説明を直す",
+   "route": "PATCH /api/domains/{domain}",
+   "input": {
+    "site_name": {"type":["string","null"],"required":false,"from":["入力欄「サイト名」"]},
+    "description": {"type":["string","null"],"required":false,"from":["入力欄「どんなサイトか」"]},
+    "can_do": {"type":["string","null"],"required":false,"from":["入力欄「できる事」"]},
+    "kind": {"type":["string","null"],"required":false,"from":["入力欄「種類」"]},
+    "notes": {"type":["string","null"],"required":false,"from":["入力欄「メモ」"]},
+    "domain": {"type":"string","required":true,"from":["{$reads.site.domain}"]},
+    "domain_private": {"type":"boolean","required":false,"from":["true","false"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "どの欄を直しても「自分で編集した」印が付き、その後の AI の分類は名前、概要、できること、種類を変えない。日記に出すかだけを変えた時も同じ。",
+   "parts": ["domain-edit"]
+  },
+  {
+   "op": "domains.classify",
+   "level": "write",
+   "about": "AI に分類し直させる。辞書に無ければ足す",
+   "route": "POST /api/domains/{domain}/regenerate",
+   "input": {"domain":{"type":"string","required":true,"from":["{$reads.site.domain}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"skipped domain":"Memoria を動かしている PC の番地は、分類できません。"},
+   "parts": ["domain-edit"]
+  },
+  {
+   "op": "domains.remove",
+   "level": "human",
+   "about": "サイトを辞書から消す",
+   "route": "DELETE /api/domains/{domain}",
+   "input": {"domain":{"type":"string","required":true,"from":["{$reads.site.domain}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "parts": ["domain-edit"]
+  }
+ ],
+ "links": ["#domains"]
+}

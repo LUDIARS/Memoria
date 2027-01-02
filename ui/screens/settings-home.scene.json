@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-home",
+  "title": "帰宅と出発、LINE",
+  "needs": [
+    {"part": "setting-presence", "why": "家に着いた、出た、を見分けられるようにします。"},
+    {"part": "setting-rule-list", "why": "いつ、何が、どこへ届くかを確かめます。"},
+    {"part": "setting-line", "why": "知らせが LINE に届くようにします。"}
+  ],
+  "body": [
+    {"type": "section", "title": "帰宅と出発", "body": [{"type": "part", "part": "setting-presence"}]},
+    {
+      "type": "section",
+      "title": "知らせ",
+      "body": [
+        {"type": "row", "body": [{"type": "link", "label": "知らせを足す", "go": "settings-rule-new"}]},
+        {"type": "part", "part": "setting-rule-list", "on": {"open": {"go": "settings-rule", "with": {"id": "{$event.id}"}}}}
+      ]
+    },
+    {"type": "section", "title": "LINE へ送る", "body": [{"type": "part", "part": "setting-line"}]},
+    {"type": "section", "title": "LINE から話しかける", "body": [{"type": "part", "part": "setting-relay"}]}
+  ]
+}

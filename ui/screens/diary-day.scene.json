@@ -1,0 +1,42 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "diary-day",
+  "title": "1 日の日記",
+  "about": "この日にした事の文と、メモです。",
+  "needs": [{ "part": "diary-text", "why": "その日に何をしたかを読み、書き直してもらいます。" }, { "part": "diary-notes", "why": "AI が知らない事を書き足します。" }],
+  "state": { "date": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "日記へ戻る", "go": "diary" },
+        { "type": "link", "label": "この日の記録", "go": "diary-day-records", "with": { "date": "{$state.date}" }, "when": { "path": "$state.date", "empty": false } },
+        { "type": "link", "label": "この日の体と移動", "go": "diary-day-health", "with": { "date": "{$state.date}" }, "when": { "path": "$state.date", "empty": false } }
+      ]
+    },
+    { "type": "text", "value": "日記の画面から、日を選んでください。", "tone": "soft", "when": { "path": "$state.date", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$state.date|date}",
+      "when": { "path": "$state.date", "empty": false },
+      "body": [
+        { "type": "text", "value": "{$state.date} の日記です。", "tone": "soft" },
+        { "type": "part", "part": "diary-weather", "with": { "date": "{$state.date}" } },
+        { "type": "part", "part": "diary-text", "with": { "date": "{$state.date}" }, "on": { "removed": { "go": "diary" } } }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "メモ",
+      "when": { "path": "$state.date", "empty": false },
+      "body": [{ "type": "part", "part": "diary-notes", "with": { "date": "{$state.date}" } }]
+    },
+    {
+      "type": "section",
+      "title": "ほかのサービスが書いた物",
+      "when": { "path": "$state.date", "empty": false },
+      "body": [{ "type": "part", "part": "diary-sections", "with": { "date": "{$state.date}" } }]
+    }
+  ]
+}

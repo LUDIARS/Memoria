@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dict-list",
+  "title": "自分用の辞書の一覧",
+  "emits": { "open": ["id"] },
+  "reads": { "found": { "op": "dict.list", "input": { "q": "{$state.q}" } } },
+  "state": { "q": "" },
+  "body": [
+    { "type": "filter", "state": "q", "label": "単語、説明、メモから探す", "as": "text" },
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "id",
+      "limit": 200,
+      "empty": "当てはまる単語はありません。",
+      "title": "{term}",
+      "lines": ["{definition??notes|truncate:300}", "つながる記録 {link_count} 件、直した日時 {updated_at|datetime}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    { "type": "text", "value": "200 件まで出します。見つからない時は、言葉で絞ってください。", "tone": "soft" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dict-hidden-words",
+  "title": "今後出さない語",
+  "reads": { "hidden": { "op": "dict-hidden-words.list" } },
+  "body": [
+    { "type": "text", "value": "ワードクラウドと傾向に出さないと決めた語です。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.hidden.items",
+      "key": "word",
+      "empty": "ありません。",
+      "title": "{word}",
+      "body": [{ "type": "action", "label": "また出す", "op": "dict-hidden-words.remove", "input": { "word": "{word}" }, "done": "また出すようにしました。" }]
+    }
+  ]
+}

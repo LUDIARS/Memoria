@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "release-digest",
+  "title": "新しい版のまとめ",
+  "reads": { "now": { "op": "release.digest" } },
+  "words": { "release": { "github_releases": "GitHub の Releases", "github_tags": "GitHub のタグとリリースノート", "rss": "RSS か Atom", "html": "公式のページを AI が読む" } },
+  "body": [
+    { "type": "text", "value": "いま巡回しています。終わった物から入れ替わります。", "tone": "accent", "when": { "path": "$reads.now.busy", "is": true } },
+    {
+      "type": "action",
+      "label": "今すぐ全部を巡回する",
+      "op": "release.refresh",
+      "input": {},
+      "look": "main",
+      "done": "巡回しました。",
+      "when": { "path": "$reads.now.busy", "is": false }
+    },
+    { "type": "text", "value": "まだ巡回していません。毎日の巡回の時刻を待つか、上のボタンを押してください。", "tone": "soft", "when": { "path": "$reads.now.digest.sources", "empty": true } },
+    {
+      "type": "text",
+      "value": "{$reads.now.digest.date|date|or:全部の巡回はまだ} の巡回の結果です。最後に書き直したのは {$reads.now.digest.generatedAt|datetime} です。",
+      "tone": "soft",
+      "when": { "path": "$reads.now.digest.sources", "empty": false }
+    },
+    {
+      "type": "list",
+      "from": "$reads.now.digest.sources",
+      "key": "sourceId",
+      "title": "{sourceName}",
+      "when": { "path": "$reads.now.digest.sources", "empty": false },
+      "empty": "見張っているサイトはありません。",
+      "badges": [{ "value": "{sourceKind|words:release}", "tone": "soft" }],
+      "lines": [{ "value": "{fetchedAt|datetime} に取得", "tone": "soft" }, { "value": "うまくいきませんでした: {error}", "tone": "bad", "when": { "path": "error", "empty": false } }],
+      "body": [
+        {
+          "type": "list",
+          "from": "entries",
+          "key": "version",
+          "title": "{version}",
+          "empty": "まだ取っていません。",
+          "lines": [{ "value": "{publishedAt|date} に公開", "tone": "soft", "when": { "path": "publishedAt", "empty": false } }],
+          "body": [{ "type": "custom", "draw": "markdown", "with": { "text": "{summaryJa}" } }, { "type": "link", "label": "公式の説明を開く", "to": "{url}" }]
+        },
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "サイトを開く", "to": "{url}" },
+            { "type": "action", "label": "このサイトだけ巡回する", "op": "release.refresh", "input": { "source": "{sourceId}" }, "done": "巡回しました。" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "shopping",
+ "title": "お買い物",
+ "address": "#shopping",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"shopping-search","why":"買う前に、送料込みでどこが安いかを比べます。"},{"part":"shopping-deals","why":"チラシとセールを、店を回らずに見ます。"}],
+ "parts": ["shopping-deals","shopping-failure-list","shopping-offer-list","shopping-search"],
+ "reads": [
+  {
+   "op": "shopping.deals",
+   "level": "read",
+   "about": "いちばん新しい、お買い得の一覧",
+   "route": "GET /api/shopping/deals",
+   "input": {},
+   "output": {
+    "digest": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "digest.date": {"type":"string","text":"文字","required":false},
+    "digest.failures": {"type":"array","text":"並び","required":false},
+    "digest.failures[].message": {"type":"string","text":"文字","required":false},
+    "digest.failures[].sourceId": {"type":"string","text":"文字","required":false},
+    "digest.failures[].sourceName": {"type":"string","text":"文字","required":false},
+    "digest.generatedAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "digest.items[].priceYen": {"type":"number","text":"数","required":false},
+    "digest.items[].saleLabel": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "digest.items[].shippingYen": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "digest.items[].sourceName": {"type":"string","text":"文字","required":false},
+    "digest.items[].title": {"type":"string","text":"文字","required":false},
+    "digest.items[].totalYen": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "digest.items[].url": {"type":"string","text":"文字","required":false}
+   },
+   "empty": ["{$props.empty}"],
+   "errors": {},
+   "note": "まだ集めていなければ digest が null。",
+   "parts": ["shopping-deals"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "shopping.search",
+   "level": "write",
+   "about": "商品の名前で各店を見に行き、送料込みで比べる",
+   "route": "POST /api/shopping/search",
+   "input": {"query":{"type":"string","maxLength":120,"required":true,"from":["入力欄「商品の名前」"]}},
+   "confirm": false,
+   "output": {
+    "failures": {"type":"array","text":"並び","required":true},
+    "failures[].message": {"type":"string","text":"文字","required":true},
+    "failures[].sourceId": {"type":"string","text":"文字","required":true},
+    "failures[].sourceName": {"type":"string","text":"文字","required":true},
+    "offers": {"type":"array","text":"並び","required":true},
+    "offers[].priceYen": {"type":"number","text":"数","required":true},
+    "offers[].saleLabel": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "offers[].shippingYen": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "offers[].sourceName": {"type":"string","text":"文字","required":true},
+    "offers[].title": {"type":"string","text":"文字","required":true},
+    "offers[].totalYen": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "offers[].url": {"type":"string","text":"文字","required":true},
+    "query": {"type":"string","text":"文字","required":true},
+    "winner": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "winner.sourceName": {"type":"string","text":"文字","required":false},
+    "winner.totalYen": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "winner.url": {"type":"string","text":"文字","required":false}
+   },
+   "errors": {"商品名を1〜120文字で入力してください":"商品の名前を、1 文字から 120 文字で入れてください。","shopping crawl already running":"いま、店を見に行っています。終わるまで待ってください。","stopping":"Memoria を終わらせている所です。動き出してから、もう一度試してください。"},
+   "note": "結果はどこにも残らない。送料まで分かった候補が無ければ winner は null。",
+   "parts": ["shopping-search"]
+  },
+  {
+   "op": "shopping.refresh",
+   "level": "write",
+   "about": "いま店を見に行って、お買い得を集め直す",
+   "route": "POST /api/shopping/deals/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {"shopping crawl already running":"いま、店を見に行っています。終わるまで待ってください。","stopping":"Memoria を終わらせている所です。動き出してから、もう一度試してください。"},
+   "parts": ["shopping-deals"]
+  }
+ ],
+ "links": ["#shopping-shops"]
+}

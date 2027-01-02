@@ -1,0 +1,92 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "furusato",
+ "title": "ふるさと納税",
+ "address": "#furusato",
+ "menu": false,
+ "own": false,
+ "state": {"year":""},
+ "needs": [{"part":"furusato-summary","why":"あとどれだけ寄付できるかを確かめます。"},{"part":"furusato-gifts","why":"寄付した品が届いたかを確かめます。"}],
+ "parts": ["furusato-gift-list","furusato-gifts","furusato-summary","furusato-trend"],
+ "reads": [
+  {
+   "op": "furusato.summary",
+   "level": "read",
+   "about": "1 年の寄付の合計と、控除の上限の目安",
+   "route": "GET /plugins/furusato-nozei/api/summary",
+   "input": {"year":{"type":"integer","required":false,"from":["{$props.year|num}"]}},
+   "output": {
+    "limitYen": {"type":"integer","text":"整数","required":true},
+    "remainingYen": {"type":"integer","text":"整数","required":true},
+    "totalDonatedYen": {"type":"integer","text":"整数","required":true},
+    "year": {"type":"integer","text":"整数","required":true},
+    "years": {"type":"array","text":"整数の並び","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "note": "年を渡さなければ今年。金額はどれも目安。",
+   "parts": ["furusato-gifts","furusato-summary"]
+  },
+  {
+   "op": "furusato-gifts.list",
+   "level": "read",
+   "about": "記録した返礼品",
+   "route": "GET /plugins/furusato-nozei/api/gifts",
+   "input": {"year":{"type":"integer","required":false,"from":["{$props.year}"]}},
+   "output": {
+    "gifts[].amount_yen": {"type":"integer","text":"整数","required":true},
+    "gifts[].arrived_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "gifts[].category": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "gifts[].donated_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "gifts[].expected_ship_end": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "gifts[].expected_ship_start": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "gifts[].id": {"type":"integer","text":"整数","required":true},
+    "gifts[].municipality": {"type":"string","text":"文字","required":true},
+    "gifts[].product_name": {"type":"string","text":"文字","required":true},
+    "gifts[].source_url": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["{$props.year} 年の記録はまだありません。"],
+   "errors": {},
+   "note": "年を渡さなければ、全部の年を返す。",
+   "parts": ["furusato-gift-list"]
+  },
+  {
+   "op": "furusato.trends",
+   "level": "read",
+   "about": "記録した寄付の移り変わり",
+   "route": "GET /api/plugins/furusato-nozei/trends",
+   "input": {"limit":{"type":"integer","required":false,"from":["500"]}},
+   "output": {"points":{"type":"array","text":"並び","required":true},"points[].at":{"type":"string","text":"ISO 8601 の時刻","required":true},"points[].value":{"type":"number","text":"数","required":true}},
+   "empty": ["まだありません。"],
+   "errors": {},
+   "note": "全部の年を古い順に返す。1 点は、記録した 1 件の額。消した返礼品の分も残っている。",
+   "parts": ["furusato-trend"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "furusato-gifts.set-arrived",
+   "level": "write",
+   "about": "返礼品が届いた日を入れる、消す",
+   "route": "PATCH /plugins/furusato-nozei/api/gifts/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]},"arrived_at":{"type":["string","null"],"required":true,"from":["null","入力欄「届いた日」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"municipality / product_name は空にできません":"自治体と返礼品の名前は、空にできません。","not found":"見つかりません。もう消されています。","本文は JSON のオブジェクトで送ってください":"送った中身を読めませんでした。画面を開き直してください。"},
+   "parts": ["furusato-gift-list"]
+  },
+  {
+   "op": "furusato-gifts.remove",
+   "level": "human",
+   "about": "返礼品の記録を消す",
+   "route": "DELETE /plugins/furusato-nozei/api/gifts/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "note": "無い番号でも断らない。寄付の移り変わりの記録は消えずに残る。",
+   "parts": ["furusato-gift-list"]
+  }
+ ],
+ "links": ["#furusato","#furusato-advice","#furusato-gift-new","#furusato-income","#furusato-wishes"]
+}

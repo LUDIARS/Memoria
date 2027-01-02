@@ -1,0 +1,101 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-database",
+  "title": "データベース",
+  "about": "集めた知識と、覚えておく物の入口です。",
+  "body": [
+    {
+      "type": "section",
+      "title": "探す",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "記録の全体から探す", "go": "clever-search" }, { "type": "text", "value": "1 つの言葉で、全部の記録をまとめて探す", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "傾向", "go": "trends" }, { "type": "text", "value": "最近よく見ている物と、移り変わりを見る", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "知識",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "ブックマーク", "go": "bookmarks" }, { "type": "text", "value": "保存したページを探す", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "辞書", "go": "dictionary" }, { "type": "text", "value": "調べた言葉を、自分の説明で残す", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "ノート", "go": "notes" }, { "type": "text", "value": "共有ワークスペースの記事を読む", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "覚えておく物",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "サイトの辞書", "go": "domains" }, { "type": "text", "value": "よく見るサイトが何の物かを覚える", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "アプリの辞書", "go": "apps" }, { "type": "text", "value": "使うアプリの種類を決める", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "作業場所", "go": "workplaces" }, { "type": "text", "value": "よく作業する場所を登録する", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "知っている宛先", "go": "endpoints" }, { "type": "text", "value": "PC の通信の相手を見分ける", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "今日の事",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "天気", "go": "weather" }, { "type": "text", "value": "行く先の雨を確かめる", "tone": "soft" }]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "プロジェクト", "go": "projects" }, { "type": "text", "value": "リポジトリの PR と確認の結果を見る", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

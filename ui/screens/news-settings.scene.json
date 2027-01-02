@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-settings",
+  "title": "ニュースの設定",
+  "about": "取りに行く間隔、AI の使い方、通知と投稿を決めます。",
+  "needs": [{ "part": "news-settings", "why": "どのくらいの頻度で取り、AI をどこまで使うかを決めます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" }, { "type": "part", "part": "news-refresh" }] },
+    { "type": "part", "part": "news-settings" },
+    { "type": "section", "title": "Discord", "body": [{ "type": "part", "part": "news-discord" }] }
+  ]
+}

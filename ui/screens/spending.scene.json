@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "spending",
+  "title": "消費傾向",
+  "about": "何にお金を使っているかを、まとめて見ます。",
+  "needs": [{ "part": "spending-trend", "why": "使い過ぎている物と、毎月の支払いに気付くためです。" }],
+  "state": { "currency": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "ログへ戻る", "go": "hub-worklog" },
+        { "type": "link", "label": "レシート", "go": "receipts" },
+        { "type": "link", "label": "クレジットカード", "go": "cards" }
+      ]
+    },
+    { "type": "fold", "title": "Quaestor から取り込む", "body": [{ "type": "part", "part": "spending-fetch" }] },
+    {
+      "type": "part",
+      "part": "spending-trend",
+      "with": { "currency": "{$state.currency}" },
+      "on": { "pick": { "go": "spending", "with": { "currency": "{$event.currency}" } } }
+    },
+    {
+      "type": "section",
+      "title": "手元の LLM の助言",
+      "body": [{ "type": "part", "part": "spending-advice", "with": { "currency": "{$state.currency}" } }]
+    }
+  ]
+}

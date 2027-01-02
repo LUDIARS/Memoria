@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "workplace-new",
+  "title": "作業場所を足す",
+  "about": "カフェや図書館など、よく作業する場所を登録します。",
+  "needs": [{ "part": "workplace-add", "why": "登録しておくと、いた時間を場所ごとに見られるためです。" }],
+  "body": [
+    { "type": "link", "label": "作業場所へ戻る", "go": "workplaces" },
+    { "type": "part", "part": "workplace-add", "on": { "saved": { "go": "workplaces" } } },
+    { "type": "fold", "title": "いまの WiFi の名前", "body": [{ "type": "part", "part": "workplace-wifi" }] }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "goal-roadmap-list",
+  "title": "事業ロードマップの進み",
+  "reads": {"found": {"op": "goals.roadmaps", "input": {"month": "{$state.month}"}}},
+  "state": {"month": ""},
+  "body": [
+    {"type": "filter", "state": "month", "label": "月", "as": "select", "optionsFrom": {"from": "$reads.found.availableMonths", "value": "{value}"}, "all": "今月"},
+    {"type": "text", "value": "{$reads.found.month} の進み。事業ラインは {$reads.found.count} 本。{$reads.found.generated} に集めました。", "tone": "soft"},
+    {
+      "type": "fold",
+      "title": "読めなかったロードマップ {$reads.found.errors|count} 件",
+      "body": [{"type": "list", "from": "$reads.found.errors", "key": "repo", "title": "{repo}", "lines": ["{message}"]}],
+      "when": {"path": "$reads.found.errors", "empty": false}
+    },
+    {
+      "type": "list",
+      "from": "$reads.found.lines",
+      "key": "repo",
+      "empty": "ロードマップ (roadmap- で始まるリポ) がまだありません。",
+      "title": "{line.icon} {line.title}",
+      "badges": [
+        {"value": "{line.visibility}", "when": {"path": "line.visibility", "empty": false}},
+        {"value": "達成率 {currentMonth.achievement}%", "tone": "accent", "when": {"path": "currentMonth.achievement", "empty": false}},
+        {"value": "月末の評価を待っている", "tone": "soft", "when": [{"path": "currentMonth", "empty": false}, {"path": "currentMonth.achievement", "empty": true}]},
+        {"value": "連結の評価 {contract.grade}", "when": {"path": "contract.grade", "empty": false}}
+      ],
+      "lines": [
+        {"value": "{line.subtitle}", "when": {"path": "line.subtitle", "empty": false}},
+        {"value": "テーマ: {currentMonth.theme}", "when": {"path": "currentMonth.theme", "empty": false}},
+        {"value": "この月の計画はまだありません", "tone": "warn", "when": {"path": "currentMonth", "empty": true}},
+        "目標は {goalTotal} 個のうち {goalDone} 個ができた",
+        "参考の成熟度 {refMaturity|or:—}%",
+        {"value": "連結の違反 {contract.summary.violations} 件 ({contract.generated})", "when": {"path": "contract.grade", "empty": false}}
+      ],
+      "body": [
+        {
+          "type": "table",
+          "from": "currentMonth.goals",
+          "key": "text",
+          "empty": "この月の目標は決まっていません。",
+          "columns": [
+            {"label": "目標", "value": "{text}"},
+            {"label": "目安", "value": "{metric}"},
+            {"label": "結果", "value": [{"when": {"path": "done", "is": true}, "value": "できた"}, {"when": {"path": "done", "is": false}, "value": "できなかった"}, "まだ"]}
+          ],
+          "when": {"path": "currentMonth", "empty": false}
+        },
+        {
+          "type": "fold",
+          "title": "リポ {memberCount} (うち中核 {coreCount}) と現状",
+          "body": [
+            {"type": "text", "value": "{line.status}"},
+            {
+              "type": "table",
+              "from": "members",
+              "key": "repo",
+              "columns": [
+                {"label": "リポ", "value": "{repo}"},
+                {"label": "役割", "value": "{role}"},
+                {"label": "大事さ (3 まで)", "value": "{importance}"},
+                {"label": "できた割合 (%)", "value": "{completion}"},
+                {"label": "中期の目標 (%)", "value": "{mediumTermTarget}"},
+                {"label": "状態", "value": "{statusLabel??status}"}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

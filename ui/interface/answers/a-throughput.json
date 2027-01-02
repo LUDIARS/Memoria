@@ -1,0 +1,23 @@
+{
+  "log-throughput.show": {
+    "level": "read",
+    "about": "日ごとのマージ、コミット、足した行数",
+    "route": "GET /api/dev-throughput",
+    "at": "native/server/src/dev_throughput/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": {
+      "days": [{ "day": "text", "rvMerged?": "integer?", "rvByRepo": { "*": "integer" }, "commits?": "integer?", "codeAdditions?": "integer?" }],
+      "sync": { "running": "flag", "lastStartedAt?": "iso?", "lastFinishedAt?": "iso?", "lastError?": "text?" }
+    },
+    "note": "90 日まで。空の数は、まだ集計していない日。日付は日本時間。"
+  },
+  "log-throughput.collect": {
+    "level": "write",
+    "about": "開発量を、いま集計する",
+    "route": "POST /api/dev-throughput/sync",
+    "at": "native/server/src/dev_throughput/routes.cpp",
+    "input": {},
+    "output": { "running": "flag", "lastStartedAt?": "iso?", "lastFinishedAt?": "iso?", "lastError?": "text?" },
+    "note": "裏で始まる。終わると lastFinishedAt が変わる。"
+  }
+}

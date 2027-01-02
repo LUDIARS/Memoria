@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "queue-done",
+  "title": "1 つの列の、終わった物",
+  "about": "読む物は持たない。",
+  "props": { "line": { "type": "object" } },
+  "words": {
+    "state": { "queued": "待っている", "running": "動いている", "done": "済み", "error": "失敗" },
+    "tone": { "queued": "soft", "running": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$props.line.history",
+      "key": "seq",
+      "title": "{title??date??weekStart??domain??url|or:名前の無い作業}",
+      "sort": [{ "by": "finishedAt", "down": true }],
+      "limit": 10,
+      "empty": "ありません。",
+      "badges": [{ "value": "{status|words:state}", "tone": "{status|words:tone}" }],
+      "lines": [
+        { "value": "{startedAt|time} から {finishedAt|datetime} まで", "tone": "soft", "when": { "path": "startedAt", "empty": false } },
+        { "value": "{error}", "tone": "bad", "when": { "path": "error", "empty": false } }
+      ]
+    }
+  ]
+}

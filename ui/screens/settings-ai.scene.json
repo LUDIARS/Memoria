@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-ai",
+  "title": "AI の使い方",
+  "needs": [{"part": "setting-auto", "why": "AI に勝手にさせる事と、させない事を決めます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "仕事ごとの AI とモデル", "go": "settings-models"}]},
+    {"type": "section", "title": "AI の自動処理と、この PC の記録", "body": [{"type": "part", "part": "setting-auto"}]},
+    {"type": "section", "title": "AI のコマンドの場所", "body": [{"type": "part", "part": "setting-programs"}]},
+    {"type": "section", "title": "この Memoria", "body": [{"type": "part", "part": "setting-machine"}]}
+  ]
+}

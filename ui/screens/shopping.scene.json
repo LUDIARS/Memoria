@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "shopping",
+  "title": "お買い物",
+  "needs": [{"part": "shopping-search", "why": "買う前に、送料込みでどこが安いかを比べます。"}, {"part": "shopping-deals", "why": "チラシとセールを、店を回らずに見ます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "見に行く店", "go": "shopping-shops"}]},
+    {"type": "section", "title": "商品の名前から、いちばん安い店を探す", "body": [{"type": "part", "part": "shopping-search"}]},
+    {"type": "section", "title": "今日のお買い得", "body": [{"type": "part", "part": "shopping-deals"}]}
+  ]
+}

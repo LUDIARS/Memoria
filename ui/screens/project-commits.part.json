@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-commits",
+  "title": "直近のコミット",
+  "props": { "id": { "type": "text" } },
+  "reads": { "log": { "op": "project-commits.list", "input": { "id": "{$props.id|num}", "limit": 10 } } },
+  "body": [
+    { "type": "text", "value": "読めませんでした: {$reads.log.error}", "tone": "bad", "when": { "path": "$reads.log.error", "empty": false } },
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "sha",
+      "empty": "直近のコミットはありません。",
+      "title": "{message}",
+      "lines": ["{sha|truncate:7}、{author|or:書いた人は不明}", { "value": "{when|ago}前", "when": { "path": "when", "empty": false } }],
+      "body": [{ "type": "link", "label": "GitHub で開く", "to": "{html_url}" }]
+    }
+  ]
+}

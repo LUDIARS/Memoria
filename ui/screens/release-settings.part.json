@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "release-settings",
+  "title": "巡回の設定",
+  "reads": { "config": { "op": "release.config" } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "enabled", "label": "毎日巡回する", "input": "checkbox", "value": "{$reads.config.enabled}", "blank": false },
+        { "name": "refreshHour", "label": "巡回する時刻 (時)", "input": "number", "required": true, "value": "{$reads.config.refreshHour}", "hint": "0 から 23 まで。" },
+        { "name": "versionsPerSource", "label": "サイトごとに出す版の数", "input": "number", "required": true, "value": "{$reads.config.versionsPerSource}", "hint": "1 から 10 まで。" }
+      ],
+      "submit": { "label": "保存する", "op": "release.config-save", "look": "main", "done": "保存しました。" }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-income",
+  "title": "年収と家族から、上限を計算する所",
+  "reads": {"now": {"op": "furusato-income.get"}},
+  "body": [
+    {"type": "stat", "label": "控除の上限の目安 (円)", "value": "{$reads.now.limit.limitYen|number}"},
+    {"type": "text", "value": "{$reads.now.limit.note}", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [
+        {"name": "annual_income_yen", "label": "年収 (円)", "input": "number", "value": "{$reads.now.settings.annual_income_yen}", "blank": 0},
+        {
+          "name": "marital_status",
+          "label": "配偶者控除",
+          "input": "select",
+          "required": true,
+          "value": "{$reads.now.settings.marital_status}",
+          "options": [{"value": "single", "label": "なし"}, {"value": "spouse_deduction", "label": "あり"}]
+        },
+        {"name": "dependents_general", "label": "扶養している家族 (人)", "input": "number", "value": "{$reads.now.settings.dependents_general}", "blank": 0, "hint": "19 歳から 22 歳の家族を除く"},
+        {"name": "dependents_specific", "label": "扶養している 19 歳から 22 歳の家族 (人)", "input": "number", "value": "{$reads.now.settings.dependents_specific}", "blank": 0},
+        {
+          "name": "social_insurance_rate",
+          "label": "社会保険料の割合",
+          "input": "number",
+          "value": "{$reads.now.settings.social_insurance_rate}",
+          "blank": 0.15,
+          "hint": "0.15 なら 15%。0.3 まで"
+        },
+        {"name": "other_deductions_yen", "label": "そのほかの控除 (円)", "input": "number", "value": "{$reads.now.settings.other_deductions_yen}", "blank": 0}
+      ],
+      "submit": {"label": "保存して計算する", "op": "furusato-income.save", "look": "main", "done": "上限の目安は {$result.limit.limitYen|number} 円です。"}
+    }
+  ]
+}

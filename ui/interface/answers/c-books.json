@@ -1,0 +1,402 @@
+{
+  "books.list": {
+    "level": "read",
+    "about": "本棚の本。評価の高い順",
+    "route": "GET /api/books",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"minRating?": "integer", "q?": "text:200", "tag?": "text:40", "limit?": "integer", "offset?": "integer"},
+    "output": {
+      "books": [
+        {
+          "id": "integer",
+          "isbn13?": "text?",
+          "asin?": "text?",
+          "title": "text",
+          "authors": ["text"],
+          "publisher?": "text?",
+          "series?": "text?",
+          "publishedOn?": "text?",
+          "rating?": "integer?",
+          "review?": "text?",
+          "tags": ["text"],
+          "readOn?": "text?",
+          "coverUrl?": "text?",
+          "source": "text",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ],
+      "counts": {"total": "integer", "favorites": "integer", "rated": "integer"}
+    },
+    "errors": ["invalid books query"],
+    "note": "limit は 1 から 1000。counts は絞り込みに関わらない。favorites は、設定に関わらず ★4 から上を数える。"
+  },
+  "books.lookup": {
+    "level": "write",
+    "about": "題名から、本の情報を外のサービスで調べる",
+    "route": "POST /api/books/lookup",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"query": "text:200", "author?": "text:120"},
+    "output": {
+      "candidates": [
+        {
+          "isbn13?": "text?",
+          "title": "text",
+          "authors": ["text"],
+          "publisher?": "text?",
+          "series?": "text?",
+          "publishedOn?": "text?",
+          "coverUrl?": "text?",
+          "url?": "text?",
+          "source": "=google_books|openbd|ndl|rakuten|llm_inferred",
+          "rating?": "number?",
+          "ratingCount?": "number?",
+          "salesRank?": "number?"
+        }
+      ],
+      "warning?": "text?",
+      "match": {
+        "?": true,
+        "isbn13?": "text?",
+        "title": "text",
+        "authors": ["text"],
+        "publisher?": "text?",
+        "series?": "text?",
+        "publishedOn?": "text?",
+        "coverUrl?": "text?",
+        "url?": "text?",
+        "source": "=google_books|openbd|ndl|rakuten|llm_inferred",
+        "rating?": "number?",
+        "ratingCount?": "number?",
+        "salesRank?": "number?"
+      }
+    },
+    "errors": ["検索語を1〜200文字で入力してください", "stopping"],
+    "note": "何も書き換えない。外のサービスが答えなかった所があれば warning に文が入る。"
+  },
+  "books.add": {
+    "level": "write",
+    "about": "調べた本を本棚に入れる",
+    "route": "POST /api/books",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {
+      "title": "text:300",
+      "authors?": ["text"],
+      "isbn13?": "text?",
+      "publisher?": "text?",
+      "series?": "text?",
+      "publishedOn?": "text?",
+      "coverUrl?": "text?",
+      "source?": "text",
+      "rating?": "integer?",
+      "review?": "text?"
+    },
+    "output": {
+      "book": {
+        "id": "integer",
+        "isbn13?": "text?",
+        "asin?": "text?",
+        "title": "text",
+        "authors": ["text"],
+        "publisher?": "text?",
+        "series?": "text?",
+        "publishedOn?": "text?",
+        "rating?": "integer?",
+        "review?": "text?",
+        "tags": ["text"],
+        "readOn?": "text?",
+        "coverUrl?": "text?",
+        "source": "text",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["invalid book", "同じ ISBN の本がもうあります"],
+    "note": "source は google_books openbd ndl rakuten manual import llm_inferred のどれか。"
+  },
+  "books.add-by-hand": {
+    "level": "write",
+    "about": "題名と著者だけで、本を本棚に入れる",
+    "route": "POST /api/books",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"title": "text:300", "author?": "text:120", "rating?": "integer?", "review?": "text?"},
+    "output": {
+      "book": {
+        "id": "integer",
+        "isbn13?": "text?",
+        "asin?": "text?",
+        "title": "text",
+        "authors": ["text"],
+        "publisher?": "text?",
+        "series?": "text?",
+        "publishedOn?": "text?",
+        "rating?": "integer?",
+        "review?": "text?",
+        "tags": ["text"],
+        "readOn?": "text?",
+        "coverUrl?": "text?",
+        "source": "text",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["invalid book", "同じ ISBN の本がもうあります"],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は authors の並びを受けるので、author を 1 人だけの並びにして渡す。"
+  },
+  "books.rate": {
+    "level": "write",
+    "about": "本の評価を変える",
+    "route": "PATCH /api/books/{id}",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"id": "integer", "rating": "integer?"},
+    "output": {
+      "book": {
+        "id": "integer",
+        "isbn13?": "text?",
+        "asin?": "text?",
+        "title": "text",
+        "authors": ["text"],
+        "publisher?": "text?",
+        "series?": "text?",
+        "publishedOn?": "text?",
+        "rating?": "integer?",
+        "review?": "text?",
+        "tags": ["text"],
+        "readOn?": "text?",
+        "coverUrl?": "text?",
+        "source": "text",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["invalid book id", "invalid patch", "book not found"],
+    "note": "評価は 1 から 5。空なら評価なし。"
+  },
+  "books.remove": {
+    "level": "human",
+    "about": "本を本棚から消す",
+    "route": "DELETE /api/books/{id}",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "errors": ["invalid book id", "book not found"]
+  },
+  "books.fill-missing": {
+    "level": "write",
+    "about": "出版社や表紙の欠けた本を、まとめて調べて補う",
+    "route": "POST /api/books/enrich-missing",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {"result": {"targets": "integer", "results": [{"id": "integer", "title": "text", "filled": ["text"], "warning?": "text?"}]}},
+    "errors": ["書誌の補完が実行中です", "stopping"],
+    "note": "1 度に 20 冊まで。"
+  },
+  "books.releases": {
+    "level": "read",
+    "about": "見ている著者とシリーズの新刊",
+    "route": "GET /api/books/new-releases",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {
+      "newReleases": [
+        {
+          "id": "integer",
+          "watchKind": "=author|series",
+          "watchValue": "text",
+          "isbn13?": "text?",
+          "title": "text",
+          "authors": ["text"],
+          "publisher?": "text?",
+          "publishedOn?": "text?",
+          "url?": "text?",
+          "coverUrl?": "text?",
+          "source": "text",
+          "foundAt": "iso",
+          "notifiedAt?": "iso?",
+          "dismissedAt?": "iso?"
+        }
+      ],
+      "watchTargets": [{"kind": "=author|series", "value": "text", "bookCount": "integer", "topRating": "number"}]
+    }
+  },
+  "books.check-releases": {
+    "level": "write",
+    "about": "いま新刊を探す",
+    "route": "POST /api/books/new-releases/check",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {
+      "result": {
+        "checkedTargets": "integer",
+        "found": [
+          {
+            "id": "integer",
+            "watchKind": "=author|series",
+            "watchValue": "text",
+            "isbn13?": "text?",
+            "title": "text",
+            "authors": ["text"],
+            "publisher?": "text?",
+            "publishedOn?": "text?",
+            "url?": "text?",
+            "coverUrl?": "text?",
+            "source": "text",
+            "foundAt": "iso",
+            "notifiedAt?": "iso?",
+            "dismissedAt?": "iso?"
+          }
+        ],
+        "errors": ["text"],
+        "ranAt": "iso"
+      }
+    },
+    "errors": ["新刊チェックが実行中です", "stopping"]
+  },
+  "books.hide-release": {
+    "level": "write",
+    "about": "新刊を見た印を付けて、一覧から下げる",
+    "route": "POST /api/books/new-releases/{id}/dismiss",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "errors": ["invalid release id", "not found"]
+  },
+  "books.suggestions": {
+    "level": "read",
+    "about": "薦める本",
+    "route": "GET /api/books/suggestions",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {
+      "suggestions": [
+        {
+          "id": "integer",
+          "isbn13?": "text?",
+          "title": "text",
+          "authors": ["text"],
+          "publisher?": "text?",
+          "publishedOn?": "text?",
+          "url?": "text?",
+          "coverUrl?": "text?",
+          "origin": "=llm|rakuten_ranking|google_rating",
+          "reason": "text",
+          "rating?": "number?",
+          "ratingCount?": "number?",
+          "salesRank?": "number?",
+          "score": "number",
+          "generatedAt": "iso",
+          "dismissedAt?": "iso?"
+        }
+      ]
+    }
+  },
+  "books.make-suggestions": {
+    "level": "write",
+    "about": "本棚の傾向から、薦める本を選び直す",
+    "route": "POST /api/books/suggestions/refresh",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {
+      "result": {
+        "suggestions": [
+          {
+            "id": "integer",
+            "isbn13?": "text?",
+            "title": "text",
+            "authors": ["text"],
+            "publisher?": "text?",
+            "publishedOn?": "text?",
+            "url?": "text?",
+            "coverUrl?": "text?",
+            "origin": "=llm|rakuten_ranking|google_rating",
+            "reason": "text",
+            "rating?": "number?",
+            "ratingCount?": "number?",
+            "salesRank?": "number?",
+            "score": "number",
+            "generatedAt": "iso",
+            "dismissedAt?": "iso?"
+          }
+        ],
+        "generatedAt": "iso",
+        "errors": ["text"],
+        "byOrigin": {"*": "integer"}
+      }
+    },
+    "errors": ["サジェスト生成が実行中です", "stopping"]
+  },
+  "books.hide-suggestion": {
+    "level": "write",
+    "about": "薦められた本を断り、もう出さない",
+    "route": "POST /api/books/suggestions/{id}/dismiss",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "errors": ["invalid suggestion id", "not found"],
+    "note": "同じ題名の本は、この後も薦めなくなる。戻す口は無い。"
+  },
+  "books.import-state": {
+    "level": "read",
+    "about": "読んだ本の記録を、前に取り込んだ日",
+    "route": "GET /api/books/import/state",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {"state": {"lastImportedOn?": "text?", "lastImportedCount": "integer", "lastReminderOn?": "text?"}}
+  },
+  "books.import": {
+    "level": "write",
+    "about": "読んだ本の記録を取り込む",
+    "route": "POST /api/books/import",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {"text": "text:20971520", "format?": "=auto|csv|clippings"},
+    "output": {"result": {"parsed": "integer", "inserted": "integer", "updated": "integer", "skipped": "integer"}},
+    "errors": ["invalid import payload"]
+  },
+  "books.config": {
+    "level": "read",
+    "about": "新刊と、薦める本の設定",
+    "route": "GET /api/books/config",
+    "at": "native/server/src/books/routes.cpp",
+    "output": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "weeklyDay": "integer",
+      "weeklyHour": "integer",
+      "watchMinRating": "integer",
+      "maxWatchTargets": "integer",
+      "newReleaseLookbackDays": "integer",
+      "newReleaseLookaheadDays": "integer",
+      "suggestionCount": "integer",
+      "rakutenApplicationId": "text",
+      "sources": {"googleBooks": "flag", "openbd": "flag", "ndl": "flag", "rakuten": "flag"}
+    },
+    "note": "楽天のアプリ ID は、終わりの 4 文字のほかを隠した形で返る。"
+  },
+  "books.save-config": {
+    "level": "write",
+    "about": "新刊と、薦める本の設定を保存する",
+    "route": "PUT /api/books/config",
+    "at": "native/server/src/books/routes.cpp",
+    "input": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "weeklyDay": "integer",
+      "weeklyHour": "integer",
+      "watchMinRating": "integer",
+      "maxWatchTargets": "integer",
+      "newReleaseLookbackDays": "integer",
+      "newReleaseLookaheadDays": "integer",
+      "suggestionCount": "integer",
+      "sources": {"googleBooks": "flag", "openbd": "flag", "ndl": "flag", "rakuten": "flag"}
+    },
+    "output": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "weeklyDay": "integer",
+      "weeklyHour": "integer",
+      "watchMinRating": "integer",
+      "maxWatchTargets": "integer",
+      "newReleaseLookbackDays": "integer",
+      "newReleaseLookaheadDays": "integer",
+      "suggestionCount": "integer",
+      "rakutenApplicationId": "text",
+      "sources": {"googleBooks": "flag", "openbd": "flag", "ndl": "flag", "rakuten": "flag"}
+    },
+    "errors": ["invalid books config"],
+    "note": "今の口は、設定の全部を置き換える。楽天のアプリ ID を渡さなければ、前の値が残る。"
+  }
+}

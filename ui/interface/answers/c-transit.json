@@ -1,0 +1,85 @@
+{
+  "transit-stations.find": {
+    "level": "read",
+    "about": "名前の一部に合う駅。今いる所に近い駅と、大きな駅から",
+    "route": "GET /api/transit/stations/local",
+    "at": "native/server/src/transit/routes.cpp",
+    "input": {"q?": "text", "limit?": "integer", "lat?": "number", "lon?": "number"},
+    "output": {
+      "items": [{"name": "text", "prefecture?": "text?", "lines": ["text"], "lat": "number", "lon": "number", "is_terminal": "flag", "distance_m?": "number"}],
+      "gps_source?": "=query|gps?"
+    },
+    "note": "名前が空なら、空の並びを返す。その時は gps_source が付かない。limit は 1 から 50。"
+  },
+  "transit-rides.list": {
+    "level": "read",
+    "about": "乗車の記録",
+    "route": "GET /api/transit/rides",
+    "at": "native/server/src/transit/routes.cpp",
+    "input": {"date?": "text:10", "limit?": "integer"},
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "recorded_at": "text",
+          "from_station": "text",
+          "to_station": "text",
+          "line_name?": "text?",
+          "train_type?": "text?",
+          "departure_at?": "text?",
+          "arrival_at?": "text?",
+          "duration_min?": "number?",
+          "fare_yen?": "number?",
+          "from_lat?": "number?",
+          "from_lon?": "number?",
+          "arrival_lat?": "number?",
+          "arrival_lon?": "number?",
+          "transfer_count": "integer",
+          "segments": [{"from_station?": "text", "to_station?": "text", "line?": "text?"}],
+          "notes?": "text?",
+          "detected_from_gps": "flag",
+          "max_speed_kmh?": "number?"
+        }
+      ]
+    },
+    "note": "日付を渡すと、その日の全部を時刻の順に返す。渡さなければ、新しく記録した順に limit 件 (200 まで)。recorded_at は世界標準時の「年-月-日 時:分:秒」で、時刻の帯の印が付いていない。"
+  },
+  "transit-rides.add": {
+    "level": "write",
+    "about": "乗車を記録する",
+    "route": "POST /api/transit/rides",
+    "at": "native/server/src/transit/routes.cpp",
+    "input": {
+      "from_station": "text",
+      "to_station": "text",
+      "line_name?": "text",
+      "train_type?": "text",
+      "departure_at?": "iso",
+      "arrival_at?": "iso",
+      "duration_min?": "integer",
+      "fare_yen?": "integer",
+      "notes?": "text"
+    },
+    "output": {"id": "integer"},
+    "errors": ["from_station / to_station required"]
+  },
+  "transit-rides.detect": {
+    "level": "write",
+    "about": "GPS の記録から、乗車を探して足す",
+    "route": "POST /api/transit/detect",
+    "at": "native/server/src/transit/routes.cpp",
+    "input": {"since?": "iso"},
+    "output": {"scanned": "integer", "windows": "integer", "inserted": "integer", "station_resolved": "integer", "skipped_dup": "integer"},
+    "note": "since を渡さなければ、24 時間前から探す。"
+  },
+  "transit-rides.remove": {
+    "level": "human",
+    "about": "乗車の記録を消す",
+    "route": "DELETE /api/transit/rides/{id}",
+    "at": "native/server/src/transit/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"deleted": "integer"},
+    "errors": ["invalid id"],
+    "note": "無い番号でも断らず、deleted が 0 になる。"
+  }
+}

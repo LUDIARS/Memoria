@@ -1,0 +1,52 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "hub-worklog",
+ "title": "ログ",
+ "about": "1 日の動きを、いろいろな見方で振り返る入口です。",
+ "address": "#hub-worklog",
+ "menu": true,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"log-day-pick","why":"ここで日を選ぶと、どの画面も同じ日で開きます。"}],
+ "parts": ["log-day-pick"],
+ "reads": [
+  {
+   "op": "log-days.show",
+   "level": "read",
+   "about": "ログで見る日の前後と、選べる日",
+   "route": "GET /api/worklog/days",
+   "planned": {"route":"GET /api/worklog/days","why":"今は C++ の画面 (ui/parts.cpp の day_bar) が、前の日、次の日、今日を計算している。宣言では日付を計算できない。"},
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "days": {"type":"array","text":"並び","required":true},
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].label": {"type":"string","text":"文字","required":true},
+    "label": {"type":"string","text":"文字","required":true},
+    "next": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "previous": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
+   "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
+   "parts": ["log-day-pick"]
+  }
+ ],
+ "acts": [],
+ "links": [
+  "#cards",
+  "#hub-worklog",
+  "#log-apps",
+  "#log-browsing",
+  "#log-commits",
+  "#log-digs",
+  "#log-errors",
+  "#log-games",
+  "#log-prompts",
+  "#log-research",
+  "#log-servers",
+  "#receipts",
+  "#spending",
+  "#throughput",
+  "#tracks"
+ ]
+}

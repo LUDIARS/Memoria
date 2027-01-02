@@ -1,0 +1,80 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "release-settings",
+ "title": "見張るサイトの設定",
+ "about": "巡回の時刻と、見に行くサイトを決めます。",
+ "address": "#release-settings",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"release-settings","why":"いつ巡回し、いくつの版を出すかを決めます。"},{"part":"release-source-list","why":"何を見張っているかを確かめます。"}],
+ "parts": ["release-settings","release-source-add","release-source-list"],
+ "reads": [
+  {
+   "op": "release.config",
+   "level": "read",
+   "about": "巡回の設定と、見張るサイト",
+   "route": "GET /api/release-watch/config",
+   "input": {},
+   "output": {
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "refreshHour": {"type":"integer","text":"整数","required":true},
+    "sources[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "sources[].id": {"type":"string","text":"文字","required":true},
+    "sources[].kind": {"type":"string","enum":["github_releases","github_tags","rss","html"],"text":"`github_releases` `github_tags` `rss` `html`","required":true},
+    "sources[].name": {"type":"string","text":"文字","required":true},
+    "sources[].url": {"type":"string","text":"文字","required":true},
+    "versionsPerSource": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["見張るサイトがありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["release-settings","release-source-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "release.config-save",
+   "level": "write",
+   "about": "巡回するかと、時刻と、版の数を保存する",
+   "route": "PATCH /api/release-watch/config",
+   "planned": {
+    "route": "PATCH /api/release-watch/config",
+    "why": "今の口は、設定の全部を 1 回で書き換える `PUT /api/release-watch/config` だけ。サーバの画面が、読んで、1 か所だけ直して、全部を書き戻している (`native/server/src/ui/source_settings/source_settings.cpp`)。宣言の画面は並びを組み立てられず、ほかの人の直しも消える。"
+   },
+   "input": {
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「毎日巡回する」"]},
+    "refreshHour": {"type":"integer","required":true,"from":["入力欄「巡回する時刻 (時)」"]},
+    "versionsPerSource": {"type":"integer","required":true,"from":["入力欄「サイトごとに出す版の数」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid release-watch config":"入れた値に正しくない所があります。時刻は 0 から 23、版の数は 1 から 10、URL は http:// か https:// で始まる形にしてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "時刻は 0 から 23、版の数は 1 から 10。",
+   "parts": ["release-settings"]
+  },
+  {
+   "op": "release.source-add",
+   "level": "write",
+   "about": "見張るサイトを足す",
+   "route": "POST /api/release-watch/sources",
+   "planned": {
+    "route": "POST /api/release-watch/sources",
+    "why": "今の口は、設定の全部を 1 回で書き換える `PUT /api/release-watch/config` だけ。サーバの画面が、読んで、1 か所だけ直して、全部を書き戻している (`native/server/src/ui/source_settings/source_settings.cpp`)。宣言の画面は並びを組み立てられず、ほかの人の直しも消える。"
+   },
+   "input": {
+    "name": {"type":"string","maxLength":80,"required":true,"from":["入力欄「名前」"]},
+    "kind": {"type":"string","enum":["github_releases","github_tags","rss","html"],"required":true,"from":["入力欄「種類」"]},
+    "url": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「URL」"]},
+    "notesUrlTemplate": {"type":["string","null"],"required":false,"from":["入力欄「リリースノートの URL」"]},
+    "includePattern": {"type":["string","null"],"required":false,"from":["入力欄「見る版の絞り込み」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「巡回する」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid release-watch config":"入れた値に正しくない所があります。時刻は 0 から 23、版の数は 1 から 10、URL は http:// か https:// で始まる形にしてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "番号はサーバが決める。サイトは 40 件まで。",
+   "parts": ["release-source-add"]
+  }
+ ],
+ "links": ["#release-source","#releases"]
+}

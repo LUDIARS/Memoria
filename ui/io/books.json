@@ -1,0 +1,81 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "books",
+ "title": "本棚",
+ "about": "良かった本を残すと、その著者の新刊と、次の 1 冊が見つかります。",
+ "address": "#books",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"book-shelf","why":"読んで良かった本を、評価と感想と一緒に見返します。"}],
+ "parts": ["book-shelf","book-shelf-list"],
+ "reads": [
+  {
+   "op": "books.list",
+   "level": "read",
+   "about": "本棚の本。評価の高い順",
+   "route": "GET /api/books",
+   "input": {
+    "limit": {"type":"integer","required":false,"from":["1","{$state.limit|num}"]},
+    "q": {"type":"string","maxLength":200,"required":false,"from":["{$state.q}"]},
+    "minRating": {"type":"integer","required":false,"from":["{$state.least|num}"]}
+   },
+   "output": {
+    "books[].authors": {"type":"array","text":"文字の並び","required":true},
+    "books[].coverUrl": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "books[].id": {"type":"integer","text":"整数","required":true},
+    "books[].publishedOn": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "books[].publisher": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "books[].rating": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "books[].readOn": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "books[].review": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "books[].tags": {"type":"array","text":"文字の並び","required":true},
+    "books[].title": {"type":"string","text":"文字","required":true},
+    "counts.rated": {"type":"integer","text":"整数","required":true},
+    "counts.total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["当てはまる本はありません。まだ 1 冊も無ければ、「本を登録する」から入れてください。"],
+   "errors": {"invalid books query":"探し方が正しくありません。探す言葉は 200 文字までです。"},
+   "note": "limit は 1 から 1000。counts は絞り込みに関わらない。favorites は、設定に関わらず ★4 から上を数える。",
+   "parts": ["book-shelf","book-shelf-list"]
+  },
+  {
+   "op": "books.config",
+   "level": "read",
+   "about": "新刊と、薦める本の設定",
+   "route": "GET /api/books/config",
+   "input": {},
+   "output": {"watchMinRating":{"type":"integer","text":"整数","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "楽天のアプリ ID は、終わりの 4 文字のほかを隠した形で返る。",
+   "parts": ["book-shelf"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "books.rate",
+   "level": "write",
+   "about": "本の評価を変える",
+   "route": "PATCH /api/books/{id}",
+   "input": {"rating":{"type":["integer","null"],"required":true,"from":["入力欄「評価」"]},"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid book id":"番号が正しくありません。一覧から開き直してください。","invalid patch":"評価は、1 から 5 の整数で入れてください。","book not found":"この本は、もう本棚にありません。"},
+   "note": "評価は 1 から 5。空なら評価なし。",
+   "parts": ["book-shelf-list"]
+  },
+  {
+   "op": "books.remove",
+   "level": "human",
+   "about": "本を本棚から消す",
+   "route": "DELETE /api/books/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid book id":"番号が正しくありません。一覧から開き直してください。","book not found":"この本は、もう本棚にありません。"},
+   "parts": ["book-shelf-list"]
+  }
+ ],
+ "links": ["#book-finds","#book-new","#book-settings"]
+}

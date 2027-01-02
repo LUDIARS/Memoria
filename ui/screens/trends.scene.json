@@ -1,0 +1,75 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "trends",
+  "title": "傾向",
+  "about": "保存した物、見た物、歩いた事の移り変わりです。",
+  "needs": [
+    { "part": "trend-timeline", "why": "集める量と読む量の移り変わりを見るためです。" },
+    { "part": "trend-changes", "why": "新しく気になり始めた話に気付くためです。" },
+    { "part": "trend-keywords", "why": "最近よく見ている言葉を、次に調べる事につなげるためです。" }
+  ],
+  "state": { "days": "7" },
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    {
+      "type": "part",
+      "part": "trend-range",
+      "with": { "days": "{$state.days}" },
+      "on": { "pick": { "go": "trends", "with": { "days": "{$event.days}" } } }
+    },
+    { "type": "section", "title": "保存した数と開いた数", "body": [{ "type": "part", "part": "trend-timeline", "with": { "days": "{$state.days}" } }] },
+    { "type": "section", "title": "増えた、減ったカテゴリ", "body": [{ "type": "part", "part": "trend-changes" }] },
+    {
+      "type": "section",
+      "title": "よく見ている言葉",
+      "body": [
+        {
+          "type": "part",
+          "part": "trend-keywords",
+          "with": { "days": "{$state.days}" },
+          "on": { "word": { "go": "word", "with": { "word": "{$event.word}" } } }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "カテゴリごとの保存数",
+      "body": [
+        {
+          "type": "part",
+          "part": "trend-categories",
+          "with": { "days": "{$state.days}" },
+          "on": { "open": { "go": "bookmarks", "with": { "category": "{$event.category}" } } }
+        }
+      ]
+    },
+    { "type": "section", "title": "1 日の作業時間", "body": [{ "type": "part", "part": "trend-work", "with": { "days": "{$state.days}" } }] },
+    { "type": "section", "title": "歩きと外出", "body": [{ "type": "part", "part": "trend-walks", "with": { "days": "{$state.days}" } }] },
+    {
+      "type": "section",
+      "title": "よく開く、保存済みのサイト",
+      "body": [
+        {
+          "type": "part",
+          "part": "trend-domains",
+          "with": { "days": "{$state.days}" },
+          "on": { "open": { "go": "domain", "with": { "domain": "{$event.domain}" } } }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "よく訪れるサイト",
+      "body": [
+        {
+          "type": "part",
+          "part": "trend-visits",
+          "with": { "days": "{$state.days}" },
+          "on": { "open": { "go": "domain", "with": { "domain": "{$event.domain}" } } }
+        }
+      ]
+    },
+    { "type": "section", "title": "GitHub のコミット", "body": [{ "type": "part", "part": "trend-commits", "with": { "days": "{$state.days}" } }] }
+  ]
+}

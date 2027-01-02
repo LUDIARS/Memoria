@@ -1,0 +1,76 @@
+{
+  "recommend.show": {
+    "level": "read",
+    "about": "最後の分析のおすすめと、参考にならないと断った物",
+    "route": "GET /api/recommendations",
+    "at": "native/server/src/recommendations/routes.cpp",
+    "input": {},
+    "output": {
+      "available": "flag",
+      "reason?": "text",
+      "running?": "flag",
+      "run": {
+        "?": true,
+        "id": "integer",
+        "started_at": "text",
+        "finished_at": "text?",
+        "result_count": "integer?",
+        "duration_ms": "integer?",
+        "model_sonnet": "text?",
+        "model_opus": "text?"
+      },
+      "items": [
+        {
+          "url": "text",
+          "title": "text",
+          "why": "text",
+          "expected_value": "text",
+          "agent_kinds": ["=browser_history|bookmarks|git_commits|claude_prompts|games_apps|notes_digs|news|ai_articles"],
+          "axis": "=stagnation|news_antenna"
+        }
+      ],
+      "not_useful_items": [{ "id": "integer", "stable_key": "text", "title": "text", "url": "text?", "reason": "text", "created_at": "text", "updated_at": "text" }]
+    },
+    "errors": ["same-machine access required"],
+    "note": "AI が選ばれていない時は、断らずに available が偽で返る。items には、断った後の物も残る。ブックマークにあるかどうかの欄は無い。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。"
+  },
+  "recommend.run": {
+    "level": "write",
+    "about": "おすすめを AI に作らせる",
+    "route": "POST /api/recommendations/run",
+    "at": "native/server/src/recommendations/routes.cpp",
+    "input": { "force?": "flag" },
+    "output": { "ok": "flag", "started": "flag", "forced": "flag" },
+    "errors": [
+      "already_running",
+      "recommendation_agent が AI に設定されていません",
+      "recommendation_synthesize が AI に設定されていません",
+      "OpenAI API key が未設定です",
+      "same-machine access required"
+    ],
+    "note": "裏で 5 分から 30 分動く。force が真なら、動いている分析をやめて始めからやり直す。"
+  },
+  "recommend.keep": {
+    "level": "write",
+    "about": "おすすめのページをブックマークに入れる",
+    "route": "POST /api/visits/bookmark",
+    "at": "native/server/src/bookmarks/bulk_save.cpp",
+    "input": { "urls": ["text"] },
+    "output": { "results": [{ "url": "text", "status": "=queued|duplicate|skipped|error", "id?": "integer", "error?": "text" }] },
+    "errors": ["urls[] required", "urls must be 50 or fewer", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "1 件ずつの失敗は、断らずに results の中の status と error で返る。"
+  },
+  "recommend.refuse": {
+    "level": "write",
+    "about": "おすすめを「参考にならない」に入れる",
+    "route": "POST /api/recommendations/not-useful",
+    "at": "native/server/src/recommendations/routes.cpp",
+    "input": { "title": "text:300", "url": "text:2000", "reason": "text:1000" },
+    "output": {
+      "ok": "flag",
+      "item": { "id": "integer", "stable_key": "text", "title": "text", "url": "text?", "reason": "text", "created_at": "text", "updated_at": "text" }
+    },
+    "errors": ["title, url, reason are required", "input is too long", "url is invalid", "url must use http or https", "same-machine access required"],
+    "note": "外す口は無い。同じ URL でもう一度送ると、判断の基準が書き換わる。"
+  }
+}

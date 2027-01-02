@@ -1,0 +1,94 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "news-settings",
+ "title": "ニュースの設定",
+ "about": "取りに行く間隔、AI の使い方、通知と投稿を決めます。",
+ "address": "#news-settings",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"news-settings","why":"どのくらいの頻度で取り、AI をどこまで使うかを決めます。"}],
+ "parts": ["news-discord","news-refresh","news-settings"],
+ "reads": [
+  {
+   "op": "news-settings.show",
+   "level": "read",
+   "about": "ニュースの取得、採点、要約、通知の設定",
+   "route": "GET /api/rss/settings",
+   "input": {},
+   "output": {
+    "auto_score": {"type":"boolean","text":"真偽","required":true},
+    "auto_summarize": {"type":"boolean","text":"真偽","required":true},
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "min_score_notify": {"type":"number","text":"数","required":true},
+    "notify_enabled": {"type":"boolean","text":"真偽","required":true},
+    "poll_interval_minutes": {"type":"number","text":"数","required":true}
+   },
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-settings"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "news.refresh-all",
+   "level": "write",
+   "about": "全部のフィードを今すぐ取りに行く",
+   "route": "POST /api/rss/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "feeds": {"type":"integer","text":"整数","required":true},
+    "newArticles": {"type":"integer","text":"整数","required":true},
+    "scored": {"type":"integer","text":"整数","required":true},
+    "skipped": {"type":"boolean","text":"真偽","required":false}
+   },
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "ほかの取得が動いている時は、断らずに skipped が真で返る。",
+   "parts": ["news-refresh"]
+  },
+  {
+   "op": "news-settings.save",
+   "level": "write",
+   "about": "ニュースの設定を保存する",
+   "route": "PATCH /api/rss/settings",
+   "input": {
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「決まった間隔で取りに行く」"]},
+    "auto_score": {"type":"boolean","required":true,"from":["入力欄「新しい記事を AI が自動で採点する」"]},
+    "auto_summarize": {"type":"boolean","required":true,"from":["入力欄「点の高い新しい記事を AI が自動で要約する」"]},
+    "notify_enabled": {"type":"boolean","required":true,"from":["入力欄「点の高い記事を通知する」"]},
+    "poll_interval_minutes": {"type":"number","required":false,"from":["入力欄「取りに行く間隔 (分)」"]},
+    "min_score_notify": {"type":"number","required":false,"from":["入力欄「通知する点」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"body required":"送った中身を読めませんでした。画面を開き直してください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "間隔は 5 分より短くできない。点は 0 から 1 に収める。どちらも断らずに直して保存する。",
+   "parts": ["news-settings"]
+  },
+  {
+   "op": "news.post-to-discord",
+   "level": "human",
+   "about": "今日のダイジェストを Discord に投稿する",
+   "route": "POST /api/rss/discord-post",
+   "input": {},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Discord に投稿できませんでした (Bot 未接続?)": "Discord に投稿できませんでした。Discord の Bot がつながっているかを確かめてください。",
+    "not_ready": "Discord の Bot がつながっていません。設定の「Discord」を確かめてください。",
+    "news disabled": "ニュースの投稿を切ってあります。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "今日のダイジェストが無ければ、先に作る。trendingPosted はいつも偽。",
+   "parts": ["news-discord"]
+  }
+ ],
+ "links": ["#hub-news"]
+}

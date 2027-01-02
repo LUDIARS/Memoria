@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "transit-ride-list",
+  "title": "乗車の記録の一覧",
+  "reads": {"rides": {"op": "transit-rides.list", "input": {"date": "{$state.date}"}}},
+  "state": {"date": ""},
+  "body": [
+    {"type": "filter", "state": "date", "label": "日付 (例 2026-01-02)", "as": "text"},
+    {"type": "text", "value": "日付を入れなければ、新しい 50 件が出ます。古い物は、日付を入れると見られます。", "tone": "soft"},
+    {
+      "type": "list",
+      "from": "$reads.rides.items",
+      "key": "id",
+      "empty": "乗車の記録はありません。",
+      "title": "{from_station} → {to_station}",
+      "badges": [
+        {"value": "GPS から自動で記録", "tone": "accent", "when": {"path": "detected_from_gps", "is": true}},
+        {"value": "{line_name}", "when": {"path": "line_name", "empty": false}},
+        {"value": "{train_type}", "when": {"path": "train_type", "empty": false}}
+      ],
+      "lines": [
+        {
+          "value": "{departure_at|datetime|or:?} から {arrival_at|datetime|or:?} まで",
+          "when": {"any": [{"path": "departure_at", "empty": false}, {"path": "arrival_at", "empty": false}]}
+        },
+        {"value": "記録した時 {recorded_at} (世界標準時)", "when": [{"path": "departure_at", "empty": true}, {"path": "arrival_at", "empty": true}]},
+        {"value": "かかった時間 {duration_min} 分", "when": {"path": "duration_min", "empty": false}},
+        {"value": "運賃 {fare_yen|number} 円", "when": {"path": "fare_yen", "empty": false}},
+        {"value": "最高 {max_speed_kmh} km/h", "when": {"path": "max_speed_kmh", "empty": false}},
+        {"value": "{notes}", "when": {"path": "notes", "empty": false}}
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "乗り換え",
+          "body": [{"type": "list", "from": "segments", "key": "from_station", "title": "{from_station} → {to_station}", "lines": ["{line}"]}],
+          "when": {"path": "segments", "empty": false}
+        },
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "transit-rides.remove",
+          "input": {"id": "{id}"},
+          "look": "danger",
+          "confirm": "{from_station} から {to_station} までの乗車の記録を消します。元に戻せません。",
+          "done": "消しました。",
+          "screen": "/ui/transit/rides"
+        }
+      ]
+    }
+  ]
+}

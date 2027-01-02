@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-line",
+  "title": "LINE へ送る設定",
+  "reads": {"now": {"op": "setting-line.get"}},
+  "body": [
+    {"type": "text", "value": "LINE Developers で作ったチャネルから送ります。自分あての送り先は、チャネルの基本設定にある「あなたのユーザー ID」です。", "tone": "soft"},
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.now.token_set", "is": true}},
+    {"type": "text", "value": "鍵はまだありません。", "tone": "warn", "when": {"path": "$reads.now.token_set", "is": false}},
+    {
+      "type": "form",
+      "fields": [{"name": "to", "label": "送り先の ID", "input": "text", "value": "{$reads.now.to}", "blank": "", "hint": "U か C か R で始まる 33 文字"}],
+      "submit": {"label": "保存する", "op": "setting-line.save", "look": "main", "confirm": "これからの知らせを「{$input.to}」へ送ります。", "done": "保存しました。"}
+    },
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/settings/home"},
+        {"type": "action", "label": "試しに送る", "op": "setting-line.test", "confirm": "LINE の「{$reads.now.to}」へ、試しの文を送ります。", "done": "LINE に送りました。", "screen": "/ui/settings/home"},
+        {
+          "type": "action",
+          "label": "鍵を消す",
+          "op": "setting-line.clear-token",
+          "input": {"clearToken": true},
+          "look": "danger",
+          "confirm": "LINE の鍵を消します。「{$reads.now.to}」へ知らせが届かなくなります。",
+          "done": "鍵を消しました。",
+          "screen": "/ui/settings/home",
+          "when": {"path": "$reads.now.token_set", "is": true}
+        }
+      ]
+    }
+  ]
+}

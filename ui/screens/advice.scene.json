@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "advice",
+  "title": "AI のアドバイス",
+  "about": "直近 1 週間の記録を見て、AI が次にするとよい事を書きます。",
+  "needs": [{ "part": "advice-today", "why": "自分の記録から、次に何をするとよいかを知ります。" }],
+  "body": [{ "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }] }, { "type": "part", "part": "advice-today" }]
+}

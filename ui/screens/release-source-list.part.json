@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "release-source-list",
+  "title": "見張るサイトの一覧",
+  "emits": { "open": ["id"] },
+  "reads": { "config": { "op": "release.config" } },
+  "words": { "release": { "github_releases": "GitHub の Releases", "github_tags": "GitHub のタグとリリースノート", "rss": "RSS か Atom", "html": "公式のページを AI が読む" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.config.sources",
+      "key": "id",
+      "title": "{name}",
+      "empty": "見張るサイトがありません。",
+      "badges": [{ "value": "{kind|words:release}", "tone": "soft" }, { "value": "休み", "tone": "warn", "when": { "path": "enabled", "is": false } }],
+      "lines": [{ "value": "{url}", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "設定を直す", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

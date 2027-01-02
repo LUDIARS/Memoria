@@ -1,0 +1,69 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-edit",
+  "title": "サイトの説明を直す所",
+  "props": { "domain": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "site": { "op": "domains.show", "input": { "domain": "{$props.domain}" } } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "site_name", "label": "サイト名", "input": "text", "value": "{$reads.site.site_name}", "blank": "" },
+        { "name": "description", "label": "どんなサイトか", "input": "textarea", "value": "{$reads.site.description}", "blank": "" },
+        { "name": "can_do", "label": "できる事", "input": "textarea", "value": "{$reads.site.can_do}", "blank": "" },
+        { "name": "kind", "label": "種類", "input": "text", "value": "{$reads.site.kind}", "hint": "例: ドキュメント、ブログ", "blank": "" },
+        { "name": "notes", "label": "メモ", "input": "textarea", "value": "{$reads.site.notes}", "blank": "" }
+      ],
+      "submit": { "label": "保存する", "op": "domains.edit", "input": { "domain": "{$reads.site.domain}" }, "look": "main", "done": "保存しました。" }
+    },
+    {
+      "type": "section",
+      "title": "日記",
+      "body": [
+        { "type": "text", "value": "日記の「見たサイト」に出しています。", "when": { "path": "$reads.site.domain_private", "is": 0 } },
+        { "type": "text", "value": "日記の「見たサイト」には出していません。", "when": { "path": "$reads.site.domain_private", "is": 1 } },
+        {
+          "type": "action",
+          "label": "日記に出さない",
+          "op": "domains.edit",
+          "input": { "domain": "{$reads.site.domain}", "domain_private": true },
+          "done": "出さないようにしました。",
+          "when": { "path": "$reads.site.domain_private", "is": 0 }
+        },
+        {
+          "type": "action",
+          "label": "日記に出す",
+          "op": "domains.edit",
+          "input": { "domain": "{$reads.site.domain}", "domain_private": false },
+          "done": "出すようにしました。",
+          "when": { "path": "$reads.site.domain_private", "is": 1 }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "action",
+          "label": "分類し直す",
+          "op": "domains.classify",
+          "input": { "domain": "{$reads.site.domain}" },
+          "done": "AI に頼みました。自分で直した欄は、そのまま残ります。"
+        },
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "domains.remove",
+          "input": { "domain": "{$reads.site.domain}" },
+          "look": "danger",
+          "confirm": "「{$reads.site.domain}」を辞書から消します。説明とメモも消え、元に戻せません。",
+          "done": "消しました。",
+          "screen": "/ui/database/domain?open={$props.domain}",
+          "emit": { "event": "removed" }
+        }
+      ]
+    }
+  ]
+}

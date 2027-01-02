@@ -1,0 +1,7 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "tutorial-finish",
+  "title": "案内を終える所",
+  "body": [{"type": "action", "label": "案内を終える", "op": "tutorial.finish", "done": "終わりました。「設定」の手引きから、いつでも見直せます。"}]
+}

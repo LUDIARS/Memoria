@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-dictionary",
+  "title": "ディグを辞書に残す所",
+  "props": { "id": { "type": "text" } },
+  "reads": { "dig": { "op": "dig.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    {
+      "type": "section",
+      "when": { "path": "$reads.dig.result", "empty": false },
+      "body": [
+        { "type": "part", "part": "dig-dictionary-now", "with": { "term": "{$reads.dig.query}" } },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "このまとめを説明にして、辞書に足す",
+              "op": "dict.add-from-source",
+              "input": { "term": "{$reads.dig.query}", "source_kind": "dig", "source_id": "{$reads.dig.id}", "definition": "{$reads.dig.result.summary}" },
+              "confirm": "「{$reads.dig.query|truncate:60}」の説明を、このディグのまとめにします。もう辞書にある語なら、今の説明が書き換わり、元に戻せません。",
+              "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "説明を書き換えて、つなぎました。" }, "辞書に足しました。"]
+            },
+            {
+              "type": "action",
+              "label": "説明は変えずに、つなぐだけ",
+              "op": "dict.add-from-source",
+              "input": { "term": "{$reads.dig.query}", "source_kind": "dig", "source_id": "{$reads.dig.id}" },
+              "done": [{ "when": { "path": "$result.existed", "is": true }, "value": "辞書の語とつなぎました。" }, "説明の無い語として足しました。"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

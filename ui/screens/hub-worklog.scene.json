@@ -1,0 +1,166 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-worklog",
+  "title": "ログ",
+  "about": "1 日の動きを、いろいろな見方で振り返る入口です。",
+  "needs": [{ "part": "log-day-pick", "why": "ここで日を選ぶと、どの画面も同じ日で開きます。" }],
+  "state": { "date": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "hub-worklog", "with": { "date": "{$event.date}" } } }
+    },
+    {
+      "type": "section",
+      "title": "作った事",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "GitHub", "go": "log-commits", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "その日のコミットを見る", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "AI への指示", "go": "log-prompts", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "Claude Code、Codex、Gemini に頼んだ事を読む", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "Gemini で調べた事", "go": "log-research", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "Web 版の答えを貼って残す", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "開発量", "go": "throughput" }, { "type": "text", "value": "マージとコミットの数の移り変わりを見る", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "見た物、調べた事",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "見たページ", "go": "log-browsing", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "ブラウザで見たページを探す", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "ディグ", "go": "log-digs", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "その日に深く調べた事を読む", "tone": "soft" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "居た所、使った時間",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "軌跡", "go": "tracks", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "1 日の動きを地図で見る", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "アプリの時間", "go": "log-apps", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "PC で何をしていたかを見る", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "ゲーム", "go": "log-games", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "遊んだ時間を見る", "tone": "soft" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "お金",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "レシート", "go": "receipts", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "買った物を見る", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "クレジットカード", "go": "cards", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "カードと口座の明細を見る", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "消費傾向", "go": "spending" }, { "type": "text", "value": "使い道の移り変わりと助言を見る", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Memoria の様子",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {
+              "type": "section",
+              "body": [
+                { "type": "link", "label": "サーバの稼働", "go": "log-servers", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "起動した時と止まった時を見る", "tone": "soft" }
+              ]
+            },
+            {
+              "type": "section",
+              "body": [{ "type": "link", "label": "エラー", "go": "log-errors" }, { "type": "text", "value": "失敗した要求を見る", "tone": "soft" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

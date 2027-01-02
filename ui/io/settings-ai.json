@@ -1,0 +1,92 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-ai",
+ "title": "AI の使い方",
+ "address": "#settings-ai",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-auto","why":"AI に勝手にさせる事と、させない事を決めます。"}],
+ "parts": ["setting-auto","setting-machine","setting-programs"],
+ "reads": [
+  {
+   "op": "setting-flags.get",
+   "level": "read",
+   "about": "機能の入切と、表示の設定",
+   "route": "GET /api/privacy/settings",
+   "input": {},
+   "output": {
+    "settings.activity_app_sampling_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.activity_steam_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.bookmarks_auto_summarize": {"type":"boolean","text":"真偽","required":true},
+    "settings.diary_auto_generate": {"type":"boolean","text":"真偽","required":true},
+    "settings.domain_catalog_auto_classify": {"type":"boolean","text":"真偽","required":true},
+    "settings.meals_auto_vision": {"type":"boolean","text":"真偽","required":true},
+    "settings.page_metadata_auto_fetch": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-auto"]
+  },
+  {
+   "op": "setting-ai.get",
+   "level": "read",
+   "about": "AI の使い方の設定と、この Memoria の様子",
+   "route": "GET /api/llm/config",
+   "input": {},
+   "output": {
+    "config.bins.claude": {"type":"string","text":"文字","required":true},
+    "config.bins.codex": {"type":"string","text":"文字","required":true},
+    "config.bins.gemini": {"type":"string","text":"文字","required":true},
+    "config.git_bash_path": {"type":"string","text":"文字","required":true},
+    "runtime.data_dir": {"type":"string","text":"文字","required":true},
+    "runtime.platform": {"type":"string","text":"文字","required":true},
+    "runtime.port": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "config には、伏せた鍵の欄と、ローカル LLM の欄もある。画面では使わない。",
+   "parts": ["setting-machine","setting-programs"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-flags.save",
+   "level": "write",
+   "about": "機能の入切と、表示の設定を保存する",
+   "route": "PATCH /api/privacy/settings",
+   "input": {
+    "bookmarks_auto_summarize": {"type":"boolean","required":false,"from":["入力欄「ブックマークを保存したら、要約と分類を作る」"]},
+    "page_metadata_auto_fetch": {"type":"boolean","required":false,"from":["入力欄「開いたページの種類と短い要約を取る」"]},
+    "domain_catalog_auto_classify": {"type":"boolean","required":false,"from":["入力欄「サイトの名前と分類を調べる」"]},
+    "meals_auto_vision": {"type":"boolean","required":false,"from":["入力欄「食事の写真や名前から、カロリーと栄養を推定する」"]},
+    "diary_auto_generate": {"type":"boolean","required":false,"from":["入力欄「毎日 0 時に日記、日曜の 23 時に週報を作る」"]},
+    "activity_app_sampling_enabled": {"type":"boolean","required":false,"from":["入力欄「この PC で、いちばん前のアプリの名前を 30 秒おきに残す」"]},
+    "activity_steam_enabled": {"type":"boolean","required":false,"from":["入力欄「最近遊んだ Steam のゲームを 1 時間おきに取る」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "書いた欄だけを直す。形の違う値は断らずに無視し、数は決まった範囲に丸める。",
+   "parts": ["setting-auto"]
+  },
+  {
+   "op": "setting-ai.save-programs",
+   "level": "write",
+   "about": "AI のコマンドの場所を保存する",
+   "route": "PATCH /api/llm/config",
+   "input": {
+    "claude": {"type":"string","required":true,"from":["入力欄「Claude CLI」"]},
+    "gemini": {"type":"string","required":true,"from":["入力欄「Gemini CLI」"]},
+    "codex": {"type":"string","required":true,"from":["入力欄「Codex CLI」"]},
+    "git_bash_path": {"type":"string","required":false,"from":["入力欄「git-bash (Windows だけ)」"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { bins: { claude, gemini, codex }, git_bash_path } を受ける。",
+   "parts": ["setting-programs"]
+  }
+ ],
+ "links": ["#settings-models"]
+}

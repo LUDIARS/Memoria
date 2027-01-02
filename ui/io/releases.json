@@ -1,0 +1,62 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "releases",
+ "title": "ソフトの新しい版",
+ "about": "使っている道具の公式の更新履歴を毎日見に行き、新しい版を日本語でまとめます。",
+ "address": "#releases",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"release-digest","why":"使っている道具の変わった所を、まとめて知ります。"}],
+ "parts": ["release-digest"],
+ "reads": [
+  {
+   "op": "release.digest",
+   "level": "read",
+   "about": "見張っているサイトの新しい版のまとめ",
+   "route": "GET /api/release-watch/digest",
+   "input": {},
+   "output": {
+    "busy": {"type":"boolean","text":"真偽","required":true},
+    "digest.date": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "digest.generatedAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "digest.sources": {"type":"array","text":"並び","required":false},
+    "digest.sources[].entries[].publishedAt": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "digest.sources[].entries[].summaryJa": {"type":"string","text":"文字","required":false},
+    "digest.sources[].entries[].url": {"type":"string","text":"文字","required":false},
+    "digest.sources[].entries[].version": {"type":"string","text":"文字","required":false},
+    "digest.sources[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "digest.sources[].fetchedAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "digest.sources[].sourceId": {"type":"string","text":"文字","required":false},
+    "digest.sources[].sourceKind": {"type":"string","enum":["github_releases","github_tags","rss","html"],"text":"`github_releases` `github_tags` `rss` `html`","required":false},
+    "digest.sources[].sourceName": {"type":"string","text":"文字","required":false},
+    "digest.sources[].url": {"type":"string","text":"文字","required":false}
+   },
+   "empty": ["見張っているサイトはありません。","まだ取っていません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "date は、全部のサイトを巡回し終えた日。1 つのサイトだけの更新では変わらない。",
+   "parts": ["release-digest"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "release.refresh",
+   "level": "write",
+   "about": "見張っているサイトを今すぐ巡回する",
+   "route": "POST /api/release-watch/refresh",
+   "input": {"source":{"type":"string","maxLength":80,"required":false,"from":["{sourceId}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "unknown source": "このサイトは、もう見張っていません。",
+    "release crawl already running": "いま、新しい版を見に行っています。終わるまで待ってください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "source は ?source= で渡す。省くと全部。巡回し終えてから返る。",
+   "parts": ["release-digest"]
+  }
+ ],
+ "links": ["#hub-ai","#release-settings"]
+}

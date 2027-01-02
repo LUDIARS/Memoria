@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-categories",
+  "title": "タスクのカテゴリ",
+  "reads": { "board": { "op": "tasks.overview" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.board.categories",
+      "key": "name",
+      "empty": "カテゴリはまだありません。",
+      "title": "{name}",
+      "lines": ["済んでいない物 {count} 件"],
+      "body": [
+        {
+          "type": "action",
+          "label": "一覧から外す",
+          "op": "task-categories.remove",
+          "input": { "name": "{name}" },
+          "confirm": "カテゴリ「{name}」を一覧から外します。付いているタスク {count} 件は、そのまま残ります。",
+          "done": "外しました。"
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "fields": [{ "name": "name", "label": "新しいカテゴリ", "input": "text", "required": true }],
+      "submit": { "label": "足す", "op": "task-categories.add", "look": "plain", "done": "足しました。" }
+    }
+  ]
+}

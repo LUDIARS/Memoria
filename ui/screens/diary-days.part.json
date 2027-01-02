@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-days",
+  "title": "日記のある日",
+  "props": { "month": { "type": "text", "default": "" } },
+  "state": { "month": "{$props.month}" },
+  "emits": { "open": ["date"], "month": ["month"] },
+  "reads": { "days": { "op": "diary.month", "input": { "month": "{$props.month}" } } },
+  "words": {
+    "dayState": { "absent": "まだありません", "pending": "作っている途中か、メモだけ", "done": "あり", "error": "失敗" },
+    "dayTone": { "absent": "soft", "pending": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "month", "label": "月 (2026-01 の形)", "as": "text" },
+        { "type": "link", "label": "この月を見る", "emit": { "event": "month", "with": { "month": "{$state.month}" } } }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "{$reads.days.month} の日記",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.days.items",
+          "key": "date",
+          "title": "{date|date}",
+          "sort": [{ "by": "date", "down": true }],
+          "empty": "この月の日記はまだありません。",
+          "badges": [
+            { "value": "{status|words:dayState}", "tone": "{status|words:dayTone}" },
+            { "value": "作業 {work_minutes} 分", "tone": "soft", "when": { "path": "work_minutes", "empty": false } }
+          ],
+          "lines": [
+            { "value": "{summary??work_content|truncate:120}", "when": { "any": [{ "path": "summary", "empty": false }, { "path": "work_content", "empty": false }] } },
+            { "value": "メモ: {notes|truncate:60}", "tone": "soft", "when": { "path": "notes", "empty": false } }
+          ],
+          "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "date": "{date}" } } }]
+        }
+      ]
+    }
+  ]
+}

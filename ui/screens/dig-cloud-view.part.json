@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-cloud-view",
+  "title": "ワードクラウドの説明",
+  "props": { "id": { "type": "text" } },
+  "emits": { "open": ["id"] },
+  "reads": { "cloud": { "op": "word-clouds.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.cloud.label}",
+      "body": [
+        { "type": "text", "value": "語を抜き出しています。", "tone": "accent", "when": { "path": "$reads.cloud.status", "is": "pending" } },
+        { "type": "text", "value": "失敗しました: {$reads.cloud.error}", "tone": "bad", "when": { "path": "$reads.cloud.status", "is": "error" } },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "link",
+              "label": "親のワードクラウドを開く",
+              "emit": { "event": "open", "with": { "id": "{$reads.cloud.parent_cloud_id}" } },
+              "when": { "path": "$reads.cloud.parent_cloud_id", "empty": false }
+            },
+            {
+              "type": "text",
+              "value": "語「{$reads.cloud.parent_word}」から掘ったワードクラウドです。",
+              "tone": "soft",
+              "when": [{ "path": "$reads.cloud.parent_word", "empty": false }, { "path": "$reads.cloud.origin", "not": "merged" }]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "$reads.cloud.result.merged_from",
+          "key": "id",
+          "title": "まとめた元: {label}",
+          "when": { "path": "$reads.cloud.origin", "is": "merged" },
+          "empty": "元のワードクラウドの記録はありません。",
+          "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+        },
+        { "type": "custom", "draw": "markdown", "with": { "text": "{$reads.cloud.result.summary}" }, "when": { "path": "$reads.cloud.result", "empty": false } }
+      ]
+    }
+  ]
+}

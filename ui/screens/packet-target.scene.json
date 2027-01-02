@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "packet-target",
+  "title": "通信の相手",
+  "needs": [{"part": "packet-target", "why": "相手が何かを確かめ、知っている相手として登録します。"}],
+  "state": {"key": "", "side": "out", "minutes": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "相手の一覧", "go": "packets"}]},
+    {"type": "text", "value": "一覧から選んでください。", "tone": "soft", "when": {"path": "$state.key", "empty": true}},
+    {
+      "type": "part",
+      "part": "packet-target",
+      "with": {"key": "{$state.key}", "side": "{$state.side}", "minutes": "{$state.minutes}"},
+      "when": {"path": "$state.key", "empty": false}
+    }
+  ]
+}

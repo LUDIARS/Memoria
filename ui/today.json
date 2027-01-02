@@ -1,0 +1,697 @@
+{
+  "screens": [
+    {
+      "title": "タスク",
+      "route": "/ui/tasks/board",
+      "file": "native/server/src/ui/tasks/screens.cpp",
+      "scenes": [
+        "tasks",
+        "tasks-done",
+        "task",
+        "task-new"
+      ],
+      "note": "「未来のタスク」と「今日が期限」の 2 列は、いま見る物の一覧と、期日の順の全部に分けた。つまんで済みに落とす動きは無く、ボタンだけにした。「Actio にシェア」は、タスクがいつも Actio にあり、押しても何も起きないので無くした。"
+    },
+    {
+      "title": "ノート",
+      "route": "/ui/notes",
+      "file": "native/server/src/ui/notes/screens.cpp",
+      "scenes": [
+        "notes",
+        "note"
+      ],
+      "note": "手元の Tabula を使う時は、今の画面の編集の枠を開く。編集の画面は別の担当の物。使い方の案内は、手元の時だけの話なので Tabula に任せる。"
+    },
+    {
+      "title": "データベース: ブックマーク",
+      "route": "/ui/database/bookmarks",
+      "file": "native/server/src/ui/bookmarks/screens.cpp",
+      "scenes": [
+        "hub-database",
+        "bookmarks",
+        "bookmark"
+      ],
+      "note": "JSON の書き出しと取り込みは、ファイルの受け渡しなので今の画面を開く。選んだ物だけの書き出しも同じ。"
+    },
+    {
+      "title": "データベース: 辞書",
+      "route": "/ui/database/dict",
+      "file": "native/server/src/ui/dictionary/screens.cpp",
+      "scenes": [
+        "dictionary",
+        "dictionary-entry"
+      ]
+    },
+    {
+      "title": "語の窓",
+      "route": "/ui/words",
+      "file": "native/server/src/ui/words/screens.cpp",
+      "scenes": [
+        "word"
+      ],
+      "note": "ディグの画面に戻す引数 (dig) は無くした。調べる時は「深く調べる」の画面へ、語と出どころを渡す。ワードクラウドとつないで足す時に、メモへ書いていた「via cloud: 名前」は付かない。"
+    },
+    {
+      "title": "データベース: ドメイン",
+      "route": "/ui/database/domain",
+      "file": "native/server/src/ui/domains/screens.cpp",
+      "scenes": [
+        "domains",
+        "domain"
+      ]
+    },
+    {
+      "title": "データベース: 作業場所",
+      "route": "/ui/database/workplace",
+      "file": "native/server/src/ui/workplace/screens.cpp",
+      "scenes": [
+        "workplaces",
+        "workplace",
+        "workplace-new"
+      ],
+      "note": "地図で選ぶ、現在地の住所を入れる、いまの WiFi の名前を欄に足す、の 3 つは、欄に値を入れる動きが宣言に無いので、今の画面へのリンクにした。いまの WiFi の名前は、見せるだけにした。"
+    },
+    {
+      "title": "データベース: アプリ",
+      "route": "/ui/database/apps",
+      "file": "native/server/src/ui/apps/screens.cpp",
+      "scenes": [
+        "apps",
+        "app-detail"
+      ]
+    },
+    {
+      "title": "データベース: 既知エンドポイント",
+      "route": "/ui/database/endpoints",
+      "file": "native/server/src/ui/endpoints/screens.cpp",
+      "scenes": [
+        "endpoints"
+      ]
+    },
+    {
+      "title": "データベース: 天気",
+      "route": "/ui/database/weather",
+      "file": "native/server/src/ui/weather/screens.cpp",
+      "scenes": [
+        "weather",
+        "weather-settings"
+      ],
+      "note": "予報サイトの鍵を入れる欄は作らず、今の画面を開く。突き合わせの「一致」は割合の計算が要るので、雨と言った数と全部の数で見せる。"
+    },
+    {
+      "title": "データベース: プロジェクト",
+      "route": "/ui/database/projects",
+      "file": "native/server/src/ui/projects/screens.cpp",
+      "scenes": [
+        "projects",
+        "project"
+      ]
+    },
+    {
+      "title": "ログ: エラー",
+      "route": "/ui/worklog/errors",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "hub-worklog",
+        "log-errors"
+      ],
+      "note": "このブラウザの画面で起きた失敗は、ページの側が持つ物なので、シーンには入れていない。レンダラに要る。"
+    },
+    {
+      "title": "ログ: 予定",
+      "route": "/ui/worklog/schedule",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-servers"
+      ],
+      "note": "中身はサーバの起動と停止なので、「サーバの稼働」とした。種類ごとの件数は出さない。"
+    },
+    {
+      "title": "ログ: GitHub",
+      "route": "/ui/worklog/github",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-commits"
+      ]
+    },
+    {
+      "title": "ログ: Claude Code",
+      "route": "/ui/worklog/claude",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-prompts"
+      ],
+      "note": "Claude Code、Codex、Gemini は、同じ物の絞り込みにした。"
+    },
+    {
+      "title": "ログ: Gemini",
+      "route": "/ui/worklog/gemini",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-prompts",
+        "log-research"
+      ],
+      "note": "指示の記録と、Web 版で調べた答えの控えを、別の画面にした。"
+    },
+    {
+      "title": "ログ: Codex",
+      "route": "/ui/worklog/codex",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-prompts"
+      ]
+    },
+    {
+      "title": "ログ: ブラウジング",
+      "route": "/ui/worklog/browsing",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-browsing"
+      ]
+    },
+    {
+      "title": "ログ: ディグ",
+      "route": "/ui/worklog/dig",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-digs"
+      ]
+    },
+    {
+      "title": "ログ: 軌跡",
+      "route": "/ui/worklog/tracks",
+      "file": "native/server/src/ui/tracks/screens.cpp",
+      "scenes": [
+        "tracks",
+        "track-settings"
+      ],
+      "note": "端末からの位置、PC の接続、鍵、手引きは、別の画面にした。鍵を作ると全部の値が出るので、作る事となくす事は今の画面で行う。鍵の頭と終わりは出さない。届いた点をその場で描く動き (/ws/locations) は、track-map の部品が要る。"
+    },
+    {
+      "title": "ログ: アプリ",
+      "route": "/ui/worklog/activity",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-apps",
+        "log-games"
+      ],
+      "note": "Steam の控えは、ゲームの画面へ移した。"
+    },
+    {
+      "title": "ログ: ゲーム",
+      "route": "/ui/worklog/games",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": [
+        "log-games"
+      ],
+      "note": "その日の合計の時間は、計算が要るので出さない。"
+    },
+    {
+      "title": "ログ: レシート",
+      "route": "/ui/worklog/receipt",
+      "file": "native/server/src/ui/spending/screens.cpp",
+      "scenes": [
+        "receipts"
+      ]
+    },
+    {
+      "title": "ログ: クレカ",
+      "route": "/ui/worklog/card",
+      "file": "native/server/src/ui/spending/screens.cpp",
+      "scenes": [
+        "cards"
+      ]
+    },
+    {
+      "title": "ログ: 消費傾向",
+      "route": "/ui/worklog/spending",
+      "file": "native/server/src/ui/spending/screens.cpp",
+      "scenes": [
+        "spending"
+      ],
+      "note": "助言が上の集計と違う期間の物だという断りは、期間を見出しに出して代えた。前の月との差は金額だけで、割合は出さない。"
+    },
+    {
+      "title": "ログ: 開発量",
+      "route": "/ui/worklog/throughput",
+      "file": "native/server/src/ui/dev_throughput/screens.cpp",
+      "scenes": [
+        "throughput"
+      ],
+      "note": "合計、1 日の平均、マージの多いリポジトリは、グラフの部品が描く。期間は 30 日だけでなく、7 日と 90 日も選べる。"
+    },
+    {
+      "title": "クレバーサーチ",
+      "route": "/ui/clever-search",
+      "file": "native/server/src/ui/clever_search/screens.cpp",
+      "scenes": [
+        "clever-search",
+        "search-report"
+      ],
+      "note": "全部の引用は 300 件まで出す。今の画面は、100 件ずつ最後まで出せる。"
+    },
+    {
+      "title": "傾向",
+      "route": "/ui/trends",
+      "file": "native/server/src/ui/trends/screens.cpp",
+      "scenes": [
+        "trends"
+      ],
+      "note": "言葉の大きさでの見せ方は、回数の並びにした。"
+    },
+    {
+      "title": "AI: おすすめ",
+      "route": "/ui/ai/recommend",
+      "file": "native/server/src/ui/ai/recommend_screens.cpp",
+      "scenes": [
+        "recommend"
+      ],
+      "note": "「保存済み」の印と、断った物を一覧から除く動きは無い。今は画面が、おすすめの数だけブックマークを探して決めている。答えに欄が要る。「ブックマークに入れる」を押すと、もうあるかどうかが分かる。"
+    },
+    {
+      "title": "AI: 参考にならない (小さな窓)",
+      "route": "/ui/ai/recommend/not-useful",
+      "file": "native/server/src/ui/ai/recommend_screens.cpp",
+      "scenes": [
+        "recommend"
+      ],
+      "note": "窓ではなく、おすすめ 1 件の中の折りたたみにした。"
+    },
+    {
+      "title": "AI: AI 記事",
+      "route": "/ui/ai/articles",
+      "file": "native/server/src/ui/ai/article_screens.cpp",
+      "scenes": [
+        "articles",
+        "article"
+      ],
+      "note": "一覧と詳細を分けた。タグは、選ぶ欄を 2 つにした (今は 20 個まで重ねられる)。「今日のおすすめのタグ」は無く、付いている数の多い順に選べる。一覧の 1 件ごとのタグは、詳細で見る。"
+    },
+    {
+      "title": "AI: 記事ネタ",
+      "route": "/ui/ai/seeds",
+      "file": "native/server/src/ui/ai/seed_screens.cpp",
+      "scenes": [
+        "seeds"
+      ]
+    },
+    {
+      "title": "AI: AI アドバイス",
+      "route": "/ui/ai/advice",
+      "file": "native/server/src/ui/ai/advice_screens.cpp",
+      "scenes": [
+        "advice"
+      ]
+    },
+    {
+      "title": "AI: 更新クローラー",
+      "route": "/ui/ai/releases",
+      "file": "native/server/src/ui/ai/release_screens.cpp",
+      "scenes": [
+        "releases"
+      ]
+    },
+    {
+      "title": "AI: 更新クローラーの設定",
+      "route": "/ui/ai/releases/settings",
+      "file": "native/server/src/ui/ai/release_settings_view.cpp",
+      "scenes": [
+        "release-settings",
+        "release-source"
+      ],
+      "note": "保存は、1 か所ずつ直す口ができてから動く。今の口は設定の全部を書き換える物だけ。"
+    },
+    {
+      "title": "AI: トレンド",
+      "route": "/ui/ai/trends",
+      "file": "native/server/src/ui/ai/trend_screens.cpp",
+      "scenes": [
+        "trend-topics"
+      ]
+    },
+    {
+      "title": "LLM",
+      "route": "/ui/llm",
+      "file": "native/server/src/ui/llm_usage/screens.cpp",
+      "scenes": [
+        "llm",
+        "llm-period"
+      ],
+      "note": "今の様子と、期間を決めて見る所を分けた。週ごとの棒は表にした。契約の枠は、残りではなく、答えのとおり使った割合で出す。始まりの日時を選ぶ事と、前と次へ送る事は、今の画面へのリンクにした。会話は 100 件まで出し、名前で探す。"
+    },
+    {
+      "title": "ディグる",
+      "route": "/ui/dig",
+      "file": "native/server/src/ui/dig/screens.cpp",
+      "scenes": [
+        "digs",
+        "dig",
+        "dig-cloud"
+      ],
+      "note": "1 枚の画面を、問いと一覧、結果、ワードクラウドの 3 つに分けた。語のつながりの図は描く部品で、図の語を押す動きは無い。語を掘る事は、ワードクラウドの語の一覧から行う。今後出さない語は、画面の口が、ワードクラウドの語から除いて渡す。まとめるワードクラウドは、兄弟の全部ではなく、選んだ物にした。"
+    },
+    {
+      "title": "日記",
+      "route": "/ui/diary",
+      "file": "native/server/src/ui/diary/screens.cpp",
+      "scenes": [
+        "diary"
+      ],
+      "note": "升目の暦ではなく、日記のある日の並びにした。日記の無い日は、日付を書いて開く。月の全部の日と週の並びは、口ができてから動く。"
+    },
+    {
+      "title": "日記: 1 日",
+      "route": "/ui/diary?date=",
+      "file": "native/server/src/ui/diary/day_view.cpp",
+      "scenes": [
+        "diary-day",
+        "diary-day-records",
+        "diary-day-health"
+      ],
+      "note": "長い 1 枚を、文、画面と開発の記録、体と移動の 3 つに分けた。サイトごとの割合、「その他」の数、仕事をした時間の合計は、画面の計算なので出さない。コミットは数だけでなく中身も出す。食事の写真は、食事の画面で見る。"
+    },
+    {
+      "title": "日記: ブックマークの続き",
+      "route": "/ui/diary/{date}/bookmarks",
+      "file": "native/server/src/ui/diary/day_browsing_view.cpp",
+      "scenes": [
+        "diary-day-records"
+      ],
+      "note": "続きの別の画面ではなく、200 件までを 1 度に出す。"
+    },
+    {
+      "title": "日記: ディグの続き",
+      "route": "/ui/diary/{date}/digs",
+      "file": "native/server/src/ui/diary/day_browsing_view.cpp",
+      "scenes": [
+        "diary-day-records"
+      ],
+      "note": "続きの別の画面ではなく、200 件までを 1 度に出す。"
+    },
+    {
+      "title": "日記: 開発の記録の続き",
+      "route": "/ui/diary/{date}/activity",
+      "file": "native/server/src/ui/diary/day_work_view.cpp",
+      "scenes": [
+        "diary-day-records"
+      ],
+      "note": "続きは、出す所を選ぶ形にした。"
+    },
+    {
+      "title": "日記: 週報",
+      "route": "/ui/diary?week=",
+      "file": "native/server/src/ui/diary/week_view.cpp",
+      "scenes": [
+        "diary-week"
+      ]
+    },
+    {
+      "title": "日記: AI ノートをまとめて生成",
+      "route": "/ui/diary/ai-notes",
+      "file": "native/server/src/ui/diary/ai_notes_view.cpp",
+      "scenes": [
+        "diary-ai-notes"
+      ],
+      "note": "全部を続けて作る事は、口ができてから動く。今は画面の JavaScript が 1 日ずつ頼んでいる。1 日ずつなら、いまの口で作れる。"
+    },
+    {
+      "title": "キュー",
+      "route": "/ui/queue",
+      "file": "native/server/src/ui/queue/screens.cpp",
+      "scenes": [
+        "queue"
+      ],
+      "note": "列ごとに分けて出す。今の画面は、全部の列の終わった物を混ぜて、新しい 30 件を出す。"
+    },
+    {
+      "title": "ニュース: ダイジェスト",
+      "route": "/ui/rss",
+      "file": "native/server/src/ui/rss/digest_screens.cpp",
+      "scenes": [
+        "news-digest"
+      ]
+    },
+    {
+      "title": "ニュース: ディスカバー",
+      "route": "/ui/rss/discover",
+      "file": "native/server/src/ui/rss/article_screens.cpp",
+      "scenes": [
+        "news-discover"
+      ],
+      "note": "記事を開いた時に、自動で既読にする動きは無い。「既読にする」を押す。点の高さによる色分けも無い。トレンドの検索の数と関連の記事は、口ができてから動く。"
+    },
+    {
+      "title": "ニュース: 新着",
+      "route": "/ui/rss/latest",
+      "file": "native/server/src/ui/rss/article_screens.cpp",
+      "scenes": [
+        "news-latest"
+      ],
+      "note": "続きは、60 件ずつ、出す所を選ぶ。480 件より前は出せない。"
+    },
+    {
+      "title": "ニュース: スター",
+      "route": "/ui/rss/starred",
+      "file": "native/server/src/ui/rss/article_screens.cpp",
+      "scenes": [
+        "news-starred"
+      ]
+    },
+    {
+      "title": "ニュース: フィード",
+      "route": "/ui/rss/feeds",
+      "file": "native/server/src/ui/rss/feed_screens.cpp",
+      "scenes": [
+        "news-feeds"
+      ]
+    },
+    {
+      "title": "ニュース: 興味テーマ",
+      "route": "/ui/rss/interests",
+      "file": "native/server/src/ui/rss/interest_screens.cpp",
+      "scenes": [
+        "news-interests"
+      ]
+    },
+    {
+      "title": "ニュース: 設定",
+      "route": "/ui/rss/settings",
+      "file": "native/server/src/ui/rss/settings_screens.cpp",
+      "scenes": [
+        "news-settings"
+      ]
+    },
+    {
+      "title": "食事",
+      "route": "/ui/meals",
+      "file": "native/server/src/ui/meals/screens.cpp",
+      "scenes": [
+        "hub-life",
+        "meals",
+        "meals-day",
+        "meal-new",
+        "meal"
+      ],
+      "note": "一覧、1 件、登録を分けた。写真を選ぶ、撮る所は今の画面に残した (ファイルを送る書き方が宣言に無い)。解析の失敗が続いた時の知らせは、画面が数えて決めていたので落とした。1 件ごとの「調べられませんでした」は出す。地図から場所を選ぶ所は、緯度と経度の欄にした。日付で探す所と、追加で食べた物の一覧は、口ができるまで動かない。一覧のカロリーは、追加で食べた物を足す前の数。"
+    },
+    {
+      "title": "交通 (検索)",
+      "route": "/ui/transit/search",
+      "file": "native/server/src/ui/transit/screens.cpp",
+      "scenes": [
+        "transit-search",
+        "transit-ride-new"
+      ],
+      "note": "駅は、打った文字に合う物から選ぶ形にした。経路が別の窓で自動で開く動きは、リンクにした。"
+    },
+    {
+      "title": "交通 (乗車履歴)",
+      "route": "/ui/transit/rides",
+      "file": "native/server/src/ui/transit/screens.cpp",
+      "scenes": [
+        "transit-rides",
+        "transit-ride-new"
+      ]
+    },
+    {
+      "title": "お買い物検索くん",
+      "route": "/ui/shopping",
+      "file": "native/server/src/ui/shopping/screens.cpp",
+      "scenes": [
+        "shopping"
+      ]
+    },
+    {
+      "title": "お買い物検索くん (見に行く店)",
+      "route": "/ui/shopping/settings",
+      "file": "native/server/src/ui/shopping/screens.cpp",
+      "scenes": [
+        "shopping-shops",
+        "shopping-shop",
+        "shopping-shop-new"
+      ],
+      "note": "1 店だけを足す、直す、外す口が無いので、そこは「まだ無い操作」にした。口ができるまでは、今の画面で直す。どの店のどの欄が違うかを言う動きは、まとめの文 1 つにした。"
+    },
+    {
+      "title": "本",
+      "route": "/ui/books",
+      "file": "native/server/src/ui/books/screens.cpp",
+      "scenes": [
+        "books",
+        "book-new",
+        "book-finds",
+        "book-settings"
+      ],
+      "note": "1 枚に並んでいた物を、本棚、登録、新刊と薦める本、設定に分けた。登録は、調べた本の中から自分で選ぶ形にした (今は、題名のいちばん近い物を自動で選ぶ)。お気に入りの冊数は、設定と違う数え方をしているので出していない。続きを足して読む所は、出す冊数を選ぶ形にした。楽天のアプリ ID を入れる所は、今の画面に残した。"
+    },
+    {
+      "title": "今月の目標",
+      "route": "/ui/goals",
+      "file": "native/server/src/ui/goals/screens.cpp",
+      "scenes": [
+        "goals",
+        "goal-roadmap"
+      ],
+      "note": "日ごとの評価の丸は、表にした。事業ラインの色の印は落とした。全部の事業ラインを足した数は、画面が足していたので、ラインごとの数だけにした。"
+    },
+    {
+      "title": "通信の記録",
+      "route": "/ui/userapps/packets",
+      "file": "native/server/src/ui/packets/screens.cpp",
+      "scenes": [
+        "hub-settings",
+        "packets",
+        "packet-target",
+        "packet-processes",
+        "packet-process"
+      ],
+      "note": "10 秒ごとに取り直す「見続ける」は落とし、画面の土台の読み直し (30 秒) に任せる。探す所は、相手の名前と番地、プロセスの名前だけを見る (今は、つないだ番地とプロセスの場所も見る)。多さの棒は、数にした。"
+    },
+    {
+      "title": "ふるさと納税",
+      "route": "/ui/userapps/furusato",
+      "file": "native/server/src/ui/gifts/screens.cpp",
+      "scenes": [
+        "furusato",
+        "furusato-gift-new",
+        "furusato-wishes",
+        "furusato-advice",
+        "furusato-income"
+      ],
+      "note": "4 つの見方を、別のシーンにした。「届いた」は、今日ではなく、届いた日を選ぶ形にした。"
+    },
+    {
+      "title": "設定 (AI / モデル)",
+      "route": "/ui/settings/ai",
+      "file": "native/server/src/ui/settings/ai_screens.cpp",
+      "scenes": [
+        "settings-ai",
+        "settings-models"
+      ],
+      "note": "仕事ごとの AI の一覧は、答えが並びではないので「まだ無い操作」にした。口ができるまでは、今の画面で決める。"
+    },
+    {
+      "title": "設定 (連携 / API key)",
+      "route": "/ui/settings/api",
+      "file": "native/server/src/ui/settings/connection_screens.cpp",
+      "scenes": [
+        "settings-api"
+      ],
+      "note": "鍵を入れる所と、鍵を作って見せる所は、今の画面に残した。"
+    },
+    {
+      "title": "設定 (プロフィール)",
+      "route": "/ui/settings/profile",
+      "file": "native/server/src/ui/settings/personal_screens.cpp",
+      "scenes": [
+        "settings-profile"
+      ]
+    },
+    {
+      "title": "設定 (プライバシー / 表示)",
+      "route": "/ui/settings/privacy",
+      "file": "native/server/src/ui/settings/personal_screens.cpp",
+      "scenes": [
+        "settings-privacy"
+      ],
+      "note": "デスクトップ版の窓の中だけに出る「ログインした時に自動で起動する」は落とした。窓の側の機能で、サーバの口が無い。"
+    },
+    {
+      "title": "設定 (通知)",
+      "route": "/ui/settings/notices",
+      "file": "native/server/src/ui/settings/notice_screens.cpp",
+      "scenes": [
+        "settings-notices"
+      ],
+      "note": "この端末で受け取る登録は、ブラウザの許可と鍵が要るので、今の画面に残した。"
+    },
+    {
+      "title": "設定 (Discord)",
+      "route": "/ui/settings/discord",
+      "file": "native/server/src/ui/settings/discord_screens.cpp",
+      "scenes": [
+        "settings-discord"
+      ],
+      "note": "鍵を入れる所は、今の画面に残した。"
+    },
+    {
+      "title": "設定 (帰宅・出発 / LINE)",
+      "route": "/ui/settings/home",
+      "file": "native/server/src/ui/settings/home_screens.cpp",
+      "scenes": [
+        "settings-home",
+        "settings-rule",
+        "settings-rule-new"
+      ],
+      "note": "知らせを 1 つだけ足す、直す、消す口が無いので、そこは「まだ無い操作」にした。口ができるまでは、今の画面で直す。「保存して、試しに送る」は、保存と試し送りに分けた。鍵を入れる、作る所と、つなぐ数字を出す所は、今の画面に残した。"
+    },
+    {
+      "title": "設定 (セットアップ手順)",
+      "route": "/ui/settings/setup",
+      "file": "native/server/src/ui/settings/setup_screens.cpp",
+      "scenes": [
+        "settings-setup",
+        "settings-doc"
+      ]
+    },
+    {
+      "title": "はじめての Memoria",
+      "route": "/ui/tutorial",
+      "file": "native/server/src/ui/tutorial/screens.cpp",
+      "scenes": [
+        "tutorial"
+      ],
+      "note": "位置を受ける鍵を作る所は、今の画面に残した。AI の自動処理の所は、設定と同じパーツを使うので、この PC の記録の 2 つも一緒に出る。拡張の番地を写すボタンは、文にした。"
+    },
+    {
+      "title": "はじめての Memoria (誘い)",
+      "route": "/ui/tutorial/invite",
+      "file": "native/server/src/ui/tutorial/screens.cpp",
+      "without": "初めて開いた端末だけに、画面の上に 1 度出る小窓。見せたかどうかはブラウザが覚えるので、画面の土台が持つ。中身は「設定」の入口から開ける。"
+    },
+    {
+      "title": "Chrome 拡張の小窓",
+      "route": "chrome-extension: popup.html",
+      "file": "extension/popup.html",
+      "without": "開いているページを保存する、Chrome 拡張の小窓。拡張の中で動き、サービスが配る画面ではない。"
+    },
+    {
+      "title": "Chrome 拡張の設定",
+      "route": "chrome-extension: options.html",
+      "file": "extension/options.html",
+      "without": "拡張のつなぐ先と鍵の設定。拡張の中で動き、サービスが配る画面ではない。"
+    },
+    {
+      "title": "Tabula の編集画面",
+      "route": "/tabula/*",
+      "file": "server/tabula",
+      "without": "別のリポの編集画面を、そのまま中継しているだけ。Memoria は画面を持たない。"
+    },
+    {
+      "title": "Node 版の旧い画面",
+      "route": "/ (?tab=...)",
+      "file": "server/public/index.html",
+      "without": "C++ 版の画面 (/ui/) が同じ事をする。本番を切り替えるまで、Node 版が配る。"
+    }
+  ]
+}

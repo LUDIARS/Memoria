@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-trend",
+  "title": "週ごとと日ごと",
+  "reads": { "usage": { "op": "llm.usage" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "週ごと",
+      "body": [
+        {
+          "type": "table",
+          "from": "$reads.usage.weekly",
+          "key": "week",
+          "columns": [
+            { "label": "週", "value": "{week}" },
+            { "label": "費用の目安", "value": "$ {cost_usd|number}" },
+            { "label": "トークン", "value": "{tokens|number}" },
+            { "label": "会話", "value": "{sessions|number}" },
+            { "label": "応答", "value": "{contexts|number}" }
+          ],
+          "empty": "記録を読み直すと、週ごとの数がたまります。"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "日ごと",
+      "body": [
+        {
+          "type": "table",
+          "from": "$reads.usage.daily",
+          "key": "date",
+          "columns": [
+            { "label": "日", "value": "{date|date}" },
+            { "label": "費用の目安", "value": "$ {cost_usd|number}" },
+            { "label": "トークン", "value": "{total_tokens|number}" },
+            { "label": "キャッシュの割合", "value": "{cache_hit_rate|number|or:―}" },
+            { "label": "会話", "value": "{sessions|number}" },
+            { "label": "応答", "value": "{contexts|number}" }
+          ],
+          "limit": 31,
+          "empty": "記録はまだありません。"
+        }
+      ]
+    }
+  ]
+}

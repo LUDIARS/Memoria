@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-feed-find",
+  "title": "サイトの URL からフィードを探す所",
+  "words": { "kind": { "rss": "RSS", "hatena": "はてブ", "google_trends": "トレンド" } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "url", "label": "サイトの URL", "input": "text", "required": true, "max": 2000, "hint": "例: https://example.com" }],
+      "submit": {
+        "label": "フィードを探す",
+        "op": "news-feeds.find",
+        "done": [{ "when": { "path": "$result.items", "empty": true }, "value": "このサイトに、フィードは見つかりませんでした。" }, "{$result.items|count} 個見つかりました。"],
+        "show": [
+          {
+            "type": "list",
+            "from": "$result.items",
+            "key": "url",
+            "title": "{title??url}",
+            "empty": "見つかりませんでした。",
+            "badges": [{ "value": "{kind|words:kind}", "tone": "soft" }, { "value": "登録済み", "tone": "good", "when": { "path": "alreadyRegistered", "is": true } }],
+            "lines": [{ "value": "{url}", "tone": "soft" }],
+            "body": [
+              {
+                "type": "action",
+                "label": "このフィードを足す",
+                "op": "news-feeds.add",
+                "input": { "url": "{url}", "kind": "{kind}" },
+                "done": "登録しました。裏で記事を取りに行っています。",
+                "when": { "path": "alreadyRegistered", "is": false }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
