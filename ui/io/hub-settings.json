@@ -1,0 +1,15 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "hub-settings",
+ "title": "設定",
+ "about": "Memoria の設定と、この PC の通信の記録の入口です。",
+ "address": "#hub-settings",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [],
+ "parts": [],
+ "reads": [],
+ "acts": [],
+ "links": ["#packets","#settings-ai","#settings-api","#settings-discord","#settings-home","#settings-notices","#settings-privacy","#settings-profile","#settings-setup","#tutorial"]
+}

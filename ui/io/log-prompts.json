@@ -26,18 +26,18 @@
     "previous": {"type":"string","text":"文字","required":true}
    },
    "empty": [],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
    "parts": ["log-day-pick"]
   },
   {
    "op": "log-events.list",
    "level": "read",
-   "about": "コミットと、AI への指示の記録",
+   "about": "その日のコミット、AI への指示、タスクと Discord の動き",
    "route": "GET /api/activity/events",
    "input": {
     "date": {"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]},
-    "kind": {"type":"string","enum":["git_commit","claude_code_prompt","gemini_prompt","codex_prompt"],"required":true,"from":["{$state.kind}"]},
+    "kind": {"type":"string","enum":["git_commit","claude_code_prompt","gemini_prompt","codex_prompt"],"required":false,"from":["{$state.kind}"]},
     "limit": {"type":"integer","required":false,"from":["100"]},
     "offset": {"type":"integer","required":false,"from":["{$state.offset|num}"]}
    },
@@ -51,8 +51,8 @@
     "total": {"type":"integer","text":"整数","required":true}
    },
    "empty": ["この日の指示はありません。その AI の側で、Memoria へ送る設定をしていないと、記録されません。"],
-   "errors": {"invalid date":"日付が正しくありません。"},
-   "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。",
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順。kind を省くと、全部の種類が返る。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。",
    "parts": ["log-prompts"]
   }
  ],

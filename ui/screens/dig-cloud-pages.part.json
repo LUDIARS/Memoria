@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-cloud-pages",
+  "title": "ワードクラウドの元になったページ",
+  "props": { "id": { "type": "text" } },
+  "reads": { "cloud": { "op": "word-clouds.show", "input": { "id": "{$props.id|num}" } } },
+  "words": { "page": { "bookmark": "ブックマーク", "dig-source": "ディグで見つけた記事" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.cloud.related_pages",
+      "key": "url",
+      "title": "{title??url}",
+      "empty": "ページはありません。",
+      "badges": [{ "value": "{kind|words:page}", "tone": "soft" }],
+      "lines": [{ "value": "{snippet}", "when": { "path": "snippet", "empty": false } }, { "value": "{url}", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "開く", "to": "{url}" }]
+    }
+  ]
+}

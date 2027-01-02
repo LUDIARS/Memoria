@@ -1,0 +1,89 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "packet-process-view",
+  "title": "プロセス 1 つの通信",
+  "props": {"process": {"type": "text"}, "minutes": {"type": "text", "default": "5"}},
+  "reads": {"found": {"op": "packets.processes", "input": {"since_minutes": "{$props.minutes|num}", "top_n": 200, "per_proc_top": 50}}},
+  "words": {
+    "category": {"system": "OS", "browser": "ブラウザ", "messaging": "メッセージ", "vpn": "VPN", "antivirus": "ウイルス対策", "dev-tool": "開発の道具", "sync": "同期", "ai": "AI", "gaming": "ゲーム", "other": "そのほか"}
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.processes",
+      "key": "process",
+      "where": {"path": "process", "is": "{$props.process}"},
+      "empty": "この期間には、もう通信していません。",
+      "title": "{process}",
+      "lines": ["プロセスの番号: {pids|join|or:—}", "場所: {paths|join|or:取れませんでした。システムのサービスかもしれません}"],
+      "body": [
+        {
+          "type": "section",
+          "title": "AI の見立て",
+          "body": [
+            {
+              "type": "action",
+              "label": "何のアプリかを聞く",
+              "op": "packets.identify-process",
+              "input": {"process": "{process}", "pids": "{pids}", "paths": "{paths}", "outbound": "{outbound}", "inbound": "{inbound}"},
+              "done": "答えが返りました。",
+              "show": [
+                {"type": "text", "value": "分かりませんでした。", "tone": "warn", "when": {"path": "$result.product", "is": "Unknown"}},
+                {
+                  "type": "detail",
+                  "rows": [
+                    {"label": "アプリ", "value": "{$result.product}", "when": {"path": "$result.product", "not": "Unknown"}},
+                    {"label": "作り手", "value": "{$result.vendor|or:—}"},
+                    {"label": "種類", "value": "{$result.category|words:category}"},
+                    {"label": "ふだんの通信", "value": "{$result.expected_behavior}"}
+                  ]
+                },
+                {"type": "text", "value": "確かさ {$result.confidence} (0 から 1。1 に近いほど確か)", "tone": "soft"},
+                {"type": "text", "value": "{$result.description}"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "出ていく通信",
+          "body": [
+            {
+              "type": "table",
+              "from": "outbound",
+              "key": "remote_ip",
+              "empty": "記録はありません。",
+              "columns": [
+                {"label": "種類", "value": "{proto}"},
+                {"label": "番地", "value": "{remote_ip}"},
+                {"label": "ポート", "value": "{remote_port}"},
+                {"label": "数", "value": "{count|number}"},
+                {"label": "出どころ", "value": "{source|join}"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "入ってくる通信",
+          "body": [
+            {
+              "type": "table",
+              "from": "inbound",
+              "key": "remote_ip",
+              "empty": "記録はありません。",
+              "columns": [
+                {"label": "種類", "value": "{proto}"},
+                {"label": "番地", "value": "{remote_ip}"},
+                {"label": "ポート", "value": "{remote_port}"},
+                {"label": "数", "value": "{count|number}"},
+                {"label": "出どころ", "value": "{source|join}"}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

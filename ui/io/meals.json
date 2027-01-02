@@ -1,0 +1,51 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "meals",
+ "title": "食事",
+ "about": "写真か名前から、食べた物とカロリーを残します。",
+ "address": "#meals",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"meal-list","why":"いつ何を食べたかを、新しい順に見ます。"}],
+ "parts": ["meal-list","meal-switched-off"],
+ "reads": [
+  {
+   "op": "setting-flags.get",
+   "level": "read",
+   "about": "機能の入切と、表示の設定",
+   "route": "GET /api/privacy/settings",
+   "input": {},
+   "output": {"settings.meals_enabled":{"type":"boolean","text":"真偽","required":true},"settings.meals_visible":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["meal-switched-off"]
+  },
+  {
+   "op": "meals.list",
+   "level": "read",
+   "about": "食事の記録。新しく食べた順",
+   "route": "GET /api/meals",
+   "input": {"limit":{"type":"integer","required":false,"from":["{$state.limit|num}"]}},
+   "output": {
+    "meals[].additions_json": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].ai_status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "meals[].calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "meals[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].eaten_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "meals[].id": {"type":"integer","text":"整数","required":true},
+    "meals[].location_label": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].user_corrected_calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "meals[].user_corrected_description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].user_note": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["まだ食事の記録はありません。写真か、食べた物の名前から登録してください。"],
+   "errors": {},
+   "note": "食事を表示しない設定の時は、空の並びと 0 件を返す。limit は 500 まで。from と to は、記録と同じ形の時刻の文字と、そのまま比べる。additions_json は JSON の文字のまま。",
+   "parts": ["meal-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#meal","#meal-new","#meals-day","#settings-privacy","/ui/meals/new/photo"]
+}

@@ -1,0 +1,52 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-models",
+ "title": "仕事ごとの AI とモデル",
+ "address": "#settings-models",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-model-list","why":"仕事ごとに、速さと賢さの釣り合う AI を選びます。"}],
+ "parts": ["setting-model-list"],
+ "reads": [
+  {
+   "op": "setting-models.list",
+   "level": "read",
+   "about": "仕事ごとの、今の AI とモデル",
+   "route": "GET /api/llm/tasks",
+   "planned": {"route":"GET /api/llm/tasks","why":"今の答えは、仕事の名前を鍵にした組で返すので、並びとして見せられない。仕事の日本語の名前も、今の画面のコード (ui/settings/model_rows.cpp) にだけある。"},
+   "input": {},
+   "output": {
+    "items[].label": {"type":"string","text":"文字","required":true},
+    "items[].model": {"type":"string","text":"文字","required":true},
+    "items[].models[].id": {"type":"string","text":"文字","required":true},
+    "items[].models[].label": {"type":"string","text":"文字","required":true},
+    "items[].provider": {"type":"string","text":"文字","required":true},
+    "items[].provider_label": {"type":"string","text":"文字","required":true},
+    "items[].task": {"type":"string","text":"文字","required":true},
+    "providers": {"type":"array","text":"並び","required":true},
+    "providers[].key": {"type":"string","text":"文字","required":true},
+    "providers[].label": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["選べる仕事がありません。","いまの AI には、選べるモデルがありません。"],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "C++ 版で使わない仕事 (task_review と task_triage) は出さない。models は、今の AI で選べる物。",
+   "parts": ["setting-model-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-models.save",
+   "level": "write",
+   "about": "仕事 1 つの AI とモデルを決める",
+   "route": "PATCH /api/llm/config",
+   "input": {"provider":{"type":"string","required":true,"from":["入力欄「AI」"]},"model":{"type":"string","required":true,"from":["入力欄「モデル」"]},"task":{"type":"string","required":true,"from":["{task}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { tasks: { 仕事の名前: { provider, model } } } を受ける。今の口は、知らない名前も断らない。",
+   "parts": ["setting-model-list"]
+  }
+ ],
+ "links": ["#settings-ai"]
+}

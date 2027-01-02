@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "article",
+  "title": "AI が書いた記事を読む",
+  "about": "記事の本文と、元にした物です。",
+  "needs": [{ "part": "article-view", "why": "記事を読み、残したい物はノートに写します。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "記事の一覧へ戻る", "go": "articles" }] },
+    { "type": "text", "value": "一覧から記事を選んでください。", "tone": "soft", "when": { "path": "$state.id", "empty": true } },
+    { "type": "part", "part": "article-view", "with": { "id": "{$state.id}" }, "when": { "path": "$state.id", "empty": false } }
+  ]
+}

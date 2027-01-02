@@ -1,0 +1,56 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "article-list",
+  "title": "AI が書いた記事の一覧",
+  "props": { "from": { "type": "text", "default": "" }, "to": { "type": "text", "default": "" } },
+  "state": { "from": "{$props.from}", "to": "{$props.to}", "tag": "", "more": "" },
+  "emits": { "open": ["id"], "range": ["from", "to"] },
+  "reads": {
+    "articles": { "op": "article.list", "input": { "limit": 200, "from": "{$props.from}", "to": "{$props.to}", "tag": ["{$state.tag}", "{$state.more}"] } },
+    "tags": { "op": "article.tags" }
+  },
+  "words": { "origin": { "digest": "毎朝のまとめから", "requested": "頼んで書いた物" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "tag",
+          "label": "タグ",
+          "as": "select",
+          "all": "すべて",
+          "optionsFrom": { "from": "$reads.tags.tags", "value": "{category}:{value}", "label": "{category}: {value} ({count})" }
+        },
+        {
+          "type": "filter",
+          "state": "more",
+          "label": "もう 1 つのタグ",
+          "as": "select",
+          "all": "選ばない",
+          "optionsFrom": { "from": "$reads.tags.tags", "value": "{category}:{value}", "label": "{category}: {value} ({count})" }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "from", "label": "対象の日 (ここから。2026-01-31 の形)", "as": "text" },
+        { "type": "filter", "state": "to", "label": "対象の日 (ここまで)", "as": "text" },
+        { "type": "link", "label": "この期間で見る", "emit": { "event": "range", "with": { "from": "{$state.from}", "to": "{$state.to}" } } }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.articles.articles",
+      "key": "id",
+      "title": "{title|or:題の無い記事}",
+      "empty": "合う記事がありません。毎朝 6 時に、前の日の作業から作ります。記事のネタから頼むか、日記からさかのぼって作る事もできます。",
+      "badges": [{ "value": "{origin|words:origin}", "tone": "soft" }, { "value": "Tabula に登録済み", "tone": "good", "when": { "path": "note_id", "empty": false } }],
+      "lines": [{ "value": "対象の日 {for_date|date|or:なし}・{created_at|datetime} に作成", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "読む", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    },
+    { "type": "text", "value": "新しい順に 200 件まで出します。", "tone": "soft" }
+  ]
+}

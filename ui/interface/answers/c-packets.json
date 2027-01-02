@@ -1,0 +1,135 @@
+{
+  "packets.summary": {
+    "level": "read",
+    "about": "この PC が、どことどれだけ通信したか",
+    "route": "GET /api/packet-monitor/summary",
+    "at": "native/server/src/packet_monitor/routes.cpp",
+    "input": {"top_n?": "integer", "since_minutes?": "integer", "resolve_ptr?": "=0|1"},
+    "output": {
+      "log_root?": "text?",
+      "available": "flag",
+      "reason?": "text?",
+      "generated_at": "iso",
+      "adapters": [
+        {
+          "adapter?": "text",
+          "alias?": "text",
+          "adapter_index": "integer",
+          "local_ips": ["text"],
+          "packet_counts": {"outbound": "integer", "inbound": "integer", "self_loop": "integer", "off_adapter": "integer"},
+          "outbound": [
+            {
+              "key": "text",
+              "is_domain": "flag",
+              "friendly_name?": "text?",
+              "remotes": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "processes?": ["text"]}],
+              "total_count": "integer",
+              "unique_ips": "integer",
+              "registered": "flag",
+              "is_localhost": "flag",
+              "hint": "text",
+              "derived_from_ptr": "flag",
+              "processes?": [{"name": "text", "count": "integer"}]
+            }
+          ],
+          "inbound": [
+            {
+              "key": "text",
+              "is_domain": "flag",
+              "friendly_name?": "text?",
+              "remotes": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "processes?": ["text"]}],
+              "total_count": "integer",
+              "unique_ips": "integer",
+              "registered": "flag",
+              "is_localhost": "flag",
+              "remote_name": "text"
+            }
+          ],
+          "outbound_hints": [{"hint": "text", "count": "integer"}]
+        }
+      ]
+    },
+    "note": "top_n は 200 まで。since_minutes を渡さなければ、記録の全部を数える。"
+  },
+  "packets.processes": {
+    "level": "read",
+    "about": "プロセスごとの通信",
+    "route": "GET /api/packet-monitor/processes",
+    "at": "native/server/src/packet_monitor/routes.cpp",
+    "input": {"since_minutes?": "integer", "top_n?": "integer", "per_proc_top?": "integer"},
+    "output": {
+      "available": "flag",
+      "reason?": "text?",
+      "sysmon_available": "flag",
+      "process_count": "integer",
+      "processes": [
+        {
+          "process": "text",
+          "pids": ["integer"],
+          "paths": ["text"],
+          "outbound": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "source": ["text"]}],
+          "inbound": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "source": ["text"]}],
+          "total_count": "integer"
+        }
+      ],
+      "generated_at": "iso"
+    },
+    "note": "since_minutes は 1 から 60。source は sysmon か、いまの接続。"
+  },
+  "packets.identify-target": {
+    "level": "write",
+    "about": "相手が何のサービスかを、AI に聞く",
+    "route": "POST /api/packet-monitor/identify-with-ai",
+    "at": "native/server/src/packet_monitor/routes.cpp",
+    "input": {
+      "target": "text",
+      "remotes?": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "processes?": ["text"]}],
+      "hint?": "text",
+      "ptr?": "text",
+      "processes?": [{"name": "text", "count": "integer"}]
+    },
+    "output": {"name": "text", "confidence": "number", "reasoning": "text", "raw": "text"},
+    "errors": ["target is required"],
+    "note": "画面の口が、processes から名前だけを抜いて、文字の並びで渡す。分からない時は name が Unknown。何も残さない。"
+  },
+  "packets.identify-process": {
+    "level": "write",
+    "about": "プロセスが何のアプリかを、AI に聞く",
+    "route": "POST /api/packet-monitor/identify-process",
+    "at": "native/server/src/packet_monitor/routes.cpp",
+    "input": {
+      "process": "text",
+      "pids?": ["integer"],
+      "paths?": ["text"],
+      "outbound?": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "source": ["text"]}],
+      "inbound?": [{"proto": "text", "remote_ip": "text", "remote_port": "any", "count": "integer", "source": ["text"]}]
+    },
+    "output": {"vendor": "text", "product": "text", "category": "text", "description": "text", "expected_behavior": "text", "confidence": "number", "raw": "text"},
+    "errors": ["process is required"],
+    "note": "分からない時は product が Unknown。何も残さない。"
+  },
+  "packets.inspect": {
+    "level": "human",
+    "about": "いま流れている通信の中身を、数秒だけ取って見る",
+    "route": "POST /api/packet-monitor/inspect",
+    "at": "native/server/src/packet_monitor/routes.cpp",
+    "input": {"target": "text", "adapter_index": "integer", "max_packets?": "integer", "max_seconds?": "integer"},
+    "output": {
+      "item": {
+        "target": "text",
+        "adapter_index": "integer",
+        "bpf_filter?": "text?",
+        "display_filter?": "text?",
+        "max_packets": "integer",
+        "max_seconds": "integer",
+        "finished_at": "iso",
+        "packets": "integer",
+        "text": "text",
+        "error?": "text?"
+      },
+      "cached": "flag"
+    },
+    "errors": ["target is required", "target must be a valid IPv4 / IPv6 address or RFC 1035 hostname", "adapter_index must be a number"],
+    "note": "外の道具 (tshark) を動かす。動かせなかった時も 200 で、理由は item の error にある。見た物は残さない。"
+  }
+}

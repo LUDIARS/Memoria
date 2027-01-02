@@ -1,0 +1,59 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "article",
+ "title": "AI が書いた記事を読む",
+ "about": "記事の本文と、元にした物です。",
+ "address": "#article",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"article-view","why":"記事を読み、残したい物はノートに写します。"}],
+ "parts": ["article-view"],
+ "reads": [
+  {
+   "op": "article.show",
+   "level": "read",
+   "about": "AI が書いた記事 1 つ",
+   "route": "GET /api/ai/articles/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "article.body_md": {"type":"string","text":"文字","required":true},
+    "article.created_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "article.for_date": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "article.note_id": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "article.origin": {"type":"string","enum":["digest","requested"],"text":"`digest` `requested`","required":true},
+    "article.source_refs[].kind": {"type":"string","text":"文字","required":false},
+    "article.source_refs[].ref": {"type":"string","text":"文字","required":false},
+    "article.source_refs[].repo": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "article.tags[].category": {"type":"string","text":"文字","required":true},
+    "article.tags[].value": {"type":"string","text":"文字","required":true},
+    "article.title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["タグは付いていません。","元にした物の記録はありません。"],
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["article-view"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "article.to-tabula",
+   "level": "write",
+   "about": "記事を Tabula のノートに写す",
+   "route": "POST /api/ai/articles/{id}/transcribe",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "confirm": false,
+   "output": {"url":{"type":"string","text":"文字","required":true}},
+   "errors": {
+    "invalid id": "番号が正しくありません。一覧から開き直してください。",
+    "not found": "見つかりません。もう消されています。",
+    "local_tabula_only": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "2 回目からは、同じノートを開く。Tabula が答えない時は 502 で、error に Tabula の側の文が入る (決まった語ではない)。",
+   "parts": ["article-view"]
+  }
+ ],
+ "links": ["#articles","/api/ai/articles/{$props.id}/export.md"]
+}

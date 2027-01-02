@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-doc-list",
+  "title": "手引きの一覧",
+  "emits": {"open": ["key"]},
+  "reads": {"found": {"op": "setting-docs.list"}},
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.docs",
+      "key": "key",
+      "empty": "手引きはありません。",
+      "title": "{title}",
+      "body": [{"type": "link", "label": "読む", "emit": {"event": "open", "with": {"key": "{key}"}}}]
+    }
+  ]
+}

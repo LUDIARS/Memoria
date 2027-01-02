@@ -1,0 +1,15 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "hub-news",
+ "title": "ニュース",
+ "about": "登録したフィードの記事を、読む所と、集め方を決める所の入口です。",
+ "address": "#hub-news",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [],
+ "parts": [],
+ "reads": [],
+ "acts": [],
+ "links": ["#news-digest","#news-discover","#news-feeds","#news-interests","#news-latest","#news-settings","#news-starred"]
+}

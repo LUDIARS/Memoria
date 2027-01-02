@@ -68,4 +68,4 @@ Memoria を動かしている PC の接続と、そこから決めた作業場�
 
 ## 移る先
 
-`#tracks`、`/ui/settings/api`、`/ui/worklog/tracks`
+`#settings-api`、`#tracks`、`/ui/worklog/tracks`

@@ -63,7 +63,7 @@
 
 断り:
 
-- `date_from must be on or before date_to`: はじめの日を、おわりの日より前にしてください。
+- `date_from must be on or before date_to`: 始めの日が、終わりの日より後になっています。
 
 期間を渡さなければ、今日までの 30 日。通貨を渡さなければ、件数のいちばん多い通貨。share は 0 から 1。期間や語の形が違う時、口は、見つかった所の並びを JSON の文にして断りの語に入れる。言い換え表に書けない。
 
@@ -116,9 +116,9 @@
 
 断り:
 
-- `invalid JSON body`: 送った中身の形が正しくありません。
-- `date_from must be on or before date_to`: はじめの日を、おわりの日より前にしてください。
-- `date range must not exceed 366 days`: 期間は 366 日までにしてください。
+- `invalid JSON body`: 送った中身を読めませんでした。画面を開き直してください。
+- `date_from must be on or before date_to`: 始めの日が、終わりの日より後になっています。
+- `date range must not exceed 366 days`: 期間は、366 日までにしてください。
 - `QUAESTOR_URL is not configured by Excubitor`: Quaestor の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
 - `Quaestor returned a different date range`: Quaestor が、頼んだ期間と違う記録を返しました。取り込んでいません。
 - `stopping`: Memoria を終わらせている所です。動き出してから、もう一度試してください。
@@ -140,7 +140,7 @@
 
 断り:
 
-- `invalid JSON body`: 送った中身の形が正しくありません。
+- `invalid JSON body`: 送った中身を読めませんでした。画面を開き直してください。
 
 取り込んである記録の全部の扱いも、合わせて変わる。
 
@@ -158,7 +158,7 @@
 
 断り:
 
-- `invalid JSON body`: 送った中身の形が正しくありません。
+- `invalid JSON body`: 送った中身を読めませんでした。画面を開き直してください。
 - `消費傾向の LLM 分析は未同意です (spending_advice.consent を有効にしてください)`: 先に、支出の記録を手元の LLM に渡すことに同意してください。
 - `対象期間に助言へ渡せる支出ログがありません`: この期間に、助言の元になる支出の記録がありません。先に Quaestor から取り込んでください。
 - `stopping`: Memoria を終わらせている所です。動き出してから、もう一度試してください。

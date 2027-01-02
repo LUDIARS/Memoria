@@ -1,0 +1,69 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "shopping-shop",
+ "title": "見に行く店 1 つ",
+ "address": "#shopping-shop",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"shopping-shop-edit","why":"店のページが変わった時に直し、行かない店を外します。"}],
+ "parts": ["shopping-shop-edit"],
+ "reads": [
+  {
+   "op": "shopping.config",
+   "level": "read",
+   "about": "見に行く店と、毎日集める時刻",
+   "route": "GET /api/shopping/config",
+   "input": {},
+   "output": {
+    "sources[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "sources[].flatShippingYen": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "sources[].id": {"type":"string","text":"文字","required":true},
+    "sources[].kind": {"type":"string","enum":["flyer","online","sale"],"text":"`flyer` `online` `sale`","required":true},
+    "sources[].name": {"type":"string","text":"文字","required":true},
+    "sources[].pageUrl": {"type":"string","text":"文字","required":true},
+    "sources[].searchUrlTemplate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "sources[].shippingMode": {"type":"string","enum":["page","free","in_store","flat"],"text":"`page` `free` `in_store` `flat`","required":true}
+   },
+   "empty": ["この店は、もう設定にありません。"],
+   "errors": {},
+   "parts": ["shopping-shop-edit"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "shopping-shops.save",
+   "level": "write",
+   "about": "見に行く店を直す",
+   "route": "PUT /api/shopping/config/sources/{id}",
+   "planned": {"route":"PUT /api/shopping/config/sources/{id}","why":"今の口は、店の並びの全部を 1 度に置き換える。1 店だけを足す、直す、外す組み立ては、今の画面のコード (ui/shopping/screens.cpp と ui/source_settings/source_config.cpp) にある。"},
+   "input": {
+    "name": {"type":"string","maxLength":80,"required":true,"from":["入力欄「店の名前」"]},
+    "kind": {"type":"string","enum":["flyer","online","sale"],"required":true,"from":["入力欄「種類」"]},
+    "pageUrl": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「チラシかセールのページ」"]},
+    "searchUrlTemplate": {"type":["string","null"],"required":false,"from":["入力欄「商品を探すページ」"]},
+    "shippingMode": {"type":"string","enum":["page","free","in_store","flat"],"required":true,"from":["入力欄「送料」"]},
+    "flatShippingYen": {"type":["integer","null"],"required":false,"from":["入力欄「決まった送料 (円)」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「この店を見に行く」"]},
+    "id": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid shopping config":"店の設定に正しくない所があります。集める時刻は 0 から 23、送料は 0 から 1000000、URL は http:// か https:// で始まる形にしてください。店は 30 までです。","not found":"見つかりません。もう消されています。"},
+   "parts": ["shopping-shop-edit"]
+  },
+  {
+   "op": "shopping-shops.remove",
+   "level": "human",
+   "about": "見に行く店から外す",
+   "route": "DELETE /api/shopping/config/sources/{id}",
+   "planned": {"route":"DELETE /api/shopping/config/sources/{id}","why":"今の口は、店の並びの全部を 1 度に置き換える。1 店だけを足す、直す、外す組み立ては、今の画面のコード (ui/shopping/screens.cpp と ui/source_settings/source_config.cpp) にある。"},
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "parts": ["shopping-shop-edit"]
+  }
+ ],
+ "links": ["#shopping-shops"]
+}

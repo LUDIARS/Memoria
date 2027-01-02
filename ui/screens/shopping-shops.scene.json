@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "shopping-shops",
+  "title": "見に行く店",
+  "needs": [{"part": "shopping-schedule", "why": "いつ集めるかを決めます。"}, {"part": "shopping-shop-list", "why": "どの店を見に行くかを確かめます。"}],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "お買い物へ戻る", "go": "shopping"},
+        {"type": "link", "label": "店を足す", "go": "shopping-shop-new"}
+      ]
+    },
+    {"type": "section", "title": "毎日集める設定", "body": [{"type": "part", "part": "shopping-schedule"}]},
+    {"type": "section", "title": "店", "body": [{"type": "part", "part": "shopping-shop-list", "on": {"open": {"go": "shopping-shop", "with": {"id": "{$event.id}"}}}}]}
+  ]
+}

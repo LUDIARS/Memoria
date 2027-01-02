@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "shopping-shop",
+  "title": "見に行く店 1 つ",
+  "needs": [{"part": "shopping-shop-edit", "why": "店のページが変わった時に直し、行かない店を外します。"}],
+  "state": {"id": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "見に行く店の一覧", "go": "shopping-shops"}]},
+    {"type": "text", "value": "一覧から選んでください。", "tone": "soft", "when": {"path": "$state.id", "empty": true}},
+    {"type": "part", "part": "shopping-shop-edit", "with": {"id": "{$state.id}"}, "on": {"removed": {"go": "shopping-shops"}}, "when": {"path": "$state.id", "empty": false}}
+  ]
+}

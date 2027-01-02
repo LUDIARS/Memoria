@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "book-new",
+  "title": "本を登録する",
+  "needs": [{"part": "book-find", "why": "題名だけで、出版社や表紙まで入れます。"}, {"part": "book-add-by-hand", "why": "見つからない本も残します。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "本棚", "go": "books"}]},
+    {"type": "section", "title": "題名から調べて登録する", "body": [{"type": "part", "part": "book-find"}]},
+    {"type": "section", "title": "調べずに登録する", "body": [{"type": "part", "part": "book-add-by-hand"}]}
+  ]
+}

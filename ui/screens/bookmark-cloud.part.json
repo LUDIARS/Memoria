@@ -5,7 +5,7 @@
   "title": "いま作っているワードクラウド",
   "props": { "cloud": { "type": "text" } },
   "emits": { "word": ["word", "source"] },
-  "reads": { "making": { "op": "bookmark-clouds.show", "input": { "id": "{$props.cloud|num}" } } },
+  "reads": { "making": { "op": "word-clouds.show", "input": { "id": "{$props.cloud|num}" } } },
   "body": [
     { "type": "text", "value": "AI が語を抜き出しています。", "tone": "accent", "when": { "path": "$reads.making.status", "is": "pending" } },
     { "type": "text", "value": "作れませんでした: {$reads.making.error}", "tone": "bad", "when": { "path": "$reads.making.status", "is": "error" } },

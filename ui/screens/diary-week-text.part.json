@@ -1,0 +1,77 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-week-text",
+  "title": "この週の週報",
+  "props": { "week": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "report": { "op": "diary-week.show", "input": { "week": "{$props.week}" } }, "queue": { "op": "queue.show" } },
+  "words": {
+    "dayState": { "absent": "まだありません", "pending": "作っている途中か、メモだけ", "done": "あり", "error": "失敗" },
+    "dayTone": { "absent": "soft", "pending": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.report.week_start} から {$reads.report.week_end} まで",
+      "body": [
+        { "type": "text", "value": "{$reads.report.status|words:dayState}", "tone": "{$reads.report.status|words:dayTone}" },
+        {
+          "type": "list",
+          "from": "$reads.queue.weekly.items",
+          "key": "seq",
+          "title": "この週の週報を書いています。",
+          "where": { "path": "weekStart", "is": "{$props.week}" },
+          "empty": "いまは書いていません。",
+          "lines": [{ "value": "頼まれてから {enqueuedAt|ago}", "tone": "soft" }]
+        },
+        { "type": "text", "value": "書けませんでした: {$reads.report.error|or:理由は分かりません}", "tone": "bad", "when": { "path": "$reads.report.status", "is": "error" } },
+        { "type": "text", "value": "この週の週報はまだありません。", "tone": "soft", "when": { "path": "$reads.report.status", "is": "absent" } },
+        { "type": "text", "value": "{$reads.report.summary}", "when": { "path": "$reads.report.summary", "empty": false } },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": [{ "when": { "path": "$reads.report.status", "is": "absent" }, "value": "週報を書かせる" }, "週報を書き直させる"],
+              "op": "diary-week.make",
+              "input": { "week": "{$props.week}" },
+              "look": "main",
+              "confirm": [{ "when": { "path": "$reads.report.summary", "empty": true }, "value": "" }, "この週の週報を書き直します。今の文は、書き終わった時に置き換わり、元に戻せません。"],
+              "done": "頼みました。"
+            },
+            {
+              "type": "action",
+              "label": "週報を消す",
+              "op": "diary-week.remove",
+              "input": { "week": "{$props.week}" },
+              "look": "danger",
+              "confirm": "{$reads.report.week_start} からの週報を消します。元に戻せません。日ごとの日記は残ります。",
+              "done": "消しました。",
+              "screen": "/ui/diary?week={$props.week}",
+              "emit": { "event": "removed" },
+              "when": { "path": "$reads.report.status", "not": "absent" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "コミット (リポジトリごと)",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.report.github_summary.repos",
+          "key": "repo",
+          "title": "{repo}",
+          "empty": "コミットの記録はありません。週報を書いた時に数えます。",
+          "badges": [{ "value": "{count} 件", "tone": "accent" }],
+          "body": [
+            { "type": "fold", "title": "主なコミット", "body": [{ "type": "list", "from": "samples", "key": "sha", "title": "{message|truncate:100}", "empty": "ありません。" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

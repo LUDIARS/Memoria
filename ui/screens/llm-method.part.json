@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-method",
+  "title": "数え方の説明",
+  "reads": { "usage": { "op": "llm.usage" } },
+  "body": [
+    { "type": "text", "value": "費用は、公式の定価 ({$reads.usage.methodology.price_version} の料金表) に直した目安です。請求された額でも、契約の枠の減りでもありません。料金の分からないモデルは足していません。", "tone": "soft" },
+    { "type": "text", "value": "はじめは {$reads.usage.methodology.initial_import_days} 日前までの記録を読み、その後は Memoria にためていきます。", "tone": "soft" },
+    {
+      "type": "text",
+      "value": "前の形の集計 {$reads.usage.legacy.records|number} 行は、数え直せないので入れていません。",
+      "tone": "soft",
+      "when": { "path": "$reads.usage.legacy.records", "not": 0 }
+    }
+  ]
+}

@@ -57,9 +57,9 @@ URL かホスト名を辞書に足し、AI に分類させる。段は `write`�
 断り:
 
 - `url required`: URL かホスト名を入れてください。
-- `invalid url: Invalid URL`: URL の形が正しくありません。
+- `invalid url: Invalid URL`: URL かホスト名が正しくありません。
 - `url or hostname required`: URL かホスト名を入れてください。
-- `localhost / loopback はスキップされます`: 自分の PC の番地は、辞書に入れられません。
+- `localhost / loopback はスキップされます`: Memoria を動かしている PC の番地は、サイトの辞書に入れられません。
 
 ### `domains.classify-visited`
 

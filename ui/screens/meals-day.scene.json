@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "meals-day",
+  "title": "日付で食事を探す",
+  "needs": [{"part": "meal-day", "why": "その日に何を食べたかを見ます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "食事の一覧", "go": "meals"}]},
+    {"type": "part", "part": "meal-day", "on": {"open": {"go": "meal", "with": {"id": "{$event.id}"}}}}
+  ]
+}

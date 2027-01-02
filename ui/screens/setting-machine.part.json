@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-machine",
+  "title": "この Memoria の様子",
+  "reads": {"ai": {"op": "setting-ai.get"}},
+  "body": [
+    {
+      "type": "detail",
+      "rows": [
+        {"label": "ポート", "value": "{$reads.ai.runtime.port}"},
+        {"label": "データの置き場", "value": "{$reads.ai.runtime.data_dir}"},
+        {"label": "OS", "value": "{$reads.ai.runtime.platform}"}
+      ]
+    }
+  ]
+}

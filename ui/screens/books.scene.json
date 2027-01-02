@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "books",
+  "title": "本棚",
+  "about": "良かった本を残すと、その著者の新刊と、次の 1 冊が見つかります。",
+  "needs": [{"part": "book-shelf", "why": "読んで良かった本を、評価と感想と一緒に見返します。"}],
+  "body": [
+    {
+      "type": "row",
+      "body": [{"type": "link", "label": "本を登録する", "go": "book-new"}, {"type": "link", "label": "新刊と薦める本", "go": "book-finds"}, {"type": "link", "label": "本の設定", "go": "book-settings"}]
+    },
+    {"type": "part", "part": "book-shelf"}
+  ]
+}

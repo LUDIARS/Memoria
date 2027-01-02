@@ -51,11 +51,11 @@
 
 - `not found`: 見つかりません。もう消されています。
 
-wordcloud は、でき上がった物だけ。作っている途中の物は bookmark-clouds.show で読む。words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。
+wordcloud は、でき上がった物だけ。作っている途中の物は word-clouds.show で読む。words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。
 
-### `bookmark-clouds.show`
+### `word-clouds.show`
 
-作っている途中の物も含めた、ワードクラウド 1 つ。段は `read`。使うパーツ: `bookmark-cloud`
+ワードクラウド 1 つ。作っている途中の物も返す。段は `read`。使うパーツ: `bookmark-cloud`
 
 今の口: `GET /api/wordcloud/{id}`
 
@@ -65,7 +65,7 @@ wordcloud は、でき上がった物だけ。作っている途中の物は boo
 
 | 受け取って使う欄 | 型 | 必ずあるか |
 |---|---|---|
-| `error` | 文字 (空あり) | 無い時がある |
+| `error` | 文字 (空あり) | 必ず |
 | `label` | 文字 | 必ず |
 | `result.words[].kept` | 真偽 | 無い時がある |
 | `result.words[].sources` | 数 | 無い時がある |
@@ -78,8 +78,9 @@ wordcloud は、でき上がった物だけ。作っている途中の物は boo
 断り:
 
 - `not found`: 見つかりません。もう消されています。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
-words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。
+words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。まとめた物の parent_word には、元のワードクラウドの番号の並びが入る。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。
 
 ### `bookmark-accesses.list`
 
@@ -118,7 +119,7 @@ words からは、画面の口が「今後出さない語」(user_stopwords) を
 
 - `not found`: 見つかりません。もう消されています。
 - `html file missing`: 保存したページが残っていないので、要約を作れません。
-- `bookmark authorization required`: この操作は、Memoria を動かしている PC の画面か、鍵を持つ拡張からだけ行えます。
+- `bookmark authorization required`: Memoria を動かしている PC の画面か、鍵を入れた Chrome 拡張からだけ行えます。
 
 裏で動く。終わるまで status は pending。
 
@@ -178,16 +179,16 @@ words からは、画面の口が「今後出さない語」(user_stopwords) を
 - `bookmark snapshot not found`: 保存したページが残っていないので、記事にできません。
 - `cannot read the saved snapshot`: 保存したページを読めませんでした。
 - `snapshot contained no document`: 保存したページに、記事にできる文がありませんでした。
-- `Invalid Tabula response`: ノートの答えを読めませんでした。
-- `Tabula import token is required`: ノートへ送る鍵が設定されていません。
+- `Invalid Tabula response`: Tabula の答えを読めませんでした。少し待ってから、もう一度試してください。
+- `Tabula import token is required`: Tabula へ送る鍵が設定されていません。Memoria を動かしている PC の設定を見てください。
 - `時間の掛かる処理が重なっています。少し待ってから、もう一度試してください`: 時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。
 - `stopping`: Memoria を終わらせている所です。動き出してから、もう一度試してください。
-- `local_tabula_only`: 手元のノートは、Memoria の画面からだけ開けます。
-- `Invalid URL`: ノートの番地の設定が正しくありません。
-- `Invalid Tabula endpoint`: ノートの番地の設定が正しくありません。
-- `Invalid MEMORIA_TABULA_MODE`: ノートを手元と共有のどちらに置くかの設定が、正しくありません。
-- `MEMORIA_TABULA_URL is required from the service catalog`: 手元のノートの番地が設定されていません。
-- `TABULA_URL is required`: 共有のノートの番地が設定されていません。
+- `local_tabula_only`: Memoria を動かしている PC から開いた時だけ使えます。
+- `Invalid URL`: Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。
+- `Invalid Tabula endpoint`: Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。
+- `Invalid MEMORIA_TABULA_MODE`: Tabula を手元と共有のどちらで使うかの設定が、正しくありません。Memoria を動かしている PC の設定を見てください。
+- `MEMORIA_TABULA_URL is required from the service catalog`: 手元の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
+- `TABULA_URL is required`: 共有の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
 
 同じ中身なら、同じ鍵で送る。Tabula が断った時の語は番号が入るので、言い換え表に書けない。
 

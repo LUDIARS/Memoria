@@ -26,7 +26,7 @@
     "previous": {"type":"string","text":"文字","required":true}
    },
    "empty": [],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
    "parts": ["log-day-pick"]
   },
@@ -59,7 +59,7 @@
     "items[].type": {"type":"string","enum":["start","stop","downtime","restart"],"text":"`start` `stop` `downtime` `restart`","required":true}
    },
    "empty": ["この日の起動や停止はありません。"],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。",
    "parts": ["log-server-events"]
   }

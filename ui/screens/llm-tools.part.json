@@ -1,0 +1,40 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-tools",
+  "title": "手元の道具の数",
+  "reads": { "usage": { "op": "llm.usage" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.usage.inventory",
+      "key": "date",
+      "title": "{date|date} に数えた物",
+      "limit": 1,
+      "empty": "まだ数えていません。記録を読み直すと数えます。",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "スキル", "value": "{skills.value|number|or:分かりません} (前との差 {skills.delta|number|or:なし})" },
+            { "label": "記憶", "value": "{memories.value|number|or:分かりません} (前との差 {memories.delta|number|or:なし})" },
+            { "label": "Genius のカード", "value": "{genius_cards.value|number|or:分かりません} (前との差 {genius_cards.delta|number|or:なし})" },
+            { "label": "判断の記録", "value": "{judgment_logs.value|number|or:分かりません} (前との差 {judgment_logs.delta|number|or:なし})" }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "local_llms",
+          "key": "configuredModel",
+          "title": "手元の LLM: {configuredModel|or:モデルの指定なし}",
+          "empty": "手元の LLM は設定していません。",
+          "badges": [
+            { "value": "使えます", "tone": "good", "when": { "path": "available", "is": true } },
+            { "value": "つながりません", "tone": "bad", "when": { "path": "available", "is": false } }
+          ],
+          "body": [{ "type": "list", "from": "models", "key": "id", "title": "{id}", "empty": "モデルの一覧はありません。" }]
+        }
+      ]
+    }
+  ]
+}

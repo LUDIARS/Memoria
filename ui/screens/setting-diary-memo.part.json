@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-diary-memo",
+  "title": "日記にいつも添えるメモ",
+  "reads": {"ai": {"op": "setting-ai.get"}},
+  "body": [
+    {"type": "text", "value": "日記を作るたびに AI へ渡します。役割や、書き方の決まりを書いておくと、日記に出ます。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [{"name": "diary_global_memo", "label": "メモ", "input": "textarea", "value": "{$reads.ai.config.diary_global_memo}", "blank": ""}],
+      "submit": {"label": "保存する", "op": "setting-memo.save", "look": "main", "done": "保存しました。次の日記から使います。"}
+    }
+  ]
+}

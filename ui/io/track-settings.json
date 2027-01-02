@@ -61,5 +61,5 @@
   }
  ],
  "acts": [],
- "links": ["#tracks","/ui/settings/api","/ui/worklog/tracks"]
+ "links": ["#settings-api","#tracks","/ui/worklog/tracks"]
 }

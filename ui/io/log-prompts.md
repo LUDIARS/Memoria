@@ -35,20 +35,20 @@
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
 ### `log-events.list`
 
-コミットと、AI への指示の記録。段は `read`。使うパーツ: `log-prompts`
+その日のコミット、AI への指示、タスクと Discord の動き。段は `read`。使うパーツ: `log-prompts`
 
 今の口: `GET /api/activity/events`
 
 | 渡す物 | 型 | 必須 | 中身 |
 |---|---|---|---|
 | `date` | 文字、10 文字まで | 任意 | `{$props.date}` |
-| `kind` | `git_commit` `claude_code_prompt` `gemini_prompt` `codex_prompt` | 必須 | `{$state.kind}` |
+| `kind` | `git_commit` `claude_code_prompt` `gemini_prompt` `codex_prompt` | 任意 | `{$state.kind}` |
 | `limit` | 整数 | 任意 | `100` |
 | `offset` | 整数 | 任意 | `{$state.offset\|num}` |
 
@@ -66,9 +66,10 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
-date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。
+新しい順。kind を省くと、全部の種類が返る。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。
 
 ## 移る先
 

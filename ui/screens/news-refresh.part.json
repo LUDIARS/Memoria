@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-refresh",
+  "title": "全部のフィードを今すぐ取りに行くボタン",
+  "body": [
+    {
+      "type": "action",
+      "label": "全部のフィードを更新する",
+      "op": "news.refresh-all",
+      "input": {},
+      "done": [
+        { "when": { "path": "$result.skipped", "is": true }, "value": "ほかの取得が動いています。少し待ってから、もう一度押してください。" },
+        "{$result.feeds} 個のフィードを見て、新しい記事が {$result.newArticles} 件ありました。{$result.scored} 件を採点しました。"
+      ]
+    }
+  ]
+}

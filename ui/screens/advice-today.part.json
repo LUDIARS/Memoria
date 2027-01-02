@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "advice-today",
+  "title": "AI のアドバイス",
+  "reads": { "now": { "op": "advice.latest" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだアドバイスがありません。直近 1 週間の日記、ニュース、傾向、おすすめ、タスクから、AI が「次にこうしたら」という文を書きます。",
+      "tone": "soft",
+      "when": { "path": "$reads.now.advice", "empty": true }
+    },
+    {
+      "type": "section",
+      "title": "{$reads.now.advice.for_date|date} のアドバイス",
+      "when": { "path": "$reads.now.advice", "empty": false },
+      "body": [
+        { "type": "custom", "draw": "markdown", "with": { "text": "{$reads.now.advice.body_md}" } },
+        { "type": "text", "value": "{$reads.now.advice.created_at|datetime} に書いた物です。", "tone": "soft" }
+      ]
+    },
+    {
+      "type": "action",
+      "label": [{ "when": { "path": "$reads.now.advice", "empty": true }, "value": "今すぐ書かせる" }, "今すぐ書き直させる"],
+      "op": "advice.write",
+      "input": {},
+      "look": "main",
+      "done": "書きました。"
+    },
+    { "type": "text", "value": "書き終えるまで、数分かかる事があります。", "tone": "soft" }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-setup",
+  "title": "手引き",
+  "needs": [{"part": "setting-doc-list", "why": "外の道具とのつなぎ方を読みます。"}],
+  "body": [
+    {
+      "type": "section",
+      "title": "はじめての案内",
+      "body": [{"type": "text", "value": "はじめに決めておく事と、できる事の案内です。決めてある事は、そのまま残ります。", "tone": "soft"}, {"type": "part", "part": "tutorial-restart", "on": {"started": {"go": "tutorial"}}}]
+    },
+    {"type": "section", "title": "手引き", "body": [{"type": "part", "part": "setting-doc-list", "on": {"open": {"go": "settings-doc", "with": {"key": "{$event.key}"}}}}]}
+  ]
+}

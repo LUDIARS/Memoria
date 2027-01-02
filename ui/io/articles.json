@@ -1,0 +1,56 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "articles",
+ "title": "AI が書いた記事",
+ "about": "作業の記録から、AI が書いた記事です。",
+ "address": "#articles",
+ "menu": false,
+ "own": false,
+ "state": {"from":"","to":""},
+ "needs": [{"part":"article-list","why":"自分の作業から生まれた記事を探して読みます。"}],
+ "parts": ["article-list"],
+ "reads": [
+  {
+   "op": "article.list",
+   "level": "read",
+   "about": "AI が書いた記事の一覧",
+   "route": "GET /api/ai/articles",
+   "input": {
+    "limit": {"type":"integer","required":true,"from":["200"]},
+    "from": {"type":"string","maxLength":10,"required":false,"from":["{$props.from}"]},
+    "to": {"type":"string","maxLength":10,"required":false,"from":["{$props.to}"]},
+    "tag": {"type":"array","items":{"type":"string","maxLength":200},"required":false,"from":["[\"{$state.tag}\",\"{$state.more}\"]"]}
+   },
+   "output": {
+    "articles[].created_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "articles[].for_date": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "articles[].id": {"type":"integer","text":"整数","required":true},
+    "articles[].note_id": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "articles[].origin": {"type":"string","enum":["digest","requested"],"text":"`digest` `requested`","required":true},
+    "articles[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["合う記事がありません。毎朝 6 時に、前の日の作業から作ります。記事のネタから頼むか、日記からさかのぼって作る事もできます。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "tag は「分類:値」をいくつでも。全部が付いている記事に絞る。形の違う日付と、「:」の無い tag は、断らずに無視する。limit は 500 まで。全部で何件かは返らない。",
+   "parts": ["article-list"]
+  },
+  {
+   "op": "article.tags",
+   "level": "read",
+   "about": "記事のタグと、付いている数",
+   "route": "GET /api/ai/tags",
+   "input": {},
+   "output": {
+    "tags": {"type":"array","text":"並び","required":true},
+    "tags[].category": {"type":"string","text":"文字","required":true},
+    "tags[].count": {"type":"integer","text":"整数","required":true},
+    "tags[].value": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["article-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#article","#articles","#diary-ai-notes","#hub-ai","#seeds"]
+}

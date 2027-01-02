@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "articles",
+  "title": "AI が書いた記事",
+  "about": "作業の記録から、AI が書いた記事です。",
+  "needs": [{ "part": "article-list", "why": "自分の作業から生まれた記事を探して読みます。" }],
+  "state": { "from": "", "to": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" },
+        { "type": "link", "label": "記事のネタ", "go": "seeds" },
+        { "type": "link", "label": "さかのぼって作る", "go": "diary-ai-notes" }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "article-list",
+      "with": { "from": "{$state.from}", "to": "{$state.to}" },
+      "on": { "open": { "go": "article", "with": { "id": "{$event.id}" } }, "range": { "go": "articles", "with": { "from": "{$event.from}", "to": "{$event.to}" } } }
+    }
+  ]
+}

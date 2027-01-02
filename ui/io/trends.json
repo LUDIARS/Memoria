@@ -7,7 +7,7 @@
  "menu": false,
  "own": false,
  "state": {"days":"7"},
- "needs": [{"part":"trend-timeline","why":"集める量と読む量の移り変わりを見るためです。"},{"part":"trend-changes","why":"新しく気になり始めた話に気付くためです。"},{"part":"trend-keywords","why":"最近よく見ている言葉を、次の調べものにつなげるためです。"}],
+ "needs": [{"part":"trend-timeline","why":"集める量と読む量の移り変わりを見るためです。"},{"part":"trend-changes","why":"新しく気になり始めた話に気付くためです。"},{"part":"trend-keywords","why":"最近よく見ている言葉を、次に調べる事につなげるためです。"}],
  "parts": ["trend-categories","trend-changes","trend-commits","trend-domains","trend-keywords","trend-range","trend-timeline","trend-visits","trend-walks","trend-work"],
  "reads": [
   {

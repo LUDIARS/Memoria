@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-discord",
+  "title": "Discord への投稿",
+  "body": [
+    { "type": "text", "value": "今日のまとめを Discord の #news に投稿します。Bot がつながっていれば、毎朝 8 時に自動でも投稿します。", "tone": "soft" },
+    {
+      "type": "action",
+      "label": "今すぐ Discord に投稿する",
+      "op": "news.post-to-discord",
+      "input": {},
+      "confirm": "Discord の #news に、今日のまとめを投稿します。そのチャンネルの人に届き、ここからは取り消せません。今日のまとめが無ければ、先に作ります。",
+      "done": "投稿しました。",
+      "screen": "/ui/rss/settings"
+    }
+  ]
+}

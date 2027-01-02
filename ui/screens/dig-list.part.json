@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-list",
+  "title": "前に調べたディグ",
+  "props": { "theme": { "type": "text", "default": "" } },
+  "emits": { "open": ["id"] },
+  "reads": { "digs": { "op": "dig.list", "input": { "theme": "{$props.theme}" } } },
+  "words": { "digState": { "pending": "調べている途中", "done": "済み", "error": "失敗" }, "digTone": { "pending": "accent", "done": "good", "error": "bad" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.digs.items",
+      "key": "id",
+      "title": "{query|truncate:80}",
+      "empty": "まだ何も調べていません。",
+      "badges": [
+        { "value": "{status|words:digState}", "tone": "{status|words:digTone}" },
+        { "value": "{theme}", "tone": "soft", "when": { "path": "theme", "empty": false } }
+      ],
+      "lines": [{ "value": "{created_at|datetime}", "tone": "soft" }],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "dig.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "このディグを消します。集めた記事とまとめも消え、元に戻せません。\n「{query|truncate:60}」",
+              "done": "消しました。",
+              "screen": "/ui/dig?open={id}"
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "新しい順に 30 件まで出します。", "tone": "soft" }
+  ]
+}

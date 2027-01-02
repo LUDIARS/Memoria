@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-word-graph",
+  "title": "語のつながりの図",
+  "props": { "id": { "type": "text" } },
+  "reads": { "dig": { "op": "dig.show", "input": { "id": "{$props.id|num}" } }, "past": { "op": "dig.list" }, "hidden": { "op": "dict-hidden-words.list" } },
+  "body": [
+    {
+      "type": "custom",
+      "draw": "dig-word-graph",
+      "when": { "path": "$reads.dig.result.sources", "empty": false },
+      "with": { "query": "{$reads.dig.query}", "sources": "{$reads.dig.result.sources}", "past": "{$reads.past.items}", "hidden": "{$reads.hidden.items}" }
+    },
+    { "type": "text", "value": "いっしょに出てくる語を線でつないだ図です。前のディグにつながる語には、印を付けます。", "tone": "soft", "when": { "path": "$reads.dig.result.sources", "empty": false } }
+  ]
+}

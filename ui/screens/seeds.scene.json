@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "seeds",
+  "title": "記事のネタ",
+  "about": "作業の記録から、AI が見つけた記事の題材です。",
+  "needs": [{ "part": "seed-list", "why": "書いてほしい題材を選び、要らない物を外します。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }, { "type": "link", "label": "AI が書いた記事", "go": "articles" }] },
+    { "type": "part", "part": "seed-list" }
+  ]
+}

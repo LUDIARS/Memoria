@@ -4,10 +4,152 @@
  "name": "memoria",
  "contract": "mm-front/1",
  "operations": {
+  "diary-note.make-range": {
+   "level": "write",
+   "about": "期間の中の、まだ AI 記事の無い日を、古い順に全部作る",
+   "input": {"type":"object","additionalProperties":false,"properties":{"from":{"type":"string","maxLength":10},"to":{"type":"string","maxLength":10}},"required":["from","to"]}
+  },
+  "diary.calendar": {"level":"read","about":"ひと月の全部の日と週の、日記と週報の様子","input":{"type":"object","additionalProperties":false,"properties":{"month":{"type":"string","maxLength":7}}}},
+  "diary.movement": {"level":"read","about":"この日に歩いた時間、乗り物、滞在の長さ","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
   "dict-links.list": {"level":"read","about":"つながっている記録の名前と、元のページ","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
   "log-app-times.list": {"level":"read","about":"アプリごとと、種類ごとの、使った時間 (分)","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
   "log-days.show": {"level":"read","about":"ログで見る日の前後と、選べる日","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
   "log-research.list": {"level":"read","about":"Gemini の Web 版で調べた答えの控え","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "meal-additions.list": {"level":"read","about":"1 件の食事に追加した物と、足したカロリー","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "meals.of-day": {"level":"read","about":"1 日の食事の記録","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}},"required":["date"]}},
+  "news.rising-words": {"level":"read","about":"Google トレンドの記事の、検索の数と関連の記事","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "release.config-save": {
+   "level": "write",
+   "about": "巡回するかと、時刻と、版の数を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"enabled":{"type":"boolean"},"refreshHour":{"type":"integer"},"versionsPerSource":{"type":"integer"}},
+    "required": ["enabled","refreshHour","versionsPerSource"]
+   }
+  },
+  "release.source-add": {
+   "level": "write",
+   "about": "見張るサイトを足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {"type":"string","maxLength":80},
+     "kind": {"type":"string","enum":["github_releases","github_tags","rss","html"]},
+     "url": {"type":"string","maxLength":2000},
+     "notesUrlTemplate": {"type":["string","null"]},
+     "includePattern": {"type":["string","null"]},
+     "enabled": {"type":"boolean"}
+    },
+    "required": ["name","kind","url","enabled"]
+   }
+  },
+  "release.source-remove": {"level":"human","about":"見張るサイトから外す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","maxLength":80}},"required":["id"]}},
+  "release.source-save": {
+   "level": "write",
+   "about": "見張るサイト 1 つの設定を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"string","maxLength":80},
+     "name": {"type":"string","maxLength":80},
+     "kind": {"type":"string","enum":["github_releases","github_tags","rss","html"]},
+     "url": {"type":"string","maxLength":2000},
+     "notesUrlTemplate": {"type":["string","null"]},
+     "includePattern": {"type":["string","null"]},
+     "enabled": {"type":"boolean"}
+    },
+    "required": ["id","name","kind","url","enabled"]
+   }
+  },
+  "setting-models.list": {"level":"read","about":"仕事ごとの、今の AI とモデル","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "setting-rules.add": {
+   "level": "write",
+   "about": "帰宅と出発の知らせを足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {"type":"string","maxLength":80},
+     "enabled": {"type":"boolean"},
+     "event": {"type":"string","enum":["approach","arrive","depart"]},
+     "message": {"type":"string","maxLength":200},
+     "includeTasks": {"type":"boolean"},
+     "categories": {"type":"string"},
+     "deadline": {"type":"string","enum":["all","due_today_or_overdue"]},
+     "sendWhenEmpty": {"type":"boolean"},
+     "line": {"type":"boolean"},
+     "discord": {"type":"boolean"},
+     "channel": {"type":"string"}
+    },
+    "required": ["name","enabled","event","includeTasks","deadline","sendWhenEmpty","line","discord"]
+   }
+  },
+  "setting-rules.get": {"level":"read","about":"帰宅と出発の知らせ 1 つを、欄ごとに","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "setting-rules.remove": {"level":"human","about":"帰宅と出発の知らせを消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "setting-rules.save": {
+   "level": "write",
+   "about": "帰宅と出発の知らせを直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"string"},
+     "name": {"type":"string","maxLength":80},
+     "enabled": {"type":"boolean"},
+     "event": {"type":"string","enum":["approach","arrive","depart"]},
+     "message": {"type":"string","maxLength":200},
+     "includeTasks": {"type":"boolean"},
+     "categories": {"type":"string"},
+     "deadline": {"type":"string","enum":["all","due_today_or_overdue"]},
+     "sendWhenEmpty": {"type":"boolean"},
+     "line": {"type":"boolean"},
+     "discord": {"type":"boolean"},
+     "channel": {"type":"string"}
+    },
+    "required": ["id","name","enabled","event","includeTasks","deadline","sendWhenEmpty","line","discord"]
+   }
+  },
+  "shopping-shops.add": {
+   "level": "write",
+   "about": "見に行く店を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {"type":"string","maxLength":80},
+     "kind": {"type":"string","enum":["flyer","online","sale"]},
+     "pageUrl": {"type":"string","maxLength":2000},
+     "searchUrlTemplate": {"type":["string","null"]},
+     "shippingMode": {"type":"string","enum":["page","free","in_store","flat"]},
+     "flatShippingYen": {"type":["integer","null"]},
+     "enabled": {"type":"boolean"}
+    },
+    "required": ["name","kind","pageUrl","shippingMode","enabled"]
+   }
+  },
+  "shopping-shops.remove": {"level":"human","about":"見に行く店から外す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "shopping-shops.save": {
+   "level": "write",
+   "about": "見に行く店を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"string"},
+     "name": {"type":"string","maxLength":80},
+     "kind": {"type":"string","enum":["flyer","online","sale"]},
+     "pageUrl": {"type":"string","maxLength":2000},
+     "searchUrlTemplate": {"type":["string","null"]},
+     "shippingMode": {"type":"string","enum":["page","free","in_store","flat"]},
+     "flatShippingYen": {"type":["integer","null"]},
+     "enabled": {"type":"boolean"}
+    },
+    "required": ["id","name","kind","pageUrl","shippingMode","enabled"]
+   }
+  },
   "tasks.move-due": {
    "level": "write",
    "about": "期日を、今日・明日・今週の土曜の終わりにする",

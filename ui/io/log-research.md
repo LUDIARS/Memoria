@@ -35,7 +35,7 @@ Gemini の Web 版の答えを貼って残し、後から読みます。
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
@@ -61,7 +61,7 @@ Gemini の Web 版で調べた答えの控え。段は `read`。使うパーツ:
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。
 
@@ -83,7 +83,7 @@ date を省いた時は、画面の口が Memoria を動かしている PC の�
 
 断り:
 
-- `content required`: 答えを貼り付けてください。
+- `content required`: 調べた答えを貼り付けてください。
 
 画面の口が source を gemini-web、role を assistant にし、題と URL を metadata に入れる。その後に /api/activity/event へ、その日の活動としても残す (そちらが断られても、失敗にしない)。
 

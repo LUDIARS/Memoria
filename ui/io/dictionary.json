@@ -13,9 +13,9 @@
   {
    "op": "dict.list",
    "level": "read",
-   "about": "自分用の用語辞書",
+   "about": "自分用の用語辞書。言葉で絞れる",
    "route": "GET /api/dictionary",
-   "input": {"q":{"type":"string","required":false,"from":["{$state.q}"]}},
+   "input": {"q":{"type":"string","maxLength":4000,"required":false,"from":["{$state.q}"]}},
    "output": {
     "items[].definition": {"type":["string","null"],"text":"文字 (空あり)","required":false},
     "items[].id": {"type":"integer","text":"整数","required":true},
@@ -25,8 +25,8 @@
     "items[].updated_at": {"type":"string","text":"文字","required":true}
    },
    "empty": ["当てはまる単語はありません。"],
-   "errors": {},
-   "note": "全部が 1 度に返る。直した日時の新しい順。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "q は、単語、説明、メモのどれかに含む物で絞る。全部が 1 度に返る。直した日時の新しい順。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
    "parts": ["dict-list"]
   },
   {
@@ -37,7 +37,7 @@
    "input": {},
    "output": {"items[].word":{"type":"string","text":"文字","required":true}},
    "empty": ["ありません。"],
-   "errors": {},
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "parts": ["dict-hidden-words"]
   }
  ],
@@ -47,10 +47,10 @@
    "level": "write",
    "about": "単語を足す",
    "route": "POST /api/dictionary",
-   "input": {"term":{"type":"string","required":true,"from":["入力欄「新しい単語」"]}},
+   "input": {"term":{"type":"string","maxLength":4000,"required":true,"from":["入力欄「新しい単語」"]}},
    "confirm": false,
    "output": {"existed":{"type":"boolean","text":"真偽","required":true},"id":{"type":"integer","text":"整数","required":true}},
-   "errors": {"term required":"単語を書いてください。"},
+   "errors": {"term required":"単語を書いてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "note": "同じ単語がもうあれば、その番号が返る。",
    "parts": ["dict-add"]
   },
@@ -62,7 +62,7 @@
    "input": {"word":{"type":"string","required":true,"from":["{word}"]}},
    "confirm": false,
    "output": {},
-   "errors": {"word is not a valid URI component":"この語は、読めない形で届きました。"},
+   "errors": {"word is not a valid URI component":"この語は読めない形で届きました。画面を開き直してください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "note": "口は番地の語をもう一度戻して読む。画面の口は、2 回包んで渡す。",
    "parts": ["dict-hidden-words"]
   }

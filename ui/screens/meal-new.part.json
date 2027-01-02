@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-new",
+  "title": "写真なしで食事を記録する",
+  "emits": {"added": ["id"]},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "description", "label": "食べた物", "input": "textarea", "required": true, "hint": "例: カレーライスとサラダ"},
+        {"name": "eaten_at", "label": "食べた時刻", "input": "datetime", "hint": "空なら、今にします。"},
+        {"name": "calories", "label": "カロリー (kcal)", "input": "number", "hint": "空なら、AI が推定します。"},
+        {"name": "lat", "label": "場所の緯度", "input": "number", "hint": "緯度と経度は、両方とも入れます。空なら、GPS の記録から入れます。"},
+        {"name": "lon", "label": "場所の経度", "input": "number"},
+        {"name": "user_note", "label": "メモ", "input": "textarea"}
+      ],
+      "submit": {"label": "登録する", "op": "meals.add-by-hand", "look": "main", "done": "登録しました。", "emit": {"event": "added", "with": {"id": "{$result.meal.id}"}}}
+    }
+  ]
+}

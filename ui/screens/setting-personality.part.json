@@ -1,0 +1,57 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-personality",
+  "title": "性格の傾向を外のサービスへ渡す設定",
+  "reads": {"now": {"op": "setting-personality.get"}},
+  "body": [
+    {"type": "text", "value": "タスク、日記、活動の記録から計算した 5 つの数を、Voluptas のゲームの好みの診断へ渡します。題名や本文は渡しません。", "tone": "soft"},
+    {"type": "text", "value": "渡せるようにしてあります。", "tone": "good", "when": {"path": "$reads.now.enabled", "is": true}},
+    {"type": "text", "value": "渡していません。", "when": {"path": "$reads.now.enabled", "is": false}},
+    {
+      "type": "action",
+      "label": "渡すのをやめる",
+      "op": "setting-personality.switch",
+      "input": {"enabled": false},
+      "confirm": "性格の傾向を渡すのをやめます。Voluptas からは読めなくなります。",
+      "done": "やめました。",
+      "screen": "/ui/settings/api",
+      "when": {"path": "$reads.now.enabled", "is": true}
+    },
+    {
+      "type": "action",
+      "label": "渡せるようにする",
+      "op": "setting-personality.switch",
+      "input": {"enabled": true},
+      "confirm": "記録から計算した性格の傾向 (5 つの数) を、鍵を持つ Voluptas が読めるようにします。",
+      "done": "渡せるようにしました。",
+      "screen": "/ui/settings/api",
+      "when": {"path": "$reads.now.enabled", "is": false}
+    },
+    {
+      "type": "section",
+      "title": "渡すための鍵",
+      "body": [
+        {"type": "text", "value": "{$reads.now.issuedAt|date} に作り、{$reads.now.expiresAt|date} まで使えます。", "when": {"path": "$reads.now.hasToken", "is": true}},
+        {"type": "text", "value": "鍵はまだありません。", "tone": "warn", "when": {"path": "$reads.now.hasToken", "is": false}},
+        {
+          "type": "row",
+          "body": [
+            {"type": "link", "label": "鍵を作る (今の画面)", "screen": "/ui/settings/api"},
+            {
+              "type": "action",
+              "label": "鍵を使えなくする",
+              "op": "setting-personality.revoke",
+              "look": "danger",
+              "confirm": "{$reads.now.issuedAt|date} に作った鍵を使えなくします。Voluptas は、新しい鍵を入れるまで読めません。",
+              "done": "使えなくしました。",
+              "screen": "/ui/settings/api",
+              "when": {"path": "$reads.now.hasToken", "is": true}
+            }
+          ]
+        }
+      ],
+      "when": {"path": "$reads.now.enabled", "is": true}
+    }
+  ]
+}

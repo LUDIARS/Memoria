@@ -22,7 +22,7 @@
 
 | 渡す物 | 型 | 必須 | 中身 |
 |---|---|---|---|
-| `term` | 文字 | 必須 | `{$props.word}` |
+| `term` | 文字、4000 文字まで | 必須 | `{$props.word}` |
 
 | 受け取って使う欄 | 型 | 必ずあるか |
 |---|---|---|
@@ -31,19 +31,20 @@
 断り:
 
 - `term required`: 単語を書いてください。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
 同じ単語がもうあれば、その番号が返る。
 
-### `dict.add-from-cloud`
+### `dict.add-from-source`
 
-単語を、出どころのワードクラウドとつないで足す。段は `write`。使うパーツ: `dict-word`
+単語を足して、出どころの記録とつなぐ。段は `write`。使うパーツ: `dict-word`
 
 今の口: `POST /api/dictionary/upsert-from-source`
 
 | 渡す物 | 型 | 必須 | 中身 |
 |---|---|---|---|
-| `term` | 文字 | 必須 | `{$props.word}` |
-| `source_kind` | `cloud` | 必須 | `cloud` |
+| `term` | 文字、4000 文字まで | 必須 | `{$props.word}` |
+| `source_kind` | `dig` `cloud` `bookmark` | 必須 | `cloud` |
 | `source_id` | 整数 | 必須 | `{$props.cloud\|num}` |
 
 | 受け取って使う欄 | 型 | 必ずあるか |
@@ -53,10 +54,11 @@
 断り:
 
 - `term required`: 単語を書いてください。
-- `source_kind required`: つながりの種類がありません。
-- `source_id required`: つながりの相手がありません。
+- `source_kind required`: つなぐ記録を選び直してください。
+- `source_id required`: つなぐ記録を選び直してください。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
-もうある単語の説明とメモは変えず、つなぐだけになる。
+もうある単語では、渡した説明とメモだけが書き換わる。渡さなければ、つなぐだけになる。
 
 ### `dict-hidden-words.add`
 
@@ -72,8 +74,9 @@
 
 断り:
 
-- `word required`: 語がありません。
+- `word required`: 語を書いてください。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
 ## 移る先
 
-`#dictionary`、`/ui/dig?word={$props.word}&source={$props.source}`
+`#dictionary`、`#digs`

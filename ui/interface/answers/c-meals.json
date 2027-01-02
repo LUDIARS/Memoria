@@ -1,0 +1,274 @@
+{
+  "meals.list": {
+    "level": "read",
+    "about": "食事の記録。新しく食べた順",
+    "route": "GET /api/meals",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"from?": "text", "to?": "text", "limit?": "integer", "offset?": "integer"},
+    "output": {
+      "meals": [
+        {
+          "id": "integer",
+          "photo_path": "text",
+          "eaten_at": "iso",
+          "eaten_at_source": "=manual|exif|post",
+          "lat?": "number?",
+          "lon?": "number?",
+          "location_label?": "text?",
+          "location_source?": "text?",
+          "description?": "text?",
+          "calories?": "integer?",
+          "items_json?": "text?",
+          "nutrients_json?": "text?",
+          "ai_status": "=pending|done|error",
+          "ai_error?": "text?",
+          "user_note?": "text?",
+          "user_corrected_description?": "text?",
+          "user_corrected_calories?": "integer?",
+          "additions_json?": "text?",
+          "created_at": "text",
+          "updated_at": "text"
+        }
+      ],
+      "total": "integer"
+    },
+    "note": "食事を表示しない設定の時は、空の並びと 0 件を返す。limit は 500 まで。from と to は、記録と同じ形の時刻の文字と、そのまま比べる。additions_json は JSON の文字のまま。"
+  },
+  "meals.get": {
+    "level": "read",
+    "about": "食事 1 件",
+    "route": "GET /api/meals/{id}",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["meals are hidden", "not found"]
+  },
+  "meals.add-by-hand": {
+    "level": "write",
+    "about": "写真なしで食事を記録する",
+    "route": "POST /api/meals/manual",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"description": "text", "eaten_at?": "iso", "lat?": "number", "lon?": "number", "calories?": "number", "user_note?": "text"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["meals are disabled", "json body required", "description (string) required"],
+    "note": "カロリーを書かず、自動の推定を入れてあれば、後から AI が入れる。時刻を書かなければ今。場所を書かなければ GPS の記録から入れる。"
+  },
+  "meals.edit": {
+    "level": "write",
+    "about": "食事の記録を直す",
+    "route": "PATCH /api/meals/{id}",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"id": "integer", "user_corrected_description?": "text", "user_corrected_calories?": "number?", "eaten_at?": "iso", "lat?": "number?", "lon?": "number?", "user_note?": "text"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["meals are disabled", "not found", "json body required"],
+    "note": "書いた欄だけを直す。内容を変え、同じ時にカロリーを空にすると、AI が推定し直す。緯度と経度は、両方とも数か、両方とも空の時だけ効く。"
+  },
+  "meals.reanalyze": {
+    "level": "write",
+    "about": "写真か名前から、AI がもう一度調べる",
+    "route": "POST /api/meals/{id}/reanalyze",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      },
+      "queued": "flag"
+    },
+    "errors": ["meals are disabled", "not found"]
+  },
+  "meals.remove": {
+    "level": "human",
+    "about": "食事の記録と写真を消す",
+    "route": "DELETE /api/meals/{id}",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "errors": ["meals are disabled", "not found"]
+  },
+  "meal-additions.add": {
+    "level": "write",
+    "about": "追加で食べた物を足す",
+    "route": "POST /api/meals/{id}/additions",
+    "at": "native/server/src/meals/routes.cpp",
+    "input": {"id": "integer", "name": "text:200", "calories?": "number", "added_at?": "iso"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["meals are disabled", "not found", "json body required", "name (string) required", "name too long (max 200)"]
+  },
+  "meal-additions.edit": {
+    "level": "write",
+    "about": "追加で食べた物を直す",
+    "route": "PATCH /api/meals/{id}/additions/{idx}",
+    "at": "native/server/src/meals/additions.cpp",
+    "input": {"id": "integer", "idx": "integer", "name?": "text:200", "calories?": "number?"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["meals are disabled", "not found", "index out of range", "json body required"],
+    "note": "番号は並びの位置 (0 から)。前の物が消えると、後ろの番号が 1 つずつ詰まる。"
+  },
+  "meal-additions.remove": {
+    "level": "human",
+    "about": "追加で食べた物を消す",
+    "route": "DELETE /api/meals/{id}/additions/{idx}",
+    "at": "native/server/src/meals/additions.cpp",
+    "input": {"id": "integer", "idx": "integer"},
+    "output": {
+      "meal": {
+        "id": "integer",
+        "photo_path": "text",
+        "eaten_at": "iso",
+        "eaten_at_source": "=manual|exif|post",
+        "lat?": "number?",
+        "lon?": "number?",
+        "location_label?": "text?",
+        "location_source?": "text?",
+        "description?": "text?",
+        "calories?": "integer?",
+        "items_json?": "text?",
+        "nutrients_json?": "text?",
+        "ai_status": "=pending|done|error",
+        "ai_error?": "text?",
+        "user_note?": "text?",
+        "user_corrected_description?": "text?",
+        "user_corrected_calories?": "integer?",
+        "additions_json?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["meals are disabled", "not found", "index out of range"]
+  }
+}

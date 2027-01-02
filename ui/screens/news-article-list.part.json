@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-article-list",
+  "title": "記事の一覧",
+  "about": "sort は score (点の高い順) か published (新しい順)。starred に 1 を渡すと、スターを付けた物だけにする。",
+  "props": { "sort": { "type": "text" }, "starred": { "type": "text", "default": "" }, "nothing": { "type": "text" } },
+  "state": { "offset": "0" },
+  "reads": { "news": { "op": "news.articles", "input": { "sort": "{$props.sort}", "starred": "{$props.starred}", "limit": 60, "offset": "{$state.offset|num}" } } },
+  "words": { "kind": { "rss": "RSS", "hatena": "はてブ", "google_trends": "トレンド" }, "status": { "pending": "採点待ち", "error": "採点に失敗", "skip": "採点していない", "done": "" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.news.items",
+      "key": "id",
+      "title": "{title}",
+      "empty": [{ "when": { "path": "$state.offset", "is": "0" }, "value": "{$props.nothing}" }, "ここから先に、記事はありません。"],
+      "badges": [
+        { "value": "点 {ai_score|number}", "tone": "accent", "when": { "path": "ai_score", "empty": false } },
+        { "value": "{ai_status|words:status}", "tone": "soft", "when": { "path": "ai_status", "in": ["pending", "error"] } },
+        { "value": "{ai_matched}", "tone": "good", "when": { "path": "ai_matched", "empty": false } },
+        { "value": "スター", "tone": "warn", "when": { "path": "starred", "is": 1 } },
+        { "value": "既読", "tone": "soft", "when": { "path": "read_at", "empty": false } }
+      ],
+      "lines": [{ "value": "{feed_kind|words:kind}・{feed_title}・{published_at|datetime|or:日時なし}", "tone": "soft" }, { "value": "{url}", "tone": "soft" }],
+      "body": [{ "type": "part", "part": "news-article", "with": { "article": "{$item}" } }]
+    },
+    {
+      "type": "filter",
+      "state": "offset",
+      "label": "出す所",
+      "as": "select",
+      "options": [
+        { "value": "0", "label": "1 件目から" },
+        { "value": "60", "label": "61 件目から" },
+        { "value": "120", "label": "121 件目から" },
+        { "value": "180", "label": "181 件目から" },
+        { "value": "240", "label": "241 件目から" },
+        { "value": "300", "label": "301 件目から" },
+        { "value": "360", "label": "361 件目から" },
+        { "value": "420", "label": "421 件目から" }
+      ]
+    },
+    { "type": "text", "value": "点は 0 から 1 で、1 に近いほど、あなたの興味のテーマに合っています。60 件ずつ出します。", "tone": "soft" }
+  ]
+}

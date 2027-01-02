@@ -1,0 +1,106 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "news-interests",
+ "title": "興味のテーマ",
+ "about": "AI が記事を採点する時の、あなたの好みです。",
+ "address": "#news-interests",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"news-interest-add","why":"見たい記事を言葉で伝えます。"},{"part":"news-interest-list","why":"いま何を好みとして採点しているかを確かめます。"}],
+ "parts": ["news-interest-add","news-interest-list","news-refresh"],
+ "reads": [
+  {
+   "op": "news-interests.list",
+   "level": "read",
+   "about": "採点に使う興味のテーマ",
+   "route": "GET /api/rss/interests",
+   "input": {},
+   "output": {
+    "items[].enabled": {"type":"integer","text":"整数","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].label": {"type":"string","text":"文字","required":true},
+    "items[].prompt": {"type":"string","text":"文字","required":true},
+    "items[].weight": {"type":"number","text":"数","required":true}
+   },
+   "empty": ["興味のテーマがまだありません。足すと、AI が記事をあなたの好みで採点します。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-interest-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "news.refresh-all",
+   "level": "write",
+   "about": "全部のフィードを今すぐ取りに行く",
+   "route": "POST /api/rss/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "feeds": {"type":"integer","text":"整数","required":true},
+    "newArticles": {"type":"integer","text":"整数","required":true},
+    "scored": {"type":"integer","text":"整数","required":true},
+    "skipped": {"type":"boolean","text":"真偽","required":false}
+   },
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "ほかの取得が動いている時は、断らずに skipped が真で返る。",
+   "parts": ["news-refresh"]
+  },
+  {
+   "op": "news-interests.add",
+   "level": "write",
+   "about": "興味のテーマを足す",
+   "route": "POST /api/rss/interests",
+   "input": {
+    "label": {"type":"string","maxLength":80,"required":true,"from":["入力欄「テーマの名前」"]},
+    "prompt": {"type":"string","maxLength":1000,"required":true,"from":["入力欄「どんな記事を見たいか」"]},
+    "weight": {"type":"number","required":false,"from":["入力欄「重み」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"label and prompt required":"テーマの名前と、どんな記事を見たいかを書いてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "weight の幅 (0 から 2) は、今の画面の入力欄だけが見ていて、口は見ていない。",
+   "parts": ["news-interest-add"]
+  },
+  {
+   "op": "news-interests.switch",
+   "level": "write",
+   "about": "興味のテーマを休ませる、また使う",
+   "route": "PATCH /api/rss/interests/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]},"enabled":{"type":"boolean","required":true,"from":["false","true"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "無い番号でも、行えたと答える。",
+   "parts": ["news-interest-list"]
+  },
+  {
+   "op": "news-interests.remove",
+   "level": "human",
+   "about": "興味のテーマを消す",
+   "route": "DELETE /api/rss/interests/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-interest-list"]
+  },
+  {
+   "op": "news.rescore",
+   "level": "write",
+   "about": "全部の記事を、裏で採点し直す",
+   "route": "POST /api/rss/rescore",
+   "input": {},
+   "confirm": true,
+   "output": {},
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "1 回で採点するのは 200 件まで。残りは、次の取得の時に採点される。前に採点に失敗した記事 (ai_status が error) は入らない。古い点は、採点し直すまで残る。",
+   "parts": ["news-interest-list"]
+  }
+ ],
+ "links": ["#hub-news"]
+}

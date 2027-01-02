@@ -1,0 +1,21 @@
+{
+  "trend-topic.summary": {
+    "level": "read",
+    "about": "Tendentia が集めたトレンドの、ジャンルごとの注目",
+    "route": "GET /api/tendentia/summary",
+    "at": "native/server/src/tendentia/routes.cpp",
+    "input": {},
+    "output": {
+      "available": "flag",
+      "openUrl": "text?",
+      "reason?": "text",
+      "summary?": {
+        "lastCrawledAt": "text?",
+        "crossHits": [{ "title": "text", "sourceNames": ["text"] }],
+        "genres": [{ "genre": "text", "label": "text", "highlights": [{ "title": "text", "url": "text?", "sourceName": "text", "rank": "number", "reasons": ["text"] }] }]
+      }
+    },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "Tendentia につながらない時も 200 で、available が偽になり、reason に理由の文が入る。reasons は cross、new、up のほかの語も、そのまま通る。"
+  }
+}

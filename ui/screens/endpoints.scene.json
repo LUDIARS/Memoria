@@ -7,7 +7,7 @@
   "needs": [{ "part": "endpoint-list", "why": "自分で「知っている」とした宛先を見直すためです。" }],
   "body": [
     { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
-    { "type": "section", "title": "自分で登録した宛先", "body": [{ "type": "part", "part": "endpoint-list" }] },
+    { "type": "section", "title": "自分で登録した宛先", "body": [{ "type": "part", "part": "endpoint-list", "on": { "traffic": { "go": "packets" } } }] },
     { "type": "fold", "title": "はじめから入っている辞書", "body": [{ "type": "part", "part": "endpoint-known" }] }
   ]
 }

@@ -1,0 +1,81 @@
+{
+  "release.digest": {
+    "level": "read",
+    "about": "見張っているサイトの新しい版のまとめ",
+    "route": "GET /api/release-watch/digest",
+    "at": "native/server/src/release_watch/routes.cpp",
+    "input": {},
+    "output": {
+      "digest": {
+        "?": true,
+        "date": "text?",
+        "generatedAt": "iso",
+        "sources": [
+          {
+            "sourceId": "text",
+            "sourceName": "text",
+            "sourceKind": "=github_releases|github_tags|rss|html",
+            "url": "text",
+            "entries": [{ "version": "text", "url": "text", "publishedAt": "text?", "summaryJa": "text", "summarizedAt": "iso" }],
+            "fetchedAt": "iso",
+            "error": "text?"
+          }
+        ]
+      },
+      "busy": "flag"
+    },
+    "errors": ["same-machine access required"],
+    "note": "date は、全部のサイトを巡回し終えた日。1 つのサイトだけの更新では変わらない。"
+  },
+  "release.refresh": {
+    "level": "write",
+    "about": "見張っているサイトを今すぐ巡回する",
+    "route": "POST /api/release-watch/refresh",
+    "at": "native/server/src/release_watch/routes.cpp",
+    "input": { "source?": "text:80" },
+    "output": {
+      "digest": {
+        "date": "text?",
+        "generatedAt": "iso",
+        "sources": [
+          {
+            "sourceId": "text",
+            "sourceName": "text",
+            "sourceKind": "=github_releases|github_tags|rss|html",
+            "url": "text",
+            "entries": [{ "version": "text", "url": "text", "publishedAt": "text?", "summaryJa": "text", "summarizedAt": "iso" }],
+            "fetchedAt": "iso",
+            "error": "text?"
+          }
+        ]
+      }
+    },
+    "errors": ["unknown source", "release crawl already running", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "source は ?source= で渡す。省くと全部。巡回し終えてから返る。"
+  },
+  "release.config": {
+    "level": "read",
+    "about": "巡回の設定と、見張るサイト",
+    "route": "GET /api/release-watch/config",
+    "at": "native/server/src/release_watch/routes.cpp",
+    "input": {},
+    "output": {
+      "defaultsVersion": "integer",
+      "enabled": "flag",
+      "refreshHour": "integer",
+      "versionsPerSource": "integer",
+      "sources": [
+        {
+          "id": "text",
+          "name": "text",
+          "kind": "=github_releases|github_tags|rss|html",
+          "url": "text",
+          "notesUrlTemplate": "text?",
+          "includePattern": "text?",
+          "enabled": "flag"
+        }
+      ]
+    },
+    "errors": ["same-machine access required"]
+  }
+}

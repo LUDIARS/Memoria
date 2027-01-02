@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-profile",
+  "title": "プロフィール",
+  "needs": [{"part": "setting-body", "why": "日記で、食べすぎや不足が分かるようにします。"}, {"part": "setting-diary-memo", "why": "自分の事情に合った日記にします。"}],
+  "body": [
+    {"type": "section", "title": "からだの値", "body": [{"type": "part", "part": "setting-body"}]},
+    {"type": "section", "title": "日記にいつも添えるメモ", "body": [{"type": "part", "part": "setting-diary-memo"}]},
+    {"type": "section", "title": "移動中とみなす速さ", "body": [{"type": "part", "part": "setting-speed"}]}
+  ]
+}

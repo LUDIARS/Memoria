@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-projects",
+  "title": "プロジェクトごとの数",
+  "props": { "from": { "type": "text", "default": "" }, "to": { "type": "text", "default": "" } },
+  "reads": { "usage": { "op": "llm.usage", "input": { "from": "{$props.from}", "to": "{$props.to}" } } },
+  "body": [
+    {
+      "type": "table",
+      "from": "$reads.usage.period.by_project",
+      "key": "project_key",
+      "columns": [
+        { "label": "プロジェクト", "value": "{project_name|or:分からない}" },
+        { "label": "費用の目安", "value": "$ {cost_usd|number}" },
+        { "label": "トークン", "value": "{total_tokens|number}" },
+        { "label": "会話", "value": "{sessions|number}" },
+        { "label": "応答", "value": "{responses|number}" },
+        { "label": "料金の分からない応答", "value": "{unpriced_responses|number}" },
+        {
+          "label": "分かった手がかり",
+          "value": [
+            { "when": { "path": "attribution_sources", "empty": true }, "value": "なし" },
+            { "when": { "path": "attribution_sources", "has": "declared-project" }, "value": "指示に書いてあった作業の対象" },
+            "作業したフォルダ"
+          ]
+        }
+      ],
+      "empty": "この期間の記録はありません。"
+    },
+    { "type": "text", "value": "途中で対象が変わった会話は、応答ごとに分けます。会話の数を足すと、全体より多くなります。", "tone": "soft" }
+  ]
+}

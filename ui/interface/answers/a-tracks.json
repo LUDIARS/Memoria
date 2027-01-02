@@ -58,23 +58,6 @@
     "input": { "limit?": "integer" },
     "output": { "days": [{ "day": "text", "points": "integer", "first_at": "text", "last_at": "text" }] }
   },
-  "track-drawing.show": {
-    "level": "read",
-    "about": "軌跡の描き方",
-    "route": "GET /api/tracks/settings",
-    "at": "native/server/src/locations/routes.cpp",
-    "input": {},
-    "output": { "decimate_meters": "number", "show_polyline": "flag" }
-  },
-  "track-rules.show": {
-    "level": "read",
-    "about": "軌跡を見せるか",
-    "route": "GET /api/privacy/settings",
-    "at": "native/server/src/settings/routes.cpp",
-    "input": {},
-    "output": { "settings": { "tracks_visible": "flag" } },
-    "note": "答えには設定の全部が入る。画面の口は、この 1 つだけを渡す。"
-  },
   "track-stays.list": {
     "level": "read",
     "about": "登録した作業場所に、1 時間以上いた記録",
@@ -87,16 +70,20 @@
         {
           "workplace_id": "integer",
           "workplace_name": "text",
+          "workplace_address": "text",
           "started_at": "text",
           "ended_at": "text",
           "duration_min": "number",
+          "points_count": "integer",
           "is_home": "flag",
-          "is_working": "flag"
+          "is_working": "flag",
+          "activity_counts": { "*": "integer" }
         }
-      ]
+      ],
+      "tallies?": { "home_minutes": "number", "workplace_minutes": "number", "by_workplace": { "*": "number" } }
     },
-    "errors": ["date=YYYY-MM-DD required"],
-    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。"
+    "errors": ["date=YYYY-MM-DD required", "same-machine access required"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。1 時間より短い滞在は items に入らず、tallies にだけ入る。GPS の無い日は tallies が付かない。"
   },
   "track-source.show": {
     "level": "read",

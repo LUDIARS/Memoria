@@ -1,0 +1,51 @@
+{
+  "goals.evaluations": {
+    "level": "read",
+    "about": "毎朝 7 時に残した、目標の進み具合",
+    "route": "GET /api/goal-evals",
+    "at": "native/server/src/goals/evaluations.cpp",
+    "input": {"month?": "text:7"},
+    "output": [{"id": "integer", "goal_id": "integer", "date": "text", "status": "=todo|doing|done", "evaluated_at": "text", "goal_title?": "text?"}],
+    "note": "月を渡さなければ今月。今の口は、題名を引くために Actio も読み、Actio が止まっていると中の失敗 (500) になる。"
+  },
+  "goals.public": {
+    "level": "read",
+    "about": "外に見せている目標",
+    "route": "GET /api/public-goals",
+    "at": "native/server/src/roadmap/routes.cpp",
+    "output": {"goals": [{"id": "text", "title": "text", "accent": "text", "summary": "text", "members": [{"repo": "any", "mediumTermTarget": "any"}]}]},
+    "note": "ファイルが無いか、形が違う時は 503 で、理由の文をそのまま返す (ファイルの場所が入るので、語の一覧には書けない)。"
+  },
+  "goals.roadmaps": {
+    "level": "read",
+    "about": "事業ロードマップの進み",
+    "route": "GET /api/roadmaps",
+    "at": "native/server/src/roadmap/routes.cpp",
+    "input": {"month?": "text:7"},
+    "output": {
+      "generated": "text",
+      "root": "text",
+      "month": "text",
+      "calendarMonth": "text",
+      "availableMonths": ["text"],
+      "count": "integer",
+      "lines": [
+        {
+          "repo": "text",
+          "line": {"code?": "any", "title?": "any", "subtitle?": "any", "icon?": "any", "accent?": "any", "visibility?": "any", "status?": "any"},
+          "members": [{"repo?": "any", "role?": "any", "importance?": "any", "completion?": "any", "mediumTermTarget?": "any", "status?": "any", "statusLabel?": "any"}],
+          "memberCount": "integer",
+          "coreCount": "integer",
+          "refMaturity?": "integer?",
+          "currentMonth": {"?": true, "month?": "text", "theme?": "any", "achievement?": "any", "goals?": [{"text?": "any", "metric?": "any", "done?": "any"}]},
+          "goalDone": "integer",
+          "goalTotal": "integer",
+          "contract": {"?": true, "grade?": "any", "summary?": {"violations?": "any"}, "generated?": "any"}
+        }
+      ],
+      "errors": [{"repo": "text", "message": "text"}]
+    },
+    "errors": ["month must be YYYY-MM"],
+    "note": "月を渡さなければ今月。中身はリポのファイルをそのまま返すので、欄の型は決まっていない。置き場が無い時は 503 で、場所の入った文を返す。"
+  }
+}

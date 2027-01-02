@@ -1,0 +1,39 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "meals-day",
+ "title": "日付で食事を探す",
+ "address": "#meals-day",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"meal-day","why":"その日に何を食べたかを見ます。"}],
+ "parts": ["meal-day","meal-day-list"],
+ "reads": [
+  {
+   "op": "meals.of-day",
+   "level": "read",
+   "about": "1 日の食事の記録",
+   "route": "GET /api/meals?date={date}",
+   "planned": {"route":"GET /api/meals?date={date}","why":"今の口は、時刻の文字の範囲で絞る。日付から、その日の始まりと終わりの時刻を作る所は、今の画面のコード (ui/meals/meal_cards.cpp) にだけある。日付を受けて、サーバの時刻の帯で切る口が要る。"},
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "output": {
+    "meals[].additions_json": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].ai_status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "meals[].calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "meals[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].eaten_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "meals[].id": {"type":"integer","text":"整数","required":true},
+    "meals[].location_label": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].user_corrected_calories": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "meals[].user_corrected_description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "meals[].user_note": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["この日の食事の記録はありません。"],
+   "errors": {},
+   "parts": ["meal-day-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#meal","#meals"]
+}

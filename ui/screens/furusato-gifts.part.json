@@ -1,0 +1,10 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-gifts",
+  "title": "記録した返礼品",
+  "about": "年を選んでいない時に今年を出すため、まとめの答えの年を使う。",
+  "props": {"year": {"type": "text", "default": ""}},
+  "reads": {"sum": {"op": "furusato.summary", "input": {"year": "{$props.year|num}"}}},
+  "body": [{"type": "part", "part": "furusato-gift-list", "with": {"year": "{$reads.sum.year}"}}]
+}

@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "recommend",
+  "title": "おすすめ",
+  "about": "直近 1 週間の記録を、分野ごとの AI が調べて、いま役に立つ読み物を選びます。",
+  "needs": [{ "part": "recommend-run", "why": "新しいおすすめを作らせ、いつの物かを確かめます。" }, { "part": "recommend-list", "why": "選ばれた訳を見て、読むか、断るかを決めます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }] },
+    { "type": "part", "part": "recommend-run", "on": { "settings": { "go": "settings-models" } } },
+    { "type": "part", "part": "recommend-list" },
+    { "type": "fold", "title": "参考にならないと断った物", "body": [{ "type": "part", "part": "recommend-refused" }] }
+  ]
+}

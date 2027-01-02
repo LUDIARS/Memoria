@@ -1,0 +1,293 @@
+{
+  "diary.month": {
+    "level": "read",
+    "about": "ひと月の、日記の行がある日",
+    "route": "GET /api/diary",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "month?": "text:7" },
+    "output": {
+      "month": "text",
+      "start": "text",
+      "end": "text",
+      "items": [
+        {
+          "date": "text",
+          "status": "=pending|done|error",
+          "summary": "text?",
+          "notes": "text?",
+          "work_content": "text?",
+          "work_minutes": "integer?",
+          "updated_at": "text"
+        }
+      ]
+    },
+    "errors": ["same-machine access required"],
+    "note": "month が無いか、形が違えば今月。メモだけの日も pending になる (書いている途中の日と見分ける欄が無い)。"
+  },
+  "diary.day": {
+    "level": "read",
+    "about": "1 日の日記と、その日の記録の集計",
+    "route": "GET /api/diary/{date}",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "date": "text:10" },
+    "output": {
+      "date": "text",
+      "status": "=absent|pending|done|error",
+      "summary?": "text?",
+      "work_content?": "text?",
+      "highlights?": "text?",
+      "notes?": "text?",
+      "work_minutes?": "integer?",
+      "error?": "text?",
+      "created_at?": "text",
+      "updated_at?": "text",
+      "github_commits?": {
+        "?": true,
+        "commits?": [{ "repo": "text", "sha": "text", "message": "text", "author": "text", "created_at": "text", "url": "text" }],
+        "errors?": ["text"],
+        "fetched_at?": "iso",
+        "error?": "text"
+      },
+      "live_metrics": {
+        "date": "text",
+        "total_events": "integer",
+        "unique_domains": "integer",
+        "hourly_visits": ["integer"],
+        "active_hours": ["integer"],
+        "first_event_at": "text?",
+        "last_event_at": "text?",
+        "top_domains": [
+          {
+            "domain": "text",
+            "count": "integer",
+            "active_hours": ["integer"],
+            "site_name?": "text?",
+            "description?": "text?",
+            "can_do?": "text?",
+            "kind?": "text?",
+            "catalog_title?": "text?",
+            "domain_private?": "flag"
+          }
+        ],
+        "meals": [
+          {
+            "id": "integer",
+            "eaten_at": "text",
+            "description": "text?",
+            "base_calories": "number?",
+            "addition_calories": "number",
+            "total_calories": "number?",
+            "additions": [{ "name": "text", "calories": "number?", "added_at": "text?" }],
+            "location_label": "text?",
+            "ai_status": "text",
+            "user_note": "text?"
+          }
+        ],
+        "meals_total_calories": "number?",
+        "meals_nutrients": { "?": true, "protein_g": "number", "fat_g": "number", "carbs_g": "number", "fiber_g": "number", "sugar_g": "number", "sodium_mg": "number" },
+        "meals_pfc_label": "text?",
+        "caloric_balance": {
+          "?": true,
+          "profile": { "age": "number", "sex": "=male|female", "weight_kg": "number", "height_cm": "number", "activity_level": "text" },
+          "bmr": "number",
+          "tdee": "number",
+          "walking_kcal": "number",
+          "intake": "number?",
+          "expenditure_total": "number",
+          "diff_vs_target": "number?",
+          "diff_vs_expenditure": "number?"
+        },
+        "activity": { "total": "integer", "kinds": { "*": "integer" }, "hourly": { "*": ["integer"] } }
+      }
+    },
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "日記の無い日も 200 で、status が absent になる。live_metrics には、ブックマーク、ディグ、止まっていた時間、アプリ、ゲーム、GPS の集計も入る (画面は別の口で読むか、使わない)。時刻の欄は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。"
+  },
+  "diary.make": {
+    "level": "write",
+    "about": "この日の日記を AI に書かせる、直させる",
+    "route": "POST /api/diary/{date}/generate",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "date": "text:10", "improve?": "text:4000" },
+    "output": { "queued": "flag", "queue_depth": "integer" },
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "裏で動く。前の文は、書き終えた時に置き換わる。メモは残る。improve の文は、この 1 回だけに効く。"
+  },
+  "diary.save-notes": {
+    "level": "write",
+    "about": "この日のメモを保存する",
+    "route": "PATCH /api/diary/{date}",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "date": "text:10", "notes": "text" },
+    "output": { "date": "text", "status": "=pending|done|error", "notes": "text?" },
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "日記の無い日では、メモだけの行ができる。長さの上限は無い。"
+  },
+  "diary.remove": {
+    "level": "human",
+    "about": "この日の日記を消す",
+    "route": "DELETE /api/diary/{date}",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "date": "text:10" },
+    "output": { "ok": "flag" },
+    "errors": ["same-machine access required"],
+    "note": "メモと、ほかのサービスが書いた節も消える。無い日でも、行えたと答える。"
+  },
+  "diary.sections": {
+    "level": "read",
+    "about": "ほかのサービスがこの日に書いた節",
+    "route": "GET /api/diary/{date}/sections",
+    "at": "native/server/src/diary/section_routes.cpp",
+    "input": { "date": "text:10" },
+    "output": { "date": "text", "items": [{ "date": "text", "source": "text", "title": "text", "markdown": "text", "created_at": "text", "updated_at": "text" }] },
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "時刻の欄は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。"
+  },
+  "diary.section-remove": {
+    "level": "human",
+    "about": "ほかのサービスが書いた節を消す",
+    "route": "DELETE /api/diary/{date}/sections/{source}",
+    "at": "native/server/src/diary/section_routes.cpp",
+    "input": { "date": "text:10", "source": "text:64" },
+    "output": { "ok": "flag" },
+    "errors": ["local_only", "invalid date", "invalid source", "not found", "same-machine access required"]
+  },
+  "diary.weather": {
+    "level": "read",
+    "about": "この日に記録した天気",
+    "route": "GET /api/weather/snapshot/{date}",
+    "at": "native/server/src/weather/forecast_routes.cpp",
+    "input": { "date": "text:10" },
+    "output": { "summary": { "date": "text", "icon": "text", "label": "text", "temp_max": "number?", "temp_min": "number?", "precipitation_sum": "number?" } },
+    "errors": ["invalid date", "no snapshot", "same-machine access required"],
+    "note": "記録の無い日は 404。予報の元の数も返るが、使わない。"
+  },
+  "diary.bookmarks": {
+    "level": "read",
+    "about": "この日に足した、または開き直したブックマーク",
+    "route": "GET /api/diary/{date}/bookmarks",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "date": "text:10", "kind": "=created|accessed", "limit": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "url": "text",
+          "title": "text",
+          "summary?": "text?",
+          "created_at?": "text",
+          "first_accessed_at?": "text",
+          "last_accessed_at?": "text",
+          "access_count?": "integer"
+        }
+      ],
+      "total": "integer",
+      "offset": "integer",
+      "limit": "integer"
+    },
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "limit は 200 まで。created では access_count が、accessed では summary が付かない。"
+  },
+  "diary-week.list": {
+    "level": "read",
+    "about": "ひと月の週報",
+    "route": "GET /api/weekly",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "month?": "text:7" },
+    "output": {
+      "month": "text",
+      "items": [{ "week_start": "text", "week_end": "text", "week_in_month": "integer", "status": "=pending|done|error", "summary": "text?", "updated_at": "text" }]
+    },
+    "errors": ["same-machine access required"],
+    "note": "まだ作っていない週は返らない。月をまたぐ週は、始まりの月にだけ入る。"
+  },
+  "diary-week.show": {
+    "level": "read",
+    "about": "1 週間の週報",
+    "route": "GET /api/weekly/{weekStart}",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "week": "text:10" },
+    "output": {
+      "week_start": "text",
+      "week_end": "text",
+      "month": "text",
+      "week_in_month": "integer",
+      "status": "=absent|pending|done|error",
+      "summary?": "text?",
+      "error?": "text?",
+      "created_at?": "text",
+      "updated_at?": "text",
+      "github_summary?": { "?": true, "repos": [{ "repo": "text", "count": "integer", "samples": [{ "sha": "text", "message": "text" }] }], "total": "integer" }
+    },
+    "errors": ["invalid week_start", "same-machine access required"],
+    "note": "作っていない週も 200 で、status が absent になる。月曜でない日を渡すと、その週の月曜に直して答える。ただし週報がある週では、月曜を渡さないと見つからない。"
+  },
+  "diary-week.make": {
+    "level": "write",
+    "about": "この週の週報を AI に書かせる",
+    "route": "POST /api/weekly/{weekStart}/generate",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "week": "text:10" },
+    "output": { "queued": "flag", "week_start": "text", "week_end": "text" },
+    "errors": ["invalid week_start", "same-machine access required"],
+    "note": "裏で動く。前の文は、書き終えた時に置き換わる。"
+  },
+  "diary-week.remove": {
+    "level": "human",
+    "about": "この週の週報を消す",
+    "route": "DELETE /api/weekly/{weekStart}",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "week": "text:10" },
+    "output": { "ok": "flag" },
+    "errors": ["same-machine access required"],
+    "note": "無い週でも、行えたと答える。"
+  },
+  "diary-note.days": {
+    "level": "read",
+    "about": "日記のある日と、その日から作った AI 記事の数",
+    "route": "GET /api/ai/digest/candidates",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": { "from": "text:10", "to": "text:10" },
+    "output": { "days": [{ "date": "text", "articleCount": "integer" }] },
+    "errors": ["from/to (YYYY-MM-DD) required", "same-machine access required"],
+    "note": "新しい順。"
+  },
+  "diary-note.make": {
+    "level": "write",
+    "about": "この日の作業の記録から、AI 記事とネタを作る",
+    "route": "POST /api/ai/digest/run-now",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": { "date": "text:10" },
+    "output": {
+      "articles": [
+        {
+          "id": "integer",
+          "title": "text",
+          "body_md": "text",
+          "topic_key": "text?",
+          "source_refs": [{ "kind?": "text", "ref?": "text", "repo?": "text?" }],
+          "origin": "=digest|requested",
+          "for_date": "text?",
+          "tags": [{ "category": "text", "value": "text" }],
+          "note_id": "text?",
+          "created_at": "iso"
+        }
+      ],
+      "seeds": [
+        {
+          "id": "integer",
+          "title": "text",
+          "summary": "text?",
+          "angle": "text?",
+          "source_refs": [{ "kind?": "text", "ref?": "text", "repo?": "text?" }],
+          "for_date": "text?",
+          "status": "=pending|requested|done|dismissed",
+          "article_id": "integer?",
+          "created_at": "iso"
+        }
+      ]
+    },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "作り終えてから返る (9 分まで)。日付の形は見ていない。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。"
+  }
+}

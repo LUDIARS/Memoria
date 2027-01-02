@@ -1,0 +1,51 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "transit-search",
+  "title": "経路を調べる",
+  "needs": [{"part": "transit-station-pick", "why": "出発と到着の駅を、打ち間違えずに決めます。"}, {"part": "transit-route", "why": "経路を開き、乗ったらそのまま残します。"}],
+  "state": {"from": "", "to": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "乗車の記録", "go": "transit-rides"}]},
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "出発",
+          "body": [
+            {
+              "type": "part",
+              "part": "transit-station-pick",
+              "with": {"label": "出発", "now": "{$state.from}"},
+              "on": {"pick": {"go": "transit-search", "with": {"from": "{$event.name}", "to": "{$state.to}"}}}
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "到着",
+          "body": [
+            {
+              "type": "part",
+              "part": "transit-station-pick",
+              "with": {"label": "到着", "now": "{$state.to}"},
+              "on": {"pick": {"go": "transit-search", "with": {"from": "{$state.from}", "to": "{$event.name}"}}}
+            }
+          ]
+        }
+      ]
+    },
+    {"type": "text", "value": "出発と到着を選ぶと、経路を開けます。", "tone": "soft", "when": {"any": [{"path": "$state.from", "empty": true}, {"path": "$state.to", "empty": true}]}},
+    {
+      "type": "section",
+      "title": "経路",
+      "body": [
+        {"type": "part", "part": "transit-route", "with": {"start": "{$state.from}", "end": "{$state.to}"}},
+        {"type": "link", "label": "時刻や運賃も入れて記録する", "go": "transit-ride-new", "with": {"from": "{$state.from}", "to": "{$state.to}"}}
+      ],
+      "when": [{"path": "$state.from", "empty": false}, {"path": "$state.to", "empty": false}]
+    }
+  ]
+}

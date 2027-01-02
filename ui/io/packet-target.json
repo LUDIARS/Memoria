@@ -1,0 +1,137 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "packet-target",
+ "title": "通信の相手",
+ "address": "#packet-target",
+ "menu": false,
+ "own": false,
+ "state": {"key":"","side":"out","minutes":""},
+ "needs": [{"part":"packet-target","why":"相手が何かを確かめ、知っている相手として登録します。"}],
+ "parts": ["packet-target","packet-target-view"],
+ "reads": [
+  {
+   "op": "packets.summary",
+   "level": "read",
+   "about": "この PC が、どことどれだけ通信したか",
+   "route": "GET /api/packet-monitor/summary",
+   "input": {"top_n":{"type":"integer","required":false,"from":["200"]},"since_minutes":{"type":"integer","required":false,"from":["{$props.minutes|num}"]}},
+   "output": {
+    "adapters[].adapter": {"type":"string","text":"文字","required":false},
+    "adapters[].adapter_index": {"type":"integer","text":"整数","required":true},
+    "adapters[].alias": {"type":"string","text":"文字","required":false},
+    "adapters[].inbound[].friendly_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "adapters[].inbound[].key": {"type":"string","text":"文字","required":true},
+    "adapters[].inbound[].registered": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].inbound[].remote_name": {"type":"string","text":"文字","required":true},
+    "adapters[].inbound[].remotes": {"type":"array","text":"並び","required":true},
+    "adapters[].inbound[].remotes[].count": {"type":"integer","text":"整数","required":true},
+    "adapters[].inbound[].remotes[].proto": {"type":"string","text":"文字","required":true},
+    "adapters[].inbound[].remotes[].remote_ip": {"type":"string","text":"文字","required":true},
+    "adapters[].inbound[].remotes[].remote_port": {"type":"any","text":"形の決まらない値","required":true},
+    "adapters[].inbound[].total_count": {"type":"integer","text":"整数","required":true},
+    "adapters[].inbound[].unique_ips": {"type":"integer","text":"整数","required":true},
+    "adapters[].outbound[].derived_from_ptr": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].outbound[].friendly_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "adapters[].outbound[].hint": {"type":"string","text":"文字","required":true},
+    "adapters[].outbound[].key": {"type":"string","text":"文字","required":true},
+    "adapters[].outbound[].processes": {"type":"array","text":"並び","required":false},
+    "adapters[].outbound[].processes[].count": {"type":"integer","text":"整数","required":false},
+    "adapters[].outbound[].processes[].name": {"type":"string","text":"文字","required":false},
+    "adapters[].outbound[].registered": {"type":"boolean","text":"真偽","required":true},
+    "adapters[].outbound[].remotes": {"type":"array","text":"並び","required":true},
+    "adapters[].outbound[].remotes[].count": {"type":"integer","text":"整数","required":true},
+    "adapters[].outbound[].remotes[].proto": {"type":"string","text":"文字","required":true},
+    "adapters[].outbound[].remotes[].remote_ip": {"type":"string","text":"文字","required":true},
+    "adapters[].outbound[].remotes[].remote_port": {"type":"any","text":"形の決まらない値","required":true},
+    "adapters[].outbound[].total_count": {"type":"integer","text":"整数","required":true},
+    "adapters[].outbound[].unique_ips": {"type":"integer","text":"整数","required":true},
+    "available": {"type":"boolean","text":"真偽","required":true},
+    "reason": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["この差し込み口では、通信していません。","記録はありません。","分かりません。"],
+   "errors": {},
+   "note": "top_n は 200 まで。since_minutes を渡さなければ、記録の全部を数える。",
+   "parts": ["packet-target"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "endpoints.remove",
+   "level": "human",
+   "about": "登録した宛先を消す",
+   "route": "DELETE /api/packet-monitor/registered/{key}",
+   "input": {"key":{"type":"string","required":true,"from":["{$props.one.key}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "parts": ["packet-target-view"]
+  },
+  {
+   "op": "endpoints.add",
+   "level": "write",
+   "about": "通信の宛先を、知っている相手として登録する",
+   "route": "POST /api/packet-monitor/registered",
+   "input": {"note":{"type":"string","required":false,"from":["入力欄「メモ」","{$result.name}"]},"key":{"type":"string","required":true,"from":["{$props.one.key}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"key is required":"通信の相手が選ばれていません。一覧から開き直してください。"},
+   "parts": ["packet-target-view"]
+  },
+  {
+   "op": "packets.identify-target",
+   "level": "write",
+   "about": "相手が何のサービスかを、AI に聞く",
+   "route": "POST /api/packet-monitor/identify-with-ai",
+   "input": {
+    "target": {"type":"string","required":true,"from":["{$props.one.key}"]},
+    "remotes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {"proto":{"type":"string"},"remote_ip":{"type":"string"},"remote_port":{},"count":{"type":"integer"},"processes":{"type":"array","items":{"type":"string"}}},
+      "required": ["proto","remote_ip","remote_port","count"]
+     },
+     "required": false,
+     "from": ["{$props.one.remotes}"]
+    },
+    "hint": {"type":"string","required":false,"from":["{$props.hint}"]},
+    "ptr": {"type":"string","required":false,"from":["{$props.ptr}"]},
+    "processes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"count":{"type":"integer"}},"required":["name","count"]},"required":false,"from":["{$props.processes}"]}
+   },
+   "confirm": false,
+   "output": {"confidence":{"type":"number","text":"数","required":true},"name":{"type":"string","text":"文字","required":true},"reasoning":{"type":"string","text":"文字","required":true}},
+   "errors": {"target is required":"相手の番地かホスト名を入れてください。"},
+   "note": "画面の口が、processes から名前だけを抜いて、文字の並びで渡す。分からない時は name が Unknown。何も残さない。",
+   "parts": ["packet-target-view"]
+  },
+  {
+   "op": "packets.inspect",
+   "level": "human",
+   "about": "いま流れている通信の中身を、数秒だけ取って見る",
+   "route": "POST /api/packet-monitor/inspect",
+   "input": {
+    "target": {"type":"string","required":true,"from":["入力欄「相手」"]},
+    "max_seconds": {"type":"integer","required":false,"from":["入力欄「取る長さ (秒)」"]},
+    "max_packets": {"type":"integer","required":false,"from":["入力欄「取る数」"]},
+    "adapter_index": {"type":"integer","required":true,"from":["{$props.adapter}"]}
+   },
+   "confirm": true,
+   "output": {
+    "cached": {"type":"boolean","text":"真偽","required":true},
+    "item.error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "item.finished_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "item.packets": {"type":"integer","text":"整数","required":true},
+    "item.target": {"type":"string","text":"文字","required":true},
+    "item.text": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {
+    "target is required": "相手の番地かホスト名を入れてください。",
+    "target must be a valid IPv4 / IPv6 address or RFC 1035 hostname": "相手は、番地かホスト名の形で入れてください。",
+    "adapter_index must be a number": "差し込み口が正しくありません。画面を開き直してください。"
+   },
+   "note": "外の道具 (tshark) を動かす。動かせなかった時も 200 で、理由は item の error にある。見た物は残さない。",
+   "parts": ["packet-target-view"]
+  }
+ ],
+ "links": ["#packets"]
+}

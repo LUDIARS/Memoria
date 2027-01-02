@@ -67,7 +67,7 @@
       }
     },
     "errors": ["not found"],
-    "note": "wordcloud は、でき上がった物だけ。作っている途中の物は bookmark-clouds.show で読む。words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+    "note": "wordcloud は、でき上がった物だけ。作っている途中の物は word-clouds.show で読む。words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
   },
   "bookmarks.add-url": {
     "level": "write",
@@ -147,22 +147,34 @@
     "output": { "id": "integer", "queued": "flag" },
     "errors": ["not found"]
   },
-  "bookmark-clouds.show": {
+  "word-clouds.show": {
     "level": "read",
-    "about": "作っている途中の物も含めた、ワードクラウド 1 つ",
+    "about": "ワードクラウド 1 つ。作っている途中の物も返す",
     "route": "GET /api/wordcloud/{id}",
     "at": "native/server/src/word_clouds/routes.cpp",
     "input": { "id": "integer" },
     "output": {
       "id": "integer",
+      "origin": "=bookmarks|bookmark|dig|merged",
+      "origin_dig_id": "integer?",
+      "origin_bookmark_id": "integer?",
+      "parent_cloud_id": "integer?",
+      "parent_word": "text?",
       "label": "text",
       "status": "=pending|done|error",
-      "error?": "text?",
+      "error": "text?",
       "created_at": "text",
-      "result?": { "summary?": "text?", "words": [{ "word": "text", "weight": "number", "sources": "number", "kept": "flag", "reason": "text" }], "?": true }
+      "result": {
+        "?": true,
+        "summary": "text",
+        "words": [{ "word": "text", "weight": "number", "sources": "number", "kept": "flag", "reason": "text" }],
+        "merged_from?": [{ "id": "integer", "label": "text" }],
+        "base_summary?": "text"
+      },
+      "related_pages": [{ "url": "text", "title": "text", "snippet": "text", "kind": "=bookmark|dig-source" }]
     },
-    "errors": ["not found"],
-    "note": "words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。"
+    "errors": ["not found", "same-machine access required"],
+    "note": "words からは、画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/words/word_list.cpp) が除いている。まとめた物の parent_word には、元のワードクラウドの番号の並びが入る。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
   },
   "bookmarks.copy-to-note": {
     "level": "human",

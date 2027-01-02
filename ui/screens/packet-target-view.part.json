@@ -1,0 +1,123 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "packet-target-view",
+  "title": "通信の相手 1 つの中身と、行える事",
+  "props": {
+    "one": {"type": "object"},
+    "adapter": {"type": "number"},
+    "hint": {"type": "text", "default": ""},
+    "ptr": {"type": "text", "default": ""},
+    "processes": {"type": "list", "default": []}
+  },
+  "body": [
+    {
+      "type": "detail",
+      "rows": [
+        {"label": "サービス", "value": "{$props.one.friendly_name|or:分かりません}"},
+        {"label": "相手", "value": "{$props.one.key}"},
+        {"label": "パケット", "value": "{$props.one.total_count|number}"},
+        {"label": "番地の数", "value": "{$props.one.unique_ips}"}
+      ]
+    },
+    {
+      "type": "section",
+      "title": "知っている相手の登録",
+      "body": [
+        {"type": "text", "value": "登録済みです。", "tone": "good", "when": {"path": "$props.one.registered", "is": true}},
+        {
+          "type": "action",
+          "label": "登録を消す",
+          "op": "endpoints.remove",
+          "input": {"key": "{$props.one.key}"},
+          "look": "danger",
+          "confirm": "「{$props.one.key}」を、知っている相手から消します。書いたメモも消えます。",
+          "done": "登録を消しました。",
+          "screen": "/ui/userapps/packets?open={$props.one.key}",
+          "when": {"path": "$props.one.registered", "is": true}
+        },
+        {
+          "type": "form",
+          "fields": [{"name": "note", "label": "メモ", "input": "text", "hint": "何の通信か"}],
+          "submit": {"label": "知っている相手として登録する", "op": "endpoints.add", "input": {"key": "{$props.one.key}"}, "look": "main", "done": "登録しました。"},
+          "when": {"path": "$props.one.registered", "is": false}
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "AI の見立て",
+      "body": [
+        {
+          "type": "action",
+          "label": "何の相手かを聞く",
+          "op": "packets.identify-target",
+          "input": {"target": "{$props.one.key}", "remotes": "{$props.one.remotes}", "hint": "{$props.hint}", "ptr": "{$props.ptr}", "processes": "{$props.processes}"},
+          "done": "答えが返りました。",
+          "show": [
+            {"type": "text", "value": "{$result.name}", "when": {"path": "$result.name", "not": "Unknown"}},
+            {"type": "text", "value": "分かりませんでした。", "tone": "warn", "when": {"path": "$result.name", "is": "Unknown"}},
+            {"type": "text", "value": "確かさ {$result.confidence} (0 から 1。1 に近いほど確か)", "tone": "soft"},
+            {"type": "text", "value": "{$result.reasoning}"},
+            {
+              "type": "action",
+              "label": "この名前で登録する",
+              "op": "endpoints.add",
+              "input": {"key": "{$props.one.key}", "note": "{$result.name}"},
+              "done": "登録しました。",
+              "when": [{"path": "$result.name", "not": "Unknown"}, {"path": "$props.one.registered", "is": false}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "中身を見る",
+      "body": [
+        {"type": "text", "value": "tshark (Wireshark) を数秒だけ動かして、いま流れている通信を取ります。見た物は残しません。", "tone": "soft"},
+        {
+          "type": "form",
+          "fields": [
+            {"name": "target", "label": "相手", "input": "text", "required": true, "value": "{$props.hint??$props.one.remotes.0.remote_ip}", "hint": "名前か番地。下の表にある番地も入れられます。"},
+            {"name": "max_seconds", "label": "取る長さ (秒)", "input": "number", "required": true, "value": 5, "hint": "1 から 15"},
+            {"name": "max_packets", "label": "取る数", "input": "number", "required": true, "value": 30, "hint": "1 から 200"}
+          ],
+          "submit": {
+            "label": "見る",
+            "op": "packets.inspect",
+            "input": {"adapter_index": "{$props.adapter}"},
+            "look": "main",
+            "confirm": "{$input.target} との通信の中身を、{$input.max_seconds} 秒だけ取って画面に出します。通信の中身が見えます。",
+            "done": "取り終えました。",
+            "show": [
+              {"type": "text", "value": "{$result.item.target}: {$result.item.packets} 個 ({$result.item.finished_at|datetime})"},
+              {"type": "text", "value": "前に取った物を出しています。", "tone": "soft", "when": {"path": "$result.cached", "is": true}},
+              {"type": "text", "value": "{$result.item.error}", "tone": "bad", "when": {"path": "$result.item.error", "empty": false}},
+              {"type": "text", "value": "{$result.item.text}", "when": {"path": "$result.item.text", "empty": false}}
+            ],
+            "screen": "/ui/userapps/packets?open={$props.one.key}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "つないだ番地",
+      "body": [
+        {
+          "type": "table",
+          "from": "$props.one.remotes",
+          "key": "remote_ip",
+          "empty": "記録はありません。",
+          "columns": [{"label": "種類", "value": "{proto}"}, {"label": "番地", "value": "{remote_ip}"}, {"label": "ポート", "value": "{remote_port}"}, {"label": "数", "value": "{count|number}"}]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "つないでいたプロセス",
+      "body": [{"type": "table", "from": "$props.processes", "key": "name", "empty": "分かりません。", "columns": [{"label": "名前", "value": "{name}"}, {"label": "数", "value": "{count|number}"}]}]
+    }
+  ]
+}

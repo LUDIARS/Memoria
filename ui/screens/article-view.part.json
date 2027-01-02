@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "article-view",
+  "title": "AI が書いた記事 1 つ",
+  "props": { "id": { "type": "text" } },
+  "reads": { "one": { "op": "article.show", "input": { "id": "{$props.id|num}" } } },
+  "words": { "origin": { "digest": "毎朝のまとめから", "requested": "頼んで書いた物" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.one.article.title|or:題の無い記事}",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "書いたきっかけ", "value": "{$reads.one.article.origin|words:origin}" },
+            { "label": "対象の日", "value": "{$reads.one.article.for_date|date}", "when": { "path": "$reads.one.article.for_date", "empty": false } },
+            { "label": "作った日時", "value": "{$reads.one.article.created_at|datetime}" }
+          ]
+        },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": [{ "when": { "path": "$reads.one.article.note_id", "empty": true }, "value": "Tabula のノートに写す" }, "Tabula のノートにもう一度写す"],
+              "op": "article.to-tabula",
+              "input": { "id": "{$props.id|num}" },
+              "done": "写しました。",
+              "show": [{ "type": "link", "label": "Tabula で開く", "to": "{$result.url}" }]
+            },
+            { "type": "link", "label": "Markdown のファイルで受け取る", "screen": "/api/ai/articles/{$props.id}/export.md" }
+          ]
+        },
+        { "type": "custom", "draw": "markdown", "with": { "text": "{$reads.one.article.body_md}" } }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "タグと、元にした物",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.one.article.tags",
+          "key": "value",
+          "title": "{value}",
+          "empty": "タグは付いていません。",
+          "badges": [{ "value": "{category}", "tone": "soft" }]
+        },
+        {
+          "type": "list",
+          "from": "$reads.one.article.source_refs",
+          "key": "ref",
+          "title": "{ref|or:名前なし}",
+          "empty": "元にした物の記録はありません。",
+          "limit": 8,
+          "lines": [{ "value": "{repo} {kind}", "tone": "soft" }]
+        }
+      ]
+    }
+  ]
+}

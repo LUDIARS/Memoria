@@ -1,0 +1,47 @@
+{
+  "shopping-shops.add": {
+    "level": "write",
+    "about": "見に行く店を足す",
+    "route": "POST /api/shopping/config/sources",
+    "why": "今の口は、店の並びの全部を 1 度に置き換える。1 店だけを足す、直す、外す組み立ては、今の画面のコード (ui/shopping/screens.cpp と ui/source_settings/source_config.cpp) にある。",
+    "input": {
+      "name": "text:80",
+      "kind": "=flyer|online|sale",
+      "pageUrl": "text:2000",
+      "searchUrlTemplate?": "text?",
+      "shippingMode": "=page|free|in_store|flat",
+      "flatShippingYen?": "integer?",
+      "enabled": "flag"
+    },
+    "output": {"id": "text"},
+    "errors": ["invalid shopping config"],
+    "note": "店は 30 まで。番号は口が振る。"
+  },
+  "shopping-shops.save": {
+    "level": "write",
+    "about": "見に行く店を直す",
+    "route": "PUT /api/shopping/config/sources/{id}",
+    "why": "今の口は、店の並びの全部を 1 度に置き換える。1 店だけを足す、直す、外す組み立ては、今の画面のコード (ui/shopping/screens.cpp と ui/source_settings/source_config.cpp) にある。",
+    "input": {
+      "id": "text",
+      "name": "text:80",
+      "kind": "=flyer|online|sale",
+      "pageUrl": "text:2000",
+      "searchUrlTemplate?": "text?",
+      "shippingMode": "=page|free|in_store|flat",
+      "flatShippingYen?": "integer?",
+      "enabled": "flag"
+    },
+    "output": {"id": "text"},
+    "errors": ["invalid shopping config", "not found"]
+  },
+  "shopping-shops.remove": {
+    "level": "human",
+    "about": "見に行く店から外す",
+    "route": "DELETE /api/shopping/config/sources/{id}",
+    "why": "今の口は、店の並びの全部を 1 度に置き換える。1 店だけを足す、直す、外す組み立ては、今の画面のコード (ui/shopping/screens.cpp と ui/source_settings/source_config.cpp) にある。",
+    "input": {"id": "text"},
+    "output": {"ok": "flag"},
+    "errors": ["not found"]
+  }
+}

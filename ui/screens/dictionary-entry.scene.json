@@ -17,7 +17,7 @@
           "type": "part",
           "part": "dict-links",
           "with": { "id": "{$state.id}" },
-          "on": { "bookmark": { "go": "bookmark", "with": { "id": "{$event.id}" } } }
+          "on": { "bookmark": { "go": "bookmark", "with": { "id": "{$event.id}" } }, "dig": { "go": "dig", "with": { "id": "{$event.id}" } }, "cloud": { "go": "dig-cloud", "with": { "id": "{$event.id}" } } }
         }
       ]
     }

@@ -1,0 +1,89 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "digs",
+ "title": "深く調べる",
+ "about": "テーマを決めて、AI に Web を深く調べてもらいます。",
+ "address": "#digs",
+ "menu": false,
+ "own": false,
+ "state": {"theme":"","word":"","from":"","parent":"","via":""},
+ "needs": [{"part":"dig-ask","why":"知りたい事を書いて、調べてもらいます。"},{"part":"dig-list","why":"前に調べた結果を開き直します。"}],
+ "parts": ["dig-ask","dig-list","dig-theme-pick"],
+ "reads": [
+  {
+   "op": "dig.engines",
+   "level": "read",
+   "about": "選べる検索エンジン",
+   "route": "GET /api/dig/engines",
+   "input": {},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].key":{"type":"string","text":"文字","required":true},"items[].label":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["dig-ask"]
+  },
+  {
+   "op": "dig.themes",
+   "level": "read",
+   "about": "ディグのテーマと、調べた数",
+   "route": "GET /api/dig/themes",
+   "input": {},
+   "output": {
+    "items[].last_query": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].session_count": {"type":"integer","text":"整数","required":true},
+    "items[].theme": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["テーマはまだありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "60 件まで。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["dig-theme-pick"]
+  },
+  {
+   "op": "dig.list",
+   "level": "read",
+   "about": "前に調べたディグ",
+   "route": "GET /api/dig",
+   "input": {"theme":{"type":"string","maxLength":60,"required":false,"from":["{$props.theme}"]}},
+   "output": {
+    "items[].created_at": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].query": {"type":"string","text":"文字","required":true},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].theme": {"type":["string","null"],"text":"文字 (空あり)","required":true}
+   },
+   "empty": ["まだ何も調べていません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順に 30 件まで。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["dig-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "dig.start",
+   "level": "write",
+   "about": "テーマを決めて、AI に深く調べさせる",
+   "route": "POST /api/dig",
+   "input": {
+    "query": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「調べたい事」"]},
+    "theme": {"type":"string","maxLength":60,"required":false,"from":["入力欄「テーマ」"]},
+    "search_engine": {"type":"string","maxLength":40,"required":false,"from":["入力欄「検索エンジン」"]}
+   },
+   "confirm": false,
+   "output": {"id":{"type":"integer","text":"整数","required":true},"theme":{"type":["string","null"],"text":"文字 (空あり)","required":true}},
+   "errors": {"query required":"調べたい事を書いてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "裏で動く。テーマを空にすると、問いから決める。",
+   "parts": ["dig-ask"]
+  },
+  {
+   "op": "dig.remove",
+   "level": "human",
+   "about": "ディグを消す",
+   "route": "DELETE /api/dig/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["dig-list"]
+  }
+ ],
+ "links": ["#dictionary","#dig","#digs","#hub-ai"]
+}

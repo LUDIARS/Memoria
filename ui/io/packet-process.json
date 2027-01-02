@@ -1,0 +1,91 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "packet-process",
+ "title": "プロセス 1 つの通信",
+ "address": "#packet-process",
+ "menu": false,
+ "own": false,
+ "state": {"process":"","minutes":"5"},
+ "needs": [{"part":"packet-process-view","why":"知らないアプリの正体と、つないだ相手を確かめます。"}],
+ "parts": ["packet-process-view"],
+ "reads": [
+  {
+   "op": "packets.processes",
+   "level": "read",
+   "about": "プロセスごとの通信",
+   "route": "GET /api/packet-monitor/processes",
+   "input": {
+    "since_minutes": {"type":"integer","required":false,"from":["{$props.minutes|num}"]},
+    "top_n": {"type":"integer","required":false,"from":["200"]},
+    "per_proc_top": {"type":"integer","required":false,"from":["50"]}
+   },
+   "output": {
+    "processes[].inbound": {"type":"array","text":"並び","required":true},
+    "processes[].inbound[].count": {"type":"integer","text":"整数","required":true},
+    "processes[].inbound[].proto": {"type":"string","text":"文字","required":true},
+    "processes[].inbound[].remote_ip": {"type":"string","text":"文字","required":true},
+    "processes[].inbound[].remote_port": {"type":"any","text":"形の決まらない値","required":true},
+    "processes[].inbound[].source": {"type":"array","text":"文字の並び","required":true},
+    "processes[].outbound": {"type":"array","text":"並び","required":true},
+    "processes[].outbound[].count": {"type":"integer","text":"整数","required":true},
+    "processes[].outbound[].proto": {"type":"string","text":"文字","required":true},
+    "processes[].outbound[].remote_ip": {"type":"string","text":"文字","required":true},
+    "processes[].outbound[].remote_port": {"type":"any","text":"形の決まらない値","required":true},
+    "processes[].outbound[].source": {"type":"array","text":"文字の並び","required":true},
+    "processes[].paths": {"type":"array","text":"文字の並び","required":true},
+    "processes[].pids": {"type":"array","text":"整数の並び","required":true},
+    "processes[].process": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この期間には、もう通信していません。","記録はありません。"],
+   "errors": {},
+   "note": "since_minutes は 1 から 60。source は sysmon か、いまの接続。",
+   "parts": ["packet-process-view"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "packets.identify-process",
+   "level": "write",
+   "about": "プロセスが何のアプリかを、AI に聞く",
+   "route": "POST /api/packet-monitor/identify-process",
+   "input": {
+    "process": {"type":"string","required":true,"from":["{process}"]},
+    "pids": {"type":"array","items":{"type":"integer"},"required":false,"from":["{pids}"]},
+    "paths": {"type":"array","items":{"type":"string"},"required":false,"from":["{paths}"]},
+    "outbound": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {"proto":{"type":"string"},"remote_ip":{"type":"string"},"remote_port":{},"count":{"type":"integer"},"source":{"type":"array","items":{"type":"string"}}},
+      "required": ["proto","remote_ip","remote_port","count","source"]
+     },
+     "required": false,
+     "from": ["{outbound}"]
+    },
+    "inbound": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {"proto":{"type":"string"},"remote_ip":{"type":"string"},"remote_port":{},"count":{"type":"integer"},"source":{"type":"array","items":{"type":"string"}}},
+      "required": ["proto","remote_ip","remote_port","count","source"]
+     },
+     "required": false,
+     "from": ["{inbound}"]
+    }
+   },
+   "confirm": false,
+   "output": {
+    "category": {"type":"string","text":"文字","required":true},
+    "confidence": {"type":"number","text":"数","required":true},
+    "description": {"type":"string","text":"文字","required":true},
+    "expected_behavior": {"type":"string","text":"文字","required":true},
+    "product": {"type":"string","text":"文字","required":true},
+    "vendor": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {"process is required":"プロセスが選ばれていません。一覧から開き直してください。"},
+   "note": "分からない時は product が Unknown。何も残さない。",
+   "parts": ["packet-process-view"]
+  }
+ ],
+ "links": ["#packet-processes"]
+}

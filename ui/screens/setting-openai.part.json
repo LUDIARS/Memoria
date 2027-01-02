@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-openai",
+  "title": "OpenAI につなぐ設定",
+  "reads": {"ai": {"op": "setting-ai.get"}},
+  "body": [
+    {"type": "text", "value": "「仕事ごとの AI」で OpenAI API を選んだ時に使います。", "tone": "soft"},
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.ai.config.openai_api_key_set", "is": true}},
+    {"type": "text", "value": "鍵はまだありません。", "tone": "warn", "when": {"path": "$reads.ai.config.openai_api_key_set", "is": false}},
+    {
+      "type": "form",
+      "fields": [{"name": "openai_model", "label": "既定のモデル", "input": "text", "value": "{$reads.ai.config.openai_model}", "blank": ""}],
+      "submit": {"label": "保存する", "op": "setting-openai.save", "look": "main", "done": "保存しました。"}
+    },
+    {"type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/settings/api"}
+  ]
+}

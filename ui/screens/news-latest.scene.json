@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "news-latest",
+  "title": "新しい順の記事",
+  "about": "届いた記事を、新しい物から並べます。",
+  "needs": [{ "part": "news-article-list", "why": "新しく届いた記事を見落とさずに見ます。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "ニュースの入口へ戻る", "go": "hub-news" },
+        { "type": "link", "label": "おすすめの順", "go": "news-discover" },
+        { "type": "link", "label": "スター", "go": "news-starred" },
+        { "type": "part", "part": "news-refresh" }
+      ]
+    },
+    { "type": "part", "part": "news-article-list", "with": { "sort": "published", "nothing": "まだ記事がありません。フィードを登録してください。" } }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-privacy",
+  "title": "記録と表示",
+  "needs": [{"part": "setting-records", "why": "残したくない物と、見せたくない物を切ります。"}],
+  "body": [
+    {"type": "section", "title": "何を記録し、何を見せるか", "body": [{"type": "part", "part": "setting-records"}]},
+    {"type": "section", "title": "作業場所", "body": [{"type": "part", "part": "setting-workplace", "on": {"places": {"go": "workplaces"}}}]},
+    {"type": "section", "title": "タスクの知らせ", "body": [{"type": "part", "part": "setting-reminder"}]}
+  ]
+}

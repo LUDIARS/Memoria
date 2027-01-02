@@ -1,0 +1,52 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "packet-target",
+  "title": "選んだ通信の相手",
+  "props": {"key": {"type": "text"}, "side": {"type": "text"}, "minutes": {"type": "text", "default": ""}},
+  "reads": {"summary": {"op": "packets.summary", "input": {"top_n": 200, "since_minutes": "{$props.minutes|num}"}}},
+  "body": [
+    {"type": "text", "value": "まだ通信の記録がありません。{$reads.summary.reason}", "tone": "warn", "when": {"path": "$reads.summary.available", "is": false}},
+    {
+      "type": "list",
+      "from": "$reads.summary.adapters",
+      "key": "adapter_index",
+      "title": "{adapter??alias|or:名前なし}",
+      "body": [
+        {
+          "type": "list",
+          "from": "outbound",
+          "key": "key",
+          "where": {"path": "key", "is": "{$props.key}"},
+          "empty": "この差し込み口では、通信していません。",
+          "title": "{key}",
+          "body": [
+            {
+              "type": "part",
+              "part": "packet-target-view",
+              "with": {"one": "{$item}", "adapter": "{$up.adapter_index}", "hint": "{hint}", "processes": "{processes}"},
+              "when": {"path": "derived_from_ptr", "is": false}
+            },
+            {
+              "type": "part",
+              "part": "packet-target-view",
+              "with": {"one": "{$item}", "adapter": "{$up.adapter_index}", "ptr": "{key}", "processes": "{processes}"},
+              "when": {"path": "derived_from_ptr", "is": true}
+            }
+          ],
+          "when": {"path": "$props.side", "is": "out"}
+        },
+        {
+          "type": "list",
+          "from": "inbound",
+          "key": "key",
+          "where": {"path": "key", "is": "{$props.key}"},
+          "empty": "この差し込み口では、通信していません。",
+          "title": "{key}",
+          "body": [{"type": "part", "part": "packet-target-view", "with": {"one": "{$item}", "adapter": "{$up.adapter_index}", "ptr": "{remote_name}"}}],
+          "when": {"path": "$props.side", "is": "in"}
+        }
+      ]
+    }
+  ]
+}

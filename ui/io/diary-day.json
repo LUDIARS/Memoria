@@ -1,0 +1,155 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "diary-day",
+ "title": "1 日の日記",
+ "about": "この日にした事の文と、メモです。",
+ "address": "#diary-day",
+ "menu": false,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"diary-text","why":"その日に何をしたかを読み、書き直してもらいます。"},{"part":"diary-notes","why":"AI が知らない事を書き足します。"}],
+ "parts": ["diary-notes","diary-sections","diary-text","diary-weather"],
+ "reads": [
+  {
+   "op": "diary.weather",
+   "level": "read",
+   "about": "この日に記録した天気",
+   "route": "GET /api/weather/snapshot/{date}",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "output": {
+    "summary.label": {"type":"string","text":"文字","required":true},
+    "summary.precipitation_sum": {"type":["number","null"],"text":"数 (空あり)","required":true},
+    "summary.temp_max": {"type":["number","null"],"text":"数 (空あり)","required":true},
+    "summary.temp_min": {"type":["number","null"],"text":"数 (空あり)","required":true}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","no snapshot":"この日の天気は記録していません。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "記録の無い日は 404。予報の元の数も返るが、使わない。",
+   "parts": ["diary-weather"]
+  },
+  {
+   "op": "diary.day",
+   "level": "read",
+   "about": "1 日の日記と、その日の記録の集計",
+   "route": "GET /api/diary/{date}",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "output": {
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "highlights": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "notes": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "status": {"type":"string","enum":["absent","pending","done","error"],"text":"`absent` `pending` `done` `error`","required":true},
+    "work_content": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "work_minutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "日記の無い日も 200 で、status が absent になる。live_metrics には、ブックマーク、ディグ、止まっていた時間、アプリ、ゲーム、GPS の集計も入る (画面は別の口で読むか、使わない)。時刻の欄は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["diary-notes","diary-text"]
+  },
+  {
+   "op": "queue.show",
+   "level": "read",
+   "about": "裏で進む作業の、待っている物と終わった物",
+   "route": "GET /api/queue/items",
+   "input": {},
+   "output": {
+    "diary.items[].date": {"type":"string","text":"文字","required":false},
+    "diary.items[].enqueuedAt": {"type":["integer","null"],"text":"時刻 (ミリ秒) (空あり)","required":true},
+    "diary.items[].seq": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["いまは書いていません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "列ごとに、いま動いている物が頭に来る。番号 (seq) は列の中でだけ重ならない。終わった物は再起動で消える。外側にも、ブックマークの要約の列と同じ欄が並ぶ。アプリの分類の列は入っていない。",
+   "parts": ["diary-text"]
+  },
+  {
+   "op": "diary.sections",
+   "level": "read",
+   "about": "ほかのサービスがこの日に書いた節",
+   "route": "GET /api/diary/{date}/sections",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "output": {
+    "items[].markdown": {"type":"string","text":"文字","required":true},
+    "items[].source": {"type":"string","text":"文字","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updated_at": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ほかのサービスが書いた物はありません。"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "時刻の欄は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["diary-sections"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "diary.make",
+   "level": "write",
+   "about": "この日の日記を AI に書かせる、直させる",
+   "route": "POST /api/diary/{date}/generate",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]},"improve":{"type":"string","maxLength":4000,"required":false,"from":["入力欄「直してほしい事」"]}},
+   "confirm": true,
+   "output": {"queue_depth":{"type":"integer","text":"整数","required":true}},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "裏で動く。前の文は、書き終えた時に置き換わる。メモは残る。improve の文は、この 1 回だけに効く。",
+   "parts": ["diary-notes","diary-text"]
+  },
+  {
+   "op": "diary-note.make",
+   "level": "write",
+   "about": "この日の作業の記録から、AI 記事とネタを作る",
+   "route": "POST /api/ai/digest/run-now",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "confirm": false,
+   "output": {"articles":{"type":"array","text":"並び","required":true},"seeds":{"type":"array","text":"並び","required":true}},
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "作り終えてから返る (9 分まで)。日付の形は見ていない。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。",
+   "parts": ["diary-text"]
+  },
+  {
+   "op": "diary.remove",
+   "level": "human",
+   "about": "この日の日記を消す",
+   "route": "DELETE /api/diary/{date}",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "メモと、ほかのサービスが書いた節も消える。無い日でも、行えたと答える。",
+   "parts": ["diary-text"]
+  },
+  {
+   "op": "diary.save-notes",
+   "level": "write",
+   "about": "この日のメモを保存する",
+   "route": "PATCH /api/diary/{date}",
+   "input": {"notes":{"type":"string","required":true,"from":["入力欄「メモと補足」"]},"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "日記の無い日では、メモだけの行ができる。長さの上限は無い。",
+   "parts": ["diary-notes"]
+  },
+  {
+   "op": "diary.section-remove",
+   "level": "human",
+   "about": "ほかのサービスが書いた節を消す",
+   "route": "DELETE /api/diary/{date}/sections/{source}",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]},"source":{"type":"string","maxLength":64,"required":true,"from":["{source}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "local_only": "Memoria を動かしている PC から開いた時だけ使えます。",
+    "invalid date": "日付を、2026-01-31 の形で入れてください。",
+    "invalid source": "この節を書いた元が正しくありません。画面を開き直してください。",
+    "not found": "見つかりません。もう消されています。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "parts": ["diary-sections"]
+  }
+ ],
+ "links": ["#diary","#diary-day-health","#diary-day-records"]
+}

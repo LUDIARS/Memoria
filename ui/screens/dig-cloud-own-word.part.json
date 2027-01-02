@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-cloud-own-word",
+  "title": "ワードクラウドに無い語で掘る所",
+  "props": { "id": { "type": "text" } },
+  "state": { "word": "" },
+  "emits": { "dig": ["word", "from"] },
+  "reads": { "cloud": { "op": "word-clouds.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    { "type": "filter", "state": "word", "label": "自分で決めた語", "as": "text" },
+    {
+      "type": "action",
+      "label": "このワードクラウドと関係があるかを確かめる",
+      "op": "dig-word.check",
+      "input": { "word": "{$state.word}", "context": "{$reads.cloud.result.summary??$reads.cloud.label}" },
+      "when": [{ "path": "$state.word", "empty": false }, { "path": "$reads.cloud.status", "is": "done" }],
+      "done": [{ "when": { "path": "$result.related", "is": true }, "value": "このワードクラウドと関係のある語です。" }, "このワードクラウドとの関係は薄いようです。{$result.reason}"]
+    },
+    {
+      "type": "link",
+      "label": "この語を掘る",
+      "emit": { "event": "dig", "with": { "word": "{$state.word}", "from": "{$reads.cloud.label}" } },
+      "when": { "path": "$state.word", "empty": false }
+    }
+  ]
+}

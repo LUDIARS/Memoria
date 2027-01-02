@@ -26,20 +26,20 @@
     "previous": {"type":"string","text":"文字","required":true}
    },
    "empty": [],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
    "parts": ["log-day-pick"]
   },
   {
    "op": "log-sampling.show",
    "level": "read",
-   "about": "アプリと Steam の記録を取っているか",
+   "about": "アプリと Steam の記録を取っているかと、Steam につなぐ設定",
    "route": "GET /api/activity/settings",
    "input": {},
    "output": {"app_sample_sec":{"type":"number","text":"数","required":true},"app_sampling":{"type":"boolean","text":"真偽","required":true}},
    "empty": [],
    "errors": {},
-   "note": "鍵の値は返らない。Steam の ID も返るが、画面では使わない。",
+   "note": "鍵の値は返らない。",
    "parts": ["log-app-times"]
   },
   {
@@ -60,11 +60,11 @@
     "work_minutes": {"type":"integer","text":"整数","required":true}
    },
    "empty": ["この日の記録はまだありません。"],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。by_kind は時間の長い順。",
    "parts": ["log-app-times"]
   }
  ],
  "acts": [],
- "links": ["#apps","#hub-worklog","#log-apps","/ui/settings/ai"]
+ "links": ["#apps","#hub-worklog","#log-apps","#settings-ai"]
 }

@@ -4,7 +4,8 @@
   "name": "workplace-check-in",
   "title": "ここで作業中と記録する所",
   "about": "workplace-here は、ブラウザから位置を受けて、workplaces.check-in を行うボタン。",
-  "reads": { "rules": { "op": "workplace-rules.show" } },
+  "emits": { "settings": [] },
+  "reads": { "rules": { "op": "setting-flags.get" } },
   "body": [
     {
       "type": "section",
@@ -38,7 +39,7 @@
     },
     {
       "type": "section",
-      "body": [{ "type": "text", "value": "いまいる場所の判定は切ってあります。" }, { "type": "link", "label": "プライバシーの設定を開く", "screen": "/ui/settings/privacy" }],
+      "body": [{ "type": "text", "value": "いまいる場所の判定は切ってあります。" }, { "type": "link", "label": "「記録と表示」の設定を開く", "emit": { "event": "settings" } }],
       "when": { "path": "$reads.rules.settings.workplace_geo_enabled", "is": false }
     }
   ]

@@ -1,0 +1,58 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-rule-new",
+ "title": "帰宅と出発の知らせを足す",
+ "address": "#settings-rule-new",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-rule-new","why":"出かける時の買い物など、忘れたくない事を知らせます。"}],
+ "parts": ["setting-rule-new"],
+ "reads": [
+  {
+   "op": "setting-presence.get",
+   "level": "read",
+   "about": "帰宅と出発の見張りと、知らせの決まり",
+   "route": "GET /api/home-presence",
+   "input": {},
+   "output": {
+    "choices.categories": {"type":"array","text":"文字の並び","required":true},
+    "choices.channels": {"type":"array","text":"文字の並び","required":true},
+    "choices.defaultMessages.approach": {"type":"string","text":"文字","required":true},
+    "choices.defaultMessages.arrive": {"type":"string","text":"文字","required":true},
+    "choices.defaultMessages.depart": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-rule-new"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-rules.add",
+   "level": "write",
+   "about": "帰宅と出発の知らせを足す",
+   "route": "POST /api/home-presence/rules",
+   "planned": {"route":"POST /api/home-presence/rules","why":"今の口は、決まりの並びの全部を 1 度に置き換える。1 つだけ足す、直す、消す組み立ては、今の画面のコード (ui/settings/home_screens.cpp と presence_rules.cpp) にある。"},
+   "input": {
+    "name": {"type":"string","maxLength":80,"required":true,"from":["入力欄「名前」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「この知らせを使う」"]},
+    "event": {"type":"string","enum":["approach","arrive","depart"],"required":true,"from":["入力欄「きっかけ」"]},
+    "message": {"type":"string","maxLength":200,"required":false,"from":["入力欄「一言」"]},
+    "includeTasks": {"type":"boolean","required":true,"from":["入力欄「条件に合うタスクを添える」"]},
+    "categories": {"type":"string","required":false,"from":["入力欄「タスクの分類」"]},
+    "deadline": {"type":"string","enum":["all","due_today_or_overdue"],"required":true,"from":["入力欄「タスクの期限」"]},
+    "sendWhenEmpty": {"type":"boolean","required":true,"from":["入力欄「当てはまるタスクが無くても送る」"]},
+    "line": {"type":"boolean","required":true,"from":["入力欄「LINE へ送る」"]},
+    "discord": {"type":"boolean","required":true,"from":["入力欄「Discord へ送る」"]},
+    "channel": {"type":"string","required":false,"from":["入力欄「Discord のチャンネル」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "categories は「,」で区切った文字。空なら全部。Discord のチャンネルを決めなければ announce。",
+   "parts": ["setting-rule-new"]
+  }
+ ],
+ "links": ["#settings-home"]
+}

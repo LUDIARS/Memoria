@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "furusato-income",
+  "title": "年収と控除",
+  "needs": [{"part": "furusato-income", "why": "自分の上限の目安を出します。"}],
+  "body": [{"type": "row", "body": [{"type": "link", "label": "ふるさと納税", "go": "furusato"}]}, {"type": "part", "part": "furusato-income"}]
+}

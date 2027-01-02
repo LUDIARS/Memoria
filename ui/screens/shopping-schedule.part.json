@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-schedule",
+  "title": "毎日お買い得を集める設定",
+  "reads": {"config": {"op": "shopping.config"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "enabled", "label": "毎日、お買い得を集める", "input": "checkbox", "value": "{$reads.config.enabled}", "blank": false},
+        {"name": "refreshHour", "label": "集める時刻 (時)", "input": "number", "required": true, "value": "{$reads.config.refreshHour}", "hint": "0 から 23"}
+      ],
+      "submit": {
+        "label": "保存する",
+        "op": "shopping.save-config",
+        "input": {"defaultsVersion": "{$reads.config.defaultsVersion}", "maxItemsPerSource": "{$reads.config.maxItemsPerSource}", "sources": "{$reads.config.sources}"},
+        "look": "main",
+        "done": "保存しました。"
+      }
+    }
+  ]
+}

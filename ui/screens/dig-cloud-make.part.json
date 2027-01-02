@@ -1,0 +1,30 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-cloud-make",
+  "title": "ディグからワードクラウドを作る所",
+  "props": { "id": { "type": "text" }, "parent": { "type": "text", "default": "" }, "via": { "type": "text", "default": "" } },
+  "emits": { "made": ["id"] },
+  "reads": { "dig": { "op": "dig.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    { "type": "text", "value": "ワードクラウドの語「{$props.via}」から掘ったディグです。作るワードクラウドは、元のワードクラウドの子になります。", "tone": "soft", "when": { "path": "$props.via", "empty": false } },
+    {
+      "type": "action",
+      "label": "このディグからワードクラウドを作る",
+      "op": "dig-cloud.make",
+      "input": { "origin": "dig", "digId": "{$props.id|num}" },
+      "done": "作り始めました。",
+      "emit": { "event": "made", "with": { "id": "{$result.id}" } },
+      "when": [{ "path": "$reads.dig.status", "is": "done" }, { "path": "$props.parent", "empty": true }]
+    },
+    {
+      "type": "action",
+      "label": "このディグから、元のワードクラウドにつながるワードクラウドを作る",
+      "op": "dig-cloud.make",
+      "input": { "origin": "dig", "digId": "{$props.id|num}", "parentCloudId": "{$props.parent|num}", "parentWord": "{$props.via}" },
+      "done": "作り始めました。",
+      "emit": { "event": "made", "with": { "id": "{$result.id}" } },
+      "when": [{ "path": "$reads.dig.status", "is": "done" }, { "path": "$props.parent", "empty": false }]
+    }
+  ]
+}

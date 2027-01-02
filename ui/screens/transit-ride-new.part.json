@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "transit-ride-new",
+  "title": "乗車を手で記録する",
+  "props": {"start": {"type": "text", "default": ""}, "end": {"type": "text", "default": ""}},
+  "emits": {"added": []},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "from_station", "label": "出発の駅", "input": "text", "required": true, "value": "{$props.start}"},
+        {"name": "to_station", "label": "到着の駅", "input": "text", "required": true, "value": "{$props.end}"},
+        {"name": "line_name", "label": "路線", "input": "text", "hint": "例: JR 山手線"},
+        {"name": "train_type", "label": "種別", "input": "text", "hint": "例: 各停"},
+        {"name": "departure_at", "label": "出発の時刻", "input": "datetime"},
+        {"name": "arrival_at", "label": "到着の時刻", "input": "datetime"},
+        {"name": "fare_yen", "label": "運賃 (円)", "input": "number"},
+        {"name": "duration_min", "label": "かかった時間 (分)", "input": "number"},
+        {"name": "notes", "label": "メモ", "input": "textarea"}
+      ],
+      "submit": {"label": "記録する", "op": "transit-rides.add", "look": "main", "done": "乗車を記録しました。", "emit": {"event": "added"}}
+    }
+  ]
+}

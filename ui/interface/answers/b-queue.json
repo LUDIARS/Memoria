@@ -1,0 +1,337 @@
+{
+  "queue.show": {
+    "level": "read",
+    "about": "裏で進む作業の、待っている物と終わった物",
+    "route": "GET /api/queue/items",
+    "at": "native/server/src/jobs/routes.cpp",
+    "input": {},
+    "output": {
+      "summary": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "dig": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "wordcloud": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "diary": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "weekly": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "domain": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "page": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "meal": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      },
+      "ai_analysis": {
+        "depth": "integer",
+        "running": "flag",
+        "items": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ],
+        "history": [
+          {
+            "seq": "integer",
+            "kind?": "text",
+            "title?": "text?",
+            "date?": "text",
+            "weekStart?": "text",
+            "domain?": "text",
+            "url?": "text",
+            "status": "=queued|running|done|error",
+            "enqueuedAt": "ms?",
+            "startedAt": "ms?",
+            "finishedAt": "ms?",
+            "error": "text?"
+          }
+        ]
+      }
+    },
+    "errors": ["same-machine access required"],
+    "note": "列ごとに、いま動いている物が頭に来る。番号 (seq) は列の中でだけ重ならない。終わった物は再起動で消える。外側にも、ブックマークの要約の列と同じ欄が並ぶ。アプリの分類の列は入っていない。"
+  }
+}

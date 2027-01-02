@@ -32,7 +32,7 @@
 
 断り:
 
-- `local_only`: Memoria を動かしている PC からだけ使えます。
+- `local_only`: Memoria を動かしている PC から開いた時だけ使えます。
 
 新しい 200 件まで。Memoria を動かしている PC からだけ読める。
 

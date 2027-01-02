@@ -4,14 +4,14 @@
   "name": "search-report",
   "title": "探した報告 1 つ",
   "props": { "id": { "type": "text" } },
-  "emits": { "bookmark": ["id"], "dictionary": ["id"] },
+  "emits": { "dig": ["id"], "bookmark": ["id"], "dictionary": ["id"] },
   "reads": { "one": { "op": "search-reports.show", "input": { "id": "{$props.id|num}" } } },
   "words": {
     "source": {
       "activity": "活動",
       "external_chat": "会話",
       "bookmark": "ブックマーク",
-      "dig": "調べもの",
+      "dig": "ディグ",
       "dictionary": "辞書",
       "note": "ノート",
       "diary": "日記",
@@ -92,7 +92,7 @@
                   "emit": { "event": "dictionary", "with": { "id": "{sourceId}" } },
                   "when": { "path": "sourceType", "is": "dictionary" }
                 },
-                { "type": "link", "label": "調べものを開く", "screen": "/ui/dig?open={sourceId}", "when": { "path": "sourceType", "is": "dig" } }
+                { "type": "link", "label": "ディグを開く", "emit": { "event": "dig", "with": { "id": "{sourceId}" } }, "when": { "path": "sourceType", "is": "dig" } }
               ]
             }
           ]
@@ -123,7 +123,7 @@
                   "emit": { "event": "dictionary", "with": { "id": "{sourceId}" } },
                   "when": { "path": "sourceType", "is": "dictionary" }
                 },
-                { "type": "link", "label": "調べものを開く", "screen": "/ui/dig?open={sourceId}", "when": { "path": "sourceType", "is": "dig" } }
+                { "type": "link", "label": "ディグを開く", "emit": { "event": "dig", "with": { "id": "{sourceId}" } }, "when": { "path": "sourceType", "is": "dig" } }
               ]
             },
             { "type": "text", "value": "300 件まで出します。", "tone": "soft" }

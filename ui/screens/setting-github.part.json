@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-github",
+  "title": "GitHub につなぐ設定",
+  "emits": { "projects": [] },
+  "reads": {"git": {"op": "setting-github.get"}},
+  "body": [
+    {"type": "text", "value": "日記のコミットと、プロジェクトの一覧で使います。", "tone": "soft"},
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.git.github_token_set", "is": true}},
+    {"type": "text", "value": "鍵はまだありません。公開のリポだけなら、無くても使えます。", "tone": "warn", "when": {"path": "$reads.git.github_token_set", "is": false}},
+    {
+      "type": "form",
+      "fields": [{"name": "github_user", "label": "ユーザーの名前", "input": "text", "value": "{$reads.git.github_user}", "blank": ""}],
+      "submit": {"label": "保存する", "op": "setting-github.save", "look": "main", "done": "保存しました。"}
+    },
+    {"type": "text", "value": "見ているリポ: {$reads.git.github_repos|join|or:なし}"},
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "見るリポを決める", "emit": { "event": "projects" }},
+        {"type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/settings/api"},
+        {
+          "type": "action",
+          "label": "保存してある鍵を確かめる",
+          "op": "setting-github.check",
+          "done": "確かめました。",
+          "show": [
+            {"type": "text", "value": "{$result.login} として使えます。{$result.scopes}", "tone": "good", "when": {"path": "$result.ok", "is": true}},
+            {"type": "text", "value": "使えません。{$result.hint??$result.error}", "tone": "bad", "when": {"path": "$result.ok", "is": false}},
+            {
+              "type": "table",
+              "from": "$result.probes",
+              "key": "name",
+              "columns": [{"label": "聞いた所", "value": "{name}"}, {"label": "番号", "value": "{status}"}, {"label": "答え", "value": "{error??body|truncate:80}"}],
+              "when": {"path": "$result.probes", "empty": false}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

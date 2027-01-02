@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-programs",
+  "title": "AI のコマンドの場所",
+  "reads": {"ai": {"op": "setting-ai.get"}},
+  "body": [
+    {"type": "text", "value": "名前だけで動くなら、そのままでかまいません。git-bash は、Windows で Claude CLI が見つからない時だけ書きます。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [
+        {"name": "claude", "label": "Claude CLI", "input": "text", "value": "{$reads.ai.config.bins.claude}", "blank": "claude"},
+        {"name": "gemini", "label": "Gemini CLI", "input": "text", "value": "{$reads.ai.config.bins.gemini}", "blank": "gemini"},
+        {"name": "codex", "label": "Codex CLI", "input": "text", "value": "{$reads.ai.config.bins.codex}", "blank": "codex"},
+        {"name": "git_bash_path", "label": "git-bash (Windows だけ)", "input": "text", "value": "{$reads.ai.config.git_bash_path}", "blank": ""}
+      ],
+      "submit": {
+        "label": "保存する",
+        "op": "setting-ai.save-programs",
+        "look": "main",
+        "confirm": "これから AI を動かす時に、次のコマンドを使います。\nClaude: {$input.claude}\nGemini: {$input.gemini}\nCodex: {$input.codex}",
+        "done": "保存しました。"
+      }
+    }
+  ]
+}

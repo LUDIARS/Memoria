@@ -1,0 +1,143 @@
+{
+  "dig.list": {
+    "level": "read",
+    "about": "前に調べたディグ",
+    "route": "GET /api/dig",
+    "at": "native/server/src/dig/routes.cpp",
+    "input": { "theme?": "text:60" },
+    "output": { "items": [{ "id": "integer", "query": "text", "theme": "text?", "status": "=pending|done|error", "created_at": "text" }] },
+    "errors": ["same-machine access required"],
+    "note": "新しい順に 30 件まで。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。"
+  },
+  "dig.themes": {
+    "level": "read",
+    "about": "ディグのテーマと、調べた数",
+    "route": "GET /api/dig/themes",
+    "at": "native/server/src/dig/routes.cpp",
+    "input": {},
+    "output": { "items": [{ "theme": "text", "session_count": "integer", "last_at": "text", "last_query": "text?" }] },
+    "errors": ["same-machine access required"],
+    "note": "60 件まで。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。"
+  },
+  "dig.engines": {
+    "level": "read",
+    "about": "選べる検索エンジン",
+    "route": "GET /api/dig/engines",
+    "at": "native/server/src/dig/routes.cpp",
+    "input": {},
+    "output": { "items": [{ "key": "text", "name": "text", "label": "text" }] },
+    "errors": ["same-machine access required"]
+  },
+  "dig.start": {
+    "level": "write",
+    "about": "テーマを決めて、AI に深く調べさせる",
+    "route": "POST /api/dig",
+    "at": "native/server/src/dig/routes.cpp",
+    "input": { "query": "text:4000", "search_engine?": "text:40", "theme?": "text:60" },
+    "output": {
+      "id": "integer",
+      "queued": "flag",
+      "theme": "text?",
+      "search_engine": "text",
+      "origin": { "?": true, "kind": "text", "repo": "text", "date": "text", "file": "text" }
+    },
+    "errors": ["query required", "same-machine access required"],
+    "note": "裏で動く。テーマを空にすると、問いから決める。"
+  },
+  "dig.show": {
+    "level": "read",
+    "about": "ディグ 1 つの様子と結果",
+    "route": "GET /api/dig/{id}",
+    "at": "native/server/src/dig/routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "id": "integer",
+      "query": "text",
+      "created_at": "text",
+      "status": "=pending|done|error",
+      "error": "text?",
+      "theme": "text?",
+      "raw_results": { "?": true, "engine": "text", "results": [{ "title": "text", "url": "text", "snippet": "text", "domain": "text" }], "fetched_at": "iso" },
+      "preview": { "?": true, "ai_overview": "text", "results": [{ "title": "text", "url": "text", "snippet": "text", "domain": "text" }] },
+      "result": { "?": true, "query": "text", "summary": "text", "sources": [{ "url": "text", "title": "text", "snippet": "text", "topics": ["text"] }] }
+    },
+    "errors": ["not found", "same-machine access required"],
+    "note": "調べている間に、raw_results、preview、result の順に入る。同じ中身の JSON の文字の欄 (result_json など) と、レビューから来た印も返るが、使わない。"
+  },
+  "dig.remove": {
+    "level": "human",
+    "about": "ディグを消す",
+    "route": "DELETE /api/dig/{id}",
+    "at": "native/server/src/dig/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag", "id": "integer" },
+    "errors": ["invalid id", "not found", "same-machine access required"]
+  },
+  "dig.keep-pages": {
+    "level": "write",
+    "about": "ディグで集まったページをブックマークに入れる",
+    "route": "POST /api/dig/{id}/save",
+    "at": "native/server/src/bookmarks/bulk_save.cpp",
+    "input": { "id": "integer", "urls": ["text"] },
+    "output": { "results": [{ "url": "text", "status": "=queued|duplicate|skipped|error", "id?": "integer", "error?": "text" }] },
+    "errors": ["urls[] required", "urls must be 50 or fewer", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "ディグの番号は見ていない (無い番号でも、渡した URL を保存する)。"
+  },
+  "dig-word.check": {
+    "level": "write",
+    "about": "語が、いまのワードクラウドと関係があるかを AI に見てもらう",
+    "route": "POST /api/wordcloud/validate-word",
+    "at": "native/server/src/word_clouds/routes.cpp",
+    "input": { "word": "text:400", "context": "text" },
+    "output": { "related": "flag", "reason": "text" },
+    "errors": ["word and context required", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "何も残らない。AI の返事を読めない時は、関係が無いと答える。AI が失敗した時は 500 で、error に AI の側の文が入る。"
+  },
+  "dig-cloud.make": {
+    "level": "write",
+    "about": "ディグで集まった記事から、ワードクラウドを作る",
+    "route": "POST /api/wordcloud",
+    "at": "native/server/src/word_clouds/routes.cpp",
+    "input": { "origin": "=bookmarks|dig", "digId": "integer", "parentCloudId?": "integer", "parentWord?": "text:400" },
+    "output": { "id": "integer", "queued": "flag" },
+    "errors": ["body required", "origin must be bookmarks or dig", "dig session not found", "dig has no sources", "same-machine access required"],
+    "note": "裏で動く。調べ終えていないディグでは「dig status: pending」のように、様子の入った文で断る (決まった語ではない)。"
+  },
+  "dig-cloud.around": {
+    "level": "read",
+    "about": "ワードクラウドの親と子のつながり",
+    "route": "GET /api/wordcloud/{id}/graph",
+    "at": "native/server/src/word_clouds/routes.cpp",
+    "input": { "id": "integer", "radius?": "integer" },
+    "output": {
+      "current": "integer",
+      "radius": "integer",
+      "nodes": [
+        {
+          "id": "integer",
+          "label": "text",
+          "parent_cloud_id": "integer?",
+          "parent_word": "text?",
+          "origin": "=bookmarks|bookmark|dig|merged",
+          "depth": "integer",
+          "total_weight": "number",
+          "top_words": [{ "word": "text", "weight": "number" }],
+          "summary": "text",
+          "truncated_children": "integer"
+        }
+      ],
+      "edges": [{ "from": "integer", "to": "integer", "label": "text" }]
+    },
+    "errors": ["not found", "same-machine access required"]
+  },
+  "dig-cloud.merge": {
+    "level": "write",
+    "about": "いくつかのワードクラウドを 1 つにまとめる",
+    "route": "POST /api/wordcloud/merge",
+    "at": "native/server/src/word_clouds/routes.cpp",
+    "input": { "cloudIds": ["text"] },
+    "output": { "id": "integer" },
+    "errors": ["cloudIds[] (>=2) required", "need at least 2 completed clouds", "same-machine access required"],
+    "note": "元のワードクラウドは残る。番号は文字でも受ける。"
+  }
+}

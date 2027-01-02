@@ -1,0 +1,36 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "llm-reading",
+  "title": "記録を読んだ様子",
+  "reads": { "usage": { "op": "llm.usage" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "手元の記録を読んでいます。{$reads.usage.sync.progress.current} / {$reads.usage.sync.progress.total}",
+      "tone": "accent",
+      "when": { "path": "$reads.usage.sync.state", "is": "running" }
+    },
+    { "type": "text", "value": "記録を読めませんでした: {$reads.usage.sync.error}", "tone": "bad", "when": { "path": "$reads.usage.sync.state", "is": "failed" } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "最後に読んだ日時", "value": "{$reads.usage.sources.last_imported_at|datetime|or:まだ読んでいません}" },
+        { "label": "記録のファイル", "value": "{$reads.usage.sources.total|number} 個" },
+        {
+          "label": "読めなかったファイル",
+          "value": "{$reads.usage.sources.failed|number} 個",
+          "when": [{ "path": "$reads.usage.sources.failed", "empty": false }, { "path": "$reads.usage.sources.failed", "not": 0 }]
+        }
+      ]
+    },
+    {
+      "type": "action",
+      "label": "記録を読み直す",
+      "op": "llm.sync",
+      "input": {},
+      "done": "読み始めました。終わると数が変わります。",
+      "when": { "path": "$reads.usage.sync.state", "not": "running" }
+    }
+  ]
+}

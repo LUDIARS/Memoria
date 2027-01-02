@@ -1,0 +1,63 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-privacy",
+ "title": "記録と表示",
+ "address": "#settings-privacy",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-records","why":"残したくない物と、見せたくない物を切ります。"}],
+ "parts": ["setting-records","setting-reminder","setting-workplace"],
+ "reads": [
+  {
+   "op": "setting-flags.get",
+   "level": "read",
+   "about": "機能の入切と、表示の設定",
+   "route": "GET /api/privacy/settings",
+   "input": {},
+   "output": {
+    "settings.meals_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.meals_visible": {"type":"boolean","text":"真偽","required":true},
+    "settings.tasks_reminder_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.tasks_reminder_hour": {"type":"integer","text":"整数","required":true},
+    "settings.tasks_reminder_minute": {"type":"integer","text":"整数","required":true},
+    "settings.tasks_reminder_nuntius_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.tasks_reminder_nuntius_url": {"type":"string","text":"文字","required":true},
+    "settings.tracks_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.tracks_visible": {"type":"boolean","text":"真偽","required":true},
+    "settings.workplace_geo_enabled": {"type":"boolean","text":"真偽","required":true},
+    "settings.workplace_match_radius_m": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-records","setting-reminder","setting-workplace"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-flags.save",
+   "level": "write",
+   "about": "機能の入切と、表示の設定を保存する",
+   "route": "PATCH /api/privacy/settings",
+   "input": {
+    "tracks_enabled": {"type":"boolean","required":false,"from":["入力欄「軌跡を記録する」"]},
+    "tracks_visible": {"type":"boolean","required":false,"from":["入力欄「軌跡を画面に出す」"]},
+    "meals_enabled": {"type":"boolean","required":false,"from":["入力欄「食事を記録する」"]},
+    "meals_visible": {"type":"boolean","required":false,"from":["入力欄「食事を画面に出す」"]},
+    "workplace_geo_enabled": {"type":"boolean","required":false,"from":["入力欄「今いる所から、作業場所を決める」"]},
+    "workplace_match_radius_m": {"type":"integer","required":false,"from":["入力欄「同じ場所とみなす距離 (m)」"]},
+    "tasks_reminder_enabled": {"type":"boolean","required":false,"from":["入力欄「毎朝、残っているタスクを知らせる」"]},
+    "tasks_reminder_hour": {"type":"integer","required":false,"from":["入力欄「時」"]},
+    "tasks_reminder_minute": {"type":"integer","required":false,"from":["入力欄「分」"]},
+    "tasks_reminder_nuntius_enabled": {"type":"boolean","required":false,"from":["入力欄「Nuntius にも送る」"]},
+    "tasks_reminder_nuntius_url": {"type":"string","required":false,"from":["入力欄「Nuntius の住所」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "書いた欄だけを直す。形の違う値は断らずに無視し、数は決まった範囲に丸める。",
+   "parts": ["setting-records","setting-reminder","setting-workplace"]
+  }
+ ],
+ "links": ["#workplaces"]
+}

@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "packet-processes",
+  "title": "プロセスごとの通信",
+  "needs": [{"part": "packet-process-list", "why": "どのアプリが通信しているかを見ます。"}],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "相手ごと", "go": "packets"},
+        {"type": "link", "label": "プロセスごと", "go": "packet-processes"},
+        {"type": "link", "label": "登録した宛先", "go": "endpoints"},
+        {"type": "link", "label": "記録の始め方", "go": "settings-doc", "with": {"key": "packetmon"}}
+      ]
+    },
+    {"type": "part", "part": "packet-process-list", "on": {"open": {"go": "packet-process", "with": {"process": "{$event.process}", "minutes": "{$event.minutes}"}}}}
+  ]
+}

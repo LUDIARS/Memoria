@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-weeks",
+  "title": "週報の一覧",
+  "props": { "month": { "type": "text", "default": "" } },
+  "emits": { "open": ["week"] },
+  "reads": { "weeks": { "op": "diary-week.list", "input": { "month": "{$props.month}" } } },
+  "words": {
+    "dayState": { "absent": "まだありません", "pending": "作っている途中か、メモだけ", "done": "あり", "error": "失敗" },
+    "dayTone": { "absent": "soft", "pending": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.weeks.items",
+      "key": "week_start",
+      "title": "{week_start|date} から {week_end|date} まで",
+      "empty": "この月の週報はまだありません。毎週日曜の夜に自動で作ります。",
+      "badges": [{ "value": "{status|words:dayState}", "tone": "{status|words:dayTone}" }],
+      "lines": [{ "value": "{summary|truncate:120}", "when": { "path": "summary", "empty": false } }],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "week": "{week_start}" } } }]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "packet-processes",
+ "title": "プロセスごとの通信",
+ "address": "#packet-processes",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"packet-process-list","why":"どのアプリが通信しているかを見ます。"}],
+ "parts": ["packet-process-list"],
+ "reads": [
+  {
+   "op": "packets.processes",
+   "level": "read",
+   "about": "プロセスごとの通信",
+   "route": "GET /api/packet-monitor/processes",
+   "input": {
+    "since_minutes": {"type":"integer","required":false,"from":["{$state.minutes|num}"]},
+    "top_n": {"type":"integer","required":false,"from":["200"]},
+    "per_proc_top": {"type":"integer","required":false,"from":["50"]}
+   },
+   "output": {
+    "generated_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "processes[].inbound": {"type":"array","text":"並び","required":true},
+    "processes[].outbound": {"type":"array","text":"並び","required":true},
+    "processes[].paths": {"type":"array","text":"文字の並び","required":true},
+    "processes[].process": {"type":"string","text":"文字","required":true},
+    "processes[].total_count": {"type":"integer","text":"整数","required":true},
+    "reason": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["この期間の接続はありません。"],
+   "errors": {},
+   "note": "since_minutes は 1 から 60。source は sysmon か、いまの接続。",
+   "parts": ["packet-process-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#endpoints","#packet-process","#packet-processes","#packets","#settings-doc"]
+}

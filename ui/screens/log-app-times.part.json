@@ -4,12 +4,13 @@
   "name": "log-app-times",
   "title": "アプリを使った時間",
   "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "settings": [] },
   "reads": { "rules": { "op": "log-sampling.show" }, "times": { "op": "log-app-times.list", "input": { "date": "{$props.date}" } } },
   "words": { "kind": { "game": "ゲーム", "work": "仕事", "browser": "ブラウザ", "messaging": "メッセージ", "media": "動画や音楽", "creative": "作る道具", "other": "その他" } },
   "body": [
     {
       "type": "section",
-      "body": [{ "type": "text", "value": "アプリの記録は切ってあります。設定の「PC アプリ使用統計」で入れられます。" }, { "type": "link", "label": "設定を開く", "screen": "/ui/settings/ai" }],
+      "body": [{ "type": "text", "value": "アプリの記録は切ってあります。設定の「AI の使い方」で入れられます。" }, { "type": "link", "label": "設定を開く", "emit": { "event": "settings" } }],
       "when": { "path": "$reads.rules.app_sampling", "is": false }
     },
     {

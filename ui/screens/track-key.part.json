@@ -13,6 +13,6 @@
       "when": { "path": "$reads.key.has_key", "is": false }
     },
     { "type": "link", "label": "鍵を作る、なくす (今の画面)", "screen": "/ui/worklog/tracks" },
-    { "type": "text", "value": "端末が位置を送る時の合言葉です。OwnTracks の Password に入れます。作り直すと、前の鍵は使えなくなります。", "tone": "soft" }
+    { "type": "text", "value": "端末が位置を送る時に使う鍵です。OwnTracks の Password に入れます。作り直すと、前の鍵は使えなくなります。", "tone": "soft" }
   ]
 }

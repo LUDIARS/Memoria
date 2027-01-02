@@ -1,0 +1,390 @@
+{
+  "news.digest": {
+    "level": "read",
+    "about": "いちばん新しいダイジェスト",
+    "route": "GET /api/rss/digest",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": {},
+    "output": { "digest": { "?": true, "id": "integer", "date": "text", "content": "text", "article_ids": "text", "created_at": "text" } },
+    "errors": ["same-machine access required"],
+    "note": "content は Markdown。article_ids は JSON の文字。今日の物とは限らない。"
+  },
+  "news.digest-make": {
+    "level": "write",
+    "about": "最近の上位の記事から、今日のダイジェストを AI に書かせる",
+    "route": "POST /api/rss/digest",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": {},
+    "output": { "digest": { "id": "integer", "date": "text", "content": "text", "article_ids": "text", "created_at": "text" } },
+    "errors": ["ダイジェストの素材になる記事がありません", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "今日の分がもうあれば書き換える。答えは書き終えてから返る (1 分半まで)。AI が答えない時は、理由の無い 500 になる。"
+  },
+  "news.articles": {
+    "level": "read",
+    "about": "記事の一覧",
+    "route": "GET /api/rss/articles",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "sort": "=score|published", "starred?": "text:1", "limit": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "feed_id": "integer",
+          "guid": "text",
+          "url": "text",
+          "title": "text",
+          "summary": "text?",
+          "author": "text?",
+          "image_url": "text?",
+          "meta_json": "text?",
+          "published_at": "iso?",
+          "ai_score": "number?",
+          "ai_reason": "text?",
+          "ai_matched": "text?",
+          "ai_status": "=pending|done|skip|error",
+          "ai_summary": "text?",
+          "starred": "integer",
+          "read_at": "iso?",
+          "notified_at": "text?",
+          "fetched_at": "text",
+          "feed_title": "text?",
+          "feed_kind": "=rss|hatena|google_trends",
+          "feed_category": "text?"
+        }
+      ]
+    },
+    "errors": ["same-machine access required"],
+    "note": "starred は 1 の時だけ、印を付けた物に絞る。limit は 200 まで。全部で何件かは返らない。feed_id、category、kind、min_score、unread でも絞れる。meta_json は Google トレンドの検索の数と関連の記事が入った JSON の文字。"
+  },
+  "news.article-read": {
+    "level": "write",
+    "about": "記事を既読にする、外す",
+    "route": "POST /api/rss/articles/{id}/read",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "id": "integer", "read": "flag" },
+    "output": { "ok": "flag", "id": "integer", "read": "flag" },
+    "errors": ["not found", "same-machine access required"]
+  },
+  "news.article-star": {
+    "level": "write",
+    "about": "記事にスターを付ける、外す",
+    "route": "POST /api/rss/articles/{id}/star",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "id": "integer", "starred": "flag" },
+    "output": { "ok": "flag", "id": "integer", "starred": "flag" },
+    "errors": ["not found", "same-machine access required"]
+  },
+  "news.article-score": {
+    "level": "write",
+    "about": "記事 1 つを AI に採点し直させる",
+    "route": "POST /api/rss/articles/{id}/score",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "ok": "flag",
+      "id": "integer",
+      "score": "number?",
+      "article": {
+        "id": "integer",
+        "feed_id": "integer",
+        "guid": "text",
+        "url": "text",
+        "title": "text",
+        "summary": "text?",
+        "author": "text?",
+        "image_url": "text?",
+        "meta_json": "text?",
+        "published_at": "iso?",
+        "ai_score": "number?",
+        "ai_reason": "text?",
+        "ai_matched": "text?",
+        "ai_status": "=pending|done|skip|error",
+        "ai_summary": "text?",
+        "starred": "integer",
+        "read_at": "iso?",
+        "notified_at": "text?",
+        "fetched_at": "text"
+      }
+    },
+    "errors": ["not found", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "採点できなかった時も 200 で、score が空になる。理由は article.ai_reason。答えの article には、フィードの題と種類が付かない。"
+  },
+  "news.article-summarize": {
+    "level": "write",
+    "about": "記事 1 つを AI に要約させる",
+    "route": "POST /api/rss/articles/{id}/summarize",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "ok": "flag",
+      "id": "integer",
+      "summary": "text",
+      "article": {
+        "id": "integer",
+        "feed_id": "integer",
+        "guid": "text",
+        "url": "text",
+        "title": "text",
+        "summary": "text?",
+        "author": "text?",
+        "image_url": "text?",
+        "meta_json": "text?",
+        "published_at": "iso?",
+        "ai_score": "number?",
+        "ai_reason": "text?",
+        "ai_matched": "text?",
+        "ai_status": "=pending|done|skip|error",
+        "ai_summary": "text?",
+        "starred": "integer",
+        "read_at": "iso?",
+        "notified_at": "text?",
+        "fetched_at": "text"
+      }
+    },
+    "errors": ["not found", "要約の生成に失敗しました", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"]
+  },
+  "news.refresh-all": {
+    "level": "write",
+    "about": "全部のフィードを今すぐ取りに行く",
+    "route": "POST /api/rss/refresh",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": {},
+    "output": { "feeds": "integer", "newArticles": "integer", "scored": "integer", "summarized": "integer", "notified": "integer", "skipped?": "flag" },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "ほかの取得が動いている時は、断らずに skipped が真で返る。"
+  },
+  "news-feeds.list": {
+    "level": "read",
+    "about": "登録してあるフィード",
+    "route": "GET /api/rss/feeds",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": {},
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "url": "text",
+          "kind": "=rss|hatena|google_trends",
+          "title": "text?",
+          "site_url": "text?",
+          "description": "text?",
+          "category": "text?",
+          "enabled": "integer",
+          "last_fetched_at": "text?",
+          "last_status": "=ok|error?",
+          "last_error": "text?",
+          "created_at": "text",
+          "article_count": "integer",
+          "unread_count": "integer"
+        }
+      ]
+    },
+    "errors": ["same-machine access required"],
+    "note": "last_status が空なら、まだ一度も取っていない。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。"
+  },
+  "news-feeds.presets": {
+    "level": "read",
+    "about": "よく使うフィードの見本",
+    "route": "GET /api/rss/presets",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": {},
+    "output": { "items": [{ "label": "text", "url": "text", "kind": "=rss|hatena|google_trends", "category": "text", "description": "text" }] },
+    "errors": ["same-machine access required"]
+  },
+  "news-feeds.find": {
+    "level": "write",
+    "about": "サイトの URL から、登録できるフィードを探す",
+    "route": "POST /api/rss/discover",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": { "url": "text:2000" },
+    "output": { "items": [{ "url": "text", "title": "text?", "kind": "=rss|hatena|google_trends", "alreadyRegistered": "flag" }] },
+    "errors": [
+      "valid http(s) url required",
+      "url not allowed (internal/private address)",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください",
+      "stopping",
+      "same-machine access required"
+    ],
+    "note": "外のページを 1 回読むだけで、何も残らない。書いている途中の URL で読みに行かないように、押した時だけ呼ぶ操作にした。"
+  },
+  "news-feeds.add": {
+    "level": "write",
+    "about": "フィードを登録する",
+    "route": "POST /api/rss/feeds",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": { "url": "text:2000", "kind?": "=rss|hatena|google_trends", "category?": "text:40" },
+    "output": { "id": "integer", "url": "text", "kind": "=rss|hatena|google_trends", "category": "text?", "queued": "flag" },
+    "errors": [
+      "valid http(s) url required",
+      "url not allowed (internal/private address)",
+      "already registered",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください",
+      "stopping",
+      "same-machine access required"
+    ],
+    "note": "登録した後に、裏で記事を取りに行く。kind を省くと URL から決める。"
+  },
+  "news-feeds.switch": {
+    "level": "write",
+    "about": "フィードを休ませる、また取りに行かせる",
+    "route": "PATCH /api/rss/feeds/{id}",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": { "id": "integer", "enabled": "flag" },
+    "output": {
+      "ok": "flag",
+      "feed": {
+        "id": "integer",
+        "url": "text",
+        "kind": "=rss|hatena|google_trends",
+        "title": "text?",
+        "site_url": "text?",
+        "description": "text?",
+        "category": "text?",
+        "enabled": "integer",
+        "last_fetched_at": "text?",
+        "last_status": "=ok|error?",
+        "last_error": "text?",
+        "created_at": "text"
+      }
+    },
+    "errors": ["not found", "same-machine access required"]
+  },
+  "news-feeds.refresh": {
+    "level": "write",
+    "about": "このフィードだけを今すぐ取りに行く",
+    "route": "POST /api/rss/feeds/{id}/refresh",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "feedId": "integer",
+      "ok": "flag",
+      "total": "integer",
+      "newCount": "integer",
+      "newIds": ["integer"],
+      "error?": "text",
+      "feed": {
+        "id": "integer",
+        "url": "text",
+        "kind": "=rss|hatena|google_trends",
+        "title": "text?",
+        "site_url": "text?",
+        "description": "text?",
+        "category": "text?",
+        "enabled": "integer",
+        "last_fetched_at": "text?",
+        "last_status": "=ok|error?",
+        "last_error": "text?",
+        "created_at": "text"
+      }
+    },
+    "errors": ["not found", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "取れなかった時も 200 で、ok が偽になり、error に理由が入る。"
+  },
+  "news-feeds.remove": {
+    "level": "human",
+    "about": "フィードと、その記事を消す",
+    "route": "DELETE /api/rss/feeds/{id}",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag", "id": "integer" },
+    "errors": ["invalid id", "not found", "same-machine access required"]
+  },
+  "news-interests.list": {
+    "level": "read",
+    "about": "採点に使う興味のテーマ",
+    "route": "GET /api/rss/interests",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": {},
+    "output": { "items": [{ "id": "integer", "label": "text", "prompt": "text", "weight": "number", "enabled": "integer", "created_at": "text" }] },
+    "errors": ["same-machine access required"]
+  },
+  "news-interests.add": {
+    "level": "write",
+    "about": "興味のテーマを足す",
+    "route": "POST /api/rss/interests",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "label": "text:80", "prompt": "text:1000", "weight?": "number" },
+    "output": { "id": "integer", "label": "text", "prompt": "text" },
+    "errors": ["label and prompt required", "same-machine access required"],
+    "note": "weight の幅 (0 から 2) は、今の画面の入力欄だけが見ていて、口は見ていない。"
+  },
+  "news-interests.switch": {
+    "level": "write",
+    "about": "興味のテーマを休ませる、また使う",
+    "route": "PATCH /api/rss/interests/{id}",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "id": "integer", "enabled": "flag" },
+    "output": { "ok": "flag", "id": "integer" },
+    "errors": ["invalid id", "same-machine access required"],
+    "note": "無い番号でも、行えたと答える。"
+  },
+  "news-interests.remove": {
+    "level": "human",
+    "about": "興味のテーマを消す",
+    "route": "DELETE /api/rss/interests/{id}",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag", "id": "integer" },
+    "errors": ["invalid id", "not found", "same-machine access required"]
+  },
+  "news.rescore": {
+    "level": "write",
+    "about": "全部の記事を、裏で採点し直す",
+    "route": "POST /api/rss/rescore",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": {},
+    "output": { "ok": "flag", "queued": "flag" },
+    "errors": ["same-machine access required"],
+    "note": "1 回で採点するのは 200 件まで。残りは、次の取得の時に採点される。前に採点に失敗した記事 (ai_status が error) は入らない。古い点は、採点し直すまで残る。"
+  },
+  "news-settings.show": {
+    "level": "read",
+    "about": "ニュースの取得、採点、要約、通知の設定",
+    "route": "GET /api/rss/settings",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": {},
+    "output": {
+      "enabled": "flag",
+      "poll_interval_minutes": "number",
+      "auto_score": "flag",
+      "min_score_notify": "number",
+      "notify_enabled": "flag",
+      "auto_summarize": "flag"
+    },
+    "errors": ["same-machine access required"]
+  },
+  "news-settings.save": {
+    "level": "write",
+    "about": "ニュースの設定を保存する",
+    "route": "PATCH /api/rss/settings",
+    "at": "native/server/src/rss/feed_routes.cpp",
+    "input": {
+      "enabled": "flag",
+      "auto_score": "flag",
+      "auto_summarize": "flag",
+      "notify_enabled": "flag",
+      "poll_interval_minutes?": "number",
+      "min_score_notify?": "number"
+    },
+    "output": {
+      "enabled": "flag",
+      "poll_interval_minutes": "number",
+      "auto_score": "flag",
+      "min_score_notify": "number",
+      "notify_enabled": "flag",
+      "auto_summarize": "flag"
+    },
+    "errors": ["body required", "same-machine access required"],
+    "note": "間隔は 5 分より短くできない。点は 0 から 1 に収める。どちらも断らずに直して保存する。"
+  },
+  "news.post-to-discord": {
+    "level": "human",
+    "about": "今日のダイジェストを Discord に投稿する",
+    "route": "POST /api/rss/discord-post",
+    "at": "native/server/src/rss/article_routes.cpp",
+    "input": {},
+    "output": { "ok": "flag", "digestPosted": "flag", "trendingPosted": "flag" },
+    "errors": ["Discord に投稿できませんでした (Bot 未接続?)", "not_ready", "news disabled", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "今日のダイジェストが無ければ、先に作る。trendingPosted はいつも偽。"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "llm",
+  "title": "AI の使用量",
+  "about": "手元の AI の道具を、どれだけ使ったかと、契約の枠の残りです。",
+  "needs": [
+    { "part": "llm-reading", "why": "数がいつの物かを確かめ、読み直します。" },
+    { "part": "llm-remaining", "why": "契約の枠があとどれだけ使えるかを見ます。" },
+    { "part": "llm-totals", "why": "今日と、これまでの量を知ります。" }
+  ],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }, { "type": "link", "label": "期間を決めて細かく見る", "go": "llm-period" }] },
+    { "type": "part", "part": "llm-reading" },
+    { "type": "section", "title": "契約の枠", "body": [{ "type": "part", "part": "llm-remaining" }] },
+    { "type": "part", "part": "llm-totals" },
+    { "type": "part", "part": "llm-trend" },
+    { "type": "section", "title": "手元の道具", "body": [{ "type": "part", "part": "llm-tools" }] },
+    { "type": "part", "part": "llm-method" }
+  ]
+}

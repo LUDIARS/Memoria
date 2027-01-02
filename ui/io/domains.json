@@ -41,7 +41,12 @@
    "input": {"url":{"type":"string","required":true,"from":["入力欄「URL かホスト名」"]}},
    "confirm": false,
    "output": {"domain":{"type":"string","text":"文字","required":true},"duplicate":{"type":"boolean","text":"真偽","required":true}},
-   "errors": {"url required":"URL かホスト名を入れてください。","invalid url: Invalid URL":"URL の形が正しくありません。","url or hostname required":"URL かホスト名を入れてください。","localhost / loopback はスキップされます":"自分の PC の番地は、辞書に入れられません。"},
+   "errors": {
+    "url required": "URL かホスト名を入れてください。",
+    "invalid url: Invalid URL": "URL かホスト名が正しくありません。",
+    "url or hostname required": "URL かホスト名を入れてください。",
+    "localhost / loopback はスキップされます": "Memoria を動かしている PC の番地は、サイトの辞書に入れられません。"
+   },
    "parts": ["domain-add"]
   },
   {

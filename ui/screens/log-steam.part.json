@@ -3,11 +3,12 @@
   "kind": "part",
   "name": "log-steam",
   "title": "Steam で最近遊んだゲーム",
+  "emits": { "settings": [] },
   "reads": { "rules": { "op": "log-sampling.show" }, "games": { "op": "log-steam.list" } },
   "body": [
     {
       "type": "section",
-      "body": [{ "type": "text", "value": "Steam の記録は切ってあります。設定の「Steam プレイ統計」で入れられます。" }, { "type": "link", "label": "設定を開く", "screen": "/ui/settings/ai" }],
+      "body": [{ "type": "text", "value": "Steam の記録は切ってあります。設定の「AI の使い方」で入れられます。" }, { "type": "link", "label": "設定を開く", "emit": { "event": "settings" } }],
       "when": { "path": "$reads.rules.steam_enabled", "is": false }
     },
     {

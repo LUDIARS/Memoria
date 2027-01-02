@@ -1,4 +1,4 @@
-# 調べもの (`log-digs`)
+# ディグ (`log-digs`)
 
 <!-- node ui/tools/build.mjs が作る。手で直さない -->
 
@@ -35,13 +35,13 @@
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
 ### `log-digs.list`
 
-その日の調べもの。段は `read`。使うパーツ: `log-digs`
+その日に始めたディグ。段は `read`。使うパーツ: `log-digs`
 
 今の口: `GET /api/diary/{date}/digs`
 
@@ -57,17 +57,18 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 | `items[].query` | 文字 | 必ず |
 | `items[].source_count` | 整数 | 必ず |
 | `items[].status` | `pending` `done` `error` | 必ず |
-| `items[].summary` | 文字 (空あり) | 無い時がある |
+| `items[].summary` | 文字 | 必ず |
 | `total` | 整数 | 必ず |
 
-1 件も無い時: 「この日の調べものはありません。」
+1 件も無い時: 「この日のディグはありません。」
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
-date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。
+1 度に 200 件まで。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。
 
 ## 移る先
 
-`#hub-worklog`、`#log-digs`、`/ui/dig?open={id}`
+`#dig`、`#hub-worklog`、`#log-digs`

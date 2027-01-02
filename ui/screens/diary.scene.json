@@ -1,0 +1,56 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "diary",
+  "title": "日記",
+  "about": "1 日の終わりに、その日の記録を AI が文にまとめます。毎日 0 時 5 分に、前の日の分を自動で作ります。",
+  "needs": [{ "part": "diary-open", "why": "読みたい日をすぐに開きます。" }, { "part": "diary-days", "why": "どの日に日記があるかを見て、選びます。" }, { "part": "diary-weeks", "why": "1 週間のまとめを選びます。" }],
+  "state": { "month": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "AI 記事をさかのぼって作る", "go": "diary-ai-notes" }, { "type": "link", "label": "いつも書き足す事を決める", "go": "settings-profile" }]
+    },
+    { "type": "part", "part": "diary-open", "on": { "open": { "go": "diary-day", "with": { "date": "{$event.date}" } } } },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "part",
+          "part": "diary-days",
+          "with": { "month": "{$state.month}" },
+          "on": { "open": { "go": "diary-day", "with": { "date": "{$event.date}" } }, "month": { "go": "diary", "with": { "month": "{$event.month}" } } }
+        },
+        {
+          "type": "section",
+          "title": "週報",
+          "body": [
+            {
+              "type": "part",
+              "part": "diary-weeks",
+              "with": { "month": "{$state.month}" },
+              "on": { "open": { "go": "diary-week", "with": { "week": "{$event.week}" } } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "月の全部の日から選ぶ",
+      "body": [
+        {
+          "type": "part",
+          "part": "diary-calendar",
+          "with": { "month": "{$state.month}" },
+          "on": {
+            "open": { "go": "diary-day", "with": { "date": "{$event.date}" } },
+            "month": { "go": "diary", "with": { "month": "{$event.month}" } },
+            "week": { "go": "diary-week", "with": { "week": "{$event.week}" } }
+          }
+        }
+      ]
+    }
+  ]
+}

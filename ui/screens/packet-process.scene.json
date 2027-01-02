@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "packet-process",
+  "title": "プロセス 1 つの通信",
+  "needs": [{"part": "packet-process-view", "why": "知らないアプリの正体と、つないだ相手を確かめます。"}],
+  "state": {"process": "", "minutes": "5"},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "プロセスの一覧", "go": "packet-processes"}]},
+    {"type": "text", "value": "一覧から選んでください。", "tone": "soft", "when": {"path": "$state.process", "empty": true}},
+    {"type": "part", "part": "packet-process-view", "with": {"process": "{$state.process}", "minutes": "{$state.minutes}"}, "when": {"path": "$state.process", "empty": false}}
+  ]
+}

@@ -1,0 +1,167 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "news-feeds",
+ "title": "フィード",
+ "about": "記事を取りに行くサイトを、足す、休ませる、消す所です。",
+ "address": "#news-feeds",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"news-feed-add","why":"読みたいサイトを登録します。"},{"part":"news-feed-list","why":"ちゃんと取れているかを確かめ、要らない物を外します。"}],
+ "parts": ["news-feed-add","news-feed-find","news-feed-list","news-feed-presets","news-refresh"],
+ "reads": [
+  {
+   "op": "news-feeds.presets",
+   "level": "read",
+   "about": "よく使うフィードの見本",
+   "route": "GET /api/rss/presets",
+   "input": {},
+   "output": {
+    "items[].category": {"type":"string","text":"文字","required":true},
+    "items[].description": {"type":"string","text":"文字","required":true},
+    "items[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "items[].kind": {"type":"string","enum":["rss","hatena","google_trends"],"text":"`rss` `hatena` `google_trends`","required":true},
+    "items[].label": {"type":"string","text":"文字","required":true},
+    "items[].url": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["見本はありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-feed-presets"]
+  },
+  {
+   "op": "news-feeds.list",
+   "level": "read",
+   "about": "登録してあるフィード",
+   "route": "GET /api/rss/feeds",
+   "input": {},
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].article_count": {"type":"integer","text":"整数","required":true},
+    "items[].category": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].enabled": {"type":"integer","text":"整数","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].kind": {"type":"string","enum":["rss","hatena","google_trends"],"text":"`rss` `hatena` `google_trends`","required":true},
+    "items[].last_error": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].last_fetched_at": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].last_status": {"type":["string","null"],"enum":["ok","error",null],"text":"`ok` `error` (空あり)","required":true},
+    "items[].title": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].unread_count": {"type":"integer","text":"整数","required":true},
+    "items[].url": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["まだ登録していません。","フィードがまだありません。上から足すか、よく使うものを選んでください。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "last_status が空なら、まだ一度も取っていない。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["news-feed-list","news-feed-presets"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "news.refresh-all",
+   "level": "write",
+   "about": "全部のフィードを今すぐ取りに行く",
+   "route": "POST /api/rss/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "feeds": {"type":"integer","text":"整数","required":true},
+    "newArticles": {"type":"integer","text":"整数","required":true},
+    "scored": {"type":"integer","text":"整数","required":true},
+    "skipped": {"type":"boolean","text":"真偽","required":false}
+   },
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "ほかの取得が動いている時は、断らずに skipped が真で返る。",
+   "parts": ["news-refresh"]
+  },
+  {
+   "op": "news-feeds.add",
+   "level": "write",
+   "about": "フィードを登録する",
+   "route": "POST /api/rss/feeds",
+   "input": {
+    "url": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「RSS か Atom のフィードの URL」","{url}"]},
+    "category": {"type":"string","maxLength":40,"required":false,"from":["入力欄「分類」","{category}"]},
+    "kind": {"type":"string","enum":["rss","hatena","google_trends"],"required":false,"from":["{kind}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "valid http(s) url required": "http:// か https:// で始まる URL を入れてください。",
+    "url not allowed (internal/private address)": "Memoria を動かしている PC や、同じ網の中の機械の番地は、登録できません。",
+    "already registered": "このフィードは、もう登録してあります。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "登録した後に、裏で記事を取りに行く。kind を省くと URL から決める。",
+   "parts": ["news-feed-add","news-feed-find","news-feed-presets"]
+  },
+  {
+   "op": "news-feeds.find",
+   "level": "write",
+   "about": "サイトの URL から、登録できるフィードを探す",
+   "route": "POST /api/rss/discover",
+   "input": {"url":{"type":"string","maxLength":2000,"required":true,"from":["入力欄「サイトの URL」"]}},
+   "confirm": false,
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].alreadyRegistered": {"type":"boolean","text":"真偽","required":true},
+    "items[].kind": {"type":"string","enum":["rss","hatena","google_trends"],"text":"`rss` `hatena` `google_trends`","required":true},
+    "items[].title": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].url": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {
+    "valid http(s) url required": "http:// か https:// で始まる URL を入れてください。",
+    "url not allowed (internal/private address)": "Memoria を動かしている PC や、同じ網の中の機械の番地は、登録できません。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "外のページを 1 回読むだけで、何も残らない。書いている途中の URL で読みに行かないように、押した時だけ呼ぶ操作にした。",
+   "parts": ["news-feed-find"]
+  },
+  {
+   "op": "news-feeds.refresh",
+   "level": "write",
+   "about": "このフィードだけを今すぐ取りに行く",
+   "route": "POST /api/rss/feeds/{id}/refresh",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {"error":{"type":"string","text":"文字","required":false},"newCount":{"type":"integer","text":"整数","required":true},"ok":{"type":"boolean","text":"真偽","required":true}},
+   "errors": {
+    "not found": "見つかりません。もう消されています。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "取れなかった時も 200 で、ok が偽になり、error に理由が入る。",
+   "parts": ["news-feed-list"]
+  },
+  {
+   "op": "news-feeds.switch",
+   "level": "write",
+   "about": "フィードを休ませる、また取りに行かせる",
+   "route": "PATCH /api/rss/feeds/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]},"enabled":{"type":"boolean","required":true,"from":["false","true"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-feed-list"]
+  },
+  {
+   "op": "news-feeds.remove",
+   "level": "human",
+   "about": "フィードと、その記事を消す",
+   "route": "DELETE /api/rss/feeds/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-feed-list"]
+  }
+ ],
+ "links": ["#hub-news"]
+}

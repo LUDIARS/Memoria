@@ -30,7 +30,7 @@
    },
    "empty": [],
    "errors": {
-    "weather feature disabled": "天気の機能を切ってあります。プライバシーの設定で入れてください。",
+    "weather feature disabled": "天気の機能を切ってあります。",
     "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
     "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
    },
@@ -52,7 +52,7 @@
    },
    "empty": ["これからの予報はありません。"],
    "errors": {
-    "weather feature disabled": "天気の機能を切ってあります。プライバシーの設定で入れてください。",
+    "weather feature disabled": "天気の機能を切ってあります。",
     "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
     "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
    },
@@ -87,7 +87,7 @@
    "confirm": false,
    "output": {},
    "errors": {
-    "weather feature disabled": "天気の機能を切ってあります。プライバシーの設定で入れてください。",
+    "weather feature disabled": "天気の機能を切ってあります。",
     "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
     "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
    },
@@ -115,7 +115,7 @@
     "entries[].votesAtOnset.total": {"type":"integer","text":"整数","required":false},
     "entries[].willRain": {"type":"boolean","text":"真偽","required":false}
    },
-   "errors": {"weather feature disabled":"天気の機能を切ってあります。プライバシーの設定で入れてください。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "errors": {"weather feature disabled":"天気の機能を切ってあります。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
    "note": "GET だが、AI に聞く事があり、判断の控えも残すので、押した時だけ行う。失敗の語は「briefing failed: 理由」。",
    "parts": ["weather-rain"]
   },
@@ -136,11 +136,7 @@
     "sources[].id": {"type":"string","text":"文字","required":true},
     "sources[].ok": {"type":"boolean","text":"真偽","required":true}
    },
-   "errors": {
-    "weather feature disabled": "天気の機能を切ってあります。プライバシーの設定で入れてください。",
-    "no location available": "どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。",
-    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
-   },
+   "errors": {"weather feature disabled":"天気の機能を切ってあります。","no location available":"どこの天気を見るかが決まっていません。「場所と予報サイト」で場所を決めてください。","時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
    "note": "GET だが、記録を 1 件残すので、押した時だけ行う。失敗の語は「ensemble failed: 理由」。",
    "parts": ["weather-compare"]
   },

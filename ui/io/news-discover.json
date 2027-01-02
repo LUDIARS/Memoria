@@ -1,0 +1,148 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "news-discover",
+ "title": "おすすめの順の記事",
+ "about": "興味のテーマに合う記事から並べます。",
+ "address": "#news-discover",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"news-article-list","why":"自分の興味に合う記事を、上から選んで読みます。"}],
+ "parts": ["news-article","news-article-list","news-refresh","news-rising-words"],
+ "reads": [
+  {
+   "op": "news.articles",
+   "level": "read",
+   "about": "記事の一覧",
+   "route": "GET /api/rss/articles",
+   "input": {
+    "sort": {"type":"string","enum":["score","published"],"required":true,"from":["{$props.sort}"]},
+    "starred": {"type":"string","maxLength":1,"required":false,"from":["{$props.starred}"]},
+    "limit": {"type":"integer","required":true,"from":["60"]},
+    "offset": {"type":"integer","required":false,"from":["{$state.offset|num}"]}
+   },
+   "output": {
+    "items[].ai_matched": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].ai_reason": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].ai_score": {"type":["number","null"],"text":"数 (空あり)","required":true},
+    "items[].ai_status": {"type":"string","enum":["pending","done","skip","error"],"text":"`pending` `done` `skip` `error`","required":true},
+    "items[].ai_summary": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].feed_kind": {"type":"string","enum":["rss","hatena","google_trends"],"text":"`rss` `hatena` `google_trends`","required":true},
+    "items[].feed_title": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].published_at": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "items[].read_at": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "items[].starred": {"type":"integer","text":"整数","required":true},
+    "items[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].url": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["[{\"when\":{\"path\":\"$state.offset\",\"is\":\"0\"},\"value\":\"{$props.nothing}\"},\"ここから先に、記事はありません。\"]"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "starred は 1 の時だけ、印を付けた物に絞る。limit は 200 まで。全部で何件かは返らない。feed_id、category、kind、min_score、unread でも絞れる。meta_json は Google トレンドの検索の数と関連の記事が入った JSON の文字。",
+   "parts": ["news-article-list"]
+  },
+  {
+   "op": "news.rising-words",
+   "level": "read",
+   "about": "Google トレンドの記事の、検索の数と関連の記事",
+   "route": "GET /api/rss/articles/trends",
+   "planned": {"route":"GET /api/rss/articles/trends","why":"今は記事の meta_json に JSON の文字で入っていて、サーバの画面が読み解いている (`native/server/src/ui/rss/article_card.cpp`)。宣言の画面は、文字の中を読めない。"},
+   "input": {"limit":{"type":"integer","required":false,"from":["20"]}},
+   "output": {
+    "items[].feed_title": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].published_at": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":true},
+    "items[].related[].source": {"type":"string","text":"文字","required":true},
+    "items[].related[].title": {"type":"string","text":"文字","required":true},
+    "items[].related[].url": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].traffic": {"type":["string","null"],"text":"文字 (空あり)","required":true}
+   },
+   "empty": ["トレンドのフィードに、新しい言葉はありません。","関連の記事はありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順。related は 3 件まで。",
+   "parts": ["news-rising-words"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "news.refresh-all",
+   "level": "write",
+   "about": "全部のフィードを今すぐ取りに行く",
+   "route": "POST /api/rss/refresh",
+   "input": {},
+   "confirm": false,
+   "output": {
+    "feeds": {"type":"integer","text":"整数","required":true},
+    "newArticles": {"type":"integer","text":"整数","required":true},
+    "scored": {"type":"integer","text":"整数","required":true},
+    "skipped": {"type":"boolean","text":"真偽","required":false}
+   },
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "ほかの取得が動いている時は、断らずに skipped が真で返る。",
+   "parts": ["news-refresh"]
+  },
+  {
+   "op": "news.article-star",
+   "level": "write",
+   "about": "記事にスターを付ける、外す",
+   "route": "POST /api/rss/articles/{id}/star",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.article.id}"]},"starred":{"type":"boolean","required":true,"from":["true","false"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-article"]
+  },
+  {
+   "op": "news.article-read",
+   "level": "write",
+   "about": "記事を既読にする、外す",
+   "route": "POST /api/rss/articles/{id}/read",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.article.id}"]},"read":{"type":"boolean","required":true,"from":["true","false"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["news-article"]
+  },
+  {
+   "op": "news.article-summarize",
+   "level": "write",
+   "about": "記事 1 つを AI に要約させる",
+   "route": "POST /api/rss/articles/{id}/summarize",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.article.id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "not found": "見つかりません。もう消されています。",
+    "要約の生成に失敗しました": "要約できませんでした。少し待ってから、もう一度試してください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "parts": ["news-article"]
+  },
+  {
+   "op": "news.article-score",
+   "level": "write",
+   "about": "記事 1 つを AI に採点し直させる",
+   "route": "POST /api/rss/articles/{id}/score",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.article.id}"]}},
+   "confirm": false,
+   "output": {"score":{"type":["number","null"],"text":"数 (空あり)","required":true}},
+   "errors": {
+    "not found": "見つかりません。もう消されています。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "採点できなかった時も 200 で、score が空になる。理由は article.ai_reason。答えの article には、フィードの題と種類が付かない。",
+   "parts": ["news-article"]
+  }
+ ],
+ "links": ["#hub-news","#news-latest","#news-starred"]
+}

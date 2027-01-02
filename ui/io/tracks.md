@@ -35,13 +35,13 @@
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
-### `track-rules.show`
+### `setting-flags.get`
 
-軌跡を見せるか。段は `read`。使うパーツ: `track-map`
+機能の入切と、表示の設定。段は `read`。使うパーツ: `track-map`
 
 今の口: `GET /api/privacy/settings`
 
@@ -51,9 +51,7 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 |---|---|---|
 | `settings.tracks_visible` | 真偽 | 必ず |
 
-答えには設定の全部が入る。画面の口は、この 1 つだけを渡す。
-
-### `track-drawing.show`
+### `setting-tracks.get`
 
 軌跡の描き方。段は `read`。使うパーツ: `track-map`
 
@@ -82,7 +80,7 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 
 断り:
 
-- `date must be YYYY-MM-DD`: 日付が正しくありません。
+- `date must be YYYY-MM-DD`: 日付を、2026-01-31 の形で入れてください。
 
 date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は全部の日を返す。軌跡を見せない設定の時は、points が空になる。
 
@@ -109,9 +107,10 @@ date を省いた時は、画面の口が Memoria を動かしている PC の�
 
 断り:
 
-- `date=YYYY-MM-DD required`: 日付が正しくありません。
+- `date=YYYY-MM-DD required`: 日付を、2026-01-31 の形で入れてください。
+- `same-machine access required`: Memoria を動かしている PC から開いた時だけ使えます。
 
-date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。
+date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。1 時間より短い滞在は items に入らず、tallies にだけ入る。GPS の無い日は tallies が付かない。
 
 ### `tracks.recent`
 
@@ -162,4 +161,4 @@ date を省いた時は、画面の口が Memoria を動かしている PC の�
 
 ## 移る先
 
-`#hub-worklog`、`#track-settings`、`#tracks`、`/ui/settings/privacy`
+`#hub-worklog`、`#settings-privacy`、`#track-settings`、`#tracks`

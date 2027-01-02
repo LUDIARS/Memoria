@@ -26,7 +26,7 @@
     "previous": {"type":"string","text":"文字","required":true}
    },
    "empty": [],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
    "parts": ["log-day-pick"]
   },
@@ -57,7 +57,7 @@
     "visits[].visit_count": {"type":"integer","text":"整数","required":true}
    },
    "empty": ["この日に見たページの記録はありません。","この日に、また開いたブックマークはありません。","記録はありません。"],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。ページは 2000 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
    "parts": ["log-pages","log-revisits","log-top-domains"]
   }
@@ -71,7 +71,7 @@
    "input": {"domain":{"type":"string","required":true,"from":["{domain}"]}},
    "confirm": false,
    "output": {},
-   "errors": {"skipped domain":"自分の PC の番地は、分類できません。"},
+   "errors": {"skipped domain":"Memoria を動かしている PC の番地は、分類できません。"},
    "parts": ["log-pages","log-top-domains"]
   }
  ],

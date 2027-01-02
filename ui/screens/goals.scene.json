@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "goals",
+  "title": "目標",
+  "needs": [{"part": "goal-own-list", "why": "今月の目標が進んでいるかを、日ごとに確かめます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "事業ロードマップの進み", "go": "goal-roadmap"}]},
+    {"type": "section", "title": "自分の目標", "body": [{"type": "part", "part": "goal-own-list"}]},
+    {"type": "section", "title": "外に見せている目標", "body": [{"type": "part", "part": "goal-public-list"}]}
+  ]
+}

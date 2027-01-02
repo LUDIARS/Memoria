@@ -12,9 +12,9 @@
 
 ## 読む
 
-### `workplace-rules.show`
+### `setting-flags.get`
 
-いまいる場所の判定を使うか。段は `read`。使うパーツ: `workplace-check-in`
+機能の入切と、表示の設定。段は `read`。使うパーツ: `workplace-check-in`
 
 今の口: `GET /api/privacy/settings`
 
@@ -23,8 +23,6 @@
 | 受け取って使う欄 | 型 | 必ずあるか |
 |---|---|---|
 | `settings.workplace_geo_enabled` | 真偽 | 必ず |
-
-答えには設定の全部が入る。画面の口は、この 1 つだけを渡す。
 
 ### `workplaces.list`
 
@@ -74,10 +72,10 @@
 断り:
 
 - `latitude+longitude required`: 緯度と経度の両方を入れてください。
-- `workplace_geo disabled`: いまいる場所の判定を切ってあります。プライバシーの設定で入れてください。
+- `workplace_geo disabled`: いまいる場所の判定を切ってあります。設定の「記録と表示」で入れられます。
 
 近くに登録した場所が無ければ、いまいる場所は空になる。
 
 ## 移る先
 
-`#hub-database`、`#workplace`、`#workplace-new`、`/ui/settings/privacy`
+`#hub-database`、`#settings-privacy`、`#workplace`、`#workplace-new`

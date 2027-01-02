@@ -15,6 +15,6 @@
     },
     { "type": "section", "title": "位置を受ける鍵", "body": [{ "type": "part", "part": "track-key" }] },
     { "type": "fold", "title": "OwnTracks の設定のしかた", "body": [{ "type": "part", "part": "track-guide" }] },
-    { "type": "link", "label": "線と間引きの設定", "screen": "/ui/settings/api" }
+    { "type": "link", "label": "線と間引きの設定", "go": "settings-api" }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "tutorial-steps",
+  "title": "案内の段を選ぶ所",
+  "props": {"step": {"type": "text"}},
+  "emits": {"pick": ["step"]},
+  "state": {"step": "{$props.step}"},
+  "body": [
+    {
+      "type": "filter",
+      "state": "step",
+      "label": "案内 (6 枚)",
+      "options": [
+        {"value": "1", "label": "1. 許可"},
+        {"value": "2", "label": "2. AI の自動処理"},
+        {"value": "3", "label": "3. Chrome 拡張"},
+        {"value": "4", "label": "4. ノート"},
+        {"value": "5", "label": "5. 位置と地図"},
+        {"value": "6", "label": "6. どこから始めるか"}
+      ],
+      "emit": {"event": "pick", "with": {"step": "{$state.step}"}}
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-fill",
+  "title": "本の欠けた情報を補う所",
+  "body": [
+    {"type": "text", "value": "出版社、発売日、表紙が欠けた本を、20 冊まで調べます。", "tone": "soft"},
+    {
+      "type": "action",
+      "label": "欠けた情報を補う",
+      "op": "books.fill-missing",
+      "done": "{$result.result.targets} 冊を調べました。",
+      "show": [
+        {
+          "type": "table",
+          "from": "$result.result.results",
+          "key": "id",
+          "empty": "欠けた本はありません。",
+          "columns": [{"label": "本", "value": "{title}"}, {"label": "補った物", "value": "{filled|join|or:なし}"}, {"label": "注意", "value": "{warning}"}]
+        }
+      ]
+    }
+  ]
+}

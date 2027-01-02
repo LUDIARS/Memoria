@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-rule",
+  "title": "帰宅と出発の知らせ 1 つ",
+  "needs": [{"part": "setting-rule-edit", "why": "届く文や送り先を直します。"}],
+  "state": {"id": ""},
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "帰宅と出発、LINE", "go": "settings-home"}]},
+    {"type": "text", "value": "一覧から選んでください。", "tone": "soft", "when": {"path": "$state.id", "empty": true}},
+    {"type": "part", "part": "setting-rule-edit", "with": {"id": "{$state.id}"}, "on": {"removed": {"go": "settings-home"}}, "when": {"path": "$state.id", "empty": false}}
+  ]
+}

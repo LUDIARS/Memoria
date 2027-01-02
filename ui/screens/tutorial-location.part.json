@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "tutorial-location",
+  "title": "iPhone の位置を受け取る準備",
+  "emits": { "guide": [] },
+  "reads": {"key": {"op": "track-key.show"}},
+  "body": [
+    {"type": "text", "value": "iPhone のアプリ OwnTracks から、1 日の動きを受け取れます。使う時だけ、つなぐための鍵を作り、アプリの Password に入れます。", "tone": "soft"},
+    {"type": "text", "value": "鍵はもうあります。", "tone": "good", "when": {"path": "$reads.key.has_key", "is": true}},
+    {"type": "text", "value": "鍵はまだありません。", "tone": "warn", "when": {"path": "$reads.key.has_key", "is": false}},
+    {
+      "type": "row",
+      "body": [{"type": "link", "label": "鍵を作る (今の画面)", "screen": "/ui/tutorial?step=5"}, {"type": "link", "label": "アプリの設定のしかた", "emit": { "event": "guide" }}]
+    }
+  ]
+}

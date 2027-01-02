@@ -3,6 +3,7 @@
   "kind": "part",
   "name": "endpoint-list",
   "title": "自分で登録した宛先",
+  "emits": { "traffic": [] },
   "reads": { "mine": { "op": "endpoints.list" } },
   "body": [
     {
@@ -25,6 +26,6 @@
         }
       ]
     },
-    { "type": "link", "label": "通信の記録を開く", "screen": "/ui/userapps/packets" }
+    { "type": "link", "label": "通信の記録を開く", "emit": { "event": "traffic" } }
   ]
 }

@@ -1,0 +1,51 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-sources",
+  "title": "集まった記事",
+  "props": { "id": { "type": "text" } },
+  "reads": { "dig": { "op": "dig.show", "input": { "id": "{$props.id|num}" } } },
+  "words": { "kept": { "queued": "入れました", "duplicate": "もうあります", "skipped": "入れられない番地です", "error": "失敗" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.dig.result.sources",
+      "key": "url",
+      "title": "{title??url}",
+      "when": { "path": "$reads.dig.result", "empty": false },
+      "empty": "集まった記事はありません。",
+      "lines": ["{snippet}", { "value": "話題: {topics|join}", "tone": "soft", "when": { "path": "topics", "empty": false } }, { "value": "{url}", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "開く", "to": "{url}" }]
+    },
+    {
+      "type": "form",
+      "fields": [
+        {
+          "name": "urls",
+          "label": "ブックマークに入れる記事",
+          "input": "checks",
+          "required": true,
+          "optionsFrom": { "from": "$reads.dig.result.sources", "value": "{url}", "label": "{title??url}" }
+        }
+      ],
+      "submit": {
+        "label": "選んだ記事をブックマークに入れる",
+        "op": "dig.keep-pages",
+        "input": { "id": "{$props.id|num}" },
+        "done": "頼みました。要約ができるまで少し待ってください。",
+        "show": [
+          {
+            "type": "list",
+            "from": "$result.results",
+            "key": "url",
+            "title": "{url}",
+            "empty": "入れた物はありません。",
+            "badges": [{ "value": "{status|words:kept}", "tone": "soft" }],
+            "lines": [{ "value": "{error}", "tone": "bad", "when": { "path": "error", "empty": false } }]
+          }
+        ]
+      },
+      "when": { "path": "$reads.dig.result.sources", "empty": false }
+    }
+  ]
+}

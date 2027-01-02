@@ -35,13 +35,13 @@
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
 ### `log-sampling.show`
 
-アプリと Steam の記録を取っているか。段は `read`。使うパーツ: `log-games`、`log-steam`
+アプリと Steam の記録を取っているかと、Steam につなぐ設定。段は `read`。使うパーツ: `log-games`、`log-steam`
 
 今の口: `GET /api/activity/settings`
 
@@ -53,7 +53,7 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 | `steam_api_key_set` | 真偽 | 必ず |
 | `steam_enabled` | 真偽 | 必ず |
 
-鍵の値は返らない。Steam の ID も返るが、画面では使わない。
+鍵の値は返らない。
 
 ### `log-games.list`
 
@@ -137,4 +137,4 @@ Steam から、遊んだ時間をいま取る。段は `write`。使うパーツ
 
 ## 移る先
 
-`#hub-worklog`、`#log-games`、`/ui/settings/ai`
+`#hub-worklog`、`#log-games`、`#settings-ai`

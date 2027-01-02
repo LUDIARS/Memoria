@@ -1,0 +1,10 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "transit-detect",
+  "title": "GPS の記録から乗車を探す所",
+  "body": [
+    {"type": "text", "value": "時速 25 km より速い移動が 3 分より長く続き、その後で止まると、乗車とみなします。1 時間ごとに自動でも探します。", "tone": "soft"},
+    {"type": "action", "label": "GPS から探す", "op": "transit-rides.detect", "done": "{$result.inserted} 件を足しました。見つけた乗車は {$result.windows} 件、そのうち前からある物は {$result.skipped_dup} 件です。"}
+  ]
+}

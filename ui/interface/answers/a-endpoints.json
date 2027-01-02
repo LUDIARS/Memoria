@@ -15,6 +15,15 @@
     "input": {},
     "output": { "items": [{ "name": "text", "match": { "type": "=host_suffix|ip_cidr", "value": "text" } }] }
   },
+  "endpoints.add": {
+    "level": "write",
+    "about": "通信の宛先を、知っている相手として登録する",
+    "route": "POST /api/packet-monitor/registered",
+    "at": "native/server/src/packet_monitor/routes.cpp",
+    "input": { "key": "text", "note?": "text" },
+    "output": { "item": { "key": "text", "note": "text", "added_at": "iso" } },
+    "errors": ["key is required"]
+  },
   "endpoints.remove": {
     "level": "human",
     "about": "登録した宛先を消す",

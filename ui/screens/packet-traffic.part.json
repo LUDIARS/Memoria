@@ -1,0 +1,78 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "packet-traffic",
+  "title": "この PC の通信の相手",
+  "emits": {"open": ["key", "side", "minutes"]},
+  "reads": {"summary": {"op": "packets.summary", "input": {"top_n": 200, "since_minutes": "{$state.minutes|num}"}}},
+  "state": {"minutes": "", "side": "out", "only": "", "q": "", "adapter": ""},
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "minutes",
+          "label": "期間",
+          "as": "select",
+          "options": [
+            {"value": "5", "label": "直近 5 分"},
+            {"value": "30", "label": "直近 30 分"},
+            {"value": "60", "label": "直近 1 時間"},
+            {"value": "360", "label": "直近 6 時間"},
+            {"value": "1440", "label": "直近 24 時間"}
+          ],
+          "all": "記録の全部"
+        },
+        {"type": "filter", "state": "side", "label": "向き", "options": [{"value": "out", "label": "出ていく"}, {"value": "in", "label": "入ってくる"}]},
+        {
+          "type": "filter",
+          "state": "only",
+          "label": "相手",
+          "as": "select",
+          "options": [{"value": "new", "label": "まだ登録していない相手"}, {"value": "unnamed", "label": "サービスの分からない相手"}],
+          "all": "すべての相手"
+        },
+        {
+          "type": "filter",
+          "state": "adapter",
+          "label": "差し込み口",
+          "as": "select",
+          "optionsFrom": {"from": "$reads.summary.adapters", "value": "{adapter_index}", "label": "{adapter??alias|or:名前なし}"},
+          "all": "全部"
+        },
+        {"type": "filter", "state": "q", "label": "名前か番地で探す", "as": "text"}
+      ]
+    },
+    {"type": "text", "value": "まだ通信の記録がありません。{$reads.summary.reason}", "tone": "warn", "when": {"path": "$reads.summary.available", "is": false}},
+    {"type": "text", "value": "{$reads.summary.generated_at|datetime} に数えました。相手は、多い順に 200 まで出ます。", "tone": "soft", "when": {"path": "$reads.summary.available", "is": true}},
+    {
+      "type": "list",
+      "from": "$reads.summary.adapters",
+      "key": "adapter_index",
+      "where": {"path": "adapter_index", "is": "{$state.adapter}"},
+      "empty": "記録のある差し込み口がありません。",
+      "title": "{adapter??alias|or:名前なし}",
+      "lines": [
+        "この PC の番地: {local_ips|join|or:—}",
+        "出ていった {packet_counts.outbound|number}、入ってきた {packet_counts.inbound|number}、自分あて {packet_counts.self_loop|number}、ほかの機器どうし {packet_counts.off_adapter|number} パケット"
+      ],
+      "body": [
+        {
+          "type": "part",
+          "part": "packet-row-list",
+          "with": {"items": "{outbound}", "q": "{$state.q}", "only": "{$state.only}"},
+          "on": {"open": {"emit": {"event": "open", "with": {"key": "{$event.key}", "side": "out", "minutes": "{$state.minutes}"}}}},
+          "when": {"path": "$state.side", "is": "out"}
+        },
+        {
+          "type": "part",
+          "part": "packet-row-list",
+          "with": {"items": "{inbound}", "q": "{$state.q}", "only": "{$state.only}"},
+          "on": {"open": {"emit": {"event": "open", "with": {"key": "{$event.key}", "side": "in", "minutes": "{$state.minutes}"}}}},
+          "when": {"path": "$state.side", "is": "in"}
+        }
+      ]
+    }
+  ]
+}

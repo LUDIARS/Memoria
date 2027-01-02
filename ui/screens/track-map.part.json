@@ -5,17 +5,18 @@
   "title": "1 日の軌跡の地図",
   "about": "track-map は、点を歩き、乗り物、止まっている、に色分けし、線でつなぎ、歩いた距離と時間を下に書く。点が無ければ東京駅を真ん中にする。",
   "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "settings": [] },
   "reads": {
-    "rules": { "op": "track-rules.show" },
-    "drawing": { "op": "track-drawing.show" },
+    "rules": { "op": "setting-flags.get" },
+    "drawing": { "op": "setting-tracks.get" },
     "day": { "op": "tracks.show-day", "input": { "date": "{$props.date}" } }
   },
   "body": [
     { "type": "text", "value": "軌跡を見せない設定です。", "tone": "soft", "when": { "path": "$reads.rules.settings.tracks_visible", "is": false } },
     {
       "type": "link",
-      "label": "プライバシーの設定を開く",
-      "screen": "/ui/settings/privacy",
+      "label": "「記録と表示」の設定を開く",
+      "emit": { "event": "settings" },
       "when": { "path": "$reads.rules.settings.tracks_visible", "is": false }
     },
     {

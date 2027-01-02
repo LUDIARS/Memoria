@@ -7,7 +7,7 @@
   "needs": [
     { "part": "trend-timeline", "why": "集める量と読む量の移り変わりを見るためです。" },
     { "part": "trend-changes", "why": "新しく気になり始めた話に気付くためです。" },
-    { "part": "trend-keywords", "why": "最近よく見ている言葉を、次の調べものにつなげるためです。" }
+    { "part": "trend-keywords", "why": "最近よく見ている言葉を、次に調べる事につなげるためです。" }
   ],
   "state": { "days": "7" },
   "body": [

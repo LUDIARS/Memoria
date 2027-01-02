@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "goal-own-list",
+  "title": "自分の目標と、日ごとの進み具合",
+  "reads": {"goals": {"op": "tasks.list", "input": {"kind": "goal", "limit": 200}}, "days": {"op": "goals.evaluations", "input": {"month": "{$state.month}"}}},
+  "state": {"month": ""},
+  "words": {"status": {"todo": "まだ", "doing": "進めている", "done": "できた"}, "tone": {"todo": "soft", "doing": "accent", "done": "good"}},
+  "body": [
+    {"type": "filter", "state": "month", "label": "評価を見る月 (例 2026-01。空なら今月)", "as": "text"},
+    {
+      "type": "list",
+      "from": "$reads.goals.items",
+      "key": "id",
+      "empty": "目標はありません。タスクの画面で、種類を目標にして足せます。",
+      "title": "{title}",
+      "badges": [{"value": "{status|words:status}", "tone": "{status|words:tone}"}],
+      "lines": [{"value": "期限 {due_at|date}", "when": {"path": "due_at", "empty": false}}, {"value": "{details}", "when": {"path": "details", "empty": false}}],
+      "body": [
+        {
+          "type": "fold",
+          "title": "日ごとの評価",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.days",
+              "key": "id",
+              "where": {"path": "goal_id", "is": "{$up.id}"},
+              "empty": "この月の評価はまだありません。毎朝 7 時に自動で残します。",
+              "columns": [{"label": "日", "value": "{date}"}, {"label": "進み具合", "value": "{status|words:status}"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

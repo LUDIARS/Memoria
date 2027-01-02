@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-models",
+  "title": "仕事ごとの AI とモデル",
+  "needs": [{"part": "setting-model-list", "why": "仕事ごとに、速さと賢さの釣り合う AI を選びます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "AI の使い方", "go": "settings-ai"}]},
+    {"type": "part", "part": "setting-model-list"}
+  ]
+}

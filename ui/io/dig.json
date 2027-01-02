@@ -1,0 +1,166 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "dig",
+ "title": "調べた結果",
+ "about": "1 つの問いについて、集まった記事と AI のまとめです。",
+ "address": "#dig",
+ "menu": false,
+ "own": false,
+ "state": {"id":"","parent":"","via":""},
+ "needs": [{"part":"dig-result","why":"問いの答えを、まとめで読みます。"},{"part":"dig-sources","why":"元の記事を確かめ、残したい物をブックマークに入れます。"}],
+ "parts": ["dig-cloud-make","dig-dictionary","dig-dictionary-now","dig-pages","dig-result","dig-sources","dig-word-graph"],
+ "reads": [
+  {
+   "op": "dig.show",
+   "level": "read",
+   "about": "ディグ 1 つの様子と結果",
+   "route": "GET /api/dig/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "output": {
+    "created_at": {"type":"string","text":"文字","required":true},
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "id": {"type":"integer","text":"整数","required":true},
+    "preview": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "preview.ai_overview": {"type":"string","text":"文字","required":false},
+    "preview.results[].domain": {"type":"string","text":"文字","required":false},
+    "preview.results[].snippet": {"type":"string","text":"文字","required":false},
+    "preview.results[].title": {"type":"string","text":"文字","required":false},
+    "preview.results[].url": {"type":"string","text":"文字","required":false},
+    "query": {"type":"string","text":"文字","required":true},
+    "raw_results": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "raw_results.results[].domain": {"type":"string","text":"文字","required":false},
+    "raw_results.results[].snippet": {"type":"string","text":"文字","required":false},
+    "raw_results.results[].title": {"type":"string","text":"文字","required":false},
+    "raw_results.results[].url": {"type":"string","text":"文字","required":false},
+    "result": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "result.sources": {"type":"array","text":"並び","required":false},
+    "result.sources[].snippet": {"type":"string","text":"文字","required":false},
+    "result.sources[].title": {"type":"string","text":"文字","required":false},
+    "result.sources[].topics": {"type":"array","text":"文字の並び","required":false},
+    "result.sources[].url": {"type":"string","text":"文字","required":false},
+    "result.summary": {"type":"string","text":"文字","required":false},
+    "status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "theme": {"type":["string","null"],"text":"文字 (空あり)","required":true}
+   },
+   "empty": ["見つかったページはありません。","集まった記事はありません。"],
+   "errors": {"not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "調べている間に、raw_results、preview、result の順に入る。同じ中身の JSON の文字の欄 (result_json など) と、レビューから来た印も返るが、使わない。",
+   "parts": ["dig-cloud-make","dig-dictionary","dig-result","dig-sources","dig-word-graph"]
+  },
+  {
+   "op": "dig.list",
+   "level": "read",
+   "about": "前に調べたディグ",
+   "route": "GET /api/dig",
+   "input": {},
+   "output": {"items":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順に 30 件まで。時刻は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["dig-word-graph"]
+  },
+  {
+   "op": "dict-hidden-words.list",
+   "level": "read",
+   "about": "今後出さない語",
+   "route": "GET /api/stopwords",
+   "input": {},
+   "output": {"items":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["dig-word-graph"]
+  },
+  {
+   "op": "dict.list",
+   "level": "read",
+   "about": "自分用の用語辞書。言葉で絞れる",
+   "route": "GET /api/dictionary",
+   "input": {"q":{"type":"string","maxLength":4000,"required":false,"from":["{$props.term}"]}},
+   "output": {
+    "items[].definition": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].term": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この言葉は、まだ辞書にありません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "q は、単語、説明、メモのどれかに含む物で絞る。全部が 1 度に返る。直した日時の新しい順。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["dig-dictionary-now"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "dig.remove",
+   "level": "human",
+   "about": "ディグを消す",
+   "route": "DELETE /api/dig/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。","not found":"見つかりません。もう消されています。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["dig-result"]
+  },
+  {
+   "op": "dig-cloud.make",
+   "level": "write",
+   "about": "ディグで集まった記事から、ワードクラウドを作る",
+   "route": "POST /api/wordcloud",
+   "input": {
+    "origin": {"type":"string","enum":["bookmarks","dig"],"required":true,"from":["dig"]},
+    "digId": {"type":"integer","required":true,"from":["{$props.id|num}"]},
+    "parentCloudId": {"type":"integer","required":false,"from":["{$props.parent|num}"]},
+    "parentWord": {"type":"string","maxLength":400,"required":false,"from":["{$props.via}"]}
+   },
+   "confirm": false,
+   "output": {"id":{"type":"integer","text":"整数","required":true}},
+   "errors": {
+    "body required": "送った中身を読めませんでした。画面を開き直してください。",
+    "origin must be bookmarks or dig": "送った中身を読めませんでした。画面を開き直してください。",
+    "dig session not found": "元のディグが見つかりません。もう消されています。",
+    "dig has no sources": "このディグには、集まった記事がありません。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "裏で動く。調べ終えていないディグでは「dig status: pending」のように、様子の入った文で断る (決まった語ではない)。",
+   "parts": ["dig-cloud-make"]
+  },
+  {
+   "op": "dict.add-from-source",
+   "level": "write",
+   "about": "単語を足して、出どころの記録とつなぐ",
+   "route": "POST /api/dictionary/upsert-from-source",
+   "input": {
+    "term": {"type":"string","maxLength":4000,"required":true,"from":["{$reads.dig.query}"]},
+    "source_kind": {"type":"string","enum":["dig","cloud","bookmark"],"required":true,"from":["dig"]},
+    "source_id": {"type":"integer","required":true,"from":["{$reads.dig.id}"]},
+    "definition": {"type":"string","required":false,"from":["{$reads.dig.result.summary}"]}
+   },
+   "confirm": true,
+   "output": {"existed":{"type":"boolean","text":"真偽","required":true}},
+   "errors": {"term required":"単語を書いてください。","source_kind required":"つなぐ記録を選び直してください。","source_id required":"つなぐ記録を選び直してください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "もうある単語では、渡した説明とメモだけが書き換わる。渡さなければ、つなぐだけになる。",
+   "parts": ["dig-dictionary"]
+  },
+  {
+   "op": "dig.keep-pages",
+   "level": "write",
+   "about": "ディグで集まったページをブックマークに入れる",
+   "route": "POST /api/dig/{id}/save",
+   "input": {"urls":{"type":"array","items":{"type":"string"},"required":true,"from":["入力欄「ブックマークに入れる記事」"]},"id":{"type":"integer","required":true,"from":["{$props.id|num}"]}},
+   "confirm": false,
+   "output": {
+    "results[].error": {"type":"string","text":"文字","required":false},
+    "results[].status": {"type":"string","enum":["queued","duplicate","skipped","error"],"text":"`queued` `duplicate` `skipped` `error`","required":true},
+    "results[].url": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {
+    "urls[] required": "ページを選んでください。",
+    "urls must be 50 or fewer": "一度に保存できるのは、50 件までです。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "ディグの番号は見ていない (無い番号でも、渡した URL を保存する)。",
+   "parts": ["dig-sources"]
+  }
+ ],
+ "links": ["#dig-cloud","#digs"]
+}

@@ -1,0 +1,22 @@
+{
+  "advice.latest": {
+    "level": "read",
+    "about": "いちばん新しい AI のアドバイス",
+    "route": "GET /api/ai/advice/latest",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": {},
+    "output": { "advice": { "?": true, "id": "integer", "for_date": "text", "body_md": "text", "created_at": "iso" } },
+    "errors": ["same-machine access required"],
+    "note": "data_summary (元にした物の数) も返るが、画面では使わない。"
+  },
+  "advice.write": {
+    "level": "write",
+    "about": "直近 1 週間の記録から、AI にアドバイスを書かせる",
+    "route": "POST /api/ai/advice/run-now",
+    "at": "native/server/src/ai_hub/making_routes.cpp",
+    "input": {},
+    "output": { "advice": { "id": "integer", "for_date": "text", "body_md": "text", "created_at": "iso" } },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください", "stopping", "same-machine access required"],
+    "note": "書き終えてから返る (4 分まで)。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-feed-list",
+  "title": "登録してあるフィードの一覧",
+  "reads": { "feeds": { "op": "news-feeds.list" } },
+  "words": { "kind": { "rss": "RSS", "hatena": "はてブ", "google_trends": "トレンド" } },
+  "body": [
+    { "type": "text", "value": "登録してあるフィードは {$reads.feeds.items|count} 個です。", "tone": "soft" },
+    {
+      "type": "list",
+      "from": "$reads.feeds.items",
+      "key": "id",
+      "title": "{title??url}",
+      "empty": "フィードがまだありません。上から足すか、よく使うものを選んでください。",
+      "badges": [
+        { "value": "{kind|words:kind}", "tone": "soft" },
+        { "value": "休み", "tone": "warn", "when": { "path": "enabled", "is": 0 } },
+        { "value": "最初の取得を待っています", "tone": "accent", "when": [{ "path": "last_status", "empty": true }, { "path": "enabled", "is": 1 }] }
+      ],
+      "lines": [
+        "{category|or:未分類}・{article_count} 件 (未読 {unread_count} 件)",
+        { "value": "最後に取った日時: {last_fetched_at|datetime|or:まだ取っていません}", "tone": "soft" },
+        { "value": "取れませんでした: {last_error}", "tone": "bad", "when": { "path": "last_status", "is": "error" } }
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "今すぐ取りに行く",
+              "op": "news-feeds.refresh",
+              "input": { "id": "{id}" },
+              "done": [{ "when": { "path": "$result.ok", "is": false }, "value": "取れませんでした: {$result.error}" }, "新しい記事が {$result.newCount} 件ありました。"]
+            },
+            {
+              "type": "action",
+              "label": "休ませる",
+              "op": "news-feeds.switch",
+              "input": { "id": "{id}", "enabled": false },
+              "done": "取りに行くのを休みます。",
+              "when": { "path": "enabled", "is": 1 }
+            },
+            {
+              "type": "action",
+              "label": "また取りに行く",
+              "op": "news-feeds.switch",
+              "input": { "id": "{id}", "enabled": true },
+              "done": "また取りに行きます。",
+              "when": { "path": "enabled", "is": 0 }
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "news-feeds.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "「{title??url}」と、その記事 {article_count} 件を消します。スターを付けた記事も消え、元に戻せません。",
+              "done": "消しました。",
+              "screen": "/ui/rss/feeds"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

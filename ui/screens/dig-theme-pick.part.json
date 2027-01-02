@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-theme-pick",
+  "title": "ディグのテーマを選ぶ所",
+  "props": { "now": { "type": "text", "default": "" } },
+  "emits": { "pick": ["theme"] },
+  "reads": { "themes": { "op": "dig.themes" } },
+  "body": [
+    { "type": "link", "label": "テーマで絞るのをやめる", "emit": { "event": "pick", "with": { "theme": "" } }, "when": { "path": "$props.now", "empty": false } },
+    {
+      "type": "list",
+      "from": "$reads.themes.items",
+      "key": "theme",
+      "title": "{theme}",
+      "empty": "テーマはまだありません。",
+      "badges": [{ "value": "{session_count} 回", "tone": "soft" }, { "value": "選んでいます", "tone": "accent", "when": { "path": "theme", "is": "{$props.now}" } }],
+      "lines": [{ "value": "最後の問い: {last_query|truncate:60}", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "このテーマを選ぶ", "emit": { "event": "pick", "with": { "theme": "{theme}" } } }]
+    }
+  ]
+}

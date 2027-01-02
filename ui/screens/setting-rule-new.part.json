@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-rule-new",
+  "title": "帰宅と出発の知らせを足す所",
+  "emits": {"added": []},
+  "reads": {"now": {"op": "setting-presence.get"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "name", "label": "名前", "input": "text", "required": true, "max": 80},
+        {"name": "enabled", "label": "この知らせを使う", "input": "checkbox", "value": true, "blank": false},
+        {
+          "name": "event",
+          "label": "きっかけ",
+          "input": "select",
+          "required": true,
+          "options": [{"value": "approach", "label": "家の近くに来た"}, {"value": "arrive", "label": "家に着いた"}, {"value": "depart", "label": "家を出た"}],
+          "value": "depart"
+        },
+        {"name": "message", "label": "一言", "input": "text", "max": 200, "blank": "", "hint": "空なら、決まった文を送ります。"},
+        {"name": "includeTasks", "label": "条件に合うタスクを添える", "input": "checkbox", "value": true, "blank": false},
+        {"name": "categories", "label": "タスクの分類", "input": "text", "blank": "", "when": {"path": "$input.includeTasks", "is": true}, "hint": "「,」で区切ります。空なら全部。"},
+        {
+          "name": "deadline",
+          "label": "タスクの期限",
+          "input": "select",
+          "required": true,
+          "options": [{"value": "all", "label": "問わない"}, {"value": "due_today_or_overdue", "label": "今日が期限か、過ぎた物だけ"}],
+          "value": "all"
+        },
+        {"name": "sendWhenEmpty", "label": "当てはまるタスクが無くても送る", "input": "checkbox", "value": false, "blank": false},
+        {"name": "line", "label": "LINE へ送る", "input": "checkbox", "value": true, "blank": false},
+        {"name": "discord", "label": "Discord へ送る", "input": "checkbox", "value": false, "blank": false},
+        {
+          "name": "channel",
+          "label": "Discord のチャンネル",
+          "input": "select",
+          "when": {"path": "$input.discord", "is": true},
+          "optionsFrom": {"from": "$reads.now.choices.channels", "value": "{value}", "label": "#{value}"},
+          "value": "announce"
+        }
+      ],
+      "submit": {"label": "足す", "op": "setting-rules.add", "look": "main", "done": "足しました。", "emit": {"event": "added"}}
+    },
+    {
+      "type": "fold",
+      "title": "一言が空の時に送る、決まった文",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            {"label": "家の近くに来た時", "value": "{$reads.now.choices.defaultMessages.approach}"},
+            {"label": "家に着いた時", "value": "{$reads.now.choices.defaultMessages.arrive}"},
+            {"label": "家を出た時", "value": "{$reads.now.choices.defaultMessages.depart}"}
+          ]
+        }
+      ]
+    },
+    {"type": "text", "value": "登録してあるタスクの分類: {$reads.now.choices.categories|join|or:なし}"}
+  ]
+}

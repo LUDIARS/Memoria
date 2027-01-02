@@ -11,15 +11,14 @@
  "parts": ["workplace-check-in","workplace-list"],
  "reads": [
   {
-   "op": "workplace-rules.show",
+   "op": "setting-flags.get",
    "level": "read",
-   "about": "いまいる場所の判定を使うか",
+   "about": "機能の入切と、表示の設定",
    "route": "GET /api/privacy/settings",
    "input": {},
    "output": {"settings.workplace_geo_enabled":{"type":"boolean","text":"真偽","required":true}},
    "empty": [],
    "errors": {},
-   "note": "答えには設定の全部が入る。画面の口は、この 1 つだけを渡す。",
    "parts": ["workplace-check-in"]
   },
   {
@@ -56,10 +55,10 @@
    "input": {"latitude":{"type":"number","required":true,"from":["入力欄「緯度」"]},"longitude":{"type":"number","required":true,"from":["入力欄「経度」"]}},
    "confirm": false,
    "output": {"distance_m":{"type":["number","null"],"text":"数 (空あり)","required":false},"matched":{"type":"boolean","text":"真偽","required":true},"workplace.name":{"type":"string","text":"文字","required":false}},
-   "errors": {"latitude+longitude required":"緯度と経度の両方を入れてください。","workplace_geo disabled":"いまいる場所の判定を切ってあります。プライバシーの設定で入れてください。"},
+   "errors": {"latitude+longitude required":"緯度と経度の両方を入れてください。","workplace_geo disabled":"いまいる場所の判定を切ってあります。設定の「記録と表示」で入れられます。"},
    "note": "近くに登録した場所が無ければ、いまいる場所は空になる。",
    "parts": ["workplace-check-in"]
   }
  ],
- "links": ["#hub-database","#workplace","#workplace-new","/ui/settings/privacy"]
+ "links": ["#hub-database","#settings-privacy","#workplace","#workplace-new"]
 }

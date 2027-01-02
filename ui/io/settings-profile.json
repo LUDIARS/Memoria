@@ -1,0 +1,87 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-profile",
+ "title": "プロフィール",
+ "address": "#settings-profile",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-body","why":"日記で、食べすぎや不足が分かるようにします。"},{"part":"setting-diary-memo","why":"自分の事情に合った日記にします。"}],
+ "parts": ["setting-body","setting-diary-memo","setting-speed"],
+ "reads": [
+  {
+   "op": "setting-ai.get",
+   "level": "read",
+   "about": "AI の使い方の設定と、この Memoria の様子",
+   "route": "GET /api/llm/config",
+   "input": {},
+   "output": {
+    "config.diary_global_memo": {"type":"string","text":"文字","required":true},
+    "config.user_profile.activity_level": {"type":"string","enum":["sedentary","light","moderate","active","very_active"],"text":"`sedentary` `light` `moderate` `active` `very_active`","required":true},
+    "config.user_profile.age": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "config.user_profile.height_cm": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "config.user_profile.sex": {"type":"string","text":"文字","required":true},
+    "config.user_profile.weight_kg": {"type":["number","null"],"text":"数 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "config には、伏せた鍵の欄と、ローカル LLM の欄もある。画面では使わない。",
+   "parts": ["setting-body","setting-diary-memo"]
+  },
+  {
+   "op": "setting-flags.get",
+   "level": "read",
+   "about": "機能の入切と、表示の設定",
+   "route": "GET /api/privacy/settings",
+   "input": {},
+   "output": {"settings.workplace_max_speed_kmh":{"type":"number","text":"数","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["setting-speed"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-body.save",
+   "level": "write",
+   "about": "からだの値を保存する",
+   "route": "PATCH /api/llm/config",
+   "input": {
+    "age": {"type":["number","null"],"required":true,"from":["入力欄「年齢」"]},
+    "sex": {"type":"string","required":true,"from":["入力欄「性別」"]},
+    "weight_kg": {"type":["number","null"],"required":true,"from":["入力欄「体重 (kg)」"]},
+    "height_cm": {"type":["number","null"],"required":true,"from":["入力欄「身長 (cm)」"]},
+    "activity_level": {"type":"string","enum":["sedentary","light","moderate","active","very_active"],"required":true,"from":["入力欄「運動の量」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { user_profile: { … } } を受ける。数の欄を送らないと、その値は消える。",
+   "parts": ["setting-body"]
+  },
+  {
+   "op": "setting-memo.save",
+   "level": "write",
+   "about": "日記にいつも添えるメモを保存する",
+   "route": "PATCH /api/llm/config",
+   "input": {"diary_global_memo":{"type":"string","required":true,"from":["入力欄「メモ」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"admin authorization required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["setting-diary-memo"]
+  },
+  {
+   "op": "setting-flags.save",
+   "level": "write",
+   "about": "機能の入切と、表示の設定を保存する",
+   "route": "PATCH /api/privacy/settings",
+   "input": {"workplace_max_speed_kmh":{"type":"number","required":false,"from":["入力欄「速さ (km/h)」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "書いた欄だけを直す。形の違う値は断らずに無視し、数は決まった範囲に丸める。",
+   "parts": ["setting-speed"]
+  }
+ ],
+ "links": []
+}

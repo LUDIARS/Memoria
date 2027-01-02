@@ -8,6 +8,6 @@
   "state": { "word": "", "source": "", "cloud": "" },
   "body": [
     { "type": "link", "label": "辞書を開く", "go": "dictionary" },
-    { "type": "part", "part": "dict-word", "with": { "word": "{$state.word}", "source": "{$state.source}", "cloud": "{$state.cloud}" } }
+    { "type": "part", "part": "dict-word", "with": { "word": "{$state.word}", "source": "{$state.source}", "cloud": "{$state.cloud}" }, "on": { "dig": { "go": "digs", "with": { "word": "{$event.word}", "from": "{$event.source}" } } } }
   ]
 }

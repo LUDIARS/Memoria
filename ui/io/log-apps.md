@@ -35,13 +35,13 @@
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
 ### `log-sampling.show`
 
-アプリと Steam の記録を取っているか。段は `read`。使うパーツ: `log-app-times`
+アプリと Steam の記録を取っているかと、Steam につなぐ設定。段は `read`。使うパーツ: `log-app-times`
 
 今の口: `GET /api/activity/settings`
 
@@ -52,7 +52,7 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 | `app_sample_sec` | 数 | 必ず |
 | `app_sampling` | 真偽 | 必ず |
 
-鍵の値は返らない。Steam の ID も返るが、画面では使わない。
+鍵の値は返らない。
 
 ### `log-app-times.list`
 
@@ -79,10 +79,10 @@ label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。by_kind は時間の長い順。
 
 ## 移る先
 
-`#apps`、`#hub-worklog`、`#log-apps`、`/ui/settings/ai`
+`#apps`、`#hub-worklog`、`#log-apps`、`#settings-ai`

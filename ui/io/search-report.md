@@ -57,12 +57,12 @@
 
 断り:
 
-- `invalid report id`: 報告の番号が正しくありません。
+- `invalid report id`: 番号が正しくありません。一覧から開き直してください。
 - `report not found`: この報告は、もうありません。
-- `local_only`: Memoria を動かしている PC からだけ使えます。
+- `local_only`: Memoria を動かしている PC から開いた時だけ使えます。
 
 Memoria を動かしている PC からだけ使える。引用は何千件にもなる。時刻には、ISO 8601 の物と UTC の「YYYY-MM-DD HH:MM:SS」の物が混ざるので、画面の口がそろえる。
 
 ## 移る先
 
-`#bookmark`、`#clever-search`、`#dictionary-entry`、`/ui/dig?open={sourceId}`
+`#bookmark`、`#clever-search`、`#dictionary-entry`

@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "meal-new",
+  "title": "写真なしで食事を登録する",
+  "needs": [{"part": "meal-new", "why": "写真を撮り忘れた食事も残します。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "食事の一覧", "go": "meals"}, {"type": "link", "label": "写真から登録する (今の画面)", "screen": "/ui/meals/new/photo"}]},
+    {"type": "part", "part": "meal-new", "on": {"added": {"go": "meal", "with": {"id": "{$event.id}"}}}}
+  ]
+}

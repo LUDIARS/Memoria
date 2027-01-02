@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-body",
+  "title": "からだの値",
+  "reads": {"ai": {"op": "setting-ai.get"}},
+  "body": [
+    {"type": "text", "value": "日記で、食べた量と使った量を比べるのに使います。空のままなら比べません。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [
+        {"name": "age", "label": "年齢", "input": "number", "value": "{$reads.ai.config.user_profile.age}", "blank": null},
+        {
+          "name": "sex",
+          "label": "性別",
+          "input": "select",
+          "value": "{$reads.ai.config.user_profile.sex}",
+          "blank": "",
+          "options": [{"value": "male", "label": "男性"}, {"value": "female", "label": "女性"}]
+        },
+        {"name": "weight_kg", "label": "体重 (kg)", "input": "number", "value": "{$reads.ai.config.user_profile.weight_kg}", "blank": null},
+        {"name": "height_cm", "label": "身長 (cm)", "input": "number", "value": "{$reads.ai.config.user_profile.height_cm}", "blank": null},
+        {
+          "name": "activity_level",
+          "label": "運動の量",
+          "input": "select",
+          "required": true,
+          "value": "{$reads.ai.config.user_profile.activity_level}",
+          "options": [
+            {"value": "sedentary", "label": "座りがち"},
+            {"value": "light", "label": "軽い運動"},
+            {"value": "moderate", "label": "ふつうの運動"},
+            {"value": "active", "label": "活発"},
+            {"value": "very_active", "label": "とても活発"}
+          ]
+        }
+      ],
+      "submit": {"label": "保存する", "op": "setting-body.save", "look": "main", "done": "保存しました。"}
+    }
+  ]
+}

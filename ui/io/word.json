@@ -16,27 +16,27 @@
    "level": "write",
    "about": "単語を足す",
    "route": "POST /api/dictionary",
-   "input": {"term":{"type":"string","required":true,"from":["{$props.word}"]}},
+   "input": {"term":{"type":"string","maxLength":4000,"required":true,"from":["{$props.word}"]}},
    "confirm": false,
    "output": {"existed":{"type":"boolean","text":"真偽","required":true}},
-   "errors": {"term required":"単語を書いてください。"},
+   "errors": {"term required":"単語を書いてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "note": "同じ単語がもうあれば、その番号が返る。",
    "parts": ["dict-word"]
   },
   {
-   "op": "dict.add-from-cloud",
+   "op": "dict.add-from-source",
    "level": "write",
-   "about": "単語を、出どころのワードクラウドとつないで足す",
+   "about": "単語を足して、出どころの記録とつなぐ",
    "route": "POST /api/dictionary/upsert-from-source",
    "input": {
-    "term": {"type":"string","required":true,"from":["{$props.word}"]},
-    "source_kind": {"type":"string","enum":["cloud"],"required":true,"from":["cloud"]},
+    "term": {"type":"string","maxLength":4000,"required":true,"from":["{$props.word}"]},
+    "source_kind": {"type":"string","enum":["dig","cloud","bookmark"],"required":true,"from":["cloud"]},
     "source_id": {"type":"integer","required":true,"from":["{$props.cloud|num}"]}
    },
    "confirm": false,
    "output": {"existed":{"type":"boolean","text":"真偽","required":true}},
-   "errors": {"term required":"単語を書いてください。","source_kind required":"つながりの種類がありません。","source_id required":"つながりの相手がありません。"},
-   "note": "もうある単語の説明とメモは変えず、つなぐだけになる。",
+   "errors": {"term required":"単語を書いてください。","source_kind required":"つなぐ記録を選び直してください。","source_id required":"つなぐ記録を選び直してください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "もうある単語では、渡した説明とメモだけが書き換わる。渡さなければ、つなぐだけになる。",
    "parts": ["dict-word"]
   },
   {
@@ -47,9 +47,9 @@
    "input": {"word":{"type":"string","required":true,"from":["{$props.word}"]}},
    "confirm": true,
    "output": {},
-   "errors": {"word required":"語がありません。"},
+   "errors": {"word required":"語を書いてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "parts": ["dict-word"]
   }
  ],
- "links": ["#dictionary","/ui/dig?word={$props.word}&source={$props.source}"]
+ "links": ["#dictionary","#digs"]
 }

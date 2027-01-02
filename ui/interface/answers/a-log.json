@@ -32,15 +32,16 @@
   },
   "log-events.list": {
     "level": "read",
-    "about": "コミットと、AI への指示の記録",
+    "about": "その日のコミット、AI への指示、タスクと Discord の動き",
     "route": "GET /api/activity/events",
     "at": "native/server/src/activity/event_routes.cpp",
-    "input": { "date?": "text:10", "kind": "=git_commit|claude_code_prompt|gemini_prompt|codex_prompt", "limit?": "integer", "offset?": "integer" },
+    "input": { "date?": "text:10", "kind?": "=git_commit|claude_code_prompt|gemini_prompt|codex_prompt", "limit?": "integer", "offset?": "integer" },
     "output": {
+      "date": "text",
       "items": [
         {
           "id": "integer",
-          "kind": "text",
+          "kind": "=git_commit|claude_code_prompt|gemini_prompt|codex_prompt|task_created|task_done|task_updated|discord_message|discord_presence|discord_voice|discord_reaction",
           "occurred_at": "iso",
           "source?": "text?",
           "ref_id?": "text?",
@@ -48,10 +49,12 @@
           "metadata?": { "branch?": "text?", "author?": "text?", "cwd?": "text?", "?": true }
         }
       ],
-      "total": "integer"
+      "total": "integer",
+      "limit": "integer",
+      "offset": "integer"
     },
-    "errors": ["invalid date"],
-    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。"
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "新しい順。kind を省くと、全部の種類が返る。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。"
   },
   "log-research.keep": {
     "level": "write",
@@ -93,25 +96,44 @@
   },
   "log-digs.list": {
     "level": "read",
-    "about": "その日の調べもの",
+    "about": "その日に始めたディグ",
     "route": "GET /api/diary/{date}/digs",
     "at": "native/server/src/diary/routes.cpp",
     "input": { "date?": "text:10", "limit?": "integer", "offset?": "integer" },
     "output": {
-      "items": [{ "id": "integer", "query": "text", "status": "=pending|done|error", "created_at": "text", "summary?": "text?", "source_count": "integer" }],
-      "total": "integer"
+      "items": [
+        {
+          "id": "integer",
+          "query": "text",
+          "status": "=pending|done|error",
+          "created_at": "text",
+          "summary": "text",
+          "source_count": "integer",
+          "sources": [{ "url?": "text", "title?": "text", "snippet": "text" }]
+        }
+      ],
+      "total": "integer",
+      "offset": "integer",
+      "limit": "integer"
     },
-    "errors": ["invalid date"],
-    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "1 度に 200 件まで。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
   },
   "log-sampling.show": {
     "level": "read",
-    "about": "アプリと Steam の記録を取っているか",
+    "about": "アプリと Steam の記録を取っているかと、Steam につなぐ設定",
     "route": "GET /api/activity/settings",
     "at": "native/server/src/activity/app_routes.cpp",
     "input": {},
-    "output": { "app_sampling": "flag", "steam_enabled": "flag", "app_sample_sec": "number", "steam_interval_min": "number", "steam_api_key_set": "flag" },
-    "note": "鍵の値は返らない。Steam の ID も返るが、画面では使わない。"
+    "output": {
+      "app_sampling": "flag",
+      "steam_enabled": "flag",
+      "app_sample_sec": "number",
+      "steam_interval_min": "number",
+      "steam_api_key_set": "flag",
+      "steam_id": "text"
+    },
+    "note": "鍵の値は返らない。"
   },
   "log-games.list": {
     "level": "read",

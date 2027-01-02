@@ -1,0 +1,56 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-find",
+  "title": "題名から本を調べて登録する所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{"name": "query", "label": "題名", "input": "text", "required": true, "max": 200}, {"name": "author", "label": "著者", "input": "text", "max": 120}],
+      "submit": {
+        "label": "調べる",
+        "op": "books.lookup",
+        "look": "main",
+        "done": "{$result.candidates|count} 冊が見つかりました。",
+        "show": [
+          {"type": "text", "value": "{$result.warning}", "tone": "warn", "when": {"path": "$result.warning", "empty": false}},
+          {"type": "text", "value": "いちばん合いそうな本: {$result.match.title}", "tone": "good", "when": {"path": "$result.match", "empty": false}},
+          {
+            "type": "list",
+            "from": "$result.candidates",
+            "key": "title",
+            "empty": "見つかりませんでした。下の「調べずに登録する」で入れられます。",
+            "title": "{title}",
+            "lines": ["{authors|join|or:著者は分かりません}", "{publisher}　{publishedOn}"],
+            "body": [
+              {"type": "custom", "draw": "book-cover", "with": {"url": "{coverUrl}", "title": "{title}"}, "when": {"path": "coverUrl", "empty": false}},
+              {
+                "type": "form",
+                "fields": [
+                  {"name": "rating", "label": "評価", "input": "number", "value": 5, "blank": null, "hint": "1 から 5。空なら、評価なし。"},
+                  {"name": "review", "label": "感想", "input": "textarea", "max": 4000, "blank": null, "hint": "次に薦める本を選ぶ材料になります。"}
+                ],
+                "submit": {
+                  "label": "この本を登録する",
+                  "op": "books.add",
+                  "input": {
+                    "title": "{title}",
+                    "authors": "{authors}",
+                    "isbn13": "{isbn13}",
+                    "publisher": "{publisher}",
+                    "series": "{series}",
+                    "publishedOn": "{publishedOn}",
+                    "coverUrl": "{coverUrl}",
+                    "source": "{source}"
+                  },
+                  "look": "main",
+                  "done": "登録しました。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

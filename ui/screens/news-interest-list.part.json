@@ -1,0 +1,59 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-interest-list",
+  "title": "興味のテーマの一覧",
+  "reads": { "interests": { "op": "news-interests.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.interests.items",
+      "key": "id",
+      "title": "{label}",
+      "empty": "興味のテーマがまだありません。足すと、AI が記事をあなたの好みで採点します。",
+      "badges": [{ "value": "重み {weight|number}", "tone": "soft" }, { "value": "休み", "tone": "warn", "when": { "path": "enabled", "is": 0 } }],
+      "lines": ["{prompt}"],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "休ませる",
+              "op": "news-interests.switch",
+              "input": { "id": "{id}", "enabled": false },
+              "done": "採点に使うのを休みます。",
+              "when": { "path": "enabled", "is": 1 }
+            },
+            {
+              "type": "action",
+              "label": "また使う",
+              "op": "news-interests.switch",
+              "input": { "id": "{id}", "enabled": true },
+              "done": "また採点に使います。",
+              "when": { "path": "enabled", "is": 0 }
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "news-interests.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "興味のテーマ「{label}」を消します。元に戻せません。",
+              "done": "消しました。",
+              "screen": "/ui/rss/interests"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "action",
+      "label": "全部の記事を採点し直す",
+      "op": "news.rescore",
+      "input": {},
+      "confirm": "全部の記事を、いまのテーマで裏で採点し直します。AI をたくさん使います。終わるまで、古い点が残る記事があります。前に採点に失敗した記事は入りません。",
+      "done": "裏で採点し直しています。終わった物から、おすすめの順に並びます。"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-reminder",
+  "title": "残っているタスクの知らせ",
+  "reads": {"flags": {"op": "setting-flags.get"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "tasks_reminder_enabled", "label": "毎朝、残っているタスクを知らせる", "input": "checkbox", "value": "{$reads.flags.settings.tasks_reminder_enabled}", "blank": false},
+        {"name": "tasks_reminder_hour", "label": "時", "input": "number", "required": true, "value": "{$reads.flags.settings.tasks_reminder_hour}", "hint": "0 から 23"},
+        {"name": "tasks_reminder_minute", "label": "分", "input": "number", "required": true, "value": "{$reads.flags.settings.tasks_reminder_minute}", "hint": "0 から 59"},
+        {"name": "tasks_reminder_nuntius_enabled", "label": "Nuntius にも送る", "input": "checkbox", "value": "{$reads.flags.settings.tasks_reminder_nuntius_enabled}", "blank": false},
+        {
+          "name": "tasks_reminder_nuntius_url",
+          "label": "Nuntius の住所",
+          "input": "text",
+          "value": "{$reads.flags.settings.tasks_reminder_nuntius_url}",
+          "blank": "",
+          "hint": "https:// で始まる住所"
+        }
+      ],
+      "submit": {"label": "保存する", "op": "setting-flags.save", "look": "main", "done": "保存しました。"}
+    }
+  ]
+}

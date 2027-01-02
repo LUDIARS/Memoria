@@ -1,0 +1,39 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-setup",
+ "title": "手引き",
+ "address": "#settings-setup",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-doc-list","why":"外の道具とのつなぎ方を読みます。"}],
+ "parts": ["setting-doc-list","tutorial-restart"],
+ "reads": [
+  {
+   "op": "setting-docs.list",
+   "level": "read",
+   "about": "手引きの一覧",
+   "route": "GET /api/setup-docs",
+   "input": {},
+   "output": {"docs[].key":{"type":"string","text":"文字","required":true},"docs[].title":{"type":"string","text":"文字","required":true}},
+   "empty": ["手引きはありません。"],
+   "errors": {},
+   "parts": ["setting-doc-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "tutorial.restart",
+   "level": "write",
+   "about": "案内をもう一度始める",
+   "route": "POST /api/tutorial/reset",
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "見終えた印だけを外す。決めた設定は残る。",
+   "parts": ["tutorial-restart"]
+  }
+ ],
+ "links": ["#settings-doc","#tutorial"]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "queue-line",
+  "title": "1 つの列の、動いている物と待っている物",
+  "about": "読む物は持たない。",
+  "props": { "line": { "type": "object" } },
+  "words": {
+    "state": { "queued": "待っている", "running": "動いている", "done": "済み", "error": "失敗" },
+    "tone": { "queued": "soft", "running": "accent", "done": "good", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$props.line.items",
+      "key": "seq",
+      "title": "{title??date??weekStart??domain??url|or:名前の無い作業}",
+      "empty": "ありません。",
+      "badges": [{ "value": "{status|words:state}", "tone": "{status|words:tone}" }],
+      "lines": [
+        { "value": "始めてから {startedAt|ago}", "tone": "soft", "when": { "path": "startedAt", "empty": false } },
+        { "value": "頼まれてから {enqueuedAt|ago}", "tone": "soft", "when": { "path": "startedAt", "empty": true } }
+      ]
+    }
+  ]
+}

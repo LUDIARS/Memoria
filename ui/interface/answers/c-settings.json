@@ -1,0 +1,488 @@
+{
+  "setting-flags.get": {
+    "level": "read",
+    "about": "機能の入切と、表示の設定",
+    "route": "GET /api/privacy/settings",
+    "at": "native/server/src/settings/routes.cpp",
+    "output": {
+      "settings": {
+        "tracks_enabled": "flag",
+        "tracks_visible": "flag",
+        "meals_enabled": "flag",
+        "meals_visible": "flag",
+        "tasks_actio_share_enabled": "flag",
+        "actio_share_url": "text",
+        "tasks_reminder_enabled": "flag",
+        "tasks_reminder_hour": "integer",
+        "tasks_reminder_minute": "integer",
+        "tasks_reminder_nuntius_enabled": "flag",
+        "tasks_reminder_nuntius_url": "text",
+        "mcp_autostart_enabled": "flag",
+        "workplace_geo_enabled": "flag",
+        "workplace_auto_share_enabled": "flag",
+        "workplace_match_radius_m": "integer",
+        "workplace_max_speed_kmh": "number",
+        "bookmarks_auto_summarize": "flag",
+        "page_metadata_auto_fetch": "flag",
+        "domain_catalog_auto_classify": "flag",
+        "meals_auto_vision": "flag",
+        "diary_auto_generate": "flag",
+        "activity_app_sampling_enabled": "flag",
+        "activity_steam_enabled": "flag",
+        "weather_enabled": "flag",
+        "weather_rain_alert_enabled": "flag",
+        "external_share_voluptas_personality_enabled": "flag"
+      }
+    }
+  },
+  "setting-flags.save": {
+    "level": "write",
+    "about": "機能の入切と、表示の設定を保存する",
+    "route": "PATCH /api/privacy/settings",
+    "at": "native/server/src/settings/routes.cpp",
+    "input": {
+      "tracks_enabled?": "flag",
+      "tracks_visible?": "flag",
+      "meals_enabled?": "flag",
+      "meals_visible?": "flag",
+      "tasks_reminder_enabled?": "flag",
+      "tasks_reminder_hour?": "integer",
+      "tasks_reminder_minute?": "integer",
+      "tasks_reminder_nuntius_enabled?": "flag",
+      "tasks_reminder_nuntius_url?": "text",
+      "workplace_geo_enabled?": "flag",
+      "workplace_match_radius_m?": "integer",
+      "workplace_max_speed_kmh?": "number",
+      "bookmarks_auto_summarize?": "flag",
+      "page_metadata_auto_fetch?": "flag",
+      "domain_catalog_auto_classify?": "flag",
+      "meals_auto_vision?": "flag",
+      "diary_auto_generate?": "flag",
+      "activity_app_sampling_enabled?": "flag",
+      "activity_steam_enabled?": "flag"
+    },
+    "output": {
+      "settings": {
+        "tracks_enabled": "flag",
+        "tracks_visible": "flag",
+        "meals_enabled": "flag",
+        "meals_visible": "flag",
+        "tasks_actio_share_enabled": "flag",
+        "actio_share_url": "text",
+        "tasks_reminder_enabled": "flag",
+        "tasks_reminder_hour": "integer",
+        "tasks_reminder_minute": "integer",
+        "tasks_reminder_nuntius_enabled": "flag",
+        "tasks_reminder_nuntius_url": "text",
+        "mcp_autostart_enabled": "flag",
+        "workplace_geo_enabled": "flag",
+        "workplace_auto_share_enabled": "flag",
+        "workplace_match_radius_m": "integer",
+        "workplace_max_speed_kmh": "number",
+        "bookmarks_auto_summarize": "flag",
+        "page_metadata_auto_fetch": "flag",
+        "domain_catalog_auto_classify": "flag",
+        "meals_auto_vision": "flag",
+        "diary_auto_generate": "flag",
+        "activity_app_sampling_enabled": "flag",
+        "activity_steam_enabled": "flag",
+        "weather_enabled": "flag",
+        "weather_rain_alert_enabled": "flag",
+        "external_share_voluptas_personality_enabled": "flag"
+      }
+    },
+    "note": "書いた欄だけを直す。形の違う値は断らずに無視し、数は決まった範囲に丸める。"
+  },
+  "setting-ai.get": {
+    "level": "read",
+    "about": "AI の使い方の設定と、この Memoria の様子",
+    "route": "GET /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "output": {
+      "config": {
+        "tasks": {"*": {"provider": "text", "model": "text"}},
+        "bins": {"claude": "text", "gemini": "text", "codex": "text"},
+        "openai_api_key_set": "flag",
+        "openai_model": "text",
+        "git_bash_path": "text",
+        "diary_global_memo": "text",
+        "user_profile": {"age?": "number?", "sex": "text", "weight_kg?": "number?", "height_cm?": "number?", "activity_level": "=sedentary|light|moderate|active|very_active"}
+      },
+      "tasks": ["text"],
+      "providers": [{"key": "text", "label": "text", "kind": "=none|cli|api", "supportsTools": "flag", "supportsModel": "flag"}],
+      "provider_models": {"*": [{"id": "text", "label": "text"}]},
+      "provider_default_model": {"*": "text"},
+      "runtime": {"port": "integer", "data_dir": "text", "platform": "text"}
+    },
+    "errors": ["admin authorization required"],
+    "note": "config には、伏せた鍵の欄と、ローカル LLM の欄もある。画面では使わない。"
+  },
+  "setting-ai.save-programs": {
+    "level": "write",
+    "about": "AI のコマンドの場所を保存する",
+    "route": "PATCH /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "input": {"claude": "text", "gemini": "text", "codex": "text", "git_bash_path?": "text"},
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required"],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { bins: { claude, gemini, codex }, git_bash_path } を受ける。"
+  },
+  "setting-openai.save": {
+    "level": "write",
+    "about": "OpenAI の既定のモデルを保存する",
+    "route": "PATCH /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "input": {"openai_model": "text"},
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required"],
+    "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。"
+  },
+  "setting-models.save": {
+    "level": "write",
+    "about": "仕事 1 つの AI とモデルを決める",
+    "route": "PATCH /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "input": {"task": "text", "provider": "text", "model": "text"},
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required"],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { tasks: { 仕事の名前: { provider, model } } } を受ける。今の口は、知らない名前も断らない。"
+  },
+  "setting-body.save": {
+    "level": "write",
+    "about": "からだの値を保存する",
+    "route": "PATCH /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "input": {"age": "number?", "sex": "text", "weight_kg": "number?", "height_cm": "number?", "activity_level": "=sedentary|light|moderate|active|very_active"},
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required"],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { user_profile: { … } } を受ける。数の欄を送らないと、その値は消える。"
+  },
+  "setting-memo.save": {
+    "level": "write",
+    "about": "日記にいつも添えるメモを保存する",
+    "route": "PATCH /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "input": {"diary_global_memo": "text"},
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required"]
+  },
+  "setting-github.get": {
+    "level": "read",
+    "about": "GitHub につなぐ設定",
+    "route": "GET /api/diary/settings",
+    "at": "native/server/src/diary/routes.cpp",
+    "output": {"github_user": "text", "github_repos": ["text"], "github_token_set": "flag"}
+  },
+  "setting-github.save": {
+    "level": "write",
+    "about": "GitHub の名前を保存する",
+    "route": "POST /api/diary/settings",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": {"github_user": "text"},
+    "output": {"ok": "flag"},
+    "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。"
+  },
+  "setting-github.check": {
+    "level": "write",
+    "about": "保存してある GitHub の鍵が使えるかを確かめる",
+    "route": "POST /api/diary/test-github",
+    "at": "native/server/src/diary/routes.cpp",
+    "output": {
+      "ok": "flag",
+      "login?": "text",
+      "scopes?": "text",
+      "status?": "integer",
+      "error?": "text",
+      "hint?": "text",
+      "token_format?": {"classic": "flag", "fine_grained": "flag", "length": "integer"},
+      "probes?": [{"name": "text", "url": "text", "status?": "integer", "ok?": "flag", "body?": "text", "error?": "text"}]
+    },
+    "note": "鍵が使えなくても 200 で、ok が false になる。鍵が無い時の error は「no token saved」。何も書き換えない。"
+  },
+  "setting-maps.get": {
+    "level": "read",
+    "about": "地図の鍵があるか",
+    "route": "GET /api/maps/config",
+    "at": "native/server/src/settings/routes.cpp",
+    "output": {"hasKey": "flag"},
+    "note": "今の口は、鍵の値 (apiKey) も返す。画面の口は、hasKey だけを返す。"
+  },
+  "setting-maps.find-key": {
+    "level": "human",
+    "about": "この PC の gcloud から、地図の鍵を探して保存する",
+    "route": "POST /api/maps/config/auto-fetch",
+    "at": "native/server/src/settings/routes.cpp",
+    "output": {"ok": "flag", "reason?": "=not_installed|not_authenticated|no_project|no_keys|no_string|exec_failed", "error?": "text", "project?": "text", "picked?": "any"},
+    "note": "見つからなくても 200 で、ok が false になる。今の口は、見つけた鍵の値も返す。画面の口は、鍵の値を落とす。"
+  },
+  "setting-tracks.get": {
+    "level": "read",
+    "about": "軌跡の描き方",
+    "route": "GET /api/tracks/settings",
+    "at": "native/server/src/locations/routes.cpp",
+    "output": {"decimate_meters": "number", "show_polyline": "flag"}
+  },
+  "setting-tracks.save": {
+    "level": "write",
+    "about": "軌跡の描き方を保存する",
+    "route": "PATCH /api/tracks/settings",
+    "at": "native/server/src/locations/routes.cpp",
+    "input": {"decimate_meters": "number", "show_polyline": "flag"},
+    "output": {"decimate_meters": "number", "show_polyline": "flag"},
+    "errors": ["decimate_meters must be 0-1000"]
+  },
+  "setting-steam.save": {
+    "level": "write",
+    "about": "Steam の番号を保存する",
+    "route": "PATCH /api/activity/settings",
+    "at": "native/server/src/activity/app_routes.cpp",
+    "input": {"steam_id": "text"},
+    "output": {"app_sampling": "flag", "steam_enabled": "flag", "app_sample_sec": "number", "steam_interval_min": "number", "steam_api_key_set": "flag", "steam_id": "text"},
+    "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。"
+  },
+  "setting-personality.get": {
+    "level": "read",
+    "about": "性格の傾向を、外のサービスへ渡しているか",
+    "route": "GET /api/personality-export/status",
+    "at": "native/server/src/personality/routes.cpp",
+    "output": {"enabled": "flag", "hasToken": "flag", "issuedAt?": "iso?", "expiresAt?": "iso?"}
+  },
+  "setting-personality.switch": {
+    "level": "human",
+    "about": "性格の傾向を外へ渡す、やめる",
+    "route": "PATCH /api/personality-export/settings",
+    "at": "native/server/src/personality/routes.cpp",
+    "input": {"enabled": "flag"},
+    "output": {"enabled": "flag", "hasToken": "flag", "issuedAt?": "iso?", "expiresAt?": "iso?"},
+    "errors": ["invalid JSON body", "enabled must be a boolean"]
+  },
+  "setting-personality.revoke": {"level": "human", "about": "性格の傾向を渡すための鍵を使えなくする", "route": "DELETE /api/personality-export/token", "at": "native/server/src/personality/routes.cpp", "output": {"ok": "flag"}},
+  "setting-devices.list": {
+    "level": "read",
+    "about": "通知を受け取る端末",
+    "route": "GET /api/push/subscriptions",
+    "at": "native/server/src/push/routes.cpp",
+    "output": {"items": [{"id": "integer", "endpoint": "text", "label?": "text?", "user_agent?": "text?", "created_at": "text", "revoked_at?": "text?"}]},
+    "note": "created_at は世界標準時で、時刻の帯の印が付いていない。"
+  },
+  "setting-devices.test": {
+    "level": "human",
+    "about": "登録した端末の全部へ、試しの通知を送る",
+    "route": "POST /api/push/test",
+    "at": "native/server/src/push/routes.cpp",
+    "output": {"sent": "integer", "revoked": "integer", "errors": ["any"]}
+  },
+  "setting-devices.remove": {
+    "level": "human",
+    "about": "端末の通知をやめる",
+    "route": "DELETE /api/push/subscriptions/{id}",
+    "at": "native/server/src/push/routes.cpp",
+    "input": {"id": "integer"},
+    "output": {"ok": "flag"},
+    "errors": ["invalid id", "not found"]
+  },
+  "setting-discord.get": {
+    "level": "read",
+    "about": "Discord Bot の設定",
+    "route": "GET /api/discord/config",
+    "at": "native/server/src/discord/routes.cpp",
+    "output": {
+      "config": {
+        "enabled": "flag",
+        "selfUserId": "text",
+        "guildId": "text",
+        "captureMessage": "flag",
+        "capturePresence": "flag",
+        "captureVoice": "flag",
+        "captureReaction": "flag",
+        "aiProcess": "flag",
+        "mentionNotify": "flag",
+        "announce": "flag",
+        "autoTask": "flag",
+        "autoMemo": "flag",
+        "autoBookmark": "flag",
+        "autoMeal": "flag",
+        "autoRecommend": "flag",
+        "monitor": "flag",
+        "news": "flag",
+        "briefing": "flag"
+      },
+      "token_set": "flag",
+      "ready": "flag",
+      "reason": "text"
+    },
+    "note": "reason は disabled、Bot token 未設定、self_user_id 未設定、guild_id 未設定 のどれか。動かせる時は空。"
+  },
+  "setting-discord.save": {
+    "level": "human",
+    "about": "Discord Bot の設定を保存する",
+    "route": "PATCH /api/discord/config",
+    "at": "native/server/src/discord/routes.cpp",
+    "input": {
+      "enabled?": "flag",
+      "selfUserId?": "text",
+      "guildId?": "text",
+      "captureMessage?": "flag",
+      "capturePresence?": "flag",
+      "captureVoice?": "flag",
+      "captureReaction?": "flag",
+      "aiProcess?": "flag",
+      "mentionNotify?": "flag",
+      "announce?": "flag",
+      "autoTask?": "flag",
+      "autoMemo?": "flag",
+      "autoBookmark?": "flag",
+      "autoMeal?": "flag",
+      "autoRecommend?": "flag"
+    },
+    "output": {
+      "ok": "flag",
+      "config": {
+        "enabled": "flag",
+        "selfUserId": "text",
+        "guildId": "text",
+        "captureMessage": "flag",
+        "capturePresence": "flag",
+        "captureVoice": "flag",
+        "captureReaction": "flag",
+        "aiProcess": "flag",
+        "mentionNotify": "flag",
+        "announce": "flag",
+        "autoTask": "flag",
+        "autoMemo": "flag",
+        "autoBookmark": "flag",
+        "autoMeal": "flag",
+        "autoRecommend": "flag",
+        "monitor": "flag",
+        "news": "flag",
+        "briefing": "flag"
+      },
+      "token_set": "flag"
+    },
+    "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。入切は、Memoria を起動し直すと効く。"
+  },
+  "setting-presence.get": {
+    "level": "read",
+    "about": "帰宅と出発の見張りと、知らせの決まり",
+    "route": "GET /api/home-presence",
+    "at": "native/server/src/home_presence/routes.cpp",
+    "output": {
+      "config": {"enabled": "flag", "nearRadiusM": "integer", "hysteresisM": "integer", "staleMin": "integer", "cooldownMin": "integer"},
+      "rules": [
+        {
+          "id": "text",
+          "name": "text",
+          "enabled": "flag",
+          "event": "=approach|arrive|depart",
+          "message": "text",
+          "includeTasks": "flag",
+          "filter": {"categories": ["text"], "deadline": "=all|due_today_or_overdue"},
+          "sendWhenEmpty": "flag",
+          "destinations": [{"kind": "=line|discord", "channel?": "text"}]
+        }
+      ],
+      "status": {"home": {"?": true, "source": "=work_location|weather", "name": "text", "radiusM": "number"}, "zone?": "=home|near|away?", "gpsAgeMin?": "number?"},
+      "choices": {"categories": ["text"], "channels": ["text"], "defaultMessages": {"approach": "text", "arrive": "text", "depart": "text"}}
+    },
+    "errors": ["admin authorization required"]
+  },
+  "setting-presence.save": {
+    "level": "write",
+    "about": "帰宅と出発の見張りを保存する",
+    "route": "PUT /api/home-presence",
+    "at": "native/server/src/home_presence/routes.cpp",
+    "input": {"enabled": "flag", "nearRadiusM": "integer", "hysteresisM": "integer", "staleMin": "integer", "cooldownMin": "integer"},
+    "output": {
+      "ok": "flag",
+      "config": {"enabled": "flag", "nearRadiusM": "integer", "hysteresisM": "integer", "staleMin": "integer", "cooldownMin": "integer"},
+      "rules": [
+        {
+          "id": "text",
+          "name": "text",
+          "enabled": "flag",
+          "event": "=approach|arrive|depart",
+          "message": "text",
+          "includeTasks": "flag",
+          "filter": {"categories": ["text"], "deadline": "=all|due_today_or_overdue"},
+          "sendWhenEmpty": "flag",
+          "destinations": [{"kind": "=line|discord", "channel?": "text"}]
+        }
+      ]
+    },
+    "errors": ["admin authorization required", "config must be an object"],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。今の口は { config: { … } } を受ける。数は決まった範囲に丸める。"
+  },
+  "setting-rules.test": {
+    "level": "human",
+    "about": "知らせを 1 つ、試しに送る",
+    "route": "POST /api/home-presence/rules/{id}/test",
+    "at": "native/server/src/home_presence/routes.cpp",
+    "input": {"id": "text"},
+    "output": {"ok": "flag", "count?": "integer", "results?": [{"kind": "=line|discord", "ok": "flag", "reason?": "text?"}]},
+    "errors": ["admin authorization required", "not_found", "送り先がありません", "どこにも届きませんでした"],
+    "note": "今の口は、断る時に error を返さず、reason か、送り先ごとの results に理由を入れる。画面の口は、reason を error に直し、どこにも届かない時は「どこにも届きませんでした」とする。"
+  },
+  "setting-line.get": {
+    "level": "read",
+    "about": "LINE へ送る設定",
+    "route": "GET /api/line/settings",
+    "at": "native/server/src/line/routes.cpp",
+    "output": {"token_set": "flag", "to": "text"},
+    "errors": ["admin authorization required"]
+  },
+  "setting-line.save": {
+    "level": "write",
+    "about": "LINE の送り先を保存する",
+    "route": "PUT /api/line/settings",
+    "at": "native/server/src/line/routes.cpp",
+    "input": {"to": "text"},
+    "output": {"ok": "flag", "token_set": "flag", "to": "text"},
+    "errors": ["admin authorization required", "送り先 ID は U / C / R で始まる 33 文字の ID を入れてください"],
+    "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。"
+  },
+  "setting-line.clear-token": {
+    "level": "human",
+    "about": "LINE の鍵を消す",
+    "route": "PUT /api/line/settings",
+    "at": "native/server/src/line/routes.cpp",
+    "input": {"clearToken": "flag"},
+    "output": {"ok": "flag", "token_set": "flag", "to": "text"},
+    "errors": ["admin authorization required"]
+  },
+  "setting-line.test": {
+    "level": "human",
+    "about": "LINE へ、試しの文を送る",
+    "route": "POST /api/line/test",
+    "at": "native/server/src/line/routes.cpp",
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required", "LINE のチャネルアクセストークンが未設定です", "LINE の送り先 ID が未設定です", "LINE につながりませんでした"],
+    "note": "LINE が断った時は「LINE が 400 を返しました」のように、番号と中身の入った文になる。"
+  },
+  "setting-relay.get": {
+    "level": "read",
+    "about": "LINE から話しかけるための中継の様子",
+    "route": "GET /api/line/relay",
+    "at": "native/server/src/line_relay/routes.cpp",
+    "output": {"token_set": "flag", "linked_talks": "integer"},
+    "errors": ["admin authorization required"]
+  },
+  "setting-relay.clear-token": {
+    "level": "human",
+    "about": "中継の鍵を消す",
+    "route": "DELETE /api/line/relay/token",
+    "at": "native/server/src/line_relay/routes.cpp",
+    "output": {"token_set": "flag", "linked_talks": "integer"},
+    "errors": ["admin authorization required"]
+  },
+  "setting-docs.list": {"level": "read", "about": "手引きの一覧", "route": "GET /api/setup-docs", "at": "native/server/src/settings/routes.cpp", "output": {"docs": [{"key": "text", "title": "text"}]}},
+  "setting-docs.get": {
+    "level": "read",
+    "about": "手引き 1 つ",
+    "route": "GET /api/setup-docs/{key}",
+    "at": "native/server/src/settings/routes.cpp",
+    "input": {"key": "text"},
+    "output": {"key": "text", "title": "text", "body": "text"},
+    "errors": ["not found"],
+    "note": "中身は Markdown。"
+  }
+}

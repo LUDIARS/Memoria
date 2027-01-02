@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-weather",
+  "title": "この日の天気",
+  "props": { "date": { "type": "text" } },
+  "reads": { "weather": { "op": "diary.weather", "input": { "date": "{$props.date}" } } },
+  "body": [
+    { "type": "text", "value": "天気: {$reads.weather.summary.label}" },
+    {
+      "type": "text",
+      "value": "最高 {$reads.weather.summary.temp_max|number} 度、最低 {$reads.weather.summary.temp_min|number} 度、雨 {$reads.weather.summary.precipitation_sum|number|or:0} mm",
+      "tone": "soft",
+      "when": { "path": "$reads.weather.summary.temp_max", "empty": false }
+    }
+  ]
+}

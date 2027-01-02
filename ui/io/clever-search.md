@@ -34,8 +34,8 @@
 
 断り:
 
-- `limit must be an integer from 1 to 100`: 件数は 1 から 100 までです。
-- `local_only`: Memoria を動かしている PC からだけ使えます。
+- `limit must be an integer from 1 to 100`: 件数は、1 から 100 までです。
+- `local_only`: Memoria を動かしている PC から開いた時だけ使えます。
 
 Memoria を動かしている PC からだけ使える。
 
@@ -59,11 +59,11 @@ Memoria の記録全体とタスクから探し、報告として残す。段は
 
 断り:
 
-- `query must be a string`: 探したい言葉を入れてください。
-- `query is required`: 探したい言葉を入れてください。
-- `query must be 120 characters or fewer`: 言葉は 120 文字までにしてください。
-- `refresh must be a boolean`: 作り直すかの選び方が正しくありません。
-- `local_only`: Memoria を動かしている PC からだけ使えます。
+- `query must be a string`: 探したい言葉を書いてください。
+- `query is required`: 探したい言葉を書いてください。
+- `query must be 120 characters or fewer`: 探す言葉は、120 文字までにしてください。
+- `refresh must be a boolean`: 送った中身を読めませんでした。画面を開き直してください。
+- `local_only`: Memoria を動かしている PC から開いた時だけ使えます。
 - `時間の掛かる処理が重なっています。少し待ってから、もう一度試してください`: 時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。
 
 Memoria を動かしている PC からだけ使える。同じ語の報告がもうあれば、それを返す。答えには報告の全部も入るが、画面の口は番号だけを渡す。

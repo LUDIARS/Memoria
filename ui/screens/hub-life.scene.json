@@ -1,0 +1,60 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-life",
+  "title": "くらし",
+  "about": "毎日の記録と、買い物、本、目標の入口です。",
+  "body": [
+    {
+      "type": "section",
+      "title": "からだと移動",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {"type": "section", "body": [{"type": "link", "label": "食事", "go": "meals"}, {"type": "text", "value": "食べた物とカロリーを残す", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "経路を調べる", "go": "transit-search"}, {"type": "text", "value": "出発と到着から経路を開く", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "乗車の記録", "go": "transit-rides"}, {"type": "text", "value": "乗った区間を見返す", "tone": "soft"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "買い物とお金",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {"type": "section", "body": [{"type": "link", "label": "お買い物", "go": "shopping"}, {"type": "text", "value": "お買い得と、いちばん安い店を見る", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "ふるさと納税", "go": "furusato"}, {"type": "text", "value": "寄付した品と、残りの枠を見る", "tone": "soft"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "本と目標",
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            {"type": "section", "body": [{"type": "link", "label": "本棚", "go": "books"}, {"type": "text", "value": "良かった本と、新刊を見る", "tone": "soft"}]},
+            {"type": "section", "body": [{"type": "link", "label": "目標", "go": "goals"}, {"type": "text", "value": "今月の目標の進みを見る", "tone": "soft"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "まだ動かない画面",
+      "body": [
+        {"type": "section", "body": [{"type": "link", "label": "日付で食事を探す", "go": "meals-day"}, {"type": "text", "value": "その日に食べた物だけを見る", "tone": "soft"}]},
+        {"type": "section", "body": [{"type": "link", "label": "見に行く店を足す", "go": "shopping-shop-new"}, {"type": "text", "value": "近所の店やよく使う通販を足す", "tone": "soft"}]}
+      ]
+    }
+  ]
+}

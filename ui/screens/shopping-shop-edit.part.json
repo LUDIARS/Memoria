@@ -1,0 +1,74 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-shop-edit",
+  "title": "見に行く店 1 つを直す所",
+  "props": {"id": {"type": "text"}},
+  "emits": {"removed": []},
+  "reads": {"config": {"op": "shopping.config"}},
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.config.sources",
+      "key": "id",
+      "where": {"path": "id", "is": "{$props.id}"},
+      "empty": "この店は、もう設定にありません。",
+      "title": "{name}",
+      "body": [
+        {"type": "text", "value": "配送先を受け持つ店のページと、その店で商品を探すページを入れてから使ってください。", "tone": "warn", "when": {"path": "id", "is": "aeon-netsuper"}},
+        {
+          "type": "text",
+          "value": "見学用に公開された店の価格です。出ている店と、配送先を受け持つ店が同じ時だけ使ってください。送料は注文の条件で変わるので、分からない物として扱います。",
+          "tone": "warn",
+          "when": {"path": "id", "is": "maruetsu-online-delivery"}
+        },
+        {
+          "type": "form",
+          "fields": [
+            {"name": "name", "label": "店の名前", "input": "text", "required": true, "max": 80, "value": "{name}"},
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "required": true,
+              "options": [{"value": "flyer", "label": "店頭のチラシ"}, {"value": "online", "label": "ネットスーパー"}, {"value": "sale", "label": "通販のセール"}],
+              "value": "{kind}"
+            },
+            {"name": "pageUrl", "label": "チラシかセールのページ", "input": "text", "required": true, "hint": "https:// で始まる住所", "value": "{pageUrl}"},
+            {"name": "searchUrlTemplate", "label": "商品を探すページ", "input": "text", "blank": null, "hint": "商品の名前が入る所を、波かっこで囲んだ query にします。無ければ空にします。", "value": "{searchUrlTemplate}"},
+            {
+              "name": "shippingMode",
+              "label": "送料",
+              "input": "select",
+              "required": true,
+              "options": [{"value": "page", "label": "ページから読む"}, {"value": "in_store", "label": "店頭 (0 円)"}, {"value": "free", "label": "いつも無料"}, {"value": "flat", "label": "決まった額"}],
+              "value": "{shippingMode}"
+            },
+            {
+              "name": "flatShippingYen",
+              "label": "決まった送料 (円)",
+              "input": "number",
+              "blank": null,
+              "when": {"path": "$input.shippingMode", "is": "flat"},
+              "hint": "0 から 1000000",
+              "value": "{flatShippingYen}"
+            },
+            {"name": "enabled", "label": "この店を見に行く", "input": "checkbox", "value": "{enabled}", "blank": false}
+          ],
+          "submit": {"label": "保存する", "op": "shopping-shops.save", "input": {"id": "{id}"}, "look": "main", "done": "保存しました。"}
+        },
+        {
+          "type": "action",
+          "label": "見に行く店から外す",
+          "op": "shopping-shops.remove",
+          "input": {"id": "{id}"},
+          "look": "danger",
+          "confirm": "「{name}」を、見に行く店から外します。入れた住所も消えます。",
+          "done": "外しました。",
+          "screen": "/ui/shopping/settings?source={id}",
+          "emit": {"event": "removed"}
+        }
+      ]
+    }
+  ]
+}

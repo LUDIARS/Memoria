@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dig-pages",
+  "title": "見つかったページの並び",
+  "about": "読む物は持たない。pages は、題、番地、抜き書きの並び。",
+  "props": { "pages": { "type": "list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$props.pages",
+      "key": "url",
+      "title": "{title??url}",
+      "empty": "見つかったページはありません。",
+      "lines": ["{snippet}", { "value": "{domain??url}", "tone": "soft" }],
+      "body": [{ "type": "link", "label": "開く", "to": "{url}" }]
+    }
+  ]
+}

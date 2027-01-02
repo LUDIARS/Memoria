@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "tutorial-restart",
+  "title": "案内をもう一度始める所",
+  "emits": {"started": []},
+  "body": [{"type": "action", "label": "はじめての案内を開く", "op": "tutorial.restart", "done": "始めます。", "emit": {"event": "started"}}]
+}

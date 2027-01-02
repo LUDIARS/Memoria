@@ -1,0 +1,30 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "news-feed-presets",
+  "title": "よく使うフィード",
+  "reads": { "presets": { "op": "news-feeds.presets" }, "feeds": { "op": "news-feeds.list" } },
+  "words": { "kind": { "rss": "RSS", "hatena": "はてブ", "google_trends": "トレンド" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.presets.items",
+      "key": "url",
+      "title": "{label}",
+      "empty": "見本はありません。",
+      "group": { "by": "{category}", "title": "{group}" },
+      "badges": [{ "value": "{kind|words:kind}", "tone": "soft" }],
+      "lines": [{ "value": "{description}", "tone": "soft" }],
+      "body": [
+        { "type": "list", "from": "$reads.feeds.items", "key": "id", "title": "もう登録してあります。", "where": { "path": "url", "is": "{$up.url}" }, "empty": "まだ登録していません。" },
+        {
+          "type": "action",
+          "label": "登録する",
+          "op": "news-feeds.add",
+          "input": { "url": "{url}", "kind": "{kind}", "category": "{category}" },
+          "done": "登録しました。裏で記事を取りに行っています。"
+        }
+      ]
+    }
+  ]
+}

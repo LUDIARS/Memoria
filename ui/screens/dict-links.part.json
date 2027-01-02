@@ -4,7 +4,7 @@
   "name": "dict-links",
   "title": "単語とつながっている記録",
   "props": { "id": { "type": "text" } },
-  "emits": { "bookmark": ["id"] },
+  "emits": { "dig": ["id"], "cloud": ["id"], "bookmark": ["id"] },
   "reads": { "links": { "op": "dict-links.list", "input": { "id": "{$props.id|num}" } } },
   "words": { "kind": { "cloud": "ワードクラウド", "dig": "ディグ", "bookmark": "ブックマーク" } },
   "body": [
@@ -25,8 +25,8 @@
               "emit": { "event": "bookmark", "with": { "id": "{source_id}" } },
               "when": { "path": "source_kind", "is": "bookmark" }
             },
-            { "type": "link", "label": "開く", "screen": "/ui/dig?open={source_id}", "when": { "path": "source_kind", "is": "dig" } },
-            { "type": "link", "label": "開く", "screen": "/ui/dig?cloud={source_id}", "when": { "path": "source_kind", "is": "cloud" } },
+            { "type": "link", "label": "開く", "emit": { "event": "dig", "with": { "id": "{source_id}" } }, "when": { "path": "source_kind", "is": "dig" } },
+            { "type": "link", "label": "開く", "emit": { "event": "cloud", "with": { "id": "{source_id}" } }, "when": { "path": "source_kind", "is": "cloud" } },
             { "type": "link", "label": "元のページ", "to": "{url}", "when": { "path": "url", "empty": false } },
             {
               "type": "action",

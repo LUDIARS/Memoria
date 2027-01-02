@@ -1,0 +1,47 @@
+{
+  "diary-note.make-range": {
+    "level": "write",
+    "about": "期間の中の、まだ AI 記事の無い日を、古い順に全部作る",
+    "route": "POST /api/ai/digest/run-range",
+    "why": "今は画面の JavaScript (`native/server/ui/assets/diary.js`) が、1 日ずつ順に頼んでいて、画面を閉じると止まる。",
+    "input": { "from": "text:10", "to": "text:10" },
+    "output": { "queued": "integer" },
+    "errors": ["from/to (YYYY-MM-DD) required", "same-machine access required"],
+    "note": "裏で動く。様子は、作業の待ち列で見る。"
+  },
+  "diary.calendar": {
+    "level": "read",
+    "about": "ひと月の全部の日と週の、日記と週報の様子",
+    "route": "GET /api/diary/calendar?month=",
+    "why": "今の口は、行のある日だけを返す。日記の無い日、曜日、週の番号、前と次の月、メモだけの日と書いている途中の日の見分けは、サーバの画面が組み立てている (`native/server/src/ui/diary/month_view.cpp`)。",
+    "input": { "month?": "text:7" },
+    "output": {
+      "month": "text",
+      "previous": "text",
+      "next": "text",
+      "today": "text",
+      "days": [{ "date": "text", "day": "integer", "weekday": "text", "state": "=none|memo|writing|done|error", "isToday": "flag", "isFuture": "flag" }],
+      "weeks": [{ "week_start": "text", "week_end": "text", "number": "integer", "state": "=none|writing|done|error" }]
+    },
+    "errors": ["same-machine access required"],
+    "note": "month が無ければ今月。weeks は、前の月から続く週も入れる。"
+  },
+  "diary.movement": {
+    "level": "read",
+    "about": "この日に歩いた時間、乗り物、滞在の長さ",
+    "route": "GET /api/diary/{date}/movement",
+    "why": "今は GPS の点の全部を読んで、サーバの画面が速さから分けている (`native/server/src/ui/diary/movement.cpp`)。画面で推し量らない決まりなので、結果の欄を返す口が要る。",
+    "input": { "date": "text:10" },
+    "output": {
+      "hasPoints": "flag",
+      "walkingMinutes": "integer",
+      "ridingMinutes": "integer",
+      "homeMinutes": "integer",
+      "workplaceMinutes": "integer",
+      "unknownMinutes": "integer",
+      "places": [{ "name": "text", "minutes": "integer" }]
+    },
+    "errors": ["invalid date", "same-machine access required"],
+    "note": "places は自宅を除き、長い順。"
+  }
+}

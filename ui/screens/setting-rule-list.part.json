@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-rule-list",
+  "title": "帰宅と出発の知らせの一覧",
+  "emits": {"open": ["id"]},
+  "reads": {"now": {"op": "setting-presence.get"}},
+  "words": {
+    "event": {"approach": "家の近くに来た", "arrive": "家に着いた", "depart": "家を出た"},
+    "kind": {"line": "LINE", "discord": "Discord"},
+    "deadline": {"all": "期限は問わない", "due_today_or_overdue": "今日が期限か、過ぎた物だけ"}
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.now.rules",
+      "key": "id",
+      "empty": "まだ知らせはありません。「知らせを足す」で作ります。",
+      "title": "{name}",
+      "badges": [{"value": "使う", "tone": "good", "when": {"path": "enabled", "is": true}}, {"value": "切ってある", "tone": "soft", "when": {"path": "enabled", "is": false}}],
+      "lines": [
+        "きっかけ: {event|words:event}",
+        {"value": "一言: {message}", "when": {"path": "message", "empty": false}},
+        {"value": "タスクを添える。分類は {filter.categories|join}、{filter.deadline|words:deadline}", "when": {"path": "includeTasks", "is": true}},
+        {"value": "当てはまるタスクが無くても送る", "when": {"path": "sendWhenEmpty", "is": true}}
+      ],
+      "body": [
+        {
+          "type": "table",
+          "from": "destinations",
+          "key": "kind",
+          "empty": "送り先がありません。",
+          "columns": [{"label": "送り先", "value": "{kind|words:kind}"}, {"label": "チャンネル", "value": "{channel}"}]
+        },
+        {
+          "type": "row",
+          "body": [
+            {"type": "link", "label": "直す", "emit": {"event": "open", "with": {"id": "{id}"}}},
+            {
+              "type": "action",
+              "label": "試しに送る",
+              "op": "setting-rules.test",
+              "input": {"id": "{id}"},
+              "confirm": "「{name}」を、いま送り先へ送ります。",
+              "done": "送りました。タスクは {$result.count} 件です。",
+              "show": [
+                {
+                  "type": "table",
+                  "from": "$result.results",
+                  "key": "kind",
+                  "columns": [{"label": "送り先", "value": "{kind|words:kind}"}, {"label": "結果", "value": [{"when": {"path": "ok", "is": true}, "value": "届いた"}, "{reason}"]}]
+                }
+              ],
+              "screen": "/ui/settings/home"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "transit-station-pick",
+  "title": "駅を名前で探して選ぶ所",
+  "props": {"label": {"type": "text"}, "now": {"type": "text", "default": ""}},
+  "emits": {"pick": ["name"]},
+  "reads": {"found": {"op": "transit-stations.find", "input": {"q": "{$state.q}", "limit": 8}}},
+  "state": {"q": ""},
+  "body": [
+    {"type": "text", "value": "{$props.label}: {$props.now|or:まだ選んでいません}"},
+    {"type": "filter", "state": "q", "label": "駅の名前の一部", "as": "text"},
+    {"type": "link", "label": "「{$state.q}」をそのまま使う", "emit": {"event": "pick", "with": {"name": "{$state.q}"}}, "when": {"path": "$state.q", "empty": false}},
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "name",
+      "empty": "合う駅がありません。住所は、上の「そのまま使う」で入れられます。",
+      "title": "{name}",
+      "badges": [{"value": "大きな駅", "when": {"path": "is_terminal", "is": true}}],
+      "lines": ["{prefecture}　{lines|join}"],
+      "body": [{"type": "link", "label": "この駅にする", "emit": {"event": "pick", "with": {"name": "{name}"}}}],
+      "when": {"path": "$state.q", "empty": false}
+    }
+  ]
+}

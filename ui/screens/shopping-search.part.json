@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "shopping-search",
+  "title": "商品の名前から、いちばん安い店を探す",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{"name": "query", "label": "商品の名前", "input": "text", "required": true, "max": 120, "hint": "例: 無洗米 5kg"}],
+      "submit": {
+        "label": "送料込みで比べる",
+        "op": "shopping.search",
+        "look": "main",
+        "done": "{$result.offers|count} 件を比べました。",
+        "show": [
+          {
+            "type": "text",
+            "value": "「{$result.query}」は {$result.winner.sourceName} が、送料込み {$result.winner.totalYen|number} 円で最安です。",
+            "tone": "good",
+            "when": {"path": "$result.winner", "empty": false}
+          },
+          {"type": "text", "value": "送料まで確かめられた品が無いので、最安の店は言い切れません。", "tone": "warn", "when": {"path": "$result.winner", "empty": true}},
+          {"type": "text", "value": "量、個数、会員の条件、届け先で、金額が変わる事があります。買う画面の総額も確かめてください。", "tone": "soft"},
+          {"type": "part", "part": "shopping-offer-list", "with": {"items": "{$result.offers}", "best": "{$result.winner.url|or:(なし)}", "empty": "当てはまる品が見つかりませんでした。"}},
+          {"type": "part", "part": "shopping-failure-list", "with": {"items": "{$result.failures}"}}
+        ]
+      }
+    },
+    {"type": "text", "value": "各店を見に行くので、数分かかる事があります。結果は残りません。", "tone": "soft"}
+  ]
+}

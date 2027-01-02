@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "transit-rides",
+  "title": "乗車の記録",
+  "needs": [{"part": "transit-ride-list", "why": "いつ、どこからどこへ乗ったかを見ます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "経路を調べる", "go": "transit-search"}, {"type": "link", "label": "手で足す", "go": "transit-ride-new"}]},
+    {"type": "part", "part": "transit-detect"},
+    {"type": "part", "part": "transit-ride-list"}
+  ]
+}

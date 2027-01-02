@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "releases",
+  "title": "ソフトの新しい版",
+  "about": "使っている道具の公式の更新履歴を毎日見に行き、新しい版を日本語でまとめます。",
+  "needs": [{ "part": "release-digest", "why": "使っている道具の変わった所を、まとめて知ります。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }, { "type": "link", "label": "見張るサイト", "go": "release-settings" }] },
+    { "type": "part", "part": "release-digest" }
+  ]
+}

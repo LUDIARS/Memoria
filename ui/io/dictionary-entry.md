@@ -113,9 +113,9 @@
 
 断り:
 
-- `source_kind required`: つながりの種類がありません。
-- `source_id required`: つながりの相手がありません。
+- `source_kind required`: つなぐ記録を選び直してください。
+- `source_id required`: つなぐ記録を選び直してください。
 
 ## 移る先
 
-`#bookmark`、`#dictionary`、`/ui/dig?cloud={source_id}`、`/ui/dig?open={source_id}`
+`#bookmark`、`#dictionary`、`#dig`、`#dig-cloud`

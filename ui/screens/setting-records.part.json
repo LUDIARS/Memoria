@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-records",
+  "title": "何を記録し、何を見せるか",
+  "reads": {"flags": {"op": "setting-flags.get"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "tracks_enabled", "label": "軌跡を記録する", "input": "checkbox", "value": "{$reads.flags.settings.tracks_enabled}", "blank": false},
+        {"name": "tracks_visible", "label": "軌跡を画面に出す", "input": "checkbox", "value": "{$reads.flags.settings.tracks_visible}", "blank": false},
+        {"name": "meals_enabled", "label": "食事を記録する", "input": "checkbox", "value": "{$reads.flags.settings.meals_enabled}", "blank": false},
+        {"name": "meals_visible", "label": "食事を画面に出す", "input": "checkbox", "value": "{$reads.flags.settings.meals_visible}", "blank": false}
+      ],
+      "submit": {"label": "保存する", "op": "setting-flags.save", "look": "main", "done": "保存しました。"}
+    },
+    {"type": "text", "value": "画面に出すのを切ると、そのデータが見えなくなります。記録は残ります。", "tone": "soft"}
+  ]
+}

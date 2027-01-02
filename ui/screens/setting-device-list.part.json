@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-device-list",
+  "title": "通知を受け取る端末",
+  "reads": {"found": {"op": "setting-devices.list"}},
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "この端末で受け取る (今の画面)", "screen": "/ui/settings/notices"},
+        {
+          "type": "action",
+          "label": "試しに送る",
+          "op": "setting-devices.test",
+          "confirm": "登録した端末の全部へ、試しの通知を送ります。",
+          "done": "{$result.sent} 台に送りました。使えなくなっていた端末は {$result.revoked} 台、送れなかった物は {$result.errors|count} 台です。",
+          "screen": "/ui/settings/notices"
+        }
+      ]
+    },
+    {"type": "text", "value": "iPhone と iPad では、Memoria を「ホーム画面に追加」して開いてから登録します。", "tone": "soft"},
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "id",
+      "empty": "登録した端末はまだありません。",
+      "title": "{label??user_agent|or:分からない端末}",
+      "badges": [{"value": "使える", "tone": "good", "when": {"path": "revoked_at", "empty": true}}, {"value": "使えない", "tone": "bad", "when": {"path": "revoked_at", "empty": false}}],
+      "lines": ["{created_at} に登録 (世界標準時)"],
+      "body": [
+        {
+          "type": "action",
+          "label": "受け取るのをやめる",
+          "op": "setting-devices.remove",
+          "input": {"id": "{id}"},
+          "look": "danger",
+          "confirm": "「{label??user_agent|or:分からない端末|truncate:60}」へ通知を送るのをやめます。また受け取るには、その端末で登録し直します。",
+          "done": "やめました。",
+          "screen": "/ui/settings/notices"
+        }
+      ]
+    }
+  ]
+}

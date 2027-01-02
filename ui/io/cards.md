@@ -35,7 +35,7 @@
 
 断り:
 
-- `invalid date`: 日付が正しくありません。
+- `invalid date`: 日付を、2026-01-31 の形で入れてください。
 
 label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。
 
@@ -68,7 +68,7 @@ Quaestor から取り込んだ支出。段は `read`。使うパーツ: `card-li
 
 断り:
 
-- `date_from must be on or before date_to`: はじめの日を、おわりの日より前にしてください。
+- `date_from must be on or before date_to`: 始めの日が、終わりの日より後になっています。
 
 date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。画面の口は date を、date_from と date_to の両方に入れて渡す。期間や語の形が違う時、口は、見つかった所の並びを JSON の文にして断りの語に入れる。言い換え表に書けない。
 
@@ -93,7 +93,7 @@ date を省いた時は、画面の口が Memoria を動かしている PC の�
 
 断り:
 
-- `date_from must be on or before date_to`: はじめの日を、おわりの日より前にしてください。
+- `date_from must be on or before date_to`: 始めの日が、終わりの日より後になっています。
 
 date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。画面の口は date を、date_from と date_to の両方に入れて渡す。期間や語の形が違う時、口は、見つかった所の並びを JSON の文にして断りの語に入れる。言い換え表に書けない。
 

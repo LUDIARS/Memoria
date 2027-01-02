@@ -24,7 +24,7 @@
     "items[].status": {"type":"integer","text":"整数","required":true}
    },
    "empty": ["記録された失敗はありません。"],
-   "errors": {"local_only":"Memoria を動かしている PC からだけ使えます。"},
+   "errors": {"local_only":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "note": "新しい 200 件まで。Memoria を動かしている PC からだけ読める。",
    "parts": ["log-errors"]
   }

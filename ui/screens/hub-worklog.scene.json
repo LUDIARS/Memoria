@@ -68,8 +68,8 @@
             {
               "type": "section",
               "body": [
-                { "type": "link", "label": "調べもの", "go": "log-digs", "with": { "date": "{$state.date}" } },
-                { "type": "text", "value": "ディグで調べた事を読む", "tone": "soft" }
+                { "type": "link", "label": "ディグ", "go": "log-digs", "with": { "date": "{$state.date}" } },
+                { "type": "text", "value": "その日に深く調べた事を読む", "tone": "soft" }
               ]
             }
           ]

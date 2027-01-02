@@ -1,0 +1,137 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "diary-day-records",
+ "title": "1 日の記録",
+ "about": "日記の元になった、この日の画面と開発の記録です。",
+ "address": "#diary-day-records",
+ "menu": false,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"diary-domains","why":"この日に何を見ていたかを思い出します。"},{"part":"diary-activity","why":"この日に何を作っていたかを確かめます。"}],
+ "parts": ["diary-activity","diary-bookmarks","diary-commits","diary-digs","diary-domains","diary-hours","diary-work"],
+ "reads": [
+  {
+   "op": "diary.day",
+   "level": "read",
+   "about": "1 日の日記と、その日の記録の集計",
+   "route": "GET /api/diary/{date}",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]}},
+   "output": {
+    "github_commits.commits[].group": {"type":"any","text":"形の決まらない値","required":false},
+    "github_commits.commits[].message": {"type":"string","text":"文字","required":false},
+    "github_commits.commits[].repo": {"type":"string","text":"文字","required":false},
+    "github_commits.commits[].sha": {"type":"string","text":"文字","required":false},
+    "github_commits.commits[].size": {"type":"any","text":"形の決まらない値","required":false},
+    "github_commits.commits[].url": {"type":"string","text":"文字","required":false},
+    "github_commits.error": {"type":"string","text":"文字","required":false},
+    "live_metrics.activity.hourly": {"type":"object","text":"組","required":true},
+    "live_metrics.activity.total": {"type":"integer","text":"整数","required":true},
+    "live_metrics.hourly_visits": {"type":"array","text":"整数の並び","required":true},
+    "live_metrics.top_domains[].active_hours": {"type":"array","text":"整数の並び","required":true},
+    "live_metrics.top_domains[].count": {"type":"integer","text":"整数","required":true},
+    "live_metrics.top_domains[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "live_metrics.top_domains[].domain": {"type":"string","text":"文字","required":true},
+    "live_metrics.top_domains[].kind": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "live_metrics.top_domains[].site_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "live_metrics.total_events": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["この日に見たページの記録はありません。","コミットの記録はありません。日記を書いた時に集めます。"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "日記の無い日も 200 で、status が absent になる。live_metrics には、ブックマーク、ディグ、止まっていた時間、アプリ、ゲーム、GPS の集計も入る (画面は別の口で読むか、使わない)。時刻の欄は時差の印の無い UTC (「2026-01-31 03:04:05」)。画面の口で、終わりに Z を付けて返す。付けないと 9 時間ずれて見える。",
+   "parts": ["diary-commits","diary-domains","diary-hours"]
+  },
+  {
+   "op": "log-digs.list",
+   "level": "read",
+   "about": "その日に始めたディグ",
+   "route": "GET /api/diary/{date}/digs",
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]},"limit":{"type":"integer","required":false,"from":["200"]}},
+   "output": {
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].query": {"type":"string","text":"文字","required":true},
+    "items[].source_count": {"type":"integer","text":"整数","required":true},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].summary": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この日に調べた事はありません。"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "1 度に 200 件まで。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["diary-digs"]
+  },
+  {
+   "op": "diary.bookmarks",
+   "level": "read",
+   "about": "この日に足した、または開き直したブックマーク",
+   "route": "GET /api/diary/{date}/bookmarks",
+   "input": {
+    "date": {"type":"string","maxLength":10,"required":true,"from":["{$props.date}"]},
+    "kind": {"type":"string","enum":["created","accessed"],"required":true,"from":["{$props.kind}"]},
+    "limit": {"type":"integer","required":true,"from":["200"]}
+   },
+   "output": {
+    "items": {"type":"array","text":"並び","required":true},
+    "items[].access_count": {"type":"integer","text":"整数","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].url": {"type":"string","text":"文字","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["{$props.nothing}"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "limit は 200 まで。created では access_count が、accessed では summary が付かない。",
+   "parts": ["diary-bookmarks"]
+  },
+  {
+   "op": "track-stays.list",
+   "level": "read",
+   "about": "登録した作業場所に、1 時間以上いた記録",
+   "route": "GET /api/work-sessions",
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "items[].activity_counts.*": {"type":"integer","text":"整数","required":false},
+    "items[].duration_min": {"type":"number","text":"数","required":true},
+    "items[].ended_at": {"type":"string","text":"文字","required":true},
+    "items[].is_home": {"type":"boolean","text":"真偽","required":true},
+    "items[].is_working": {"type":"boolean","text":"真偽","required":true},
+    "items[].started_at": {"type":"string","text":"文字","required":true},
+    "items[].workplace_name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["登録した作業場所に 1 時間以上いた記録はありません。"],
+   "errors": {"date=YYYY-MM-DD required":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。1 時間より短い滞在は items に入らず、tallies にだけ入る。GPS の無い日は tallies が付かない。",
+   "parts": ["diary-work"]
+  },
+  {
+   "op": "log-events.list",
+   "level": "read",
+   "about": "その日のコミット、AI への指示、タスクと Discord の動き",
+   "route": "GET /api/activity/events",
+   "input": {
+    "date": {"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]},
+    "limit": {"type":"integer","required":false,"from":["100"]},
+    "offset": {"type":"integer","required":false,"from":["{$state.offset|num}"]}
+   },
+   "output": {
+    "items[].content": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].kind": {
+     "type": "string",
+     "enum": ["git_commit","claude_code_prompt","gemini_prompt","codex_prompt","task_created","task_done","task_updated","discord_message","discord_presence","discord_voice","discord_reaction"],
+     "text": "`git_commit` `claude_code_prompt` `gemini_prompt` `codex_prompt` `task_created` `task_done` `task_updated` `discord_message` `discord_presence` `discord_voice` `discord_reaction`",
+     "required": true
+    },
+    "items[].occurred_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].ref_id": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].source": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["この日の記録はありません。"],
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順。kind を省くと、全部の種類が返る。date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。",
+   "parts": ["diary-activity"]
+  }
+ ],
+ "acts": [],
+ "links": ["#bookmark","#diary","#diary-day","#diary-day-health","#dig","#domain","#tracks"]
+}

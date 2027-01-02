@@ -1,0 +1,75 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "settings-discord",
+ "title": "Discord",
+ "address": "#settings-discord",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"setting-discord","why":"Discord の発言から、何を残し、何をさせるかを決めます。"}],
+ "parts": ["setting-discord"],
+ "reads": [
+  {
+   "op": "setting-discord.get",
+   "level": "read",
+   "about": "Discord Bot の設定",
+   "route": "GET /api/discord/config",
+   "input": {},
+   "output": {
+    "config.aiProcess": {"type":"boolean","text":"真偽","required":true},
+    "config.announce": {"type":"boolean","text":"真偽","required":true},
+    "config.autoBookmark": {"type":"boolean","text":"真偽","required":true},
+    "config.autoMeal": {"type":"boolean","text":"真偽","required":true},
+    "config.autoMemo": {"type":"boolean","text":"真偽","required":true},
+    "config.autoRecommend": {"type":"boolean","text":"真偽","required":true},
+    "config.autoTask": {"type":"boolean","text":"真偽","required":true},
+    "config.captureMessage": {"type":"boolean","text":"真偽","required":true},
+    "config.capturePresence": {"type":"boolean","text":"真偽","required":true},
+    "config.captureReaction": {"type":"boolean","text":"真偽","required":true},
+    "config.captureVoice": {"type":"boolean","text":"真偽","required":true},
+    "config.enabled": {"type":"boolean","text":"真偽","required":true},
+    "config.guildId": {"type":"string","text":"文字","required":true},
+    "config.mentionNotify": {"type":"boolean","text":"真偽","required":true},
+    "config.selfUserId": {"type":"string","text":"文字","required":true},
+    "ready": {"type":"boolean","text":"真偽","required":true},
+    "reason": {"type":"string","text":"文字","required":true},
+    "token_set": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": [],
+   "errors": {},
+   "note": "reason は disabled、Bot token 未設定、self_user_id 未設定、guild_id 未設定 のどれか。動かせる時は空。",
+   "parts": ["setting-discord"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "setting-discord.save",
+   "level": "human",
+   "about": "Discord Bot の設定を保存する",
+   "route": "PATCH /api/discord/config",
+   "input": {
+    "enabled": {"type":"boolean","required":false,"from":["入力欄「Discord Bot を動かす」"]},
+    "selfUserId": {"type":"string","required":false,"from":["入力欄「自分のユーザー ID」"]},
+    "guildId": {"type":"string","required":false,"from":["入力欄「使うサーバーの ID」"]},
+    "captureMessage": {"type":"boolean","required":false,"from":["入力欄「発言の本文を記録する」"]},
+    "capturePresence": {"type":"boolean","required":false,"from":["入力欄「オンラインの様子と、している事を記録する」"]},
+    "captureVoice": {"type":"boolean","required":false,"from":["入力欄「ボイスの出入りを記録する」"]},
+    "captureReaction": {"type":"boolean","required":false,"from":["入力欄「リアクションを記録する」"]},
+    "aiProcess": {"type":"boolean","required":false,"from":["入力欄「発言の意図を AI で見分けて、自動で処理する」"]},
+    "mentionNotify": {"type":"boolean","required":false,"from":["入力欄「知らせる時に、自分をメンションする」"]},
+    "announce": {"type":"boolean","required":false,"from":["入力欄「知らせを #announce に投稿する」"]},
+    "autoTask": {"type":"boolean","required":false,"from":["入力欄「発言からタスクを登録する」"]},
+    "autoMemo": {"type":"boolean","required":false,"from":["入力欄「発言からメモを登録する」"]},
+    "autoBookmark": {"type":"boolean","required":false,"from":["入力欄「発言の中のページをブックマークに入れる」"]},
+    "autoMeal": {"type":"boolean","required":false,"from":["入力欄「画像から食事を登録する」"]},
+    "autoRecommend": {"type":"boolean","required":false,"from":["入力欄「/recommend でおすすめを返す」"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "note": "鍵はここでは送らない。送らなければ、前の鍵が残る。入切は、Memoria を起動し直すと効く。",
+   "parts": ["setting-discord"]
+  }
+ ],
+ "links": ["/ui/settings/discord"]
+}

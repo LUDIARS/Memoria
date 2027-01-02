@@ -1,0 +1,70 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "transit-rides",
+ "title": "乗車の記録",
+ "address": "#transit-rides",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"transit-ride-list","why":"いつ、どこからどこへ乗ったかを見ます。"}],
+ "parts": ["transit-detect","transit-ride-list"],
+ "reads": [
+  {
+   "op": "transit-rides.list",
+   "level": "read",
+   "about": "乗車の記録",
+   "route": "GET /api/transit/rides",
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$state.date}"]}},
+   "output": {
+    "items[].arrival_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].departure_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].detected_from_gps": {"type":"boolean","text":"真偽","required":true},
+    "items[].duration_min": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].fare_yen": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].from_station": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].line_name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].max_speed_kmh": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].notes": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].recorded_at": {"type":"string","text":"文字","required":true},
+    "items[].segments": {"type":"array","text":"並び","required":true},
+    "items[].segments[].from_station": {"type":"string","text":"文字","required":false},
+    "items[].segments[].line": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].segments[].to_station": {"type":"string","text":"文字","required":false},
+    "items[].to_station": {"type":"string","text":"文字","required":true},
+    "items[].train_type": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["乗車の記録はありません。"],
+   "errors": {},
+   "note": "日付を渡すと、その日の全部を時刻の順に返す。渡さなければ、新しく記録した順に limit 件 (200 まで)。recorded_at は世界標準時の「年-月-日 時:分:秒」で、時刻の帯の印が付いていない。",
+   "parts": ["transit-ride-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "transit-rides.detect",
+   "level": "write",
+   "about": "GPS の記録から、乗車を探して足す",
+   "route": "POST /api/transit/detect",
+   "input": {},
+   "confirm": false,
+   "output": {"inserted":{"type":"integer","text":"整数","required":true},"skipped_dup":{"type":"integer","text":"整数","required":true},"windows":{"type":"integer","text":"整数","required":true}},
+   "errors": {},
+   "note": "since を渡さなければ、24 時間前から探す。",
+   "parts": ["transit-detect"]
+  },
+  {
+   "op": "transit-rides.remove",
+   "level": "human",
+   "about": "乗車の記録を消す",
+   "route": "DELETE /api/transit/rides/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid id":"番号が正しくありません。一覧から開き直してください。"},
+   "note": "無い番号でも断らず、deleted が 0 になる。",
+   "parts": ["transit-ride-list"]
+  }
+ ],
+ "links": ["#transit-ride-new","#transit-search"]
+}

@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "furusato-gift-new",
+  "title": "返礼品を記録する",
+  "needs": [{"part": "furusato-gift-new", "why": "寄付した品と額を、忘れないうちに残します。"}],
+  "body": [{"type": "row", "body": [{"type": "link", "label": "ふるさと納税", "go": "furusato"}]}, {"type": "part", "part": "furusato-gift-new", "on": {"added": {"go": "furusato"}}}]
+}

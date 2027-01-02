@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-steam",
+  "title": "Steam につなぐ設定",
+  "reads": {"now": {"op": "log-sampling.show"}},
+  "body": [
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.now.steam_api_key_set", "is": true}},
+    {"type": "text", "value": "鍵はありません。この PC に Steam が入っていれば、無くても記録できます。", "tone": "warn", "when": {"path": "$reads.now.steam_api_key_set", "is": false}},
+    {"type": "text", "value": "プロフィールを公開にしていないと、何も返ってきません。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [{"name": "steam_id", "label": "SteamID64", "input": "text", "value": "{$reads.now.steam_id}", "blank": "", "hint": "17 桁の数字"}],
+      "submit": {"label": "保存する", "op": "setting-steam.save", "look": "main", "done": "保存しました。"}
+    },
+    {
+      "type": "row",
+      "body": [{"type": "link", "label": "鍵を作るページを開く", "to": "https://steamcommunity.com/dev/apikey"}, {"type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/settings/api"}]
+    }
+  ]
+}

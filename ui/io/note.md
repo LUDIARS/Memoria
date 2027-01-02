@@ -33,13 +33,13 @@
 - `invalid id`: 番号が正しくありません。一覧から開き直してください。
 - `時間の掛かる処理が重なっています。少し待ってから、もう一度試してください`: 時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。
 - `stopping`: Memoria を終わらせている所です。動き出してから、もう一度試してください。
-- `local_tabula_only`: 手元のノートは、Memoria の画面からだけ開けます。
-- `Invalid URL`: ノートの番地の設定が正しくありません。
-- `Invalid Tabula endpoint`: ノートの番地の設定が正しくありません。
-- `Invalid MEMORIA_TABULA_MODE`: ノートを手元と共有のどちらに置くかの設定が、正しくありません。
-- `MEMORIA_TABULA_URL is required from the service catalog`: 手元のノートの番地が設定されていません。
-- `TABULA_URL is required`: 共有のノートの番地が設定されていません。
-- `Tabula read token is required`: ノートを読む鍵が設定されていません。
+- `local_tabula_only`: Memoria を動かしている PC から開いた時だけ使えます。
+- `Invalid URL`: Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。
+- `Invalid Tabula endpoint`: Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。
+- `Invalid MEMORIA_TABULA_MODE`: Tabula を手元と共有のどちらで使うかの設定が、正しくありません。Memoria を動かしている PC の設定を見てください。
+- `MEMORIA_TABULA_URL is required from the service catalog`: 手元の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
+- `TABULA_URL is required`: 共有の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
+- `Tabula read token is required`: Tabula を読む鍵が設定されていません。Memoria を動かしている PC の設定を見てください。
 
 本文は、ほかの人が書いた HTML。Tabula が断った時の語は「Tabula の取得に失敗しました (番号)」で、番号が入るので言い換え表に書けない。
 
@@ -59,12 +59,12 @@
 断り:
 
 - `stopping`: Memoria を終わらせている所です。動き出してから、もう一度試してください。
-- `local_tabula_only`: 手元のノートは、Memoria の画面からだけ開けます。
-- `Invalid URL`: ノートの番地の設定が正しくありません。
-- `Invalid Tabula endpoint`: ノートの番地の設定が正しくありません。
-- `Invalid MEMORIA_TABULA_MODE`: ノートを手元と共有のどちらに置くかの設定が、正しくありません。
-- `MEMORIA_TABULA_URL is required from the service catalog`: 手元のノートの番地が設定されていません。
-- `TABULA_URL is required`: 共有のノートの番地が設定されていません。
+- `local_tabula_only`: Memoria を動かしている PC から開いた時だけ使えます。
+- `Invalid URL`: Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。
+- `Invalid Tabula endpoint`: Tabula の番地が正しくありません。Memoria を動かしている PC の設定を見てください。
+- `Invalid MEMORIA_TABULA_MODE`: Tabula を手元と共有のどちらで使うかの設定が、正しくありません。Memoria を動かしている PC の設定を見てください。
+- `MEMORIA_TABULA_URL is required from the service catalog`: 手元の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
+- `TABULA_URL is required`: 共有の Tabula の番地が設定されていません。Memoria を動かしている PC の設定を見てください。
 
 mode が local の時、url は /tabula/ から始まる道。
 

@@ -104,7 +104,7 @@ AI に分類し直させる。辞書に無ければ足す。段は `write`。使
 
 断り:
 
-- `skipped domain`: 自分の PC の番地は、分類できません。
+- `skipped domain`: Memoria を動かしている PC の番地は、分類できません。
 
 ### `domains.remove`
 

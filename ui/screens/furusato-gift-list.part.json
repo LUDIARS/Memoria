@@ -1,0 +1,62 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "furusato-gift-list",
+  "title": "1 年の返礼品の一覧",
+  "props": {"year": {"type": "number"}},
+  "reads": {"found": {"op": "furusato-gifts.list", "input": {"year": "{$props.year}"}}},
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.gifts",
+      "key": "id",
+      "empty": "{$props.year} 年の記録はまだありません。",
+      "title": "{product_name}",
+      "badges": [
+        {"value": "{category}", "when": {"path": "category", "empty": false}},
+        {"value": "{arrived_at} に届いた", "tone": "good", "when": {"path": "arrived_at", "empty": false}},
+        {"value": "まだ届いていない", "tone": "accent", "when": [{"path": "arrived_at", "empty": true}, {"path": "expected_ship_start", "empty": false}]}
+      ],
+      "lines": [
+        "{municipality}　{amount_yen|number} 円",
+        {"value": "{donated_at} に寄付", "when": {"path": "donated_at", "empty": false}},
+        {
+          "value": "発送の予定 {expected_ship_start|or:?} から {expected_ship_end|or:?}",
+          "when": {"any": [{"path": "expected_ship_start", "empty": false}, {"path": "expected_ship_end", "empty": false}]}
+        }
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            {"type": "link", "label": "品のページを開く", "to": "{source_url}", "when": {"path": "source_url", "empty": false}},
+            {
+              "type": "action",
+              "label": "届いたのを取り消す",
+              "op": "furusato-gifts.set-arrived",
+              "input": {"id": "{id}", "arrived_at": null},
+              "done": "届いた印を外しました。",
+              "when": {"path": "arrived_at", "empty": false}
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "furusato-gifts.remove",
+              "input": {"id": "{id}"},
+              "look": "danger",
+              "confirm": "「{product_name}」({municipality}、{amount_yen|number} 円) の記録を消します。元に戻せません。",
+              "done": "消しました。",
+              "screen": "/ui/userapps/furusato"
+            }
+          ]
+        },
+        {
+          "type": "form",
+          "fields": [{"name": "arrived_at", "label": "届いた日", "input": "date", "required": true}],
+          "submit": {"label": "届いた", "op": "furusato-gifts.set-arrived", "input": {"id": "{id}"}, "look": "plain", "done": "届いた日を入れました。"},
+          "when": {"path": "arrived_at", "empty": true}
+        }
+      ]
+    }
+  ]
+}

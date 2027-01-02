@@ -14,7 +14,7 @@
       "with": { "date": "{$state.date}" },
       "on": { "pick": { "go": "log-apps", "with": { "date": "{$event.date}" } } }
     },
-    { "type": "part", "part": "log-app-times", "with": { "date": "{$state.date}" } },
+    { "type": "part", "part": "log-app-times", "with": { "date": "{$state.date}" }, "on": { "settings": { "go": "settings-ai" } } },
     { "type": "link", "label": "アプリの辞書で分類を直す", "go": "apps" }
   ]
 }

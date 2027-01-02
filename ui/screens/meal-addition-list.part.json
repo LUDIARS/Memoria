@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "meal-addition-list",
+  "title": "追加で食べた物の一覧",
+  "props": {"id": {"type": "text"}},
+  "reads": {"more": {"op": "meal-additions.list", "input": {"id": "{$props.id|num}"}}},
+  "body": [
+    {"type": "stat", "label": "足した後のカロリー (kcal)", "value": "{$reads.more.total_calories|number|or:—}"},
+    {
+      "type": "list",
+      "from": "$reads.more.items",
+      "key": "index",
+      "empty": "追加で食べた物はありません。",
+      "title": "{name}",
+      "lines": ["{calories|number|or:—} kcal　{added_at|datetime}"],
+      "body": [
+        {
+          "type": "fold",
+          "title": "直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {"name": "name", "label": "食べた物", "input": "text", "required": true, "max": 200, "value": "{name}"},
+                {"name": "calories", "label": "カロリー (kcal)", "input": "number", "value": "{calories}", "blank": null}
+              ],
+              "submit": {"label": "保存する", "op": "meal-additions.edit", "input": {"id": "{$props.id|num}", "idx": "{index}"}, "look": "main", "done": "保存しました。"}
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "meal-additions.remove",
+          "input": {"id": "{$props.id|num}", "idx": "{index}"},
+          "look": "danger",
+          "confirm": "追加で食べた「{name}」を消します。元に戻せません。",
+          "done": "消しました。",
+          "screen": "/ui/meals/{$props.id}"
+        }
+      ]
+    }
+  ]
+}

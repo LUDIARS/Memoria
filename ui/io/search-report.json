@@ -60,11 +60,11 @@
     "report.unavailable": {"type":"array","text":"文字の並び","required":false}
    },
    "empty": ["ありません。","一致する記録はありませんでした。"],
-   "errors": {"invalid report id":"報告の番号が正しくありません。","report not found":"この報告は、もうありません。","local_only":"Memoria を動かしている PC からだけ使えます。"},
+   "errors": {"invalid report id":"番号が正しくありません。一覧から開き直してください。","report not found":"この報告は、もうありません。","local_only":"Memoria を動かしている PC から開いた時だけ使えます。"},
    "note": "Memoria を動かしている PC からだけ使える。引用は何千件にもなる。時刻には、ISO 8601 の物と UTC の「YYYY-MM-DD HH:MM:SS」の物が混ざるので、画面の口がそろえる。",
    "parts": ["search-report"]
   }
  ],
  "acts": [],
- "links": ["#bookmark","#clever-search","#dictionary-entry","/ui/dig?open={sourceId}"]
+ "links": ["#bookmark","#clever-search","#dictionary-entry"]
 }

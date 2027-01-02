@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-open",
+  "title": "日を決めて開く所",
+  "state": { "date": "" },
+  "emits": { "open": ["date"] },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "date", "label": "開く日 (2026-01-31 の形)", "as": "text" },
+        { "type": "link", "label": "この日を開く", "emit": { "event": "open", "with": { "date": "{$state.date}" } }, "when": { "path": "$state.date", "empty": false } }
+      ]
+    }
+  ]
+}

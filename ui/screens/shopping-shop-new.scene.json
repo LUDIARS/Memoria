@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "shopping-shop-new",
+  "title": "見に行く店を足す",
+  "needs": [{"part": "shopping-shop-new", "why": "近所の店やよく使う通販を足します。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "見に行く店の一覧", "go": "shopping-shops"}]},
+    {"type": "part", "part": "shopping-shop-new", "on": {"added": {"go": "shopping-shop", "with": {"id": "{$event.id}"}}}}
+  ]
+}

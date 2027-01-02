@@ -15,6 +15,6 @@
       "on": { "pick": { "go": "log-games", "with": { "date": "{$event.date}" } } }
     },
     { "type": "part", "part": "log-games", "with": { "date": "{$state.date}" } },
-    { "type": "section", "title": "Steam で最近遊んだゲーム", "body": [{ "type": "part", "part": "log-steam" }] }
+    { "type": "section", "title": "Steam で最近遊んだゲーム", "body": [{ "type": "part", "part": "log-steam", "on": { "settings": { "go": "settings-ai" } } }] }
   ]
 }

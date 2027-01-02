@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "settings-rule-new",
+  "title": "帰宅と出発の知らせを足す",
+  "needs": [{"part": "setting-rule-new", "why": "出かける時の買い物など、忘れたくない事を知らせます。"}],
+  "body": [
+    {"type": "row", "body": [{"type": "link", "label": "帰宅と出発、LINE", "go": "settings-home"}]},
+    {"type": "part", "part": "setting-rule-new", "on": {"added": {"go": "settings-home"}}}
+  ]
+}

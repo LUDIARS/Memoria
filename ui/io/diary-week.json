@@ -1,0 +1,79 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "diary-week",
+ "title": "1 週間の週報",
+ "about": "1 週間の日記を、AI が 1 つにまとめた文です。",
+ "address": "#diary-week",
+ "menu": false,
+ "own": false,
+ "state": {"week":""},
+ "needs": [{"part":"diary-week-text","why":"その週に何が進んだかを、まとめて読みます。"}],
+ "parts": ["diary-week-text"],
+ "reads": [
+  {
+   "op": "diary-week.show",
+   "level": "read",
+   "about": "1 週間の週報",
+   "route": "GET /api/weekly/{weekStart}",
+   "input": {"week":{"type":"string","maxLength":10,"required":true,"from":["{$props.week}"]}},
+   "output": {
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "github_summary.repos[].count": {"type":"integer","text":"整数","required":false},
+    "github_summary.repos[].repo": {"type":"string","text":"文字","required":false},
+    "github_summary.repos[].samples[].message": {"type":"string","text":"文字","required":false},
+    "github_summary.repos[].samples[].sha": {"type":"string","text":"文字","required":false},
+    "status": {"type":"string","enum":["absent","pending","done","error"],"text":"`absent` `pending` `done` `error`","required":true},
+    "summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "week_end": {"type":"string","text":"文字","required":true},
+    "week_start": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["コミットの記録はありません。週報を書いた時に数えます。","ありません。"],
+   "errors": {"invalid week_start":"週の始まりの日を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "作っていない週も 200 で、status が absent になる。月曜でない日を渡すと、その週の月曜に直して答える。ただし週報がある週では、月曜を渡さないと見つからない。",
+   "parts": ["diary-week-text"]
+  },
+  {
+   "op": "queue.show",
+   "level": "read",
+   "about": "裏で進む作業の、待っている物と終わった物",
+   "route": "GET /api/queue/items",
+   "input": {},
+   "output": {
+    "weekly.items[].enqueuedAt": {"type":["integer","null"],"text":"時刻 (ミリ秒) (空あり)","required":true},
+    "weekly.items[].seq": {"type":"integer","text":"整数","required":true},
+    "weekly.items[].weekStart": {"type":"string","text":"文字","required":false}
+   },
+   "empty": ["いまは書いていません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "列ごとに、いま動いている物が頭に来る。番号 (seq) は列の中でだけ重ならない。終わった物は再起動で消える。外側にも、ブックマークの要約の列と同じ欄が並ぶ。アプリの分類の列は入っていない。",
+   "parts": ["diary-week-text"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "diary-week.make",
+   "level": "write",
+   "about": "この週の週報を AI に書かせる",
+   "route": "POST /api/weekly/{weekStart}/generate",
+   "input": {"week":{"type":"string","maxLength":10,"required":true,"from":["{$props.week}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"invalid week_start":"週の始まりの日を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "裏で動く。前の文は、書き終えた時に置き換わる。",
+   "parts": ["diary-week-text"]
+  },
+  {
+   "op": "diary-week.remove",
+   "level": "human",
+   "about": "この週の週報を消す",
+   "route": "DELETE /api/weekly/{weekStart}",
+   "input": {"week":{"type":"string","maxLength":10,"required":true,"from":["{$props.week}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "無い週でも、行えたと答える。",
+   "parts": ["diary-week-text"]
+  }
+ ],
+ "links": ["#diary"]
+}

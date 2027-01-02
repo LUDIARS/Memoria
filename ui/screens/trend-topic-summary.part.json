@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-topic-summary",
+  "title": "ジャンルごとの注目",
+  "reads": { "trend": { "op": "trend-topic.summary" } },
+  "body": [
+    { "type": "text", "value": "{$reads.trend.reason}", "tone": "warn", "when": { "path": "$reads.trend.available", "is": false } },
+    { "type": "link", "label": "Tendentia で開く", "to": "{$reads.trend.openUrl}", "when": { "path": "$reads.trend.openUrl", "empty": false } },
+    {
+      "type": "section",
+      "when": { "path": "$reads.trend.available", "is": true },
+      "body": [
+        { "type": "text", "value": "最後に集めた日時: {$reads.trend.summary.lastCrawledAt|datetime|or:分かりません}", "tone": "soft" },
+        {
+          "type": "section",
+          "title": "いくつものサイトで話題の物",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.trend.summary.crossHits",
+              "key": "title",
+              "title": "{title}",
+              "empty": "ありません。",
+              "lines": [{ "value": "{sourceNames|join}", "tone": "soft" }]
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "$reads.trend.summary.genres",
+          "key": "genre",
+          "title": "{label|or:名前の無いジャンル}",
+          "empty": "いまは、新しく出た物も、急に上がった物もありません。",
+          "body": [
+            {
+              "type": "list",
+              "from": "highlights",
+              "key": "title",
+              "title": "{title}",
+              "empty": "ありません。",
+              "badges": [
+                { "value": "複数のサイト", "tone": "accent", "when": { "path": "reasons", "has": "cross" } },
+                { "value": "新しく出た", "tone": "good", "when": { "path": "reasons", "has": "new" } },
+                { "value": "急に上がった", "tone": "warn", "when": { "path": "reasons", "has": "up" } }
+              ],
+              "lines": [{ "value": "{sourceName} の {rank} 位", "tone": "soft" }],
+              "body": [{ "type": "link", "label": "開く", "to": "{url}", "when": { "path": "url", "empty": false } }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

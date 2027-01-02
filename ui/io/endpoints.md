@@ -61,4 +61,4 @@ PC の通信の相手を見分けるための一覧です。
 
 ## 移る先
 
-`#hub-database`、`/ui/userapps/packets`
+`#hub-database`、`#packets`

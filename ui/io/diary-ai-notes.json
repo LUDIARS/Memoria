@@ -1,0 +1,58 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "diary-ai-notes",
+ "title": "AI 記事をさかのぼって作る",
+ "about": "日記のある日の作業の記録から、後からでも AI 記事を作れます。1 日に数分かかります。",
+ "address": "#diary-ai-notes",
+ "menu": false,
+ "own": false,
+ "state": {"from":"","to":""},
+ "needs": [{"part":"diary-note-range","why":"どの期間をさかのぼるかを決めます。"},{"part":"diary-note-days","why":"まだ記事の無い日を見つけて、作らせます。"}],
+ "parts": ["diary-note-days","diary-note-range"],
+ "reads": [
+  {
+   "op": "diary-note.days",
+   "level": "read",
+   "about": "日記のある日と、その日から作った AI 記事の数",
+   "route": "GET /api/ai/digest/candidates",
+   "input": {"from":{"type":"string","maxLength":10,"required":true,"from":["{$props.from}"]},"to":{"type":"string","maxLength":10,"required":true,"from":["{$props.to}"]}},
+   "output": {"days":{"type":"array","text":"並び","required":true},"days[].articleCount":{"type":"integer","text":"整数","required":true},"days[].date":{"type":"string","text":"文字","required":true}},
+   "empty": ["ありません。日記が無いか、もう全部作ってあります。"],
+   "errors": {"from/to (YYYY-MM-DD) required":"始めの日と終わりの日を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "新しい順。",
+   "parts": ["diary-note-days"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "diary-note.make-range",
+   "level": "write",
+   "about": "期間の中の、まだ AI 記事の無い日を、古い順に全部作る",
+   "route": "POST /api/ai/digest/run-range",
+   "planned": {"route":"POST /api/ai/digest/run-range","why":"今は画面の JavaScript (`native/server/ui/assets/diary.js`) が、1 日ずつ順に頼んでいて、画面を閉じると止まる。"},
+   "input": {"from":{"type":"string","maxLength":10,"required":true,"from":["{$props.from}"]},"to":{"type":"string","maxLength":10,"required":true,"from":["{$props.to}"]}},
+   "confirm": true,
+   "output": {"queued":{"type":"integer","text":"整数","required":true}},
+   "errors": {"from/to (YYYY-MM-DD) required":"始めの日と終わりの日を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "裏で動く。様子は、作業の待ち列で見る。",
+   "parts": ["diary-note-days"]
+  },
+  {
+   "op": "diary-note.make",
+   "level": "write",
+   "about": "この日の作業の記録から、AI 記事とネタを作る",
+   "route": "POST /api/ai/digest/run-now",
+   "input": {"date":{"type":"string","maxLength":10,"required":true,"from":["{date}"]}},
+   "confirm": false,
+   "output": {"articles":{"type":"array","text":"並び","required":true},"seeds":{"type":"array","text":"並び","required":true}},
+   "errors": {
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "note": "作り終えてから返る (9 分まで)。日付の形は見ていない。AI が失敗した時は 500 で、error に AI の側の文が入る (決まった語ではない)。",
+   "parts": ["diary-note-days"]
+  }
+ ],
+ "links": ["#articles","#diary","#diary-ai-notes","#diary-day"]
+}

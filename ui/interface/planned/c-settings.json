@@ -1,0 +1,90 @@
+{
+  "setting-models.list": {
+    "level": "read",
+    "about": "仕事ごとの、今の AI とモデル",
+    "route": "GET /api/llm/tasks",
+    "why": "今の答えは、仕事の名前を鍵にした組で返すので、並びとして見せられない。仕事の日本語の名前も、今の画面のコード (ui/settings/model_rows.cpp) にだけある。",
+    "output": {
+      "items": [{"task": "text", "label": "text", "provider": "text", "provider_label": "text", "model": "text", "models": [{"id": "text", "label": "text"}]}],
+      "providers": [{"key": "text", "label": "text"}]
+    },
+    "errors": ["admin authorization required"],
+    "note": "C++ 版で使わない仕事 (task_review と task_triage) は出さない。models は、今の AI で選べる物。"
+  },
+  "setting-rules.get": {
+    "level": "read",
+    "about": "帰宅と出発の知らせ 1 つを、欄ごとに",
+    "route": "GET /api/home-presence/rules/{id}",
+    "why": "今の答えでは、送り先が並びになっている。「LINE へ送るか」を入力欄の初めの値にできない。",
+    "input": {"id": "text"},
+    "output": {
+      "id": "text",
+      "name": "text",
+      "enabled": "flag",
+      "message": "text",
+      "includeTasks": "flag",
+      "categories": "text",
+      "sendWhenEmpty": "flag",
+      "line": "flag",
+      "discord": "flag",
+      "channel": "text",
+      "event": "=approach|arrive|depart",
+      "deadline": "=all|due_today_or_overdue"
+    },
+    "errors": ["admin authorization required", "not found"],
+    "note": "categories は「, 」で区切った 1 つの文字。"
+  },
+  "setting-rules.add": {
+    "level": "write",
+    "about": "帰宅と出発の知らせを足す",
+    "route": "POST /api/home-presence/rules",
+    "why": "今の口は、決まりの並びの全部を 1 度に置き換える。1 つだけ足す、直す、消す組み立ては、今の画面のコード (ui/settings/home_screens.cpp と presence_rules.cpp) にある。",
+    "input": {
+      "name": "text:80",
+      "enabled": "flag",
+      "event": "=approach|arrive|depart",
+      "message?": "text:200",
+      "includeTasks": "flag",
+      "categories?": "text",
+      "deadline": "=all|due_today_or_overdue",
+      "sendWhenEmpty": "flag",
+      "line": "flag",
+      "discord": "flag",
+      "channel?": "text"
+    },
+    "output": {"id": "text"},
+    "errors": ["admin authorization required"],
+    "note": "categories は「,」で区切った文字。空なら全部。Discord のチャンネルを決めなければ announce。"
+  },
+  "setting-rules.save": {
+    "level": "write",
+    "about": "帰宅と出発の知らせを直す",
+    "route": "PUT /api/home-presence/rules/{id}",
+    "why": "今の口は、決まりの並びの全部を 1 度に置き換える。1 つだけ足す、直す、消す組み立ては、今の画面のコード (ui/settings/home_screens.cpp と presence_rules.cpp) にある。",
+    "input": {
+      "id": "text",
+      "name": "text:80",
+      "enabled": "flag",
+      "event": "=approach|arrive|depart",
+      "message?": "text:200",
+      "includeTasks": "flag",
+      "categories?": "text",
+      "deadline": "=all|due_today_or_overdue",
+      "sendWhenEmpty": "flag",
+      "line": "flag",
+      "discord": "flag",
+      "channel?": "text"
+    },
+    "output": {"id": "text"},
+    "errors": ["admin authorization required", "not found"]
+  },
+  "setting-rules.remove": {
+    "level": "human",
+    "about": "帰宅と出発の知らせを消す",
+    "route": "DELETE /api/home-presence/rules/{id}",
+    "why": "今の口は、決まりの並びの全部を 1 度に置き換える。1 つだけ足す、直す、消す組み立ては、今の画面のコード (ui/settings/home_screens.cpp と presence_rules.cpp) にある。",
+    "input": {"id": "text"},
+    "output": {"ok": "flag"},
+    "errors": ["admin authorization required", "not found"]
+  }
+}

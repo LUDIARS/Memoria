@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "seed-list",
+  "title": "記事のネタの一覧",
+  "reads": { "seeds": { "op": "seed.list", "input": { "status": "pending" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.seeds.seeds",
+      "key": "id",
+      "title": "{title}",
+      "empty": "ネタはまだありません。毎朝 6 時のまとめで、記事にできそうな物がたまります。",
+      "lines": [
+        { "value": "切り口: {angle}", "when": { "path": "angle", "empty": false } },
+        { "value": "{summary}", "when": { "path": "summary", "empty": false } },
+        { "value": "対象の日 {for_date|date|or:なし}・{created_at|datetime} に見つけた物", "tone": "soft" }
+      ],
+      "body": [
+        {
+          "type": "fold",
+          "title": "元にした物",
+          "body": [
+            {
+              "type": "list",
+              "from": "source_refs",
+              "key": "ref",
+              "title": "{ref|or:名前なし}",
+              "empty": "元にした物の記録はありません。",
+              "limit": 8,
+              "lines": [{ "value": "{repo} {kind}", "tone": "soft" }]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "body": [
+            { "type": "action", "label": "記事に書かせる", "op": "seed.write", "input": { "id": "{id}" }, "done": "「{$result.article.title}」を書きました。AI が書いた記事の一覧にあります。" },
+            {
+              "type": "action",
+              "label": "却下する",
+              "op": "seed.dismiss",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "「{title}」を却下します。この一覧には戻せません。",
+              "done": "却下しました。",
+              "screen": "/ui/ai/seeds"
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "頼むと、AI が 1 本の記事に書きます。数分かかります。", "tone": "soft" }
+  ]
+}

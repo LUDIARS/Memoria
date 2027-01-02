@@ -1,0 +1,57 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "diary-day-records",
+  "title": "1 日の記録",
+  "about": "日記の元になった、この日の画面と開発の記録です。",
+  "needs": [{ "part": "diary-domains", "why": "この日に何を見ていたかを思い出します。" }, { "part": "diary-activity", "why": "この日に何を作っていたかを確かめます。" }],
+  "state": { "date": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "日記へ戻る", "go": "diary" },
+        { "type": "link", "label": "この日の日記", "go": "diary-day", "with": { "date": "{$state.date}" }, "when": { "path": "$state.date", "empty": false } },
+        { "type": "link", "label": "この日の体と移動", "go": "diary-day-health", "with": { "date": "{$state.date}" }, "when": { "path": "$state.date", "empty": false } }
+      ]
+    },
+    { "type": "text", "value": "日記の画面から、日を選んでください。", "tone": "soft", "when": { "path": "$state.date", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$state.date|date}",
+      "when": { "path": "$state.date", "empty": false },
+      "body": [{ "type": "text", "value": "{$state.date} の記録です。", "tone": "soft" }, { "type": "part", "part": "diary-hours", "with": { "date": "{$state.date}" } }]
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "when": { "path": "$state.date", "empty": false },
+      "body": [
+        { "type": "section", "title": "よく見たサイト", "body": [{ "type": "part", "part": "diary-domains", "with": { "date": "{$state.date}" }, "on": { "open": { "go": "domain", "with": { "domain": "{$event.domain}" } } } }] },
+        {
+          "type": "section",
+          "title": "調べた事",
+          "body": [{ "type": "part", "part": "diary-digs", "with": { "date": "{$state.date}" }, "on": { "open": { "go": "dig", "with": { "id": "{$event.id}" } } } }]
+        },
+        {
+          "type": "section",
+          "title": "足したブックマーク",
+          "body": [{ "type": "part", "part": "diary-bookmarks", "with": { "date": "{$state.date}", "kind": "created", "nothing": "この日に足した物はありません。" }, "on": { "open": { "go": "bookmark", "with": { "id": "{$event.id}" } } } }]
+        },
+        {
+          "type": "section",
+          "title": "開き直したブックマーク",
+          "body": [{ "type": "part", "part": "diary-bookmarks", "with": { "date": "{$state.date}", "kind": "accessed", "nothing": "この日に開き直した物はありません。" }, "on": { "open": { "go": "bookmark", "with": { "id": "{$event.id}" } } } }]
+        },
+        { "type": "section", "title": "作業場所にいた時間", "body": [{ "type": "part", "part": "diary-work", "with": { "date": "{$state.date}" }, "on": { "map": { "go": "tracks", "with": { "date": "{$event.date}" } } } }] },
+        { "type": "section", "title": "コミット", "body": [{ "type": "part", "part": "diary-commits", "with": { "date": "{$state.date}" } }] }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "開発の記録",
+      "when": { "path": "$state.date", "empty": false },
+      "body": [{ "type": "part", "part": "diary-activity", "with": { "date": "{$state.date}" } }]
+    }
+  ]
+}

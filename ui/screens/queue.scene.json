@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "queue",
+  "title": "裏で進む作業",
+  "about": "要約、ディグ、日記などの、裏で順に進む作業です。",
+  "needs": [{ "part": "queue-waiting", "why": "頼んだ作業が進んでいるかを確かめます。" }, { "part": "queue-history", "why": "終わったか、どこで失敗したかを確かめます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "AI の入口へ戻る", "go": "hub-ai" }] },
+    { "type": "section", "title": "いまの作業", "body": [{ "type": "part", "part": "queue-waiting" }] },
+    { "type": "section", "title": "終わった作業", "body": [{ "type": "part", "part": "queue-history" }] }
+  ]
+}

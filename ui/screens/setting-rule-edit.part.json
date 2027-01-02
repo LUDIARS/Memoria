@@ -1,0 +1,68 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-rule-edit",
+  "title": "帰宅と出発の知らせ 1 つを直す所",
+  "props": {"id": {"type": "text"}},
+  "emits": {"removed": []},
+  "reads": {"one": {"op": "setting-rules.get", "input": {"id": "{$props.id}"}}, "now": {"op": "setting-presence.get"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "name", "label": "名前", "input": "text", "required": true, "max": 80, "value": "{$reads.one.name}"},
+        {"name": "enabled", "label": "この知らせを使う", "input": "checkbox", "value": "{$reads.one.enabled}", "blank": false},
+        {
+          "name": "event",
+          "label": "きっかけ",
+          "input": "select",
+          "required": true,
+          "options": [{"value": "approach", "label": "家の近くに来た"}, {"value": "arrive", "label": "家に着いた"}, {"value": "depart", "label": "家を出た"}],
+          "value": "{$reads.one.event}"
+        },
+        {"name": "message", "label": "一言", "input": "text", "max": 200, "blank": "", "hint": "空なら、決まった文を送ります。", "value": "{$reads.one.message}"},
+        {"name": "includeTasks", "label": "条件に合うタスクを添える", "input": "checkbox", "value": "{$reads.one.includeTasks}", "blank": false},
+        {
+          "name": "categories",
+          "label": "タスクの分類",
+          "input": "text",
+          "blank": "",
+          "when": {"path": "$input.includeTasks", "is": true},
+          "hint": "「,」で区切ります。空なら全部。",
+          "value": "{$reads.one.categories}"
+        },
+        {
+          "name": "deadline",
+          "label": "タスクの期限",
+          "input": "select",
+          "required": true,
+          "options": [{"value": "all", "label": "問わない"}, {"value": "due_today_or_overdue", "label": "今日が期限か、過ぎた物だけ"}],
+          "value": "{$reads.one.deadline}"
+        },
+        {"name": "sendWhenEmpty", "label": "当てはまるタスクが無くても送る", "input": "checkbox", "value": "{$reads.one.sendWhenEmpty}", "blank": false},
+        {"name": "line", "label": "LINE へ送る", "input": "checkbox", "value": "{$reads.one.line}", "blank": false},
+        {"name": "discord", "label": "Discord へ送る", "input": "checkbox", "value": "{$reads.one.discord}", "blank": false},
+        {
+          "name": "channel",
+          "label": "Discord のチャンネル",
+          "input": "select",
+          "when": {"path": "$input.discord", "is": true},
+          "optionsFrom": {"from": "$reads.now.choices.channels", "value": "{value}", "label": "#{value}"},
+          "value": "{$reads.one.channel}"
+        }
+      ],
+      "submit": {"label": "保存する", "op": "setting-rules.save", "input": {"id": "{$props.id}"}, "look": "main", "done": "保存しました。"}
+    },
+    {
+      "type": "action",
+      "label": "消す",
+      "op": "setting-rules.remove",
+      "input": {"id": "{$props.id}"},
+      "look": "danger",
+      "confirm": "「{$reads.one.name}」を消します。元に戻せません。",
+      "done": "消しました。",
+      "screen": "/ui/settings/home",
+      "emit": {"event": "removed"}
+    }
+  ]
+}

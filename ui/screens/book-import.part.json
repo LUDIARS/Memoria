@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "book-import",
+  "title": "読んだ本の記録を取り込む所",
+  "reads": {"was": {"op": "books.import-state"}},
+  "body": [
+    {
+      "type": "text",
+      "value": "前の取り込み: {$reads.was.state.lastImportedOn} ({$reads.was.state.lastImportedCount} 件)",
+      "when": {"path": "$reads.was.state.lastImportedOn", "empty": false}
+    },
+    {"type": "text", "value": "まだ取り込んでいません。", "tone": "soft", "when": {"path": "$reads.was.state.lastImportedOn", "empty": true}},
+    {"type": "text", "value": "Amazon の「データのリクエスト」の CSV、Kindle の端末の My Clippings.txt、ブクログや読書メーターの CSV の中身を貼り付けます。もう付けてある評価と感想は変わりません。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [{"name": "text", "label": "取り込む中身", "input": "textarea", "required": true}],
+      "submit": {
+        "label": "取り込む",
+        "op": "books.import",
+        "input": {"format": "auto"},
+        "look": "main",
+        "done": "{$result.result.parsed} 件を読み取り、{$result.result.inserted} 冊を足して {$result.result.updated} 冊を直しました。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "recommend-run",
+  "title": "おすすめを作らせる所",
+  "emits": { "settings": [] },
+  "reads": { "now": { "op": "recommend.show" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "AI が選ばれていません",
+      "when": { "path": "$reads.now.available", "is": false },
+      "body": [
+        { "type": "text", "value": "おすすめは AI が作ります。設定の「仕事ごとの AI とモデル」で、調べる AI とまとめる AI を選んでください。" },
+        { "type": "text", "value": "{$reads.now.reason}", "tone": "soft" },
+        { "type": "link", "label": "AI の設定を開く", "emit": { "event": "settings" } }
+      ]
+    },
+    {
+      "type": "section",
+      "when": { "path": "$reads.now.available", "is": true },
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "最後に作った日時", "value": "{$reads.now.run.finished_at??$reads.now.run.started_at|datetime|or:まだありません}" },
+            { "label": "おすすめの数", "value": "{$reads.now.run.result_count}", "when": { "path": "$reads.now.run.result_count", "empty": false } }
+          ]
+        },
+        { "type": "text", "value": "AI が分析しています。ふつう 5 分から 30 分かかります。終わると、ここに並びます。", "tone": "accent", "when": { "path": "$reads.now.running", "is": true } },
+        {
+          "type": "action",
+          "label": "おすすめを作る",
+          "op": "recommend.run",
+          "input": { "force": false },
+          "look": "main",
+          "done": "分析を始めました。5 分から 30 分かかります。",
+          "when": { "path": "$reads.now.running", "is": false }
+        },
+        {
+          "type": "action",
+          "label": "始めからやり直す",
+          "op": "recommend.run",
+          "input": { "force": true },
+          "confirm": "いま動いている分析をやめて、始めからやり直します。",
+          "done": "始めからやり直しています。",
+          "when": { "path": "$reads.now.running", "is": true }
+        }
+      ]
+    }
+  ]
+}

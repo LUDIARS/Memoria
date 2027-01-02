@@ -1,0 +1,40 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-maps",
+  "title": "地図の鍵",
+  "reads": {"maps": {"op": "setting-maps.get"}},
+  "words": {
+    "reason": {
+      "not_installed": "gcloud が見つかりません",
+      "not_authenticated": "先に gcloud へログインしてください",
+      "no_project": "先に gcloud で使うプロジェクトを決めてください",
+      "no_keys": "プロジェクトに地図の鍵がありません",
+      "no_string": "鍵の中身を取れませんでした。権限が足りないかもしれません",
+      "exec_failed": "gcloud を動かせませんでした"
+    }
+  },
+  "body": [
+    {"type": "text", "value": "軌跡や食事の地図に使います。地図はブラウザが直に読み込むので、鍵には使える範囲の制限を必ず付けてください。", "tone": "soft"},
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.maps.hasKey", "is": true}},
+    {"type": "text", "value": "鍵はまだありません。", "tone": "warn", "when": {"path": "$reads.maps.hasKey", "is": false}},
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/settings/api"},
+        {
+          "type": "action",
+          "label": "この PC の gcloud から探して保存する",
+          "op": "setting-maps.find-key",
+          "confirm": "この PC の gcloud から、今のプロジェクトの地図の鍵を 1 つ選んで保存します。いま入っている鍵は置き換わります。",
+          "done": "gcloud に聞きました。",
+          "show": [
+            {"type": "text", "value": "「{$result.picked}」を保存しました。プロジェクトは {$result.project} です。", "tone": "good", "when": {"path": "$result.ok", "is": true}},
+            {"type": "text", "value": "{$result.reason|words:reason}。{$result.error}", "tone": "bad", "when": {"path": "$result.ok", "is": false}}
+          ],
+          "screen": "/ui/settings/api"
+        }
+      ]
+    }
+  ]
+}

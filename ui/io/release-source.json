@@ -1,0 +1,78 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "release-source",
+ "title": "見張るサイトを直す",
+ "about": "サイト 1 つの、見に行き方です。",
+ "address": "#release-source",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"release-source-edit","why":"うまく取れないサイトの見に行き方を直します。"}],
+ "parts": ["release-source-edit"],
+ "reads": [
+  {
+   "op": "release.config",
+   "level": "read",
+   "about": "巡回の設定と、見張るサイト",
+   "route": "GET /api/release-watch/config",
+   "input": {},
+   "output": {
+    "sources[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "sources[].id": {"type":"string","text":"文字","required":true},
+    "sources[].includePattern": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "sources[].kind": {"type":"string","enum":["github_releases","github_tags","rss","html"],"text":"`github_releases` `github_tags` `rss` `html`","required":true},
+    "sources[].name": {"type":"string","text":"文字","required":true},
+    "sources[].notesUrlTemplate": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "sources[].url": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["このサイトは、もう見張っていません。"],
+   "errors": {"same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["release-source-edit"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "release.source-save",
+   "level": "write",
+   "about": "見張るサイト 1 つの設定を直す",
+   "route": "PUT /api/release-watch/sources/{id}",
+   "planned": {
+    "route": "PUT /api/release-watch/sources/{id}",
+    "why": "今の口は、設定の全部を 1 回で書き換える `PUT /api/release-watch/config` だけ。サーバの画面が、読んで、1 か所だけ直して、全部を書き戻している (`native/server/src/ui/source_settings/source_settings.cpp`)。宣言の画面は並びを組み立てられず、ほかの人の直しも消える。"
+   },
+   "input": {
+    "name": {"type":"string","maxLength":80,"required":true,"from":["入力欄「名前」"]},
+    "kind": {"type":"string","enum":["github_releases","github_tags","rss","html"],"required":true,"from":["入力欄「種類」"]},
+    "url": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「URL」"]},
+    "notesUrlTemplate": {"type":["string","null"],"required":false,"from":["入力欄「リリースノートの URL」"]},
+    "includePattern": {"type":["string","null"],"required":false,"from":["入力欄「見る版の絞り込み」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「巡回する」"]},
+    "id": {"type":"string","maxLength":80,"required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "unknown source": "このサイトは、もう見張っていません。",
+    "invalid release-watch config": "入れた値に正しくない所があります。時刻は 0 から 23、版の数は 1 から 10、URL は http:// か https:// で始まる形にしてください。",
+    "same-machine access required": "Memoria を動かしている PC から開いた時だけ使えます。"
+   },
+   "parts": ["release-source-edit"]
+  },
+  {
+   "op": "release.source-remove",
+   "level": "human",
+   "about": "見張るサイトから外す",
+   "route": "DELETE /api/release-watch/sources/{id}",
+   "planned": {
+    "route": "DELETE /api/release-watch/sources/{id}",
+    "why": "今の口は、設定の全部を 1 回で書き換える `PUT /api/release-watch/config` だけ。サーバの画面が、読んで、1 か所だけ直して、全部を書き戻している (`native/server/src/ui/source_settings/source_settings.cpp`)。宣言の画面は並びを組み立てられず、ほかの人の直しも消える。"
+   },
+   "input": {"id":{"type":"string","maxLength":80,"required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"unknown source":"このサイトは、もう見張っていません。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "parts": ["release-source-edit"]
+  }
+ ],
+ "links": ["#release-settings"]
+}

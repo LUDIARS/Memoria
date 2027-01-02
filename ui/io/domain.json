@@ -80,7 +80,7 @@
    "input": {"domain":{"type":"string","required":true,"from":["{$reads.site.domain}"]}},
    "confirm": false,
    "output": {},
-   "errors": {"skipped domain":"自分の PC の番地は、分類できません。"},
+   "errors": {"skipped domain":"Memoria を動かしている PC の番地は、分類できません。"},
    "parts": ["domain-edit"]
   },
   {

@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "meals",
+  "title": "食事",
+  "about": "写真か名前から、食べた物とカロリーを残します。",
+  "needs": [{"part": "meal-list", "why": "いつ何を食べたかを、新しい順に見ます。"}],
+  "body": [
+    {"type": "part", "part": "meal-switched-off", "on": {"settings": {"go": "settings-privacy"}}},
+    {
+      "type": "row",
+      "body": [
+        {"type": "link", "label": "写真から登録する (今の画面)", "screen": "/ui/meals/new/photo"},
+        {"type": "link", "label": "写真なしで登録する", "go": "meal-new"},
+        {"type": "link", "label": "日付で探す", "go": "meals-day"}
+      ]
+    },
+    {"type": "part", "part": "meal-list", "on": {"open": {"go": "meal", "with": {"id": "{$event.id}"}}}}
+  ]
+}

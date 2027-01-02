@@ -26,24 +26,23 @@
     "previous": {"type":"string","text":"文字","required":true}
    },
    "empty": [],
-   "errors": {"invalid date":"日付が正しくありません。"},
+   "errors": {"invalid date":"日付を、2026-01-31 の形で入れてください。"},
    "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
    "parts": ["log-day-pick"]
   },
   {
-   "op": "track-rules.show",
+   "op": "setting-flags.get",
    "level": "read",
-   "about": "軌跡を見せるか",
+   "about": "機能の入切と、表示の設定",
    "route": "GET /api/privacy/settings",
    "input": {},
    "output": {"settings.tracks_visible":{"type":"boolean","text":"真偽","required":true}},
    "empty": [],
    "errors": {},
-   "note": "答えには設定の全部が入る。画面の口は、この 1 つだけを渡す。",
    "parts": ["track-map"]
   },
   {
-   "op": "track-drawing.show",
+   "op": "setting-tracks.get",
    "level": "read",
    "about": "軌跡の描き方",
    "route": "GET /api/tracks/settings",
@@ -61,7 +60,7 @@
    "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
    "output": {"points":{"type":"array","text":"並び","required":true}},
    "empty": [],
-   "errors": {"date must be YYYY-MM-DD":"日付が正しくありません。"},
+   "errors": {"date must be YYYY-MM-DD":"日付を、2026-01-31 の形で入れてください。"},
    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は全部の日を返す。軌跡を見せない設定の時は、points が空になる。",
    "parts": ["track-map"]
   },
@@ -80,8 +79,8 @@
     "items[].workplace_name": {"type":"string","text":"文字","required":true}
    },
    "empty": ["登録した作業場所に 1 時間以上いた記録はありません。"],
-   "errors": {"date=YYYY-MM-DD required":"日付が正しくありません。"},
-   "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。",
+   "errors": {"date=YYYY-MM-DD required":"日付を、2026-01-31 の形で入れてください。","same-machine access required":"Memoria を動かしている PC から開いた時だけ使えます。"},
+   "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。1 時間より短い滞在は items に入らず、tallies にだけ入る。GPS の無い日は tallies が付かない。",
    "parts": ["track-stays"]
   },
   {
@@ -119,5 +118,5 @@
   }
  ],
  "acts": [],
- "links": ["#hub-worklog","#track-settings","#tracks","/ui/settings/privacy"]
+ "links": ["#hub-worklog","#settings-privacy","#track-settings","#tracks"]
 }

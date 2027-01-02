@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-workplace",
+  "title": "作業場所の決め方",
+  "emits": { "places": [] },
+  "reads": {"flags": {"op": "setting-flags.get"}},
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        {"name": "workplace_geo_enabled", "label": "今いる所から、作業場所を決める", "input": "checkbox", "value": "{$reads.flags.settings.workplace_geo_enabled}", "blank": false},
+        {
+          "name": "workplace_match_radius_m",
+          "label": "同じ場所とみなす距離 (m)",
+          "input": "number",
+          "required": true,
+          "value": "{$reads.flags.settings.workplace_match_radius_m}",
+          "hint": "20 から 2000。50 から 100 が目安です。"
+        }
+      ],
+      "submit": {"label": "保存する", "op": "setting-flags.save", "look": "main", "done": "保存しました。"}
+    },
+    {"type": "text", "value": "この距離より離れると、そこでの作業は終わりとみなします。場所ごとに決めた距離があれば、そちらが先に効きます。", "tone": "soft"},
+    {"type": "link", "label": "場所ごとに決める", "emit": { "event": "places" }}
+  ]
+}

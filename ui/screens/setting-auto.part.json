@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-auto",
+  "title": "AI の自動処理と、この PC の記録を選ぶ所",
+  "reads": {"flags": {"op": "setting-flags.get"}},
+  "body": [
+    {"type": "text", "value": "AI をまだ用意していない時や、記録だけを溜めたい時は切ります。切っても、それぞれの画面のボタンからは頼めます。", "tone": "soft"},
+    {
+      "type": "form",
+      "fields": [
+        {"name": "bookmarks_auto_summarize", "label": "ブックマークを保存したら、要約と分類を作る", "input": "checkbox", "value": "{$reads.flags.settings.bookmarks_auto_summarize}", "blank": false},
+        {"name": "page_metadata_auto_fetch", "label": "開いたページの種類と短い要約を取る", "input": "checkbox", "value": "{$reads.flags.settings.page_metadata_auto_fetch}", "blank": false},
+        {"name": "domain_catalog_auto_classify", "label": "サイトの名前と分類を調べる", "input": "checkbox", "value": "{$reads.flags.settings.domain_catalog_auto_classify}", "blank": false},
+        {"name": "meals_auto_vision", "label": "食事の写真や名前から、カロリーと栄養を推定する", "input": "checkbox", "value": "{$reads.flags.settings.meals_auto_vision}", "blank": false},
+        {"name": "diary_auto_generate", "label": "毎日 0 時に日記、日曜の 23 時に週報を作る", "input": "checkbox", "value": "{$reads.flags.settings.diary_auto_generate}", "blank": false},
+        {
+          "name": "activity_app_sampling_enabled",
+          "label": "この PC で、いちばん前のアプリの名前を 30 秒おきに残す",
+          "input": "checkbox",
+          "value": "{$reads.flags.settings.activity_app_sampling_enabled}",
+          "blank": false
+        },
+        {"name": "activity_steam_enabled", "label": "最近遊んだ Steam のゲームを 1 時間おきに取る", "input": "checkbox", "value": "{$reads.flags.settings.activity_steam_enabled}", "blank": false}
+      ],
+      "submit": {"label": "保存する", "op": "setting-flags.save", "look": "main", "done": "保存しました。"}
+    }
+  ]
+}

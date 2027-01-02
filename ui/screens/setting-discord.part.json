@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "setting-discord",
+  "title": "Discord Bot の設定",
+  "reads": {"bot": {"op": "setting-discord.get"}},
+  "words": {"reason": {"disabled": "Bot は切ってあります。", "Bot token 未設定": "鍵がありません。", "self_user_id 未設定": "自分のユーザー ID がありません。", "guild_id 未設定": "使うサーバーの ID がありません。"}},
+  "body": [
+    {"type": "text", "value": "動かせます。", "tone": "good", "when": {"path": "$reads.bot.ready", "is": true}},
+    {"type": "text", "value": "動きません。{$reads.bot.reason|words:reason}", "tone": "warn", "when": {"path": "$reads.bot.ready", "is": false}},
+    {"type": "text", "value": "鍵は入っています。", "tone": "good", "when": {"path": "$reads.bot.token_set", "is": true}},
+    {"type": "text", "value": "鍵はまだありません。", "tone": "warn", "when": {"path": "$reads.bot.token_set", "is": false}},
+    {"type": "link", "label": "鍵を入れる (今の画面)", "screen": "/ui/settings/discord"},
+    {
+      "type": "form",
+      "fields": [
+        {"name": "enabled", "label": "Discord Bot を動かす", "input": "checkbox", "value": "{$reads.bot.config.enabled}", "blank": false},
+        {"name": "selfUserId", "label": "自分のユーザー ID", "input": "text", "value": "{$reads.bot.config.selfUserId}", "blank": ""},
+        {"name": "guildId", "label": "使うサーバーの ID", "input": "text", "value": "{$reads.bot.config.guildId}", "blank": ""},
+        {"name": "captureMessage", "label": "発言の本文を記録する", "input": "checkbox", "value": "{$reads.bot.config.captureMessage}", "blank": false},
+        {"name": "capturePresence", "label": "オンラインの様子と、している事を記録する", "input": "checkbox", "value": "{$reads.bot.config.capturePresence}", "blank": false},
+        {"name": "captureVoice", "label": "ボイスの出入りを記録する", "input": "checkbox", "value": "{$reads.bot.config.captureVoice}", "blank": false},
+        {"name": "captureReaction", "label": "リアクションを記録する", "input": "checkbox", "value": "{$reads.bot.config.captureReaction}", "blank": false},
+        {"name": "aiProcess", "label": "発言の意図を AI で見分けて、自動で処理する", "input": "checkbox", "value": "{$reads.bot.config.aiProcess}", "blank": false},
+        {"name": "mentionNotify", "label": "知らせる時に、自分をメンションする", "input": "checkbox", "value": "{$reads.bot.config.mentionNotify}", "blank": false},
+        {"name": "announce", "label": "知らせを #announce に投稿する", "input": "checkbox", "value": "{$reads.bot.config.announce}", "blank": false},
+        {"name": "autoTask", "label": "発言からタスクを登録する", "input": "checkbox", "value": "{$reads.bot.config.autoTask}", "blank": false},
+        {"name": "autoMemo", "label": "発言からメモを登録する", "input": "checkbox", "value": "{$reads.bot.config.autoMemo}", "blank": false},
+        {"name": "autoBookmark", "label": "発言の中のページをブックマークに入れる", "input": "checkbox", "value": "{$reads.bot.config.autoBookmark}", "blank": false},
+        {"name": "autoMeal", "label": "画像から食事を登録する", "input": "checkbox", "value": "{$reads.bot.config.autoMeal}", "blank": false},
+        {"name": "autoRecommend", "label": "/recommend でおすすめを返す", "input": "checkbox", "value": "{$reads.bot.config.autoRecommend}", "blank": false}
+      ],
+      "submit": {
+        "label": "保存する",
+        "op": "setting-discord.save",
+        "look": "main",
+        "confirm": "サーバー「{$input.guildId}」で働く Discord Bot の設定を、この内容に変えます。入切は、Memoria を起動し直すと効きます。",
+        "done": "保存しました。",
+        "screen": "/ui/settings/discord"
+      }
+    }
+  ]
+}

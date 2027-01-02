@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-movement",
+  "title": "移動と滞在",
+  "props": { "date": { "type": "text" } },
+  "reads": { "moved": { "op": "diary.movement", "input": { "date": "{$props.date}" } } },
+  "body": [
+    { "type": "text", "value": "この日は、位置の記録がありません。", "tone": "soft", "when": { "path": "$reads.moved.hasPoints", "is": false } },
+    {
+      "type": "section",
+      "when": { "path": "$reads.moved.hasPoints", "is": true },
+      "body": [
+        {
+          "type": "grid",
+          "columns": 3,
+          "body": [
+            { "type": "stat", "label": "歩き (分)", "value": "{$reads.moved.walkingMinutes}" },
+            { "type": "stat", "label": "乗り物 (分)", "value": "{$reads.moved.ridingMinutes}" },
+            { "type": "stat", "label": "自宅 (分)", "value": "{$reads.moved.homeMinutes}" },
+            { "type": "stat", "label": "作業場所 (分)", "value": "{$reads.moved.workplaceMinutes}" },
+            { "type": "stat", "label": "止まっていたか、分からない (分)", "value": "{$reads.moved.unknownMinutes}" }
+          ]
+        },
+        { "type": "list", "from": "$reads.moved.places", "key": "name", "title": "{name}", "empty": "作業場所にいた記録はありません。", "lines": ["{minutes} 分"] }
+      ]
+    }
+  ]
+}

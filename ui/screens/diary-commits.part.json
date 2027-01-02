@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "diary-commits",
+  "title": "この日のコミット",
+  "props": { "date": { "type": "text" } },
+  "reads": { "day": { "op": "diary.day", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "text",
+      "value": "GitHub から読めませんでした: {$reads.day.github_commits.error}",
+      "tone": "bad",
+      "when": { "path": "$reads.day.github_commits.error", "empty": false }
+    },
+    {
+      "type": "list",
+      "from": "$reads.day.github_commits.commits",
+      "key": "sha",
+      "title": "{message|truncate:100}",
+      "empty": "コミットの記録はありません。日記を書いた時に集めます。",
+      "group": { "by": "{repo}", "title": "{group} ({size} 件)" },
+      "body": [{ "type": "link", "label": "GitHub で開く", "to": "{url}", "when": { "path": "url", "empty": false } }]
+    }
+  ]
+}
