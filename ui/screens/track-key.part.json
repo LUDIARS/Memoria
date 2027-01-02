@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-key",
+  "title": "位置を受ける鍵があるか",
+  "reads": { "key": { "op": "track-key.show" } },
+  "body": [
+    { "type": "text", "value": "鍵は設定してあります。", "when": { "path": "$reads.key.has_key", "is": true } },
+    {
+      "type": "text",
+      "value": "鍵はまだありません。鍵が無くても位置を受け取るので、外から届く所で使う時は作ってください。",
+      "tone": "warn",
+      "when": { "path": "$reads.key.has_key", "is": false }
+    },
+    { "type": "link", "label": "鍵を作る、なくす (今の画面)", "screen": "/ui/worklog/tracks" },
+    { "type": "text", "value": "端末が位置を送る時の合言葉です。OwnTracks の Password に入れます。作り直すと、前の鍵は使えなくなります。", "tone": "soft" }
+  ]
+}

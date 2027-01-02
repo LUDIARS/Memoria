@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-compare",
+  "title": "予報サイトの突き合わせ",
+  "body": [
+    { "type": "text", "value": "全部の予報サイトの、時間ごとの雨を並べます。押すたびに、記録に 1 件残ります。", "tone": "soft" },
+    {
+      "type": "action",
+      "label": "予報を並べる",
+      "op": "weather.compare",
+      "done": "並べました。",
+      "show": [
+        {
+          "type": "list",
+          "from": "$result.sources",
+          "key": "id",
+          "empty": "予報サイトがありません。",
+          "title": "{id}",
+          "badges": [
+            { "value": "読めた", "tone": "good", "when": { "path": "ok", "is": true } },
+            { "value": "読めない", "tone": "bad", "when": { "path": "ok", "is": false } }
+          ],
+          "lines": [{ "value": "{error}", "when": { "path": "error", "empty": false } }]
+        },
+        {
+          "type": "table",
+          "from": "$result.hours",
+          "key": "hour",
+          "empty": "今日のこれからの予報はありません。",
+          "columns": [
+            { "label": "時刻", "value": "{hour|time}" },
+            { "label": "雨の予報", "value": "{votesRain} / {votesTotal}" },
+            { "label": "降水確率 (%)", "value": "{avgPop|or:不明}" },
+            { "label": "多い所の降水量 (mm)", "value": "{maxPrecipMm|or:0}" }
+          ]
+        }
+      ]
+    }
+  ]
+}

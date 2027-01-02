@@ -1,0 +1,50 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "throughput",
+ "title": "開発量",
+ "about": "日ごとのマージ、コミット、足した行数です。",
+ "address": "#throughput",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"log-throughput","why":"作る速さの移り変わりを見るためです。"}],
+ "parts": ["log-throughput"],
+ "reads": [
+  {
+   "op": "log-throughput.show",
+   "level": "read",
+   "about": "日ごとのマージ、コミット、足した行数",
+   "route": "GET /api/dev-throughput",
+   "input": {"days":{"type":"integer","required":false,"from":["{$state.days|num}"]}},
+   "output": {
+    "days": {"type":"array","text":"並び","required":true},
+    "days[].codeAdditions": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "days[].commits": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "days[].day": {"type":"string","text":"文字","required":true},
+    "days[].rvMerged": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "sync.lastError": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "sync.lastFinishedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "sync.running": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": ["まだ集計していません。"],
+   "errors": {},
+   "note": "90 日まで。空の数は、まだ集計していない日。日付は日本時間。",
+   "parts": ["log-throughput"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "log-throughput.collect",
+   "level": "write",
+   "about": "開発量を、いま集計する",
+   "route": "POST /api/dev-throughput/sync",
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {},
+   "note": "裏で始まる。終わると lastFinishedAt が変わる。",
+   "parts": ["log-throughput"]
+  }
+ ],
+ "links": ["#hub-worklog"]
+}

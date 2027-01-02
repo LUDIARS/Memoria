@@ -1,0 +1,197 @@
+{
+  "tasks.list": {
+    "level": "read",
+    "about": "Actio にある自分のタスクと目標",
+    "route": "GET /api/tasks",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": { "status?": "=todo|doing|done", "kind?": "=task|goal|all", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "title": "text",
+          "details?": "text?",
+          "status": "=todo|doing|done",
+          "kind?": "text?",
+          "creator_type?": "text?",
+          "due_at?": "text?",
+          "category?": "text?",
+          "created_at?": "text?",
+          "updated_at?": "text?"
+        }
+      ]
+    },
+    "errors": [
+      "limit must be a number",
+      "limit must be a non-negative integer",
+      "offset must be a number",
+      "offset must be a non-negative integer",
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "未着手、進行中、済みの順で、その中は期日の早い順に並ぶ。1 度に 200 件まで。期日は、日だけの物と時刻まである物が来る。カテゴリは、いくつもある時はカンマで区切った 1 つの文。 Actio が番号で断った時の語は「Actio が 500 を返しました」のように番号が入り、言い換え表に書けない。"
+  },
+  "tasks.add": {
+    "level": "write",
+    "about": "タスクか目標を足す",
+    "route": "POST /api/tasks",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": {
+      "title": "text",
+      "details?": "text",
+      "status?": "=todo|doing|done",
+      "kind?": "=task|goal",
+      "creator_type?": "=human|ai",
+      "due_at?": "text?",
+      "category?": "text?"
+    },
+    "output": {
+      "task": {
+        "id": "integer",
+        "title": "text",
+        "details?": "text?",
+        "status": "=todo|doing|done",
+        "kind?": "text?",
+        "creator_type?": "text?",
+        "due_at?": "text?",
+        "category?": "text?",
+        "created_at?": "text?",
+        "updated_at?": "text?"
+      }
+    },
+    "errors": [
+      "title required",
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "画面の口は requestId を request_key に入れて渡す。同じ鍵の 2 度目は、前に作った物が返る。 Actio が番号で断った時の語は「Actio が 500 を返しました」のように番号が入り、言い換え表に書けない。"
+  },
+  "tasks.edit": {
+    "level": "write",
+    "about": "タスクの書いた欄だけを直す",
+    "route": "PATCH /api/tasks/{id}",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": {
+      "id": "integer",
+      "title?": "text",
+      "details?": "text",
+      "status?": "=todo|doing|done",
+      "kind?": "=task|goal",
+      "due_at?": "text?",
+      "category?": "text?"
+    },
+    "output": {
+      "task": {
+        "id": "integer",
+        "title": "text",
+        "details?": "text?",
+        "status": "=todo|doing|done",
+        "kind?": "text?",
+        "creator_type?": "text?",
+        "due_at?": "text?",
+        "category?": "text?",
+        "created_at?": "text?",
+        "updated_at?": "text?"
+      }
+    },
+    "errors": [
+      "not found",
+      "task disappeared",
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "送った欄だけが変わる。 Actio が番号で断った時の語は「Actio が 500 を返しました」のように番号が入り、言い換え表に書けない。"
+  },
+  "tasks.remove": {
+    "level": "human",
+    "about": "タスクを Actio から消す",
+    "route": "DELETE /api/tasks/{id}",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "not found",
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ]
+  },
+  "task-categories.list": {
+    "level": "read",
+    "about": "登録したカテゴリと、見ているリポジトリの名前",
+    "route": "GET /api/tasks/categories",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": {},
+    "output": { "items": ["text"], "suggestions": { "repos": ["text"] } },
+    "errors": [
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ]
+  },
+  "task-categories.add": {
+    "level": "write",
+    "about": "カテゴリを足す",
+    "route": "POST /api/tasks/categories",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": { "name": "text" },
+    "output": { "items": ["text"] },
+    "errors": [
+      "name required",
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ]
+  },
+  "task-categories.remove": {
+    "level": "write",
+    "about": "カテゴリを一覧から外す。付いているタスクはそのまま",
+    "route": "DELETE /api/tasks/categories/{name}",
+    "at": "native/server/src/tasks/routes.cpp",
+    "input": { "name": "text" },
+    "output": { "items": ["text"] },
+    "errors": [
+      "Actio が時間内に答えません",
+      "Actio の番地 (ACTIO_URL) が設定されていません",
+      "Actio の番地 (ACTIO_URL) が正しくありません",
+      "Actio に届きません",
+      "Actio が別の番地へ回しました",
+      "Actio の答えが読めません",
+      "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ]
+  }
+}

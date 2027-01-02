@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "workplaces",
+  "title": "作業場所",
+  "about": "よく作業する場所を登録し、いまいる所を記録します。",
+  "needs": [{ "part": "workplace-list", "why": "どの場所を登録したかと、その様子を見るためです。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "データベースへ戻る", "go": "hub-database" }, { "type": "link", "label": "場所を足す", "go": "workplace-new" }]
+    },
+    { "type": "part", "part": "workplace-check-in" },
+    { "type": "part", "part": "workplace-list", "on": { "open": { "go": "workplace", "with": { "id": "{$event.id}" } } } }
+  ]
+}

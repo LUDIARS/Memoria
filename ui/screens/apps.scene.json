@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "apps",
+  "title": "アプリの辞書",
+  "about": "使ったアプリが何の物かを覚えておきます。",
+  "needs": [{ "part": "app-list", "why": "仕事の時間やゲームの時間を、正しく数えるためです。" }],
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "part", "part": "app-list", "on": { "open": { "go": "app-detail", "with": { "process": "{$event.process}" } } } }
+  ]
+}

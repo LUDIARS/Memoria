@@ -1,0 +1,55 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "word",
+ "title": "語",
+ "about": "ワードクラウドや傾向で見つけた語を、調べる、辞書に足す、出さないようにする所です。",
+ "address": "#word",
+ "menu": false,
+ "own": false,
+ "state": {"word":"","source":"","cloud":""},
+ "needs": [{"part":"dict-word","why":"気になった語を、その場で次につなげるためです。"}],
+ "parts": ["dict-word"],
+ "reads": [],
+ "acts": [
+  {
+   "op": "dict.add",
+   "level": "write",
+   "about": "単語を足す",
+   "route": "POST /api/dictionary",
+   "input": {"term":{"type":"string","required":true,"from":["{$props.word}"]}},
+   "confirm": false,
+   "output": {"existed":{"type":"boolean","text":"真偽","required":true}},
+   "errors": {"term required":"単語を書いてください。"},
+   "note": "同じ単語がもうあれば、その番号が返る。",
+   "parts": ["dict-word"]
+  },
+  {
+   "op": "dict.add-from-cloud",
+   "level": "write",
+   "about": "単語を、出どころのワードクラウドとつないで足す",
+   "route": "POST /api/dictionary/upsert-from-source",
+   "input": {
+    "term": {"type":"string","required":true,"from":["{$props.word}"]},
+    "source_kind": {"type":"string","enum":["cloud"],"required":true,"from":["cloud"]},
+    "source_id": {"type":"integer","required":true,"from":["{$props.cloud|num}"]}
+   },
+   "confirm": false,
+   "output": {"existed":{"type":"boolean","text":"真偽","required":true}},
+   "errors": {"term required":"単語を書いてください。","source_kind required":"つながりの種類がありません。","source_id required":"つながりの相手がありません。"},
+   "note": "もうある単語の説明とメモは変えず、つなぐだけになる。",
+   "parts": ["dict-word"]
+  },
+  {
+   "op": "dict-hidden-words.add",
+   "level": "write",
+   "about": "語を、ワードクラウドと傾向に出さないようにする",
+   "route": "POST /api/stopwords",
+   "input": {"word":{"type":"string","required":true,"from":["{$props.word}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"word required":"語がありません。"},
+   "parts": ["dict-word"]
+  }
+ ],
+ "links": ["#dictionary","/ui/dig?word={$props.word}&source={$props.source}"]
+}

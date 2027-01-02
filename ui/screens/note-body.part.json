@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "note-body",
+  "title": "記事 1 つの本文",
+  "about": "note-html は、ほかの人の HTML を、スクリプトと通信を止めた枠に出す。",
+  "props": { "id": { "type": "text" } },
+  "reads": { "note": { "op": "notes.show", "input": { "id": "{$props.id}" } }, "place": { "op": "notes.place" } },
+  "body": [
+    { "type": "custom", "draw": "note-html", "with": { "html": "{$reads.note.document.html}" } },
+    { "type": "link", "label": "Tabula で直す", "to": "{$reads.place.url}#page={$props.id}", "when": { "path": "$reads.place.mode", "is": "shared" } }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-cloud",
+  "title": "いま作っているワードクラウド",
+  "props": { "cloud": { "type": "text" } },
+  "emits": { "word": ["word", "source"] },
+  "reads": { "making": { "op": "bookmark-clouds.show", "input": { "id": "{$props.cloud|num}" } } },
+  "body": [
+    { "type": "text", "value": "AI が語を抜き出しています。", "tone": "accent", "when": { "path": "$reads.making.status", "is": "pending" } },
+    { "type": "text", "value": "作れませんでした: {$reads.making.error}", "tone": "bad", "when": { "path": "$reads.making.status", "is": "error" } },
+    {
+      "type": "section",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.making.result.words",
+          "key": "word",
+          "where": { "path": "kept", "is": true },
+          "sort": [{ "by": "weight", "down": true }],
+          "limit": 60,
+          "empty": "語はありません。",
+          "title": "{word}",
+          "lines": ["重み {weight}、{sources} 件から"],
+          "body": [{ "type": "link", "label": "この語を使う", "emit": { "event": "word", "with": { "word": "{word}", "source": "{$reads.making.label}" } } }]
+        }
+      ],
+      "when": { "path": "$reads.making.status", "is": "done" }
+    }
+  ]
+}

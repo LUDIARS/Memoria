@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-range",
+  "title": "傾向の期間を選ぶ所",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "emits": { "pick": ["days"] },
+  "state": { "days": "{$props.days}" },
+  "body": [
+    {
+      "type": "filter",
+      "state": "days",
+      "label": "期間",
+      "options": [{ "value": "7", "label": "7 日" }, { "value": "30", "label": "30 日" }, { "value": "90", "label": "90 日" }, { "value": "365", "label": "1 年" }],
+      "emit": { "event": "pick", "with": { "days": "{$state.days}" } }
+    }
+  ]
+}

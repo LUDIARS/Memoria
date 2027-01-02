@@ -1,0 +1,68 @@
+{
+  "apps.list": {
+    "level": "read",
+    "about": "使ったアプリと、その分類",
+    "route": "GET /api/activity/applications",
+    "at": "native/server/src/applications/routes.cpp",
+    "input": {},
+    "output": {
+      "items": [
+        {
+          "process_name": "text",
+          "name?": "text?",
+          "kind?": "text?",
+          "description?": "text?",
+          "icon_url?": "text?",
+          "user_edited": "integer",
+          "status": "=pending|done|error",
+          "error?": "text?",
+          "classified_at?": "text?"
+        }
+      ]
+    },
+    "note": "1000 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "apps.edit": {
+    "level": "write",
+    "about": "アプリの表示名、種類、説明を直す",
+    "route": "PATCH /api/activity/applications/{processName}",
+    "at": "native/server/src/applications/routes.cpp",
+    "input": { "process": "text", "name?": "text", "kind?": "text", "description?": "text" },
+    "output": {
+      "application": {
+        "process_name": "text",
+        "name?": "text?",
+        "kind?": "text?",
+        "description?": "text?",
+        "icon_url?": "text?",
+        "user_edited": "integer",
+        "status": "=pending|done|error",
+        "error?": "text?",
+        "classified_at?": "text?"
+      }
+    },
+    "note": "空の文で送った欄は空になる。口は番地の名前をもう一度戻して読む。画面の口は、2 回包んで渡す。"
+  },
+  "apps.classify": {
+    "level": "write",
+    "about": "AI に分類し直させ、終わるまで待つ",
+    "route": "POST /api/activity/applications/{processName}/classify-now",
+    "at": "native/server/src/applications/routes.cpp",
+    "input": { "process": "text" },
+    "output": {
+      "application": {
+        "process_name": "text",
+        "name?": "text?",
+        "kind?": "text?",
+        "description?": "text?",
+        "icon_url?": "text?",
+        "user_edited": "integer",
+        "status": "=pending|done|error",
+        "error?": "text?",
+        "classified_at?": "text?"
+      }
+    },
+    "errors": ["stopping", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"],
+    "note": "AI が失敗した時は、その理由がそのまま断りの語になるので、言い換え表に書けない。自分で直した欄は変わらない。口は番地の名前をもう一度戻して読む。画面の口は、2 回包んで渡す。"
+  }
+}

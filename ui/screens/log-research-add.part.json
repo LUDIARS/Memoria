@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-research-add",
+  "title": "調べた答えを残す所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "title", "label": "題", "input": "text", "hint": "例: 2 つの道具の比べ" },
+        { "name": "url", "label": "会話の URL", "input": "text" },
+        { "name": "content", "label": "答え", "input": "textarea", "required": true, "hint": "Gemini の答えを貼り付けます。" }
+      ],
+      "submit": { "label": "残す", "op": "log-research.keep", "look": "main", "done": "残しました。" }
+    }
+  ]
+}

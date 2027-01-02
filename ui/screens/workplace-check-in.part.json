@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "workplace-check-in",
+  "title": "ここで作業中と記録する所",
+  "about": "workplace-here は、ブラウザから位置を受けて、workplaces.check-in を行うボタン。",
+  "reads": { "rules": { "op": "workplace-rules.show" } },
+  "body": [
+    {
+      "type": "section",
+      "body": [
+        { "type": "custom", "draw": "workplace-here", "with": {} },
+        { "type": "text", "value": "ブラウザに、位置を使ってよいかを聞かれます。", "tone": "soft" },
+        {
+          "type": "fold",
+          "title": "緯度と経度を自分で入れる",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "latitude", "label": "緯度", "input": "number", "required": true },
+                { "name": "longitude", "label": "経度", "input": "number", "required": true }
+              ],
+              "submit": {
+                "label": "ここで作業中",
+                "op": "workplaces.check-in",
+                "look": "plain",
+                "done": [
+                  { "when": { "path": "$result.matched", "is": true }, "value": "{$result.workplace.name} にいると記録しました ({$result.distance_m} m)。" },
+                  "近くに登録した場所がありません。場所を足してください。"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.rules.settings.workplace_geo_enabled", "is": true }
+    },
+    {
+      "type": "section",
+      "body": [{ "type": "text", "value": "いまいる場所の判定は切ってあります。" }, { "type": "link", "label": "プライバシーの設定を開く", "screen": "/ui/settings/privacy" }],
+      "when": { "path": "$reads.rules.settings.workplace_geo_enabled", "is": false }
+    }
+  ]
+}

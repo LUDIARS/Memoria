@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "track-settings",
+  "title": "位置の受け取り方",
+  "about": "端末から位置が届いているかを見て、つなぎ方を決めます。",
+  "needs": [{ "part": "track-source", "why": "軌跡が出ない時に、届いているかを確かめるためです。" }],
+  "body": [
+    { "type": "link", "label": "軌跡へ戻る", "go": "tracks" },
+    { "type": "section", "title": "端末からの位置", "body": [{ "type": "part", "part": "track-source" }] },
+    {
+      "type": "section",
+      "title": "Memoria を動かしている PC の接続",
+      "body": [{ "type": "part", "part": "workplace-wifi" }, { "type": "text", "value": "端末の位置、WiFi の名前、有線 (自宅とみなす) の順に見て、先に分かった物で場所を決めます。", "tone": "soft" }]
+    },
+    { "type": "section", "title": "位置を受ける鍵", "body": [{ "type": "part", "part": "track-key" }] },
+    { "type": "fold", "title": "OwnTracks の設定のしかた", "body": [{ "type": "part", "part": "track-guide" }] },
+    { "type": "link", "label": "線と間引きの設定", "screen": "/ui/settings/api" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "task-new",
+  "title": "タスクを足す",
+  "about": "やる事か、目標を足します。",
+  "needs": [{ "part": "task-add", "why": "思い付いた事を、忘れないうちに残すためです。" }],
+  "body": [{ "type": "link", "label": "タスクへ戻る", "go": "tasks" }, { "type": "part", "part": "task-add", "on": { "added": { "go": "tasks" } } }]
+}

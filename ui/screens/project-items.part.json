@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-items",
+  "title": "開いている PR と Issue",
+  "props": { "id": { "type": "text" } },
+  "reads": { "open": { "op": "project-items.list", "input": { "id": "{$props.id|num}", "limit": 50 } } },
+  "words": { "kind": { "pr": "PR", "issue": "Issue" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.open.items",
+      "key": "id",
+      "empty": "開いている PR と Issue はありません。",
+      "title": "#{number} {title}",
+      "badges": [{ "value": "{kind|words:kind}" }],
+      "lines": ["{author|or:書いた人は不明}", { "value": "{updated_at|ago}前に動いた", "when": { "path": "updated_at", "empty": false } }],
+      "body": [{ "type": "link", "label": "GitHub で開く", "to": "{html_url}" }]
+    },
+    { "type": "text", "value": "新しい 50 件まで出します。残りは GitHub で見られます。", "tone": "soft" }
+  ]
+}

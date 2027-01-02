@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-walks",
+  "title": "歩きと外出",
+  "about": "trend-calories は使ったカロリーの折れ線と合計、trend-away は外にいた時間の積み上げの棒を描く。",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "reads": { "t": { "op": "trend-walks.list", "input": { "days": "{$props.days|num}" } }, "w": { "op": "trend-weight.show" } },
+  "body": [
+    { "type": "custom", "draw": "trend-calories", "with": { "items": "{$reads.t.items}", "weight": "{$reads.w.config.user_profile.weight_kg}" } },
+    { "type": "text", "value": "3.5 MET × 体重 × 歩いた時間。体重はプロフィールの値で、無ければ 60 kg とします。", "tone": "soft" },
+    { "type": "custom", "draw": "trend-away", "with": { "items": "{$reads.t.items}" } },
+    { "type": "text", "value": "自宅の外にいた時間を、移動、登録した場所、ほかに分けています。場所は「作業場所」で登録できます。", "tone": "soft" }
+  ]
+}

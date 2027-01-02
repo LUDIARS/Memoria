@@ -1,0 +1,19 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "memoria",
+ "contract": "mm-front/1",
+ "operations": {
+  "dict-links.list": {"level":"read","about":"つながっている記録の名前と、元のページ","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"}},"required":["id"]}},
+  "log-app-times.list": {"level":"read","about":"アプリごとと、種類ごとの、使った時間 (分)","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "log-days.show": {"level":"read","about":"ログで見る日の前後と、選べる日","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "log-research.list": {"level":"read","about":"Gemini の Web 版で調べた答えの控え","input":{"type":"object","additionalProperties":false,"properties":{"date":{"type":"string","maxLength":10}}}},
+  "tasks.move-due": {
+   "level": "write",
+   "about": "期日を、今日・明日・今週の土曜の終わりにする",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"day":{"type":"string","enum":["today","tomorrow","weekend"]}},"required":["id","day"]}
+  },
+  "tasks.overview": {"level":"read","about":"いま見るタスクと、カテゴリごとの済んでいない件数","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "weather.coming-hours": {"level":"read","about":"これから 12 時間の、時刻ごとの天気","input":{"type":"object","additionalProperties":false,"properties":{}}}
+ }
+}

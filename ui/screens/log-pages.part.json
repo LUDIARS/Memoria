@@ -1,0 +1,54 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-pages",
+  "title": "見たページの一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "emits": { "domain": ["domain"] },
+  "reads": { "day": { "op": "log-browsing.show", "input": { "date": "{$props.date}", "visit_limit": 2000 } } },
+  "state": { "find": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "ページ", "value": "{$reads.day.total_pages}" },
+        { "type": "stat", "label": "開いた回数", "value": "{$reads.day.total_visits}" }
+      ]
+    },
+    { "type": "filter", "state": "find", "label": "題名か URL で探す", "as": "text" },
+    {
+      "type": "list",
+      "from": "$reads.day.visits",
+      "key": "url",
+      "where": { "any": [{ "path": "title", "has": "{$state.find}" }, { "path": "url", "has": "{$state.find}" }] },
+      "limit": 300,
+      "empty": "この日に見たページの記録はありません。",
+      "title": "{title??url}",
+      "badges": [{ "value": "保存した", "tone": "good", "when": { "path": "is_bookmarked", "is": 1 } }],
+      "lines": ["{last_seen_at|time}、{visit_count} 回、{domain|or:不明なサイト}"],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "開く", "to": "{url}" },
+            {
+              "type": "link",
+              "label": "サイトの説明",
+              "emit": { "event": "domain", "with": { "domain": "{domain}" } },
+              "when": { "path": "catalog", "empty": false }
+            },
+            {
+              "type": "action",
+              "label": "サイトを辞書に足す",
+              "op": "domains.classify",
+              "input": { "domain": "{domain}" },
+              "done": "辞書に足しました。分類には少し掛かります。",
+              "when": [{ "path": "catalog", "empty": true }, { "path": "domain", "empty": false }]
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "300 件まで出します。", "tone": "soft" }
+  ]
+}

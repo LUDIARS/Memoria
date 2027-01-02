@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "project",
+  "title": "リポジトリ",
+  "about": "リポジトリ 1 つの PR、Issue、コミットです。",
+  "needs": [{ "part": "project-view", "why": "いまの様子と、確認の結果を見るためです。" }, { "part": "project-items", "why": "残っている PR と Issue を見るためです。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "プロジェクトへ戻る", "go": "projects" },
+    { "type": "part", "part": "project-view", "with": { "id": "{$state.id}" }, "on": { "removed": { "go": "projects" } } },
+    { "type": "section", "title": "開いている PR と Issue", "body": [{ "type": "part", "part": "project-items", "with": { "id": "{$state.id}" } }] },
+    { "type": "section", "title": "直近のコミット", "body": [{ "type": "part", "part": "project-commits", "with": { "id": "{$state.id}" } }] }
+  ]
+}

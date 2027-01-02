@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "endpoints",
+  "title": "知っている宛先",
+  "about": "PC の通信の相手を見分けるための一覧です。",
+  "needs": [{ "part": "endpoint-list", "why": "自分で「知っている」とした宛先を見直すためです。" }],
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "section", "title": "自分で登録した宛先", "body": [{ "type": "part", "part": "endpoint-list" }] },
+    { "type": "fold", "title": "はじめから入っている辞書", "body": [{ "type": "part", "part": "endpoint-known" }] }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "tasks-done",
+ "title": "済んだタスク",
+ "about": "済みにしたタスクと目標を見直します。",
+ "address": "#tasks-done",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"task-done-list","why":"終わらせた物を確かめ、間違えて済みにした物を戻すためです。"}],
+ "parts": ["task-done-list","task-item"],
+ "reads": [
+  {
+   "op": "tasks.list",
+   "level": "read",
+   "about": "Actio にある自分のタスクと目標",
+   "route": "GET /api/tasks",
+   "input": {
+    "kind": {"type":"string","enum":["task","goal","all"],"required":false,"from":["all"]},
+    "status": {"type":"string","enum":["todo","doing","done"],"required":false,"from":["done"]},
+    "limit": {"type":"integer","required":false,"from":["200"]}
+   },
+   "output": {
+    "items[].category": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].creator_type": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].details": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].due_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].kind": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].status": {"type":"string","enum":["todo","doing","done"],"text":"`todo` `doing` `done`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["目標はありません。","済んだタスクはありません。"],
+   "errors": {
+    "limit must be a number": "件数の選び方が正しくありません。",
+    "limit must be a non-negative integer": "件数の選び方が正しくありません。",
+    "offset must be a number": "何件目からの選び方が正しくありません。",
+    "offset must be a non-negative integer": "何件目からの選び方が正しくありません。",
+    "Actio が時間内に答えません": "タスクを持つ Actio が、時間内に答えません。少し待ってから、もう一度試してください。",
+    "Actio の番地 (ACTIO_URL) が設定されていません": "Actio の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "Actio の番地 (ACTIO_URL) が正しくありません": "Actio の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Actio に届きません": "Actio に届きません。Actio が動いているかを見てください。",
+    "Actio が別の番地へ回しました": "Actio が別の番地へ回しました。Actio の番地の設定を見てください。",
+    "Actio の答えが読めません": "Actio の答えを読めませんでした。",
+    "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません": "タスクの置き場所の設定が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "未着手、進行中、済みの順で、その中は期日の早い順に並ぶ。1 度に 200 件まで。期日は、日だけの物と時刻まである物が来る。カテゴリは、いくつもある時はカンマで区切った 1 つの文。 Actio が番号で断った時の語は「Actio が 500 を返しました」のように番号が入り、言い換え表に書けない。",
+   "parts": ["task-done-list"]
+  },
+  {
+   "op": "task-categories.list",
+   "level": "read",
+   "about": "登録したカテゴリと、見ているリポジトリの名前",
+   "route": "GET /api/tasks/categories",
+   "input": {},
+   "output": {"items":{"type":"array","text":"文字の並び","required":true},"suggestions.repos":{"type":"array","text":"文字の並び","required":true}},
+   "empty": [],
+   "errors": {
+    "Actio が時間内に答えません": "タスクを持つ Actio が、時間内に答えません。少し待ってから、もう一度試してください。",
+    "Actio の番地 (ACTIO_URL) が設定されていません": "Actio の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "Actio の番地 (ACTIO_URL) が正しくありません": "Actio の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Actio に届きません": "Actio に届きません。Actio が動いているかを見てください。",
+    "Actio が別の番地へ回しました": "Actio が別の番地へ回しました。Actio の番地の設定を見てください。",
+    "Actio の答えが読めません": "Actio の答えを読めませんでした。",
+    "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません": "タスクの置き場所の設定が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "parts": ["task-done-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "tasks.edit",
+   "level": "write",
+   "about": "タスクの書いた欄だけを直す",
+   "route": "PATCH /api/tasks/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{$props.task.id}"]},"status":{"type":"string","enum":["todo","doing","done"],"required":false,"from":["done"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "not found": "見つかりません。もう消されています。",
+    "task disappeared": "直している間に、タスクが消えました。一覧を読み直してください。",
+    "Actio が時間内に答えません": "タスクを持つ Actio が、時間内に答えません。少し待ってから、もう一度試してください。",
+    "Actio の番地 (ACTIO_URL) が設定されていません": "Actio の番地が設定されていません。Memoria を動かしている PC の設定を見てください。",
+    "Actio の番地 (ACTIO_URL) が正しくありません": "Actio の番地が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "Actio に届きません": "Actio に届きません。Actio が動いているかを見てください。",
+    "Actio が別の番地へ回しました": "Actio が別の番地へ回しました。Actio の番地の設定を見てください。",
+    "Actio の答えが読めません": "Actio の答えを読めませんでした。",
+    "タスクの置き場所の設定 (MEMORIA_TASK_BACKEND) が正しくありません": "タスクの置き場所の設定が正しくありません。Memoria を動かしている PC の設定を見てください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"
+   },
+   "note": "送った欄だけが変わる。 Actio が番号で断った時の語は「Actio が 500 を返しました」のように番号が入り、言い換え表に書けない。",
+   "parts": ["task-item"]
+  }
+ ],
+ "links": ["#task","#tasks"]
+}

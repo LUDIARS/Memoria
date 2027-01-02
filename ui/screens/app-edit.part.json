@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "app-edit",
+  "title": "アプリ 1 つの分類を直す所",
+  "props": { "process": { "type": "text" } },
+  "reads": { "apps": { "op": "apps.list" } },
+  "words": { "status": { "pending": "分類待ち", "done": "分類済み", "error": "分類に失敗" }, "tone": { "pending": "accent", "done": "plain", "error": "bad" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.apps.items",
+      "key": "process_name",
+      "where": { "path": "process_name", "is": "{$props.process}" },
+      "empty": "このアプリは見つかりません。",
+      "title": "{name??process_name}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}" }],
+      "lines": ["プロセス: {process_name}", "分類した日時: {classified_at|datetime|or:まだ}", { "value": "失敗の理由: {error}", "when": { "path": "error", "empty": false } }],
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "表示する名前", "input": "text", "value": "{name}", "blank": "" },
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "value": "{kind}",
+              "options": [
+                { "value": "game", "label": "ゲーム" },
+                { "value": "work", "label": "仕事" },
+                { "value": "browser", "label": "ブラウザ" },
+                { "value": "messaging", "label": "メッセージ" },
+                { "value": "media", "label": "動画や音楽" },
+                { "value": "creative", "label": "作る道具" },
+                { "value": "other", "label": "その他" }
+              ],
+              "hint": "「仕事」にしたアプリの時間が、仕事の時間になります。",
+              "blank": ""
+            },
+            { "name": "description", "label": "説明", "input": "textarea", "value": "{description}", "blank": "" }
+          ],
+          "submit": { "label": "保存する", "op": "apps.edit", "input": { "process": "{process_name}" }, "look": "main", "done": "保存しました。" }
+        },
+        {
+          "type": "action",
+          "label": "AI に分類し直させる",
+          "op": "apps.classify",
+          "input": { "process": "{process_name}" },
+          "done": "分類し直しました。自分で直した欄は、そのまま残ります。"
+        }
+      ]
+    }
+  ]
+}

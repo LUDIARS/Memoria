@@ -1,0 +1,38 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dict-edit",
+  "title": "単語 1 つを直す所",
+  "props": { "id": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "entry": { "op": "dict.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "term", "label": "単語", "input": "text", "required": true, "value": "{$reads.entry.term}" },
+        {
+          "name": "definition",
+          "label": "説明",
+          "input": "textarea",
+          "value": "{$reads.entry.definition}",
+          "hint": "調べた事や定義。Markdown で書けます。",
+          "blank": ""
+        },
+        { "name": "notes", "label": "メモ", "input": "textarea", "value": "{$reads.entry.notes}", "blank": "" }
+      ],
+      "submit": { "label": "保存する", "op": "dict.edit", "input": { "id": "{$reads.entry.id}" }, "look": "main", "done": "保存しました。" }
+    },
+    {
+      "type": "action",
+      "label": "消す",
+      "op": "dict.remove",
+      "input": { "id": "{$reads.entry.id}" },
+      "look": "danger",
+      "confirm": "「{$reads.entry.term}」を辞書から消します。説明とメモも消え、元に戻せません。",
+      "done": "消しました。",
+      "screen": "/ui/database/dict?open={$props.id}",
+      "emit": { "event": "removed" }
+    }
+  ]
+}

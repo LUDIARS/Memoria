@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "tasks",
+  "title": "タスク",
+  "about": "Actio にある自分のタスクと目標を見て、進めます。",
+  "needs": [{ "part": "task-now", "why": "期限が来ている物を、先に片づけるためです。" }, { "part": "task-list", "why": "残っている物の全部から、次にする物を選ぶためです。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "タスクを足す", "go": "task-new" }, { "type": "link", "label": "済んだ物", "go": "tasks-done" }] },
+    {
+      "type": "section",
+      "title": "いま見る物",
+      "body": [{ "type": "part", "part": "task-now", "on": { "open": { "go": "task", "with": { "id": "{$event.id}", "status": "{$event.status}" } } } }]
+    },
+    {
+      "type": "section",
+      "title": "済んでいない物",
+      "body": [{ "type": "part", "part": "task-list", "on": { "open": { "go": "task", "with": { "id": "{$event.id}", "status": "{$event.status}" } } } }]
+    },
+    { "type": "fold", "title": "カテゴリ", "body": [{ "type": "part", "part": "task-categories" }] }
+  ]
+}

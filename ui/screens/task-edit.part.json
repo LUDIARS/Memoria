@@ -1,0 +1,112 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-edit",
+  "title": "タスク 1 つを直す所",
+  "props": { "id": { "type": "text" }, "status": { "type": "text", "default": "" } },
+  "emits": { "closed": [] },
+  "reads": {
+    "tasks": { "op": "tasks.list", "input": { "kind": "all", "status": "{$props.status}", "limit": 200 } },
+    "names": { "op": "task-categories.list" }
+  },
+  "words": { "status": { "todo": "未着手", "doing": "進行中", "done": "済み" }, "tone": { "todo": "soft", "doing": "accent", "done": "good" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.tasks.items",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "empty": "このタスクは見つかりません。進み具合が変わったか、消されています。一覧から開き直してください。",
+      "title": "{title}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}" }],
+      "lines": [
+        {
+          "value": [
+            { "when": { "path": "due_at", "has": ":" }, "value": "期日: {due_at|datetime}" },
+            { "when": { "path": "due_at", "empty": false }, "value": "期日: {due_at|date}" },
+            "期日: 決めていません"
+          ]
+        },
+        { "value": "足した日時: {created_at|datetime}", "when": { "path": "created_at", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "form",
+          "title": "中身を直す",
+          "fields": [
+            { "name": "title", "label": "内容", "input": "text", "required": true, "value": "{title}" },
+            {
+              "name": "kind",
+              "label": "種類",
+              "input": "select",
+              "value": "{kind|or:task}",
+              "options": [{ "value": "task", "label": "タスク (短い作業)" }, { "value": "goal", "label": "目標 (長い目で見てやりたい事)" }]
+            },
+            {
+              "name": "status",
+              "label": "進み具合",
+              "input": "select",
+              "value": "{status}",
+              "options": [{ "value": "todo", "label": "未着手" }, { "value": "doing", "label": "進行中" }, { "value": "done", "label": "済み" }]
+            },
+            {
+              "name": "category",
+              "label": "カテゴリ",
+              "input": "text",
+              "value": "{category}",
+              "hint": "カンマで区切って、いくつも書けます。今ある物: {$reads.names.items|join|or:なし}",
+              "blank": null
+            },
+            { "name": "details", "label": "メモ", "input": "textarea", "value": "{details}", "blank": "" }
+          ],
+          "submit": { "label": "保存する", "op": "tasks.edit", "input": { "id": "{id}" }, "look": "main", "done": "保存しました。", "emit": { "event": "closed" } }
+        },
+        {
+          "type": "section",
+          "title": "期日を変える",
+          "body": [
+            {
+              "type": "row",
+              "body": [
+                { "type": "action", "label": "今日", "op": "tasks.move-due", "input": { "id": "{id}", "day": "today" }, "done": "期日を変えました。" },
+                { "type": "action", "label": "明日", "op": "tasks.move-due", "input": { "id": "{id}", "day": "tomorrow" }, "done": "期日を変えました。" },
+                { "type": "action", "label": "今週の土曜", "op": "tasks.move-due", "input": { "id": "{id}", "day": "weekend" }, "done": "期日を変えました。" }
+              ]
+            },
+            {
+              "type": "form",
+              "fields": [{ "name": "due_at", "label": "日時を選ぶ", "input": "datetime", "value": "{due_at}", "hint": "空にして送ると、期日を消します。", "blank": null }],
+              "submit": { "label": "期日を変える", "op": "tasks.edit", "input": { "id": "{id}" }, "look": "plain", "done": "期日を変えました。" }
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "済みにする",
+              "op": "tasks.edit",
+              "input": { "id": "{id}", "status": "done" },
+              "look": "main",
+              "done": "済みにしました。",
+              "emit": { "event": "closed" },
+              "when": { "path": "status", "not": "done" }
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "tasks.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "「{title}」を Actio から消します。元に戻せません。",
+              "done": "消しました。",
+              "screen": "/ui/tasks/board?open={id}",
+              "emit": { "event": "closed" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

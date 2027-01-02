@@ -1,0 +1,157 @@
+{
+  "weather.today": {
+    "level": "read",
+    "about": "今日の天気",
+    "route": "GET /api/weather/today",
+    "at": "native/server/src/weather/forecast_routes.cpp",
+    "input": {},
+    "output": {
+      "date": "text",
+      "lat": "number",
+      "lon": "number",
+      "fetched_at": "ms",
+      "source?": "=cache|gps|fixed|query",
+      "summary": {
+        "date": "text",
+        "icon": "text",
+        "label": "text",
+        "temp_max?": "number?",
+        "temp_min?": "number?",
+        "precipitation_sum?": "number?",
+        "is_raining_now": "flag",
+        "next_rain_start?": "text?"
+      }
+    },
+    "errors": [
+      "weather feature disabled",
+      "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "30 分以内に取った物があれば、それを返す。next_rain_start は、その場所の時間帯の「2026-01-02T14:00」。取れない時の語は「fetch failed: 理由」。"
+  },
+  "weather.refresh": {
+    "level": "write",
+    "about": "今日の天気を、いま取り直す",
+    "route": "GET /api/weather/today?force=1",
+    "at": "native/server/src/weather/forecast_routes.cpp",
+    "input": {},
+    "output": {
+      "date": "text",
+      "lat": "number",
+      "lon": "number",
+      "fetched_at": "ms",
+      "source?": "=cache|gps|fixed|query",
+      "summary": {
+        "date": "text",
+        "icon": "text",
+        "label": "text",
+        "temp_max?": "number?",
+        "temp_min?": "number?",
+        "precipitation_sum?": "number?",
+        "is_raining_now": "flag",
+        "next_rain_start?": "text?"
+      }
+    },
+    "errors": [
+      "weather feature disabled",
+      "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "GET だが、外の予報を取りに行き、控えを残すので、押した時だけ行う。"
+  },
+  "weather.check-rain": {
+    "level": "write",
+    "about": "自宅と、その曜日によく行く場所の雨を、いくつもの予報で確かめる",
+    "route": "GET /api/weather/briefing",
+    "at": "native/server/src/weather/ensemble_routes.cpp",
+    "input": {},
+    "output": {
+      "date": "text",
+      "anyRain": "flag",
+      "anyPending": "flag",
+      "entries": [
+        {
+          "place": "text",
+          "kind": "text",
+          "willRain?": "flag",
+          "onsetHour?": "text?",
+          "votesAtOnset?": { "rain": "integer", "total": "integer", "?": true },
+          "popAtOnset?": "number?",
+          "source": "=rule|llm",
+          "status": "=pending_review|auto",
+          "rationale": "text",
+          "sourcesUsed": "integer",
+          "sourcesFailed": "integer"
+        }
+      ]
+    },
+    "errors": ["weather feature disabled", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"],
+    "note": "GET だが、AI に聞く事があり、判断の控えも残すので、押した時だけ行う。失敗の語は「briefing failed: 理由」。"
+  },
+  "weather.compare": {
+    "level": "write",
+    "about": "全部の予報サイトの、時間ごとの雨を並べて記録に残す",
+    "route": "GET /api/weather/ensemble",
+    "at": "native/server/src/weather/ensemble_routes.cpp",
+    "input": {},
+    "output": {
+      "snapshot_id": "integer",
+      "date": "text",
+      "agreement_threshold": "number",
+      "sources": [{ "id": "text", "ok": "flag", "error?": "text?", "points": "integer" }],
+      "hours": [{ "hour": "text", "votesRain": "integer", "votesTotal": "integer", "agreement": "number", "avgPop?": "number?", "maxPrecipMm?": "number?" }]
+    },
+    "errors": ["weather feature disabled", "no location available", "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"],
+    "note": "GET だが、記録を 1 件残すので、押した時だけ行う。失敗の語は「ensemble failed: 理由」。"
+  },
+  "weather-sources.list": {
+    "level": "read",
+    "about": "予報サイトと、使うか、鍵があるか",
+    "route": "GET /api/weather/sources",
+    "at": "native/server/src/weather/ensemble_routes.cpp",
+    "input": {},
+    "output": {
+      "sources": [{ "id": "text", "label": "text", "enabled": "flag", "available": "flag" }],
+      "has_openweathermap_key": "flag",
+      "has_weatherapi_key": "flag",
+      "agreement_threshold": "number"
+    },
+    "note": "鍵の値は返らない。"
+  },
+  "weather-place.show": {
+    "level": "read",
+    "about": "いつも天気を見る場所",
+    "route": "GET /api/weather/config",
+    "at": "native/server/src/weather/forecast_routes.cpp",
+    "input": {},
+    "output": { "fixed_lat?": "number?", "fixed_lon?": "number?", "rain_alert_enabled": "flag" }
+  },
+  "weather-place.save": {
+    "level": "write",
+    "about": "いつも天気を見る場所を決める。空で送ると、GPS の場所に戻す",
+    "route": "PATCH /api/weather/config",
+    "at": "native/server/src/weather/forecast_routes.cpp",
+    "input": { "lat": "number?", "lon": "number?" },
+    "output": { "ok": "flag" },
+    "errors": ["lat must be -90..90", "lon must be -180..180", "lat or lon required"]
+  },
+  "weather-decisions.list": {
+    "level": "read",
+    "about": "AI とルールの判断のうち、確かめ待ちの物",
+    "route": "GET /api/blackbox/decisions",
+    "at": "native/server/src/blackbox/routes.cpp",
+    "input": { "limit?": "integer" },
+    "output": { "items": [{ "id": "integer", "domain": "text", "source": "text", "rationale": "text", "createdAt": "text" }] },
+    "note": "雨のほかの判断も入る。"
+  },
+  "weather-decisions.judge": {
+    "level": "write",
+    "about": "判断が合っていたかを記録し、ルールを育てる",
+    "route": "POST /api/blackbox/decisions/{id}/verdict",
+    "at": "native/server/src/blackbox/routes.cpp",
+    "input": { "id": "integer", "verdict": "=ok|ng" },
+    "output": { "ok": "flag" },
+    "errors": ["invalid id", "verdict must be 'ok' or 'ng'", "decision not found", "the opposite verdict is already given"],
+    "note": "1 度答えると、逆の答えには変えられない。"
+  }
+}

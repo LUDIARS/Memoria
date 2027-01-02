@@ -1,0 +1,135 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "search-report",
+  "title": "探した報告 1 つ",
+  "props": { "id": { "type": "text" } },
+  "emits": { "bookmark": ["id"], "dictionary": ["id"] },
+  "reads": { "one": { "op": "search-reports.show", "input": { "id": "{$props.id|num}" } } },
+  "words": {
+    "source": {
+      "activity": "活動",
+      "external_chat": "会話",
+      "bookmark": "ブックマーク",
+      "dig": "調べもの",
+      "dictionary": "辞書",
+      "note": "ノート",
+      "diary": "日記",
+      "weekly_report": "週報",
+      "task": "タスク",
+      "implementation_note": "改善の記録"
+    }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "「{$reads.one.report.query}」",
+      "body": [
+        { "type": "text", "value": "{$reads.one.report.summary}" },
+        {
+          "type": "text",
+          "value": "Actio に届かなかったので、タスクは入っていません。もう一度探すと、作り直します。",
+          "tone": "warn",
+          "when": { "path": "$reads.one.report.unavailable", "empty": false }
+        },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "見つかった数", "value": "{$reads.one.report.totalHits|number} 件" },
+            { "label": "いちばん古い記録", "value": "{$reads.one.report.firstOccurredAt|datetime|or:なし}" },
+            { "label": "いちばん新しい記録", "value": "{$reads.one.report.lastOccurredAt|datetime|or:なし}" },
+            { "label": "作った日時", "value": "{$reads.one.report.createdAt|datetime}" },
+            { "label": "探すのに掛かった時間", "value": "{$reads.one.report.searchElapsedMs} ミリ秒" }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "月ごとの件数",
+          "body": [
+            {
+              "type": "table",
+              "from": "$reads.one.report.timeline",
+              "key": "month",
+              "empty": "ありません。",
+              "columns": [{ "label": "月", "value": "{month}" }, { "label": "件数", "value": "{count|number}" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.one.report.categories",
+      "key": "key",
+      "empty": "一致する記録はありませんでした。",
+      "title": "{label}",
+      "badges": [{ "value": "{count|number} 件" }],
+      "lines": ["{summary}"],
+      "body": [
+        { "type": "list", "from": "sourceBreakdown", "key": "sourceType", "title": "{sourceType|words:source} {count|number} 件" },
+        {
+          "type": "section",
+          "title": "代表の引用",
+          "body": [
+            {
+              "type": "list",
+              "from": "representatives",
+              "key": "sourceId",
+              "empty": "ありません。",
+              "title": "{title}",
+              "badges": [{ "value": "{sourceType|words:source}" }],
+              "lines": ["{occurredAt|datetime|or:日時は不明}", "{excerpt}"],
+              "body": [
+                {
+                  "type": "link",
+                  "label": "ブックマークを開く",
+                  "emit": { "event": "bookmark", "with": { "id": "{sourceId}" } },
+                  "when": { "path": "sourceType", "is": "bookmark" }
+                },
+                {
+                  "type": "link",
+                  "label": "単語を開く",
+                  "emit": { "event": "dictionary", "with": { "id": "{sourceId}" } },
+                  "when": { "path": "sourceType", "is": "dictionary" }
+                },
+                { "type": "link", "label": "調べものを開く", "screen": "/ui/dig?open={sourceId}", "when": { "path": "sourceType", "is": "dig" } }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "全部の引用",
+          "body": [
+            {
+              "type": "list",
+              "from": "citations",
+              "key": "sourceId",
+              "limit": 300,
+              "empty": "ありません。",
+              "title": "{title}",
+              "badges": [{ "value": "{sourceType|words:source}" }],
+              "lines": ["{occurredAt|datetime|or:日時は不明}", "{excerpt}"],
+              "body": [
+                {
+                  "type": "link",
+                  "label": "ブックマークを開く",
+                  "emit": { "event": "bookmark", "with": { "id": "{sourceId}" } },
+                  "when": { "path": "sourceType", "is": "bookmark" }
+                },
+                {
+                  "type": "link",
+                  "label": "単語を開く",
+                  "emit": { "event": "dictionary", "with": { "id": "{sourceId}" } },
+                  "when": { "path": "sourceType", "is": "dictionary" }
+                },
+                { "type": "link", "label": "調べものを開く", "screen": "/ui/dig?open={sourceId}", "when": { "path": "sourceType", "is": "dig" } }
+              ]
+            },
+            { "type": "text", "value": "300 件まで出します。", "tone": "soft" }
+          ]
+        }
+      ]
+    }
+  ]
+}

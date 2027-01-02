@@ -1,0 +1,98 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-list",
+  "title": "済んでいないタスクと目標",
+  "emits": { "open": ["id", "status"] },
+  "reads": { "tasks": { "op": "tasks.list", "input": { "kind": "all", "limit": 200 } }, "names": { "op": "task-categories.list" } },
+  "state": { "category": "", "find": "" },
+  "words": { "status": { "todo": "未着手", "doing": "進行中", "done": "済み" }, "tone": { "todo": "soft", "doing": "accent", "done": "good" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "category",
+          "label": "カテゴリ",
+          "as": "select",
+          "optionsFrom": { "from": ["$reads.names.items", "$reads.names.suggestions.repos"], "value": "{value}" },
+          "all": "すべて"
+        },
+        { "type": "filter", "state": "find", "label": "言葉で探す", "as": "text" }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "目標",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.tasks.items",
+          "key": "id",
+          "where": [
+            { "path": "status", "not": "done" },
+            { "path": "category", "has": "{$state.category}" },
+            { "any": [{ "path": "title", "has": "{$state.find}" }, { "path": "details", "has": "{$state.find}" }] },
+            { "path": "kind", "is": "goal" }
+          ],
+          "empty": "目標はありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}" }],
+          "body": [
+            {
+              "type": "part",
+              "part": "task-item",
+              "with": { "task": "{$item}" },
+              "on": { "open": { "emit": { "event": "open", "with": { "id": "{$event.id}", "status": "{$event.status}" } } } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "タスク",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.tasks.items",
+          "key": "id",
+          "where": [
+            { "path": "status", "not": "done" },
+            { "path": "category", "has": "{$state.category}" },
+            { "any": [{ "path": "title", "has": "{$state.find}" }, { "path": "details", "has": "{$state.find}" }] },
+            { "path": "kind", "not": "goal" }
+          ],
+          "empty": "当てはまるタスクはありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}" }],
+          "body": [
+            {
+              "type": "part",
+              "part": "task-item",
+              "with": { "task": "{$item}" },
+              "on": { "open": { "emit": { "event": "open", "with": { "id": "{$event.id}", "status": "{$event.status}" } } } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "カテゴリの無いタスク",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.tasks.items",
+          "key": "id",
+          "where": [{ "path": "status", "not": "done" }, { "path": "category", "empty": true }],
+          "empty": "ありません。",
+          "title": "{title}",
+          "body": [{ "type": "link", "label": "開いて直す", "emit": { "event": "open", "with": { "id": "{id}", "status": "{status}" } } }]
+        }
+      ]
+    },
+    { "type": "text", "value": "200 件まで出します。期日の早い物から並びます。", "tone": "soft" }
+  ]
+}

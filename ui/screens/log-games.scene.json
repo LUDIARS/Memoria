@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-games",
+  "title": "ゲーム",
+  "about": "その日に遊んだゲームと、Steam の控えです。",
+  "needs": [{ "part": "log-games", "why": "どれだけ遊んだかを見るためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-games", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "log-games", "with": { "date": "{$state.date}" } },
+    { "type": "section", "title": "Steam で最近遊んだゲーム", "body": [{ "type": "part", "part": "log-steam" }] }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "search-list",
+  "title": "残してある報告の一覧",
+  "emits": { "open": ["id"] },
+  "reads": { "saved": { "op": "search-reports.list", "input": { "limit": 30 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.saved.items",
+      "key": "id",
+      "empty": "まだ報告はありません。",
+      "title": "{query}",
+      "lines": ["{totalHits|number} 件、{createdAt|datetime}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

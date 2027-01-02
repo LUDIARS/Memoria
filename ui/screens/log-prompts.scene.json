@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-prompts",
+  "title": "AI への指示",
+  "about": "その日に、Claude Code、Codex、Gemini へ頼んだ事です。",
+  "needs": [{ "part": "log-prompts", "why": "AI に何を頼んだかを、後から読み直すためです。" }],
+  "state": { "date": "", "kind": "claude_code_prompt", "offset": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-prompts", "with": { "date": "{$event.date}", "kind": "{$state.kind}" } } }
+    },
+    {
+      "type": "part",
+      "part": "log-prompts",
+      "with": { "date": "{$state.date}", "kind": "{$state.kind}", "offset": "{$state.offset}" },
+      "on": { "look": { "go": "log-prompts", "with": { "date": "{$state.date}", "kind": "{$event.kind}", "offset": "{$event.offset}" } } }
+    },
+    { "type": "link", "label": "Gemini の Web 版で調べた事", "go": "log-research", "with": { "date": "{$state.date}" } }
+  ]
+}

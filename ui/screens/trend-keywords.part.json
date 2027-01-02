@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-keywords",
+  "title": "よく見ている言葉",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "emits": { "word": ["word"] },
+  "reads": { "t": { "op": "trend-keywords.list", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.t.items",
+      "key": "word",
+      "empty": "まだ記録がありません。",
+      "title": "{word}",
+      "lines": ["{count|number} 回"],
+      "body": [{ "type": "link", "label": "この語を使う", "emit": { "event": "word", "with": { "word": "{word}" } } }]
+    },
+    { "type": "text", "value": "見たページ、ブックマーク、調べもの、辞書の題名から抜き出した語です。", "tone": "soft" }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "track-settings",
+ "title": "位置の受け取り方",
+ "about": "端末から位置が届いているかを見て、つなぎ方を決めます。",
+ "address": "#track-settings",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"track-source","why":"軌跡が出ない時に、届いているかを確かめるためです。"}],
+ "parts": ["track-guide","track-key","track-source","workplace-wifi"],
+ "reads": [
+  {
+   "op": "track-source.show",
+   "level": "read",
+   "about": "端末から位置が届いているか",
+   "route": "GET /api/external/stats",
+   "input": {},
+   "output": {
+    "location.active": {"type":"boolean","text":"真偽","required":true},
+    "location.configured": {"type":"boolean","text":"真偽","required":true},
+    "location.count_24h": {"type":"integer","text":"整数","required":true},
+    "location.count_7d": {"type":"integer","text":"整数","required":true},
+    "location.device_count": {"type":"integer","text":"整数","required":true},
+    "location.latest": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["track-source"]
+  },
+  {
+   "op": "workplace-wifi.show",
+   "level": "read",
+   "about": "Memoria を動かしている PC の接続と、そこから決めた作業場所",
+   "route": "GET /api/wifi/current",
+   "input": {},
+   "output": {
+    "bssid": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "source": {"type":["string","null"],"enum":["wifi","wired",null],"text":"`wifi` `wired` (空あり)","required":false},
+    "ssid": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "supported": {"type":"boolean","text":"真偽","required":true},
+    "wired": {"type":"boolean","text":"真偽","required":false},
+    "workplace.name": {"type":"string","text":"文字","required":false}
+   },
+   "empty": [],
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "判定を切っている時は supported が false で、ほかの欄は無い。",
+   "parts": ["workplace-wifi"]
+  },
+  {
+   "op": "track-key.show",
+   "level": "read",
+   "about": "位置を受ける口の鍵があるか",
+   "route": "GET /api/locations/settings",
+   "input": {},
+   "output": {"has_key":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "口は鍵の頭と終わりも返すが、画面の口は渡さない。",
+   "parts": ["track-key"]
+  }
+ ],
+ "acts": [],
+ "links": ["#tracks","/ui/settings/api","/ui/worklog/tracks"]
+}

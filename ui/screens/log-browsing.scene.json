@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-browsing",
+  "title": "見たページ",
+  "about": "その日にブラウザで見たページです。",
+  "needs": [{ "part": "log-pages", "why": "あの時見たページを、見つけ直すためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-browsing", "with": { "date": "{$event.date}" } } }
+    },
+    {
+      "type": "part",
+      "part": "log-pages",
+      "with": { "date": "{$state.date}" },
+      "on": { "domain": { "go": "domain", "with": { "domain": "{$event.domain}" } } }
+    },
+    {
+      "type": "section",
+      "title": "また開いたブックマーク",
+      "body": [
+        {
+          "type": "part",
+          "part": "log-revisits",
+          "with": { "date": "{$state.date}" },
+          "on": { "open": { "go": "bookmark", "with": { "id": "{$event.id}" } } }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "よく見たサイト",
+      "body": [
+        {
+          "type": "part",
+          "part": "log-top-domains",
+          "with": { "date": "{$state.date}" },
+          "on": { "domain": { "go": "domain", "with": { "domain": "{$event.domain}" } } }
+        }
+      ]
+    }
+  ]
+}

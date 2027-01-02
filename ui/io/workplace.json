@@ -1,0 +1,95 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "workplace",
+ "title": "作業場所を直す",
+ "about": "作業場所 1 つの位置と説明を直します。",
+ "address": "#workplace",
+ "menu": false,
+ "own": false,
+ "state": {"id":""},
+ "needs": [{"part":"workplace-edit","why":"位置や WiFi の名前が変わった時に、直すためです。"}],
+ "parts": ["workplace-edit","workplace-wifi"],
+ "reads": [
+  {
+   "op": "workplaces.list",
+   "level": "read",
+   "about": "登録した作業場所",
+   "route": "GET /api/work-locations",
+   "input": {},
+   "output": {
+    "items[].address": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].is_home": {"type":"integer","text":"整数","required":true},
+    "items[].latitude": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].longitude": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].radius_m": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "items[].tags": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].url": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].wifi_ssids": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["この場所は、もうありません。"],
+   "errors": {},
+   "note": "はじめは 200 件、多くて 500 件。",
+   "parts": ["workplace-edit"]
+  },
+  {
+   "op": "workplace-wifi.show",
+   "level": "read",
+   "about": "Memoria を動かしている PC の接続と、そこから決めた作業場所",
+   "route": "GET /api/wifi/current",
+   "input": {},
+   "output": {
+    "bssid": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "source": {"type":["string","null"],"enum":["wifi","wired",null],"text":"`wifi` `wired` (空あり)","required":false},
+    "ssid": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "supported": {"type":"boolean","text":"真偽","required":true},
+    "wired": {"type":"boolean","text":"真偽","required":false},
+    "workplace.name": {"type":"string","text":"文字","required":false}
+   },
+   "empty": [],
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "判定を切っている時は supported が false で、ほかの欄は無い。",
+   "parts": ["workplace-wifi"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "workplaces.edit",
+   "level": "write",
+   "about": "作業場所を直す",
+   "route": "PATCH /api/work-locations/{id}",
+   "input": {
+    "name": {"type":"string","required":true,"from":["入力欄「名前」"]},
+    "address": {"type":["string","null"],"required":false,"from":["入力欄「住所」"]},
+    "latitude": {"type":["number","null"],"required":false,"from":["入力欄「緯度」"]},
+    "longitude": {"type":["number","null"],"required":false,"from":["入力欄「経度」"]},
+    "url": {"type":["string","null"],"required":false,"from":["入力欄「URL」"]},
+    "tags": {"type":["string","null"],"required":false,"from":["入力欄「タグ」"]},
+    "wifi_ssids": {"type":["string","null"],"required":false,"from":["入力欄「WiFi の名前」"]},
+    "is_home": {"type":"boolean","required":false,"from":["入力欄「自宅」"]},
+    "radius_m": {"type":["number","null"],"required":false,"from":["入力欄「同じ場所とみなす半径 (m)」"]},
+    "description": {"type":["string","null"],"required":false,"from":["入力欄「メモ」"]},
+    "id": {"type":"integer","required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "note": "半径は 1 m から 50000 m に丸める。自宅は 1 つだけで、ここで自宅にすると、ほかの自宅は外れる。",
+   "parts": ["workplace-edit"]
+  },
+  {
+   "op": "workplaces.remove",
+   "level": "human",
+   "about": "作業場所の登録を消す",
+   "route": "DELETE /api/work-locations/{id}",
+   "input": {"id":{"type":"integer","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"not found":"見つかりません。もう消されています。"},
+   "parts": ["workplace-edit"]
+  }
+ ],
+ "links": ["#workplaces","/ui/database/workplace?open={id}"]
+}

@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "cards",
+  "title": "クレジットカード",
+  "about": "その日のカードと口座の明細です。",
+  "needs": [{ "part": "card-list", "why": "身に覚えのない支払いを見つけるためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "cards", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "card-list", "with": { "date": "{$state.date}" } },
+    { "type": "link", "label": "消費傾向", "go": "spending" }
+  ]
+}

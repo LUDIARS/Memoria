@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-cloud-make",
+  "title": "ワードクラウドを作るボタン",
+  "props": { "id": { "type": "text" } },
+  "emits": { "made": ["cloud"] },
+  "body": [
+    {
+      "type": "action",
+      "label": "ワードクラウドを作る",
+      "op": "bookmark-clouds.make",
+      "input": { "id": "{$props.id|num}" },
+      "done": "AI に頼みました。",
+      "emit": { "event": "made", "with": { "cloud": "{$result.id}" } }
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "workplaces.list": {
+    "level": "read",
+    "about": "登録した作業場所",
+    "route": "GET /api/work-locations",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": { "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "name": "text",
+          "address?": "text?",
+          "latitude?": "number?",
+          "longitude?": "number?",
+          "description?": "text?",
+          "url?": "text?",
+          "tags?": "text?",
+          "wifi_ssids?": "text?",
+          "is_home": "integer",
+          "radius_m?": "number?",
+          "owner_user_name?": "text?",
+          "created_at": "text",
+          "updated_at": "text"
+        }
+      ]
+    },
+    "note": "はじめは 200 件、多くて 500 件。"
+  },
+  "workplaces.add": {
+    "level": "write",
+    "about": "作業場所を足す",
+    "route": "POST /api/work-locations",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": {
+      "name": "text",
+      "address?": "text?",
+      "latitude?": "number?",
+      "longitude?": "number?",
+      "url?": "text?",
+      "tags?": "text?",
+      "wifi_ssids?": "text?",
+      "is_home?": "flag",
+      "radius_m?": "number?",
+      "description?": "text?"
+    },
+    "output": {
+      "location": {
+        "id": "integer",
+        "name": "text",
+        "address?": "text?",
+        "latitude?": "number?",
+        "longitude?": "number?",
+        "description?": "text?",
+        "url?": "text?",
+        "tags?": "text?",
+        "wifi_ssids?": "text?",
+        "is_home": "integer",
+        "radius_m?": "number?",
+        "owner_user_name?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["name required"],
+    "note": "半径は 1 m から 50000 m に丸める。自宅は 1 つだけで、ここで自宅にすると、ほかの自宅は外れる。"
+  },
+  "workplaces.edit": {
+    "level": "write",
+    "about": "作業場所を直す",
+    "route": "PATCH /api/work-locations/{id}",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": {
+      "id": "integer",
+      "name": "text",
+      "address?": "text?",
+      "latitude?": "number?",
+      "longitude?": "number?",
+      "url?": "text?",
+      "tags?": "text?",
+      "wifi_ssids?": "text?",
+      "is_home?": "flag",
+      "radius_m?": "number?",
+      "description?": "text?"
+    },
+    "output": {
+      "location": {
+        "id": "integer",
+        "name": "text",
+        "address?": "text?",
+        "latitude?": "number?",
+        "longitude?": "number?",
+        "description?": "text?",
+        "url?": "text?",
+        "tags?": "text?",
+        "wifi_ssids?": "text?",
+        "is_home": "integer",
+        "radius_m?": "number?",
+        "owner_user_name?": "text?",
+        "created_at": "text",
+        "updated_at": "text"
+      }
+    },
+    "errors": ["not found"],
+    "note": "半径は 1 m から 50000 m に丸める。自宅は 1 つだけで、ここで自宅にすると、ほかの自宅は外れる。"
+  },
+  "workplaces.remove": {
+    "level": "human",
+    "about": "作業場所の登録を消す",
+    "route": "DELETE /api/work-locations/{id}",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": { "id": "integer" },
+    "output": { "ok": "flag" },
+    "errors": ["not found"]
+  },
+  "workplaces.check-in": {
+    "level": "write",
+    "about": "緯度と経度から、いまいる作業場所を記録する",
+    "route": "POST /api/work-locations/checkin",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": { "latitude": "number", "longitude": "number" },
+    "output": {
+      "matched": "flag",
+      "workplace?": {
+        "id": "integer",
+        "name": "text",
+        "address?": "text?",
+        "latitude?": "number?",
+        "longitude?": "number?",
+        "description?": "text?",
+        "url?": "text?",
+        "tags?": "text?",
+        "wifi_ssids?": "text?",
+        "is_home": "integer",
+        "radius_m?": "number?",
+        "owner_user_name?": "text?",
+        "created_at": "text",
+        "updated_at": "text",
+        "?": true
+      },
+      "distance_m?": "number?",
+      "changed": "flag"
+    },
+    "errors": ["latitude+longitude required", "workplace_geo disabled"],
+    "note": "近くに登録した場所が無ければ、いまいる場所は空になる。"
+  },
+  "workplace-rules.show": {
+    "level": "read",
+    "about": "いまいる場所の判定を使うか",
+    "route": "GET /api/privacy/settings",
+    "at": "native/server/src/settings/routes.cpp",
+    "input": {},
+    "output": { "settings": { "workplace_geo_enabled": "flag" } },
+    "note": "答えには設定の全部が入る。画面の口は、この 1 つだけを渡す。"
+  },
+  "workplace-wifi.show": {
+    "level": "read",
+    "about": "Memoria を動かしている PC の接続と、そこから決めた作業場所",
+    "route": "GET /api/wifi/current",
+    "at": "native/server/src/workplaces/routes.cpp",
+    "input": {},
+    "output": {
+      "supported": "flag",
+      "reason?": "text",
+      "ssid?": "text?",
+      "bssid?": "text?",
+      "platform?": "text",
+      "wired?": "flag",
+      "workplace?": { "id": "integer", "name": "text", "?": true },
+      "source?": "=wifi|wired?"
+    },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"],
+    "note": "判定を切っている時は supported が false で、ほかの欄は無い。"
+  }
+}

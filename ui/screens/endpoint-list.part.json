@@ -1,0 +1,30 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "endpoint-list",
+  "title": "自分で登録した宛先",
+  "reads": { "mine": { "op": "endpoints.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.mine.items",
+      "key": "key",
+      "empty": "まだ登録した宛先はありません。通信の記録の画面で登録すると、ここに並びます。",
+      "title": "{key}",
+      "lines": [{ "value": "{note}", "when": { "path": "note", "empty": false } }, "登録した日時: {added_at|datetime}"],
+      "body": [
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "endpoints.remove",
+          "input": { "key": "{key}" },
+          "look": "danger",
+          "confirm": "「{key}」の登録を消します。次から、知らない宛先として出ます。",
+          "done": "消しました。",
+          "screen": "/ui/database/endpoints"
+        }
+      ]
+    },
+    { "type": "link", "label": "通信の記録を開く", "screen": "/ui/userapps/packets" }
+  ]
+}

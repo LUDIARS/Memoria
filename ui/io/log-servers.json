@@ -1,0 +1,69 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "log-servers",
+ "title": "サーバの稼働",
+ "about": "Memoria が動いていた時と、止まっていた時です。",
+ "address": "#log-servers",
+ "menu": false,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"log-server-events","why":"記録の抜けが、止まっていたせいかを確かめるためです。"}],
+ "parts": ["log-day-pick","log-server-events","log-uptime"],
+ "reads": [
+  {
+   "op": "log-days.show",
+   "level": "read",
+   "about": "ログで見る日の前後と、選べる日",
+   "route": "GET /api/worklog/days",
+   "planned": {"route":"GET /api/worklog/days","why":"今は C++ の画面 (ui/parts.cpp の day_bar) が、前の日、次の日、今日を計算している。宣言では日付を計算できない。"},
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "days": {"type":"array","text":"並び","required":true},
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].label": {"type":"string","text":"文字","required":true},
+    "label": {"type":"string","text":"文字","required":true},
+    "next": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "previous": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付が正しくありません。"},
+   "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
+   "parts": ["log-day-pick"]
+  },
+  {
+   "op": "log-uptime.show",
+   "level": "read",
+   "about": "サーバがいま動いている印",
+   "route": "GET /api/uptime",
+   "input": {},
+   "output": {
+    "heartbeat": {"type":["object","null"],"text":"組 (空あり)","required":false},
+    "heartbeat.last_heartbeat_at": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "heartbeat.server_started_at": {"type":"string","text":"ISO 8601 の時刻","required":false}
+   },
+   "empty": [],
+   "errors": {},
+   "parts": ["log-uptime"]
+  },
+  {
+   "op": "log-server-events.list",
+   "level": "read",
+   "about": "サーバの起動と停止",
+   "route": "GET /api/worklog/server-events",
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "items[].duration_ms": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].ended_at": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].occurred_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].type": {"type":"string","enum":["start","stop","downtime","restart"],"text":"`start` `stop` `downtime` `restart`","required":true}
+   },
+   "empty": ["この日の起動や停止はありません。"],
+   "errors": {"invalid date":"日付が正しくありません。"},
+   "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。",
+   "parts": ["log-server-events"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-worklog","#log-servers"]
+}

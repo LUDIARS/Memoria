@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-visits",
+  "title": "よく訪れるサイト",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "emits": { "open": ["domain"] },
+  "reads": { "t": { "op": "trend-visits.list", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.t.items",
+      "key": "domain",
+      "empty": "まだ記録がありません。",
+      "title": "{domain}",
+      "lines": ["{visits|number} 回、{urls|number} ページ"],
+      "body": [{ "type": "link", "label": "サイトの説明", "emit": { "event": "open", "with": { "domain": "{domain}" } } }]
+    },
+    { "type": "text", "value": "保存していないページも含みます。", "tone": "soft" }
+  ]
+}

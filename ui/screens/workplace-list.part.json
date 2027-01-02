@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "workplace-list",
+  "title": "作業場所の一覧",
+  "emits": { "open": ["id"] },
+  "reads": { "places": { "op": "workplaces.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.places.items",
+      "key": "id",
+      "empty": "まだ登録した場所がありません。「場所を足す」から登録できます。",
+      "title": "{name}",
+      "badges": [{ "value": "自宅", "tone": "good", "when": { "path": "is_home", "is": 1 } }],
+      "lines": [
+        { "value": "{address}", "when": { "path": "address", "empty": false } },
+        { "value": "タグ: {tags}", "when": { "path": "tags", "empty": false } },
+        { "value": "WiFi: {wifi_ssids}", "when": { "path": "wifi_ssids", "empty": false } },
+        { "value": "{description|truncate:200}", "when": { "path": "description", "empty": false } },
+        { "value": "登録した人: {owner_user_name}", "when": { "path": "owner_user_name", "empty": false } },
+        { "value": "位置はまだ登録していません", "when": { "path": "latitude", "empty": true } }
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "直す", "emit": { "event": "open", "with": { "id": "{id}" } } },
+            {
+              "type": "link",
+              "label": "地図で見る",
+              "to": "https://www.google.com/maps/search/?api=1&query={latitude},{longitude}",
+              "when": [{ "path": "latitude", "empty": false }, { "path": "longitude", "empty": false }]
+            },
+            { "type": "link", "label": "店のページ", "to": "{url}", "when": { "path": "url", "empty": false } }
+          ]
+        }
+      ]
+    }
+  ]
+}

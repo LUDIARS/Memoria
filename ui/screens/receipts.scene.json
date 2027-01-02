@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "receipts",
+  "title": "レシート",
+  "about": "その日に買った物です。",
+  "needs": [{ "part": "receipt-list", "why": "何をいくらで買ったかを見るためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "receipts", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "receipt-list", "with": { "date": "{$state.date}" } },
+    { "type": "link", "label": "消費傾向", "go": "spending" }
+  ]
+}

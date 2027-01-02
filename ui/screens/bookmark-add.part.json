@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-add",
+  "title": "URL からページを保存する所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "url", "label": "保存するページの URL", "input": "text", "required": true, "hint": "https:// から始まる物" }],
+      "submit": {
+        "label": "保存する",
+        "op": "bookmarks.add-url",
+        "look": "main",
+        "done": [{ "when": { "path": "$result.duplicate", "is": true }, "value": "もう保存してあります。" }, "保存しました。要約ができるまで、少し掛かります。"]
+      }
+    }
+  ]
+}

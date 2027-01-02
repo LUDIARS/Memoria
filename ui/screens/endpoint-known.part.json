@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "endpoint-known",
+  "title": "はじめから入っている宛先の辞書",
+  "reads": { "known": { "op": "endpoints.known" } },
+  "state": { "find": "" },
+  "words": { "match": { "host_suffix": "名前の終わり", "ip_cidr": "番地の範囲" } },
+  "body": [
+    { "type": "text", "value": "通信の相手を見分けるための一覧です。ここでは変えられません。", "tone": "soft" },
+    { "type": "filter", "state": "find", "label": "サービスか宛先で探す", "as": "text" },
+    {
+      "type": "table",
+      "from": "$reads.known.items",
+      "key": "match.value",
+      "where": { "any": [{ "path": "name", "has": "{$state.find}" }, { "path": "match.value", "has": "{$state.find}" }] },
+      "empty": "当てはまる物はありません。",
+      "columns": [{ "label": "サービス", "value": "{name}" }, { "label": "見分け方", "value": "{match.type|words:match}" }, { "label": "宛先", "value": "{match.value}" }]
+    }
+  ]
+}

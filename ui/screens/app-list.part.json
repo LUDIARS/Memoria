@@ -1,0 +1,62 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "app-list",
+  "title": "使ったアプリの一覧",
+  "emits": { "open": ["process"] },
+  "reads": { "apps": { "op": "apps.list" } },
+  "state": { "find": "", "kind": "" },
+  "words": {
+    "kind": { "game": "ゲーム", "work": "仕事", "browser": "ブラウザ", "messaging": "メッセージ", "media": "動画や音楽", "creative": "作る道具", "other": "その他" },
+    "status": { "pending": "分類待ち", "done": "分類済み", "error": "分類に失敗" },
+    "tone": { "pending": "accent", "done": "plain", "error": "bad" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "find", "label": "名前か説明で探す", "as": "text" },
+        {
+          "type": "filter",
+          "state": "kind",
+          "label": "種類",
+          "as": "select",
+          "options": [
+            { "value": "game", "label": "ゲーム" },
+            { "value": "work", "label": "仕事" },
+            { "value": "browser", "label": "ブラウザ" },
+            { "value": "messaging", "label": "メッセージ" },
+            { "value": "media", "label": "動画や音楽" },
+            { "value": "creative", "label": "作る道具" },
+            { "value": "other", "label": "その他" }
+          ],
+          "all": "すべて"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.apps.items",
+      "key": "process_name",
+      "where": [
+        {
+          "any": [
+            { "path": "process_name", "has": "{$state.find}" },
+            { "path": "name", "has": "{$state.find}" },
+            { "path": "description", "has": "{$state.find}" }
+          ]
+        },
+        { "path": "kind", "is": "{$state.kind}" }
+      ],
+      "empty": "当てはまるアプリはありません。設定で「PC アプリ使用統計」を入れると、使ったアプリがここに並びます。",
+      "title": "{name??process_name}",
+      "badges": [
+        { "value": "{kind|words:kind}", "when": { "path": "kind", "empty": false } },
+        { "value": "{status|words:status}", "tone": "{status|words:tone}", "when": { "path": "status", "not": "done" } },
+        { "value": "自分で編集した", "tone": "soft", "when": { "path": "user_edited", "is": 1 } }
+      ],
+      "lines": ["{description|or:まだ分類していません}", "{process_name}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "process": "{process_name}" } } }]
+    }
+  ]
+}

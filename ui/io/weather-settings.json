@@ -1,0 +1,58 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "weather-settings",
+ "title": "天気の設定",
+ "about": "いつも見る場所と、使う予報サイトです。",
+ "address": "#weather-settings",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"weather-place","why":"いつも住んでいる所の天気を見るためです。"}],
+ "parts": ["weather-place","weather-sources"],
+ "reads": [
+  {
+   "op": "weather-place.show",
+   "level": "read",
+   "about": "いつも天気を見る場所",
+   "route": "GET /api/weather/config",
+   "input": {},
+   "output": {"fixed_lat":{"type":["number","null"],"text":"数 (空あり)","required":false},"fixed_lon":{"type":["number","null"],"text":"数 (空あり)","required":false}},
+   "empty": [],
+   "errors": {},
+   "parts": ["weather-place"]
+  },
+  {
+   "op": "weather-sources.list",
+   "level": "read",
+   "about": "予報サイトと、使うか、鍵があるか",
+   "route": "GET /api/weather/sources",
+   "input": {},
+   "output": {
+    "has_openweathermap_key": {"type":"boolean","text":"真偽","required":true},
+    "has_weatherapi_key": {"type":"boolean","text":"真偽","required":true},
+    "sources[].available": {"type":"boolean","text":"真偽","required":true},
+    "sources[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "sources[].id": {"type":"string","text":"文字","required":true},
+    "sources[].label": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["予報サイトがありません。"],
+   "errors": {},
+   "note": "鍵の値は返らない。",
+   "parts": ["weather-sources"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "weather-place.save",
+   "level": "write",
+   "about": "いつも天気を見る場所を決める。空で送ると、GPS の場所に戻す",
+   "route": "PATCH /api/weather/config",
+   "input": {"lat":{"type":["number","null"],"required":true,"from":["入力欄「緯度」","null"]},"lon":{"type":["number","null"],"required":true,"from":["入力欄「経度」","null"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"lat must be -90..90":"緯度は -90 から 90 の数にしてください。","lon must be -180..180":"経度は -180 から 180 の数にしてください。","lat or lon required":"緯度と経度を入れてください。"},
+   "parts": ["weather-place"]
+  }
+ ],
+ "links": ["#weather","/ui/database/weather?open=settings"]
+}

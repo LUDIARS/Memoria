@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-hours",
+  "title": "これから 12 時間の天気",
+  "reads": { "coming": { "op": "weather.coming-hours" } },
+  "body": [
+    {
+      "type": "table",
+      "from": "$reads.coming.hours",
+      "key": "time",
+      "empty": "これからの予報はありません。",
+      "columns": [
+        { "label": "時刻", "value": "{time|time}" },
+        { "label": "天気", "value": "{icon}" },
+        { "label": "気温 (℃)", "value": "{temperature|or:不明}" },
+        { "label": "降水確率 (%)", "value": "{rain_chance|or:0}" }
+      ]
+    }
+  ]
+}

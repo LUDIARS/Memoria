@@ -1,0 +1,86 @@
+{
+  "search.make": {
+    "level": "write",
+    "about": "Memoria の記録全体とタスクから探し、報告として残す",
+    "route": "POST /api/clever-search",
+    "at": "native/server/src/clever_search/routes.cpp",
+    "input": { "query": "text:120", "refresh?": "flag" },
+    "output": { "reportId": "integer", "cached": "flag", "retrievalElapsedMs": "number" },
+    "errors": [
+      "query must be a string",
+      "query is required",
+      "query must be 120 characters or fewer",
+      "refresh must be a boolean",
+      "local_only",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "Memoria を動かしている PC からだけ使える。同じ語の報告がもうあれば、それを返す。答えには報告の全部も入るが、画面の口は番号だけを渡す。"
+  },
+  "search-reports.list": {
+    "level": "read",
+    "about": "残してある報告",
+    "route": "GET /api/clever-search/reports",
+    "at": "native/server/src/clever_search/routes.cpp",
+    "input": { "limit?": "integer" },
+    "output": { "items": [{ "id": "integer", "query": "text", "totalHits": "integer", "searchElapsedMs": "integer", "createdAt": "iso" }] },
+    "errors": ["limit must be an integer from 1 to 100", "local_only"],
+    "note": "Memoria を動かしている PC からだけ使える。"
+  },
+  "search-reports.show": {
+    "level": "read",
+    "about": "報告 1 つ",
+    "route": "GET /api/clever-search/reports/{id}",
+    "at": "native/server/src/clever_search/routes.cpp",
+    "input": { "id": "integer" },
+    "output": {
+      "reportId": "integer",
+      "report": {
+        "query": "text",
+        "totalHits": "integer",
+        "summary": "text",
+        "firstOccurredAt?": "text?",
+        "lastOccurredAt?": "text?",
+        "unavailable?": ["text"],
+        "categories": [
+          {
+            "key": "text",
+            "label": "text",
+            "count": "integer",
+            "summary": "text",
+            "sourceBreakdown": [
+              {
+                "sourceType": "=activity|external_chat|bookmark|dig|dictionary|note|diary|weekly_report|task|implementation_note",
+                "count": "integer"
+              }
+            ],
+            "representatives": [
+              {
+                "sourceType": "=activity|external_chat|bookmark|dig|dictionary|note|diary|weekly_report|task|implementation_note",
+                "sourceId": "text",
+                "sourceSubtype?": "text?",
+                "title": "text",
+                "occurredAt?": "text?",
+                "excerpt": "text"
+              }
+            ],
+            "citations": [
+              {
+                "sourceType": "=activity|external_chat|bookmark|dig|dictionary|note|diary|weekly_report|task|implementation_note",
+                "sourceId": "text",
+                "sourceSubtype?": "text?",
+                "title": "text",
+                "occurredAt?": "text?",
+                "excerpt": "text"
+              }
+            ]
+          }
+        ],
+        "timeline": [{ "month": "text", "count": "integer" }],
+        "createdAt": "iso",
+        "searchElapsedMs": "number"
+      }
+    },
+    "errors": ["invalid report id", "report not found", "local_only"],
+    "note": "Memoria を動かしている PC からだけ使える。引用は何千件にもなる。時刻には、ISO 8601 の物と UTC の「YYYY-MM-DD HH:MM:SS」の物が混ざるので、画面の口がそろえる。"
+  }
+}

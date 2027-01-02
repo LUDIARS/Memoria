@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "log-servers",
+  "title": "サーバの稼働",
+  "about": "Memoria が動いていた時と、止まっていた時です。",
+  "needs": [{ "part": "log-server-events", "why": "記録の抜けが、止まっていたせいかを確かめるためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "log-servers", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "log-uptime" },
+    { "type": "part", "part": "log-server-events", "with": { "date": "{$state.date}" } }
+  ]
+}

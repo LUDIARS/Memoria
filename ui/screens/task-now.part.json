@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-now",
+  "title": "いま見るタスク",
+  "emits": { "open": ["id", "status"] },
+  "reads": { "board": { "op": "tasks.overview" } },
+  "words": { "status": { "todo": "未着手", "doing": "進行中", "done": "済み" }, "tone": { "todo": "soft", "doing": "accent", "done": "good" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "済んでいない", "value": "{$reads.board.unfinished} 件" },
+        { "type": "stat", "label": "カテゴリの無い物", "value": "{$reads.board.uncategorized} 件", "tone": "soft" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.board.now",
+      "key": "id",
+      "empty": "今日が期限の物も、期限切れの物もありません。",
+      "title": "{title}",
+      "badges": [
+        { "value": "期限切れ", "tone": "bad", "when": { "path": "is_overdue", "is": true } },
+        { "value": "{status|words:status}", "tone": "{status|words:tone}" }
+      ],
+      "lines": [
+        {
+          "value": [
+            { "when": { "path": "due_at", "has": ":" }, "value": "期日: {due_at|datetime}" },
+            { "when": { "path": "due_at", "empty": false }, "value": "期日: {due_at|date}" },
+            "期日: 決めていません"
+          ]
+        }
+      ],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}", "status": "{status}" } } }]
+    }
+  ]
+}

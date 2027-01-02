@@ -1,0 +1,142 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "trends",
+ "title": "傾向",
+ "about": "保存した物、見た物、歩いた事の移り変わりです。",
+ "address": "#trends",
+ "menu": false,
+ "own": false,
+ "state": {"days":"7"},
+ "needs": [{"part":"trend-timeline","why":"集める量と読む量の移り変わりを見るためです。"},{"part":"trend-changes","why":"新しく気になり始めた話に気付くためです。"},{"part":"trend-keywords","why":"最近よく見ている言葉を、次の調べものにつなげるためです。"}],
+ "parts": ["trend-categories","trend-changes","trend-commits","trend-domains","trend-keywords","trend-range","trend-timeline","trend-visits","trend-walks","trend-work"],
+ "reads": [
+  {
+   "op": "trend-timeline.list",
+   "level": "read",
+   "about": "日ごとの、保存した数と開いた数",
+   "route": "GET /api/trends/timeline",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["trend-timeline"]
+  },
+  {
+   "op": "trend-changes.list",
+   "level": "read",
+   "about": "直近の期間と、その前の期間の、カテゴリごとの保存数",
+   "route": "GET /api/trends/category-diff",
+   "input": {"days":{"type":"integer","required":false,"from":["7"]}},
+   "output": {
+    "items[].category": {"type":"string","text":"文字","required":true},
+    "items[].current": {"type":"integer","text":"整数","required":true},
+    "items[].delta": {"type":"integer","text":"整数","required":true},
+    "items[].previous": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["まだ記録がありません。"],
+   "errors": {},
+   "parts": ["trend-changes"]
+  },
+  {
+   "op": "trend-keywords.list",
+   "level": "read",
+   "about": "よく見ている言葉",
+   "route": "GET /api/trends/keywords",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items[].count":{"type":"integer","text":"整数","required":true},"items[].word":{"type":"string","text":"文字","required":true}},
+   "empty": ["まだ記録がありません。"],
+   "errors": {},
+   "note": "画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/trends/saved_view.cpp) が除いている。",
+   "parts": ["trend-keywords"]
+  },
+  {
+   "op": "trend-categories.list",
+   "level": "read",
+   "about": "カテゴリごとの保存数",
+   "route": "GET /api/trends/categories",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items[].category":{"type":"string","text":"文字","required":true},"items[].count":{"type":"integer","text":"整数","required":true}},
+   "empty": ["まだ記録がありません。"],
+   "errors": {},
+   "parts": ["trend-categories"]
+  },
+  {
+   "op": "trend-work.list",
+   "level": "read",
+   "about": "日記から推定した、日ごとの作業時間 (分)",
+   "route": "GET /api/trends/work-hours",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "日記の無い日は minutes が空。",
+   "parts": ["trend-work"]
+  },
+  {
+   "op": "trend-walks.list",
+   "level": "read",
+   "about": "GPS から見た、日ごとの歩きと外出",
+   "route": "GET /api/trends/gps-walking",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["trend-walks"]
+  },
+  {
+   "op": "trend-weight.show",
+   "level": "read",
+   "about": "カロリーの計算に使う体重",
+   "route": "GET /api/llm/config",
+   "input": {},
+   "output": {"config.user_profile.weight_kg":{"type":["number","null"],"text":"数 (空あり)","required":false}},
+   "empty": [],
+   "errors": {},
+   "note": "答えには LLM の設定も入る。画面の口は体重だけを渡す。",
+   "parts": ["trend-walks"]
+  },
+  {
+   "op": "trend-domains.list",
+   "level": "read",
+   "about": "よく開く、保存済みのドメイン",
+   "route": "GET /api/trends/domains",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items[].domain":{"type":"string","text":"文字","required":true},"items[].hits":{"type":"integer","text":"整数","required":true}},
+   "empty": ["まだ記録がありません。"],
+   "errors": {},
+   "parts": ["trend-domains"]
+  },
+  {
+   "op": "trend-visits.list",
+   "level": "read",
+   "about": "よく訪れるサイト。保存していない物も含む",
+   "route": "GET /api/trends/visit-domains",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {"items[].domain":{"type":"string","text":"文字","required":true},"items[].urls":{"type":"integer","text":"整数","required":true},"items[].visits":{"type":"integer","text":"整数","required":true}},
+   "empty": ["まだ記録がありません。"],
+   "errors": {},
+   "parts": ["trend-visits"]
+  },
+  {
+   "op": "trend-commits.show",
+   "level": "read",
+   "about": "期間の中の GitHub のコミット",
+   "route": "GET /api/trends/github",
+   "input": {"days":{"type":"integer","required":false,"from":["{$props.days|num}"]}},
+   "output": {
+    "enabled": {"type":"boolean","text":"真偽","required":true},
+    "error": {"type":"string","text":"文字","required":false},
+    "repos[].count": {"type":"integer","text":"整数","required":false},
+    "repos[].repo": {"type":"string","text":"文字","required":false},
+    "series": {"type":"array","text":"並び","required":false},
+    "total": {"type":"integer","text":"整数","required":false}
+   },
+   "empty": ["コミットはありません。"],
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "GitHub の設定が無い時は enabled が false で、ほかの欄は無い。読むたびに GitHub へ聞くので、画面の口が答えをしばらく取っておく。",
+   "parts": ["trend-commits"]
+  }
+ ],
+ "acts": [],
+ "links": ["#bookmarks","#domain","#hub-database","#trends","#word"]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-stays",
+  "title": "作業場所にいた時間",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": { "day": { "op": "track-stays.list", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.day.items",
+      "key": "started_at",
+      "empty": "登録した作業場所に 1 時間以上いた記録はありません。",
+      "title": "{workplace_name|or:名前のない場所}",
+      "badges": [
+        { "value": "自宅", "when": { "path": "is_home", "is": true } },
+        { "value": "仕事", "tone": "good", "when": { "path": "is_working", "is": true } },
+        { "value": "休み", "tone": "soft", "when": { "path": "is_working", "is": false } }
+      ],
+      "lines": ["{started_at|time} から {ended_at|time} まで、{duration_min|number} 分"]
+    }
+  ]
+}

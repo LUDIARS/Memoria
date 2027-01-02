@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-add",
+  "title": "サイトを辞書に足す所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "url", "label": "URL かホスト名", "input": "text", "required": true }],
+      "submit": {
+        "label": "足す",
+        "op": "domains.add-url",
+        "look": "main",
+        "done": [
+          { "when": { "path": "$result.duplicate", "is": true }, "value": "{$result.domain} はもうあるので、分類し直します。" },
+          "{$result.domain} を足しました。分類には少し掛かります。"
+        ]
+      }
+    },
+    {
+      "type": "action",
+      "label": "まだ無いサイトを全部分類する",
+      "op": "domains.classify-visited",
+      "input": { "force": false },
+      "confirm": "開いた記録のあるサイトのうち、辞書に無い物を全部、AI に分類させます。数が多いと、時間と AI の使用量が掛かります。",
+      "done": "{$result.queued} 件を AI に頼みました。{$result.skipped_existing} 件は、もう辞書にあります。"
+    }
+  ]
+}

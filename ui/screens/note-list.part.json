@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "note-list",
+  "title": "共有の記事の一覧",
+  "props": { "q": { "type": "text", "default": "" }, "offset": { "type": "text", "default": "" } },
+  "emits": { "look": ["q", "offset"], "open": ["id"] },
+  "reads": { "place": { "op": "notes.place" }, "page": { "op": "notes.list", "input": { "q": "{$state.q}", "offset": "{$props.offset|num}" } } },
+  "state": { "q": "{$props.q}" },
+  "body": [
+    {
+      "type": "section",
+      "body": [{ "type": "text", "value": "ノートは、この PC の Tabula で書きます。", "tone": "soft" }, { "type": "link", "label": "ノートを開く", "screen": "/ui/notes" }],
+      "when": { "path": "$reads.place.mode", "is": "local" }
+    },
+    {
+      "type": "section",
+      "body": [
+        { "type": "filter", "state": "q", "label": "記事を探す", "as": "text", "emit": { "event": "look", "with": { "q": "{$state.q}", "offset": "" } } },
+        {
+          "type": "list",
+          "from": "$reads.page.items",
+          "key": "id",
+          "empty": "共有の記事はありません。",
+          "title": "{title}",
+          "lines": ["{ownerName|or:書いた人は不明}、{updatedAt|datetime|or:日時は不明}"],
+          "body": [
+            {
+              "type": "row",
+              "body": [
+                { "type": "link", "label": "読む", "emit": { "event": "open", "with": { "id": "{id}" } } },
+                { "type": "link", "label": "Tabula で直す", "to": "{$reads.place.url}#page={id}" }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "link",
+          "label": "次の記事",
+          "emit": { "event": "look", "with": { "q": "{$state.q}", "offset": "{$reads.page.nextOffset}" } },
+          "when": { "path": "$reads.page.nextOffset", "empty": false }
+        }
+      ],
+      "when": { "path": "$reads.place.mode", "is": "shared" }
+    }
+  ]
+}

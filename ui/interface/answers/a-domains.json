@@ -1,0 +1,118 @@
+{
+  "domains.list": {
+    "level": "read",
+    "about": "サイトごとの分類と、開いた回数",
+    "route": "GET /api/domains",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": { "q?": "text" },
+    "output": {
+      "items": [
+        {
+          "domain": "text",
+          "title?": "text?",
+          "site_name?": "text?",
+          "description?": "text?",
+          "can_do?": "text?",
+          "kind?": "text?",
+          "notes?": "text?",
+          "user_edited": "integer",
+          "status": "=pending|done|error",
+          "error?": "text?",
+          "fetched_at?": "text?",
+          "domain_private": "integer",
+          "visits_today": "integer",
+          "visits_week": "integer",
+          "visits_total": "integer"
+        }
+      ]
+    },
+    "note": "500 件まで。今日よく開いた順。"
+  },
+  "domains.show": {
+    "level": "read",
+    "about": "サイト 1 つの分類と説明",
+    "route": "GET /api/domains/{domain}",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": { "domain": "text" },
+    "output": {
+      "domain": "text",
+      "title?": "text?",
+      "site_name?": "text?",
+      "description?": "text?",
+      "can_do?": "text?",
+      "kind?": "text?",
+      "notes?": "text?",
+      "user_edited": "integer",
+      "status": "=pending|done|error",
+      "error?": "text?",
+      "fetched_at?": "text?",
+      "domain_private": "integer"
+    },
+    "errors": ["not found"]
+  },
+  "domains.add-url": {
+    "level": "write",
+    "about": "URL かホスト名を辞書に足し、AI に分類させる",
+    "route": "POST /api/domains/from-url",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": { "url": "text" },
+    "output": { "domain": "text", "queued": "flag", "duplicate": "flag" },
+    "errors": ["url required", "invalid url: Invalid URL", "url or hostname required", "localhost / loopback はスキップされます"]
+  },
+  "domains.edit": {
+    "level": "write",
+    "about": "サイトの分類と説明を直す",
+    "route": "PATCH /api/domains/{domain}",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": {
+      "domain": "text",
+      "site_name?": "text?",
+      "description?": "text?",
+      "can_do?": "text?",
+      "kind?": "text?",
+      "notes?": "text?",
+      "domain_private?": "flag"
+    },
+    "output": {
+      "domain": "text",
+      "title?": "text?",
+      "site_name?": "text?",
+      "description?": "text?",
+      "can_do?": "text?",
+      "kind?": "text?",
+      "notes?": "text?",
+      "user_edited": "integer",
+      "status": "=pending|done|error",
+      "error?": "text?",
+      "fetched_at?": "text?",
+      "domain_private": "integer"
+    },
+    "errors": ["not found"],
+    "note": "どの欄を直しても「自分で編集した」印が付き、その後の AI の分類は名前、概要、できること、種類を変えない。日記に出すかだけを変えた時も同じ。"
+  },
+  "domains.classify": {
+    "level": "write",
+    "about": "AI に分類し直させる。辞書に無ければ足す",
+    "route": "POST /api/domains/{domain}/regenerate",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": { "domain": "text" },
+    "output": { "queued": "flag" },
+    "errors": ["skipped domain"]
+  },
+  "domains.classify-visited": {
+    "level": "write",
+    "about": "開いた事があって辞書に無いサイトを、全部 AI に分類させる",
+    "route": "POST /api/domains/recatalog-all",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": { "force?": "flag" },
+    "output": { "unique_domains": "integer", "queued": "integer", "skipped_existing": "integer" }
+  },
+  "domains.remove": {
+    "level": "human",
+    "about": "サイトを辞書から消す",
+    "route": "DELETE /api/domains/{domain}",
+    "at": "native/server/src/domains/routes.cpp",
+    "input": { "domain": "text" },
+    "output": { "ok": "flag" }
+  }
+}

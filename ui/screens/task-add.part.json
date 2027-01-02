@@ -1,0 +1,34 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-add",
+  "title": "タスクか目標を足す所",
+  "emits": { "added": [] },
+  "reads": { "names": { "op": "task-categories.list" } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "title", "label": "内容", "input": "text", "required": true },
+        {
+          "name": "kind",
+          "label": "種類",
+          "input": "select",
+          "value": "task",
+          "options": [{ "value": "task", "label": "タスク (短い作業)" }, { "value": "goal", "label": "目標 (長い目で見てやりたい事)" }]
+        },
+        { "name": "due_at", "label": "期日", "input": "datetime" },
+        {
+          "name": "status",
+          "label": "進み具合",
+          "input": "select",
+          "value": "todo",
+          "options": [{ "value": "todo", "label": "未着手" }, { "value": "doing", "label": "進行中" }, { "value": "done", "label": "済み" }]
+        },
+        { "name": "category", "label": "カテゴリ", "input": "text", "hint": "カンマで区切って、いくつも書けます。今ある物: {$reads.names.items|join|or:なし}" },
+        { "name": "details", "label": "メモ", "input": "textarea" }
+      ],
+      "submit": { "label": "足す", "op": "tasks.add", "input": { "creator_type": "human" }, "look": "main", "done": "足しました。", "emit": { "event": "added" } }
+    }
+  ]
+}

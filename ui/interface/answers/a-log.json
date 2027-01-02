@@ -1,0 +1,155 @@
+{
+  "log-errors.list": {
+    "level": "read",
+    "about": "サーバが断った要求と、失敗した要求",
+    "route": "GET /api/error-log",
+    "at": "native/server/src/error_log/routes.cpp",
+    "input": {},
+    "output": { "items": [{ "id": "integer", "occurred_at": "iso", "method": "text", "path": "text", "status": "integer" }] },
+    "errors": ["local_only"],
+    "note": "新しい 200 件まで。Memoria を動かしている PC からだけ読める。"
+  },
+  "log-uptime.show": {
+    "level": "read",
+    "about": "サーバがいま動いている印",
+    "route": "GET /api/uptime",
+    "at": "native/server/src/uptime/routes.cpp",
+    "input": {},
+    "output": { "heartbeat?": { "server_started_at": "iso", "last_heartbeat_at": "iso", "?": true }, "downtime_threshold_ms": "integer" }
+  },
+  "log-server-events.list": {
+    "level": "read",
+    "about": "サーバの起動と停止",
+    "route": "GET /api/worklog/server-events",
+    "at": "native/server/src/uptime/routes.cpp",
+    "input": { "date?": "text:10" },
+    "output": {
+      "date": "text",
+      "items": [{ "id": "integer", "type": "=start|stop|downtime|restart", "occurred_at": "iso", "ended_at?": "iso?", "duration_ms?": "integer?" }]
+    },
+    "errors": ["invalid date"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。"
+  },
+  "log-events.list": {
+    "level": "read",
+    "about": "コミットと、AI への指示の記録",
+    "route": "GET /api/activity/events",
+    "at": "native/server/src/activity/event_routes.cpp",
+    "input": { "date?": "text:10", "kind": "=git_commit|claude_code_prompt|gemini_prompt|codex_prompt", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "integer",
+          "kind": "text",
+          "occurred_at": "iso",
+          "source?": "text?",
+          "ref_id?": "text?",
+          "content?": "text?",
+          "metadata?": { "branch?": "text?", "author?": "text?", "cwd?": "text?", "?": true }
+        }
+      ],
+      "total": "integer"
+    },
+    "errors": ["invalid date"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。date を付けないと、口は日を絞らずに返し、total も付けない。1 度に 1000 件まで。"
+  },
+  "log-research.keep": {
+    "level": "write",
+    "about": "調べた答えを残す",
+    "route": "POST /api/external-chat/messages",
+    "at": "native/server/src/external_chat/routes.cpp",
+    "input": { "title?": "text", "url?": "text", "content": "text" },
+    "output": { "id": "integer" },
+    "errors": ["content required"],
+    "note": "画面の口が source を gemini-web、role を assistant にし、題と URL を metadata に入れる。その後に /api/activity/event へ、その日の活動としても残す (そちらが断られても、失敗にしない)。"
+  },
+  "log-browsing.show": {
+    "level": "read",
+    "about": "その日に見たページ、また開いたブックマーク、よく見たドメイン",
+    "route": "GET /api/worklog/browsing",
+    "at": "native/server/src/browsing/routes.cpp",
+    "input": { "date?": "text:10", "visit_limit?": "integer" },
+    "output": {
+      "date": "text",
+      "visits": [
+        {
+          "url": "text",
+          "title?": "text?",
+          "last_seen_at": "text",
+          "visit_count": "integer",
+          "is_bookmarked": "integer",
+          "bookmark_id?": "integer?",
+          "domain?": "text?",
+          "catalog?": { "site_name?": "text?", "kind?": "text?", "?": true }
+        }
+      ],
+      "revisits": [{ "id": "integer", "url": "text", "title": "text", "visit_count": "integer", "last_seen_at": "text" }],
+      "top_domains": [{ "domain": "text", "pages": "integer", "visits": "integer", "catalog_status?": "text?" }],
+      "total_pages": "integer",
+      "total_visits": "integer"
+    },
+    "errors": ["invalid date"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。ページは 2000 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "log-digs.list": {
+    "level": "read",
+    "about": "その日の調べもの",
+    "route": "GET /api/diary/{date}/digs",
+    "at": "native/server/src/diary/routes.cpp",
+    "input": { "date?": "text:10", "limit?": "integer", "offset?": "integer" },
+    "output": {
+      "items": [{ "id": "integer", "query": "text", "status": "=pending|done|error", "created_at": "text", "summary?": "text?", "source_count": "integer" }],
+      "total": "integer"
+    },
+    "errors": ["invalid date"],
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "log-sampling.show": {
+    "level": "read",
+    "about": "アプリと Steam の記録を取っているか",
+    "route": "GET /api/activity/settings",
+    "at": "native/server/src/activity/app_routes.cpp",
+    "input": {},
+    "output": { "app_sampling": "flag", "steam_enabled": "flag", "app_sample_sec": "number", "steam_interval_min": "number", "steam_api_key_set": "flag" },
+    "note": "鍵の値は返らない。Steam の ID も返るが、画面では使わない。"
+  },
+  "log-games.list": {
+    "level": "read",
+    "about": "その日に遊んだゲーム",
+    "route": "GET /api/activity/games",
+    "at": "native/server/src/activity/app_routes.cpp",
+    "input": { "date?": "text:10" },
+    "output": { "date": "text", "items": [{ "source": "=steam|app", "title": "text", "occurred_at": "text", "duration_min?": "number", "detail": "text" }] },
+    "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。口は date が無いと UTC の今日を使い、日本では朝 9 時まで前の日になるので、必ず入れて渡す。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。"
+  },
+  "log-steam.list": {
+    "level": "read",
+    "about": "Steam で最近遊んだゲーム",
+    "route": "GET /api/activity/steam/recent",
+    "at": "native/server/src/steam/routes.cpp",
+    "input": {},
+    "output": {
+      "items": [{ "appid": "integer", "name": "text", "playtime_2weeks_min?": "integer?", "playtime_forever_min?": "integer?", "sampled_at": "text" }]
+    },
+    "note": "この 2 週間に長く遊んだ順に、50 件まで。"
+  },
+  "log-steam.sample": {
+    "level": "write",
+    "about": "Steam から、遊んだ時間をいま取る",
+    "route": "POST /api/activity/steam/sample-now",
+    "at": "native/server/src/steam/routes.cpp",
+    "input": {},
+    "output": { "source": "=api|vdf|none", "count": "integer", "error?": "text", "apiError?": "text" },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"],
+    "note": "取れなかった時も 200 で、error に理由が入る。"
+  },
+  "log-steam.resolve": {
+    "level": "write",
+    "about": "名前の分からないゲームを、Steam のストアで調べる",
+    "route": "POST /api/activity/steam/resolve-now",
+    "at": "native/server/src/steam/routes.cpp",
+    "input": {},
+    "output": { "resolved": "integer", "notFound": "integer", "errors": "integer" },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"]
+  }
+}

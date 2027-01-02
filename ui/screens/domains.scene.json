@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "domains",
+  "title": "サイトの辞書",
+  "about": "よく見るサイトが何のサイトかを覚えておきます。",
+  "needs": [{ "part": "domain-list", "why": "見ているサイトが何の物かを確かめるためです。" }],
+  "body": [
+    { "type": "link", "label": "データベースへ戻る", "go": "hub-database" },
+    { "type": "part", "part": "domain-add" },
+    { "type": "part", "part": "domain-list", "on": { "open": { "go": "domain", "with": { "domain": "{$event.domain}" } } } }
+  ]
+}

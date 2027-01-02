@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "dict-links",
+  "title": "単語とつながっている記録",
+  "props": { "id": { "type": "text" } },
+  "emits": { "bookmark": ["id"] },
+  "reads": { "links": { "op": "dict-links.list", "input": { "id": "{$props.id|num}" } } },
+  "words": { "kind": { "cloud": "ワードクラウド", "dig": "ディグ", "bookmark": "ブックマーク" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.links.items",
+      "key": "source_id",
+      "empty": "つながっている記録はありません。",
+      "title": "{label|or:もうない記録です}",
+      "badges": [{ "value": "{source_kind|words:kind}" }],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "link",
+              "label": "開く",
+              "emit": { "event": "bookmark", "with": { "id": "{source_id}" } },
+              "when": { "path": "source_kind", "is": "bookmark" }
+            },
+            { "type": "link", "label": "開く", "screen": "/ui/dig?open={source_id}", "when": { "path": "source_kind", "is": "dig" } },
+            { "type": "link", "label": "開く", "screen": "/ui/dig?cloud={source_id}", "when": { "path": "source_kind", "is": "cloud" } },
+            { "type": "link", "label": "元のページ", "to": "{url}", "when": { "path": "url", "empty": false } },
+            {
+              "type": "action",
+              "label": "つながりを外す",
+              "op": "dict-links.remove",
+              "input": { "id": "{$props.id|num}", "source_kind": "{source_kind}", "source_id": "{source_id}" },
+              "confirm": "「{label??source_id}」とのつながりを外します。記録は残ります。",
+              "done": "外しました。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "log-errors",
+ "title": "エラー",
+ "about": "サーバが断った要求と、失敗した要求です。",
+ "address": "#log-errors",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"log-errors","why":"動かない時に、何が失敗したかを見つけるためです。"}],
+ "parts": ["log-errors"],
+ "reads": [
+  {
+   "op": "log-errors.list",
+   "level": "read",
+   "about": "サーバが断った要求と、失敗した要求",
+   "route": "GET /api/error-log",
+   "input": {},
+   "output": {
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].method": {"type":"string","text":"文字","required":true},
+    "items[].occurred_at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "items[].path": {"type":"string","text":"文字","required":true},
+    "items[].status": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["記録された失敗はありません。"],
+   "errors": {"local_only":"Memoria を動かしている PC からだけ使えます。"},
+   "note": "新しい 200 件まで。Memoria を動かしている PC からだけ読める。",
+   "parts": ["log-errors"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-worklog"]
+}

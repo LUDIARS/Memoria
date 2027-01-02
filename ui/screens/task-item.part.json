@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-item",
+  "title": "タスク 1 件の中身",
+  "about": "一覧の中に置く。読む物は持たない。",
+  "props": { "task": { "type": "object" } },
+  "emits": { "open": ["id", "status"] },
+  "body": [
+    { "type": "text", "value": "{$props.task.details|truncate:300}", "when": { "path": "$props.task.details", "empty": false } },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "text",
+          "value": [
+            { "when": { "path": "$props.task.due_at", "has": ":" }, "value": "期日: {$props.task.due_at|datetime}" },
+            { "when": { "path": "$props.task.due_at", "empty": false }, "value": "期日: {$props.task.due_at|date}" },
+            "期日: 決めていません"
+          ],
+          "tone": "soft"
+        },
+        { "type": "text", "value": "カテゴリ: {$props.task.category}", "tone": "soft", "when": { "path": "$props.task.category", "empty": false } },
+        { "type": "text", "value": "AI が足した物", "tone": "soft", "when": { "path": "$props.task.creator_type", "is": "ai" } }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "action",
+          "label": "済みにする",
+          "op": "tasks.edit",
+          "input": { "id": "{$props.task.id}", "status": "done" },
+          "look": "main",
+          "done": "済みにしました。",
+          "when": { "path": "$props.task.status", "not": "done" }
+        },
+        { "type": "link", "label": "開いて直す", "emit": { "event": "open", "with": { "id": "{$props.task.id}", "status": "{$props.task.status}" } } }
+      ]
+    }
+  ]
+}

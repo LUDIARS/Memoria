@@ -1,0 +1,35 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "apps",
+ "title": "アプリの辞書",
+ "about": "使ったアプリが何の物かを覚えておきます。",
+ "address": "#apps",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"app-list","why":"仕事の時間やゲームの時間を、正しく数えるためです。"}],
+ "parts": ["app-list"],
+ "reads": [
+  {
+   "op": "apps.list",
+   "level": "read",
+   "about": "使ったアプリと、その分類",
+   "route": "GET /api/activity/applications",
+   "input": {},
+   "output": {
+    "items[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].kind": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].process_name": {"type":"string","text":"文字","required":true},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].user_edited": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["当てはまるアプリはありません。設定で「PC アプリ使用統計」を入れると、使ったアプリがここに並びます。"],
+   "errors": {},
+   "note": "1000 件まで。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["app-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#app-detail","#hub-database"]
+}

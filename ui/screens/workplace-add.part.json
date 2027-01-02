@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "workplace-add",
+  "title": "作業場所を足す所",
+  "emits": { "saved": [] },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "name", "label": "名前", "input": "text", "required": true },
+        { "name": "address", "label": "住所", "input": "text", "blank": null },
+        { "name": "latitude", "label": "緯度", "input": "number", "blank": null },
+        { "name": "longitude", "label": "経度", "input": "number", "blank": null },
+        { "name": "url", "label": "URL", "input": "text", "blank": null },
+        { "name": "tags", "label": "タグ", "input": "text", "hint": "カンマで区切ります。例: wifi、電源、静か", "blank": null },
+        {
+          "name": "wifi_ssids",
+          "label": "WiFi の名前",
+          "input": "text",
+          "hint": "カンマで区切ります。PC がこの WiFi につながっていると、位置が分からなくても、ここにいると分かります。",
+          "blank": null
+        },
+        { "name": "is_home", "label": "自宅", "input": "checkbox", "hint": "自宅は 1 つだけです。ほかの自宅は外れます。PC が有線の時は、ここにいるとみなします。", "blank": false },
+        { "name": "radius_m", "label": "同じ場所とみなす半径 (m)", "input": "number", "hint": "空なら、設定の値を使います。例: 自宅 30、駅前の広場 200、大学 500", "blank": null },
+        { "name": "description", "label": "メモ", "input": "textarea", "hint": "営業時間、電源、席の数など", "blank": null }
+      ],
+      "submit": { "label": "足す", "op": "workplaces.add", "look": "main", "done": "足しました。", "emit": { "event": "saved" } }
+    },
+    { "type": "text", "value": "地図で選ぶか、いまいる所を入れる時は、今の画面を使ってください。", "tone": "soft" },
+    { "type": "link", "label": "今の画面で足す", "screen": "/ui/database/workplace?open=here" }
+  ]
+}

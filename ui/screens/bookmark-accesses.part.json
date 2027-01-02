@@ -1,0 +1,17 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-accesses",
+  "title": "開いた日時の一覧",
+  "props": { "id": { "type": "text" } },
+  "reads": { "seen": { "op": "bookmark-accesses.list", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    {
+      "type": "table",
+      "from": "$reads.seen.items",
+      "key": "id",
+      "empty": "まだ開いていません。",
+      "columns": [{ "label": "開いた日時", "value": "{accessed_at|datetime}" }]
+    }
+  ]
+}

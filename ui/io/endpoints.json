@@ -1,0 +1,55 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "endpoints",
+ "title": "知っている宛先",
+ "about": "PC の通信の相手を見分けるための一覧です。",
+ "address": "#endpoints",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"endpoint-list","why":"自分で「知っている」とした宛先を見直すためです。"}],
+ "parts": ["endpoint-known","endpoint-list"],
+ "reads": [
+  {
+   "op": "endpoints.list",
+   "level": "read",
+   "about": "自分で登録した通信の宛先",
+   "route": "GET /api/packet-monitor/registered",
+   "input": {},
+   "output": {"items[].added_at":{"type":"string","text":"ISO 8601 の時刻","required":true},"items[].key":{"type":"string","text":"文字","required":true},"items[].note":{"type":"string","text":"文字","required":true}},
+   "empty": ["まだ登録した宛先はありません。通信の記録の画面で登録すると、ここに並びます。"],
+   "errors": {},
+   "parts": ["endpoint-list"]
+  },
+  {
+   "op": "endpoints.known",
+   "level": "read",
+   "about": "はじめから入っている、通信の宛先の辞書",
+   "route": "GET /api/packet-monitor/well-known",
+   "input": {},
+   "output": {
+    "items[].match": {"type":"object","text":"組","required":true},
+    "items[].match.type": {"type":"string","enum":["host_suffix","ip_cidr"],"text":"`host_suffix` `ip_cidr`","required":true},
+    "items[].match.value": {"type":"string","text":"文字","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["当てはまる物はありません。"],
+   "errors": {},
+   "parts": ["endpoint-known"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "endpoints.remove",
+   "level": "human",
+   "about": "登録した宛先を消す",
+   "route": "DELETE /api/packet-monitor/registered/{key}",
+   "input": {"key":{"type":"string","required":true,"from":["{key}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {},
+   "parts": ["endpoint-list"]
+  }
+ ],
+ "links": ["#hub-database","/ui/userapps/packets"]
+}

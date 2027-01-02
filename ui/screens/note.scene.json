@@ -1,0 +1,10 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "note",
+  "title": "記事",
+  "about": "記事 1 つを読みます。",
+  "needs": [{ "part": "note-body", "why": "記事の本文を読むためです。" }],
+  "state": { "id": "" },
+  "body": [{ "type": "link", "label": "ノートへ戻る", "go": "notes" }, { "type": "part", "part": "note-body", "with": { "id": "{$state.id}" } }]
+}

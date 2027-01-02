@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-research",
+  "title": "調べた答えの一覧",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": { "log": { "op": "log-research.list", "input": { "date": "{$props.date}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "id",
+      "empty": "この日に調べた事の控えはありません。",
+      "title": "{title|or:題なし}",
+      "lines": ["{received_at|time}", "{content|truncate:200}"],
+      "body": [
+        { "type": "fold", "title": "全文", "body": [{ "type": "text", "value": "{content}" }] },
+        { "type": "link", "label": "会話を開く", "to": "{url}", "when": { "path": "url", "empty": false } }
+      ]
+    }
+  ]
+}

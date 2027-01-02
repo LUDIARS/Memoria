@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-recent",
+  "title": "新しく届いた位置",
+  "reads": { "recent": { "op": "tracks.recent", "input": { "limit": 50 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.recent.points",
+      "key": "id",
+      "empty": "まだ記録がありません。",
+      "title": "{place_name??place_address|or:場所を調べています}",
+      "lines": [
+        "{recorded_at|datetime}、{device_id|or:端末は不明}",
+        { "value": "{place_address}", "when": { "path": "place_name", "empty": false } },
+        { "value": "ずれ {accuracy_m} m まで", "when": { "path": "accuracy_m", "empty": false } },
+        { "value": "時速 {velocity_kmh} km", "when": { "path": "velocity_kmh", "empty": false } }
+      ],
+      "body": [{ "type": "link", "label": "地図で見る", "to": "https://www.google.com/maps/search/?api=1&query={lat},{lon}" }]
+    }
+  ]
+}

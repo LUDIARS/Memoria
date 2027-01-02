@@ -1,0 +1,107 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "log-games",
+ "title": "ゲーム",
+ "about": "その日に遊んだゲームと、Steam の控えです。",
+ "address": "#log-games",
+ "menu": false,
+ "own": false,
+ "state": {"date":""},
+ "needs": [{"part":"log-games","why":"どれだけ遊んだかを見るためです。"}],
+ "parts": ["log-day-pick","log-games","log-steam"],
+ "reads": [
+  {
+   "op": "log-days.show",
+   "level": "read",
+   "about": "ログで見る日の前後と、選べる日",
+   "route": "GET /api/worklog/days",
+   "planned": {"route":"GET /api/worklog/days","why":"今は C++ の画面 (ui/parts.cpp の day_bar) が、前の日、次の日、今日を計算している。宣言では日付を計算できない。"},
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "days": {"type":"array","text":"並び","required":true},
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].label": {"type":"string","text":"文字","required":true},
+    "label": {"type":"string","text":"文字","required":true},
+    "next": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "previous": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"invalid date":"日付が正しくありません。"},
+   "note": "label は「2026/1/5 (月)」。days は、見ている日から前へ 30 日と、今日までの 7 日。next は、今日を見ている時は空。",
+   "parts": ["log-day-pick"]
+  },
+  {
+   "op": "log-sampling.show",
+   "level": "read",
+   "about": "アプリと Steam の記録を取っているか",
+   "route": "GET /api/activity/settings",
+   "input": {},
+   "output": {"app_sampling":{"type":"boolean","text":"真偽","required":true},"steam_api_key_set":{"type":"boolean","text":"真偽","required":true},"steam_enabled":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "鍵の値は返らない。Steam の ID も返るが、画面では使わない。",
+   "parts": ["log-games","log-steam"]
+  },
+  {
+   "op": "log-games.list",
+   "level": "read",
+   "about": "その日に遊んだゲーム",
+   "route": "GET /api/activity/games",
+   "input": {"date":{"type":"string","maxLength":10,"required":false,"from":["{$props.date}"]}},
+   "output": {
+    "items[].detail": {"type":"string","text":"文字","required":true},
+    "items[].duration_min": {"type":"number","text":"数","required":false},
+    "items[].occurred_at": {"type":"string","text":"文字","required":true},
+    "items[].source": {"type":"string","enum":["steam","app"],"text":"`steam` `app`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この日のゲームの記録はありません。"],
+   "errors": {},
+   "note": "date を省いた時は、画面の口が Memoria を動かしている PC の今日を入れる。口は date が無いと UTC の今日を使い、日本では朝 9 時まで前の日になるので、必ず入れて渡す。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["log-games"]
+  },
+  {
+   "op": "log-steam.list",
+   "level": "read",
+   "about": "Steam で最近遊んだゲーム",
+   "route": "GET /api/activity/steam/recent",
+   "input": {},
+   "output": {
+    "items[].appid": {"type":"integer","text":"整数","required":true},
+    "items[].name": {"type":"string","text":"文字","required":true},
+    "items[].playtime_2weeks_min": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "items[].playtime_forever_min": {"type":["integer","null"],"text":"整数 (空あり)","required":false}
+   },
+   "empty": ["まだ記録がありません。「いま取る」を押すと、すぐに取ります。"],
+   "errors": {},
+   "note": "この 2 週間に長く遊んだ順に、50 件まで。",
+   "parts": ["log-steam"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "log-steam.sample",
+   "level": "write",
+   "about": "Steam から、遊んだ時間をいま取る",
+   "route": "POST /api/activity/steam/sample-now",
+   "input": {},
+   "confirm": false,
+   "output": {"count":{"type":"integer","text":"整数","required":true},"error":{"type":"string","text":"文字","required":false}},
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "note": "取れなかった時も 200 で、error に理由が入る。",
+   "parts": ["log-steam"]
+  },
+  {
+   "op": "log-steam.resolve",
+   "level": "write",
+   "about": "名前の分からないゲームを、Steam のストアで調べる",
+   "route": "POST /api/activity/steam/resolve-now",
+   "input": {},
+   "confirm": false,
+   "output": {"errors":{"type":"integer","text":"整数","required":true},"notFound":{"type":"integer","text":"整数","required":true},"resolved":{"type":"integer","text":"整数","required":true}},
+   "errors": {"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください":"時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。"},
+   "parts": ["log-steam"]
+  }
+ ],
+ "links": ["#hub-worklog","#log-games","/ui/settings/ai"]
+}

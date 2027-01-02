@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "trend-commits",
+  "title": "GitHub のコミット",
+  "props": { "days": { "type": "text", "default": "7" } },
+  "reads": { "t": { "op": "trend-commits.show", "input": { "days": "{$props.days|num}" } } },
+  "body": [
+    { "type": "text", "value": "GitHub を設定していないので、出していません。", "tone": "soft", "when": { "path": "$reads.t.enabled", "is": false } },
+    { "type": "text", "value": "読めませんでした: {$reads.t.error}", "tone": "bad", "when": { "path": "$reads.t.error", "empty": false } },
+    {
+      "type": "section",
+      "body": [
+        { "type": "stat", "label": "コミット", "value": "{$reads.t.total|number} 件" },
+        { "type": "custom", "draw": "trend-lines", "with": { "items": "{$reads.t.series}", "lines": [{ "key": "count", "label": "コミット" }] } },
+        {
+          "type": "table",
+          "from": "$reads.t.repos",
+          "key": "repo",
+          "empty": "コミットはありません。",
+          "columns": [{ "label": "リポジトリ", "value": "{repo}" }, { "label": "件数", "value": "{count|number}" }]
+        }
+      ],
+      "when": [{ "path": "$reads.t.enabled", "is": true }, { "path": "$reads.t.error", "empty": true }]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "tracks",
+  "title": "軌跡",
+  "about": "1 日の動きを、地図 1 枚で見ます。",
+  "needs": [{ "part": "track-map", "why": "どこへ行き、どれだけ歩いたかを見るためです。" }],
+  "state": { "date": "" },
+  "body": [
+    { "type": "link", "label": "ログへ戻る", "go": "hub-worklog", "with": { "date": "{$state.date}" } },
+    {
+      "type": "part",
+      "part": "log-day-pick",
+      "with": { "date": "{$state.date}" },
+      "on": { "pick": { "go": "tracks", "with": { "date": "{$event.date}" } } }
+    },
+    { "type": "part", "part": "track-map", "with": { "date": "{$state.date}" } },
+    { "type": "section", "title": "作業場所にいた時間", "body": [{ "type": "part", "part": "track-stays", "with": { "date": "{$state.date}" } }] },
+    { "type": "fold", "title": "新しく届いた位置", "body": [{ "type": "part", "part": "track-recent" }] },
+    {
+      "type": "fold",
+      "title": "記録のある日",
+      "body": [{ "type": "part", "part": "track-days", "on": { "pick": { "go": "tracks", "with": { "date": "{$event.date}" } } } }]
+    },
+    { "type": "link", "label": "位置の受け取り方", "go": "track-settings" }
+  ]
+}

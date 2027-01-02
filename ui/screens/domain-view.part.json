@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "domain-view",
+  "title": "サイト 1 つの様子",
+  "props": { "domain": { "type": "text" } },
+  "reads": { "found": { "op": "domains.list", "input": { "q": "{$props.domain}" } } },
+  "words": { "status": { "pending": "分類中", "done": "済み", "error": "分類に失敗" }, "tone": { "pending": "accent", "done": "plain", "error": "bad" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.items",
+      "key": "domain",
+      "where": { "path": "domain", "is": "{$props.domain}" },
+      "empty": "開いた回数の一覧に、このサイトはありません。",
+      "title": "{site_name??domain}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:tone}" }, { "value": "自分で編集した", "when": { "path": "user_edited", "is": 1 } }],
+      "lines": ["{domain}", { "value": "失敗の理由: {error}", "when": { "path": "error", "empty": false } }],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "stat", "label": "今日", "value": "{visits_today} 回" },
+            { "type": "stat", "label": "この 7 日", "value": "{visits_week} 回" },
+            { "type": "stat", "label": "全部", "value": "{visits_total} 回" }
+          ]
+        },
+        { "type": "link", "label": "サイトを開く", "to": "https://{domain}/" }
+      ]
+    }
+  ]
+}

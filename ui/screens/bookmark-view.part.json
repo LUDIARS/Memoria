@@ -1,0 +1,50 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-view",
+  "title": "保存したページ 1 つの中身",
+  "props": { "id": { "type": "text" } },
+  "reads": { "page": { "op": "bookmarks.show", "input": { "id": "{$props.id|num}" } } },
+  "words": { "status": { "pending": "要約中", "done": "済み", "error": "要約に失敗" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "{$reads.page.title}", "to": "{$reads.page.url}" },
+        {
+          "type": "link",
+          "label": "保存した時のページを見る",
+          "screen": "/api/bookmarks/{$props.id}/html",
+          "when": { "path": "$reads.page.html_path", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "URL", "value": "{$reads.page.url}" },
+        { "label": "状態", "value": "{$reads.page.status|words:status}" },
+        { "label": "失敗の理由", "value": "{$reads.page.error}", "when": { "path": "$reads.page.error", "empty": false } },
+        { "label": "追加", "value": "{$reads.page.created_at|datetime}" },
+        { "label": "最後に開いた日時", "value": "{$reads.page.last_accessed_at|datetime|or:まだ}" },
+        { "label": "開いた回数", "value": "{$reads.page.access_count} 回" }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "要約",
+      "body": [
+        { "type": "text", "value": "{$reads.page.summary|or:要約はまだありません。}" },
+        {
+          "type": "action",
+          "label": "要約を作り直す",
+          "op": "bookmarks.summarize",
+          "input": { "id": "{$reads.page.id}" },
+          "done": "AI に頼みました。できるまで、少し掛かります。",
+          "when": { "path": "$reads.page.status", "not": "pending" }
+        },
+        { "type": "text", "value": "AI が要約を作っています。", "tone": "soft", "when": { "path": "$reads.page.status", "is": "pending" } }
+      ]
+    }
+  ]
+}

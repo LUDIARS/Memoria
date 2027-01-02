@@ -1,0 +1,34 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-map",
+  "title": "1 日の軌跡の地図",
+  "about": "track-map は、点を歩き、乗り物、止まっている、に色分けし、線でつなぎ、歩いた距離と時間を下に書く。点が無ければ東京駅を真ん中にする。",
+  "props": { "date": { "type": "text", "default": "" } },
+  "reads": {
+    "rules": { "op": "track-rules.show" },
+    "drawing": { "op": "track-drawing.show" },
+    "day": { "op": "tracks.show-day", "input": { "date": "{$props.date}" } }
+  },
+  "body": [
+    { "type": "text", "value": "軌跡を見せない設定です。", "tone": "soft", "when": { "path": "$reads.rules.settings.tracks_visible", "is": false } },
+    {
+      "type": "link",
+      "label": "プライバシーの設定を開く",
+      "screen": "/ui/settings/privacy",
+      "when": { "path": "$reads.rules.settings.tracks_visible", "is": false }
+    },
+    {
+      "type": "section",
+      "body": [
+        { "type": "stat", "label": "届いた位置", "value": "{$reads.day.points|count} 点" },
+        {
+          "type": "custom",
+          "draw": "track-map",
+          "with": { "points": "{$reads.day.points}", "decimate": "{$reads.drawing.decimate_meters}", "line": "{$reads.drawing.show_polyline}" }
+        }
+      ],
+      "when": { "path": "$reads.rules.settings.tracks_visible", "is": true }
+    }
+  ]
+}

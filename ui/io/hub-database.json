@@ -1,0 +1,15 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "hub-database",
+ "title": "データベース",
+ "about": "集めた知識と、覚えておく物の入口です。",
+ "address": "#hub-database",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [],
+ "parts": [],
+ "reads": [],
+ "acts": [],
+ "links": ["#apps","#bookmarks","#clever-search","#dictionary","#domains","#endpoints","#notes","#projects","#trends","#weather","#workplaces"]
+}

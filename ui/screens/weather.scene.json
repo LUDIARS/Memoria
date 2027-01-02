@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "weather",
+  "title": "天気",
+  "about": "今日の天気と、行く先の雨を確かめます。",
+  "needs": [{ "part": "weather-today", "why": "出かける前に、天気を見るためです。" }, { "part": "weather-rain", "why": "傘が要るかを、行く所ごとに決めるためです。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "データベースへ戻る", "go": "hub-database" }, { "type": "link", "label": "場所と予報サイト", "go": "weather-settings" }]
+    },
+    { "type": "part", "part": "weather-today" },
+    { "type": "section", "title": "これからの天気", "body": [{ "type": "part", "part": "weather-hours" }] },
+    { "type": "section", "title": "雨の確かめ", "body": [{ "type": "part", "part": "weather-rain" }] },
+    { "type": "fold", "title": "予報サイトの突き合わせ", "body": [{ "type": "part", "part": "weather-compare" }] },
+    { "type": "section", "title": "判断の確かめ", "body": [{ "type": "part", "part": "weather-decisions" }] }
+  ]
+}

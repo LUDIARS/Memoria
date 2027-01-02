@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "weather-settings",
+  "title": "天気の設定",
+  "about": "いつも見る場所と、使う予報サイトです。",
+  "needs": [{ "part": "weather-place", "why": "いつも住んでいる所の天気を見るためです。" }],
+  "body": [
+    { "type": "link", "label": "天気へ戻る", "go": "weather" },
+    { "type": "section", "title": "場所", "body": [{ "type": "part", "part": "weather-place" }] },
+    { "type": "section", "title": "予報サイト", "body": [{ "type": "part", "part": "weather-sources" }] }
+  ]
+}

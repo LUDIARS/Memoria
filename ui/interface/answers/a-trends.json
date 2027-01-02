@@ -1,0 +1,106 @@
+{
+  "trend-timeline.list": {
+    "level": "read",
+    "about": "日ごとの、保存した数と開いた数",
+    "route": "GET /api/trends/timeline",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "date": "text", "saves": "integer", "accesses": "integer" }] }
+  },
+  "trend-work.list": {
+    "level": "read",
+    "about": "日記から推定した、日ごとの作業時間 (分)",
+    "route": "GET /api/trends/work-hours",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "date": "text", "minutes?": "number?" }] },
+    "note": "日記の無い日は minutes が空。"
+  },
+  "trend-walks.list": {
+    "level": "read",
+    "about": "GPS から見た、日ごとの歩きと外出",
+    "route": "GET /api/trends/gps-walking",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": {
+      "items": [
+        {
+          "date": "text",
+          "distance_km": "number",
+          "walking_distance_km": "number",
+          "walking_minutes": "number",
+          "away_minutes": "number",
+          "away_moving_minutes": "number",
+          "away_unknown_minutes": "number",
+          "away_places": [{ "name": "text", "minutes": "number" }]
+        }
+      ]
+    }
+  },
+  "trend-categories.list": {
+    "level": "read",
+    "about": "カテゴリごとの保存数",
+    "route": "GET /api/trends/categories",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "category": "text", "count": "integer" }] }
+  },
+  "trend-changes.list": {
+    "level": "read",
+    "about": "直近の期間と、その前の期間の、カテゴリごとの保存数",
+    "route": "GET /api/trends/category-diff",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "category": "text", "current": "integer", "previous": "integer", "delta": "integer" }] }
+  },
+  "trend-keywords.list": {
+    "level": "read",
+    "about": "よく見ている言葉",
+    "route": "GET /api/trends/keywords",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "word": "text", "count": "integer" }] },
+    "note": "画面の口が「今後出さない語」(user_stopwords) を除いて渡す。今は C++ の画面 (ui/trends/saved_view.cpp) が除いている。"
+  },
+  "trend-domains.list": {
+    "level": "read",
+    "about": "よく開く、保存済みのドメイン",
+    "route": "GET /api/trends/domains",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "domain": "text", "hits": "integer" }] }
+  },
+  "trend-visits.list": {
+    "level": "read",
+    "about": "よく訪れるサイト。保存していない物も含む",
+    "route": "GET /api/trends/visit-domains",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": { "items": [{ "domain": "text", "visits": "integer", "urls": "integer", "last_seen_at": "text" }] }
+  },
+  "trend-commits.show": {
+    "level": "read",
+    "about": "期間の中の GitHub のコミット",
+    "route": "GET /api/trends/github",
+    "at": "native/server/src/trends/routes.cpp",
+    "input": { "days?": "integer" },
+    "output": {
+      "enabled": "flag",
+      "error?": "text",
+      "total?": "integer",
+      "repos?": [{ "repo": "text", "count": "integer" }],
+      "series?": [{ "date": "text", "count": "integer" }]
+    },
+    "errors": ["時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"],
+    "note": "GitHub の設定が無い時は enabled が false で、ほかの欄は無い。読むたびに GitHub へ聞くので、画面の口が答えをしばらく取っておく。"
+  },
+  "trend-weight.show": {
+    "level": "read",
+    "about": "カロリーの計算に使う体重",
+    "route": "GET /api/llm/config",
+    "at": "native/server/src/llm/routes.cpp",
+    "input": {},
+    "output": { "config": { "user_profile": { "weight_kg?": "number?" } } },
+    "note": "答えには LLM の設定も入る。画面の口は体重だけを渡す。"
+  }
+}

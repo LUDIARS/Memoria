@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "throughput",
+  "title": "開発量",
+  "about": "日ごとのマージ、コミット、足した行数です。",
+  "needs": [{ "part": "log-throughput", "why": "作る速さの移り変わりを見るためです。" }],
+  "body": [{ "type": "link", "label": "ログへ戻る", "go": "hub-worklog" }, { "type": "part", "part": "log-throughput" }]
+}

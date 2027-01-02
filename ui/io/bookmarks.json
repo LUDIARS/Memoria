@@ -1,0 +1,80 @@
+{
+ "format": "memoria-ui-io/1",
+ "scene": "bookmarks",
+ "title": "ブックマーク",
+ "about": "保存したページを探して開きます。",
+ "address": "#bookmarks",
+ "menu": false,
+ "own": false,
+ "state": {"category":"","q":"","sort":"created_desc","offset":""},
+ "needs": [{"part":"bookmark-list","why":"前に読んだページを、言葉やカテゴリで見つけるためです。"}],
+ "parts": ["bookmark-add","bookmark-help","bookmark-list"],
+ "reads": [
+  {
+   "op": "bookmarks.list",
+   "level": "read",
+   "about": "保存したページの一覧",
+   "route": "GET /api/bookmarks",
+   "input": {
+    "category": {"type":"string","required":false,"from":["{$state.category}"]},
+    "q": {"type":"string","required":false,"from":["{$state.q}"]},
+    "sort": {"type":"string","enum":["created_desc","created_asc","accessed_desc","accessed_asc","title_asc"],"required":false,"from":["{$state.sort}"]},
+    "limit": {"type":"integer","required":false,"from":["100"]},
+    "offset": {"type":"integer","required":false,"from":["{$state.offset|num}"]}
+   },
+   "output": {
+    "items[].access_count": {"type":"integer","text":"整数","required":true},
+    "items[].categories": {"type":"array","text":"文字の並び","required":true},
+    "items[].created_at": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"integer","text":"整数","required":true},
+    "items[].last_accessed_at": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].status": {"type":"string","enum":["pending","done","error"],"text":"`pending` `done` `error`","required":true},
+    "items[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].url": {"type":"string","text":"文字","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["当てはまるブックマークはありません。"],
+   "errors": {
+    "limit must be a number": "件数の選び方が正しくありません。",
+    "limit must be a non-negative integer": "件数の選び方が正しくありません。",
+    "offset must be a number": "何件目からの選び方が正しくありません。",
+    "offset must be a non-negative integer": "何件目からの選び方が正しくありません。"
+   },
+   "note": "1 度に 200 件まで。題名、URL、要約、メモから探す。created_desc は口の知らない語だが、知らない語は追加日の新しい順になる。時刻は UTC の「YYYY-MM-DD HH:MM:SS」で、時間帯の印が無い。画面の口が ISO 8601 (末尾 Z) に直して渡す。",
+   "parts": ["bookmark-list"]
+  },
+  {
+   "op": "bookmark-categories.list",
+   "level": "read",
+   "about": "カテゴリと、付いているブックマークの数",
+   "route": "GET /api/categories",
+   "input": {},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].category":{"type":"string","text":"文字","required":true},"items[].count":{"type":"integer","text":"整数","required":true}},
+   "empty": [],
+   "errors": {},
+   "parts": ["bookmark-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "bookmarks.add-url",
+   "level": "write",
+   "about": "URL の先を取りに行って保存する",
+   "route": "POST /api/bookmarks/from-url",
+   "input": {"url":{"type":"string","required":true,"from":["入力欄「保存するページの URL」"]}},
+   "confirm": false,
+   "output": {"duplicate":{"type":"boolean","text":"真偽","required":false}},
+   "errors": {
+    "url (http/https) required": "http:// か https:// から始まる URL を入れてください。",
+    "stopping": "Memoria を終わらせている所です。動き出してから、もう一度試してください。",
+    "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください": "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください。",
+    "bookmark authorization required": "この操作は、Memoria を動かしている PC の画面か、鍵を持つ拡張からだけ行えます。",
+    "application/json required": "送った中身の形が正しくありません。"
+   },
+   "note": "もう保存してあれば duplicate が付く。取りに行けない時の語は「fetch / save failed: 理由」で、理由が入るので言い換え表に書けない。",
+   "parts": ["bookmark-add"]
+  }
+ ],
+ "links": ["#bookmark","#bookmarks","#hub-database","/ui/database/bookmarks"]
+}

@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "log-prompts",
+  "title": "AI への指示の一覧",
+  "props": {
+    "date": { "type": "text", "default": "" },
+    "kind": { "type": "text", "default": "claude_code_prompt" },
+    "offset": { "type": "text", "default": "" }
+  },
+  "emits": { "look": ["kind", "offset"] },
+  "reads": { "log": { "op": "log-events.list", "input": { "date": "{$props.date}", "kind": "{$state.kind}", "limit": 100, "offset": "{$state.offset|num}" } } },
+  "state": { "kind": "{$props.kind}", "offset": "{$props.offset}" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "kind",
+          "label": "AI",
+          "options": [
+            { "value": "claude_code_prompt", "label": "Claude Code" },
+            { "value": "codex_prompt", "label": "Codex" },
+            { "value": "gemini_prompt", "label": "Gemini" }
+          ],
+          "emit": { "event": "look", "with": { "kind": "{$state.kind}", "offset": "" } }
+        },
+        {
+          "type": "filter",
+          "state": "offset",
+          "label": "何件目から",
+          "as": "select",
+          "options": [
+            { "value": "100", "label": "101 件目から" },
+            { "value": "200", "label": "201 件目から" },
+            { "value": "300", "label": "301 件目から" },
+            { "value": "400", "label": "401 件目から" },
+            { "value": "500", "label": "501 件目から" },
+            { "value": "600", "label": "601 件目から" },
+            { "value": "700", "label": "701 件目から" },
+            { "value": "800", "label": "801 件目から" },
+            { "value": "900", "label": "901 件目から" }
+          ],
+          "all": "はじめから",
+          "emit": { "event": "look", "with": { "kind": "{$state.kind}", "offset": "{$state.offset}" } }
+        }
+      ]
+    },
+    { "type": "stat", "label": "指示", "value": "{$reads.log.total} 件" },
+    {
+      "type": "list",
+      "from": "$reads.log.items",
+      "key": "id",
+      "empty": "この日の指示はありません。その AI の側で、Memoria へ送る設定をしていないと、記録されません。",
+      "title": "{content|truncate:160|or:中身のない指示}",
+      "badges": [
+        { "value": "{source}", "when": { "path": "source", "empty": false } },
+        { "value": "{metadata.branch}", "tone": "soft", "when": { "path": "metadata.branch", "empty": false } }
+      ],
+      "lines": ["{occurred_at|time}", { "value": "{metadata.cwd}", "when": { "path": "metadata.cwd", "empty": false } }],
+      "body": [{ "type": "fold", "title": "全文", "body": [{ "type": "text", "value": "{content}" }] }]
+    }
+  ]
+}

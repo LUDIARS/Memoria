@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-add",
+  "title": "リポジトリを足す所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "url", "label": "GitHub の URL か「持ち主/名前」", "input": "text", "required": true }],
+      "submit": { "label": "足す", "op": "projects.add", "look": "main", "done": "足しました。" }
+    }
+  ]
+}

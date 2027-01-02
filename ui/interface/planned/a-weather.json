@@ -1,0 +1,16 @@
+{
+  "weather.coming-hours": {
+    "level": "read",
+    "about": "これから 12 時間の、時刻ごとの天気",
+    "route": "GET /api/weather/today/hours",
+    "why": "今の口は、時刻、気温、降水確率、天気の番号を、別々の長い並びで返す。1 時間ずつにまとめるのと番号を絵にするのは、C++ の画面 (ui/weather/today_view.cpp) がしている。",
+    "input": {},
+    "output": { "hours": [{ "time": "text", "icon": "text", "temperature?": "number?", "rain_chance?": "number?" }] },
+    "errors": [
+      "weather feature disabled",
+      "no location available — set ?lat= & lon=, weather.fixed_lat/lon, or enable GPS",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください"
+    ],
+    "note": "time は今日の天気と同じ書き方。いまの時間の分は、30 分を過ぎるまで入れる。"
+  }
+}

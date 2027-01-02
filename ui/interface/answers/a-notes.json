@@ -1,0 +1,62 @@
+{
+  "notes.place": {
+    "level": "read",
+    "about": "ノートの置き場所 (Tabula) と、手元か共有か",
+    "route": "GET /api/tabula",
+    "at": "native/server/src/tabula/reader_routes.cpp",
+    "input": {},
+    "output": { "url": "text", "mode": "=local|shared" },
+    "errors": [
+      "stopping",
+      "local_tabula_only",
+      "Invalid URL",
+      "Invalid Tabula endpoint",
+      "Invalid MEMORIA_TABULA_MODE",
+      "MEMORIA_TABULA_URL is required from the service catalog",
+      "TABULA_URL is required"
+    ],
+    "note": "mode が local の時、url は /tabula/ から始まる道。"
+  },
+  "notes.list": {
+    "level": "read",
+    "about": "共有ワークスペースの記事の一覧",
+    "route": "GET /api/tabula/pages",
+    "at": "native/server/src/tabula/reader_routes.cpp",
+    "input": { "q?": "text:200", "offset?": "integer" },
+    "output": { "items": [{ "id": "text", "title": "text", "ownerName?": "text?", "updatedAt?": "iso?" }], "nextOffset?": "integer?" },
+    "errors": [
+      "invalid offset",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください",
+      "stopping",
+      "local_tabula_only",
+      "Invalid URL",
+      "Invalid Tabula endpoint",
+      "Invalid MEMORIA_TABULA_MODE",
+      "MEMORIA_TABULA_URL is required from the service catalog",
+      "TABULA_URL is required",
+      "Tabula read token is required"
+    ],
+    "note": "答えは Tabula の物をそのまま渡す。形は Node 版の画面 (server/public/src/tabula-feed.ts) の型から取った。Tabula が断った時の語は「Tabula の取得に失敗しました (番号)」で、番号が入るので言い換え表に書けない。"
+  },
+  "notes.show": {
+    "level": "read",
+    "about": "記事 1 つの本文",
+    "route": "GET /api/tabula/pages/{id}",
+    "at": "native/server/src/tabula/reader_routes.cpp",
+    "input": { "id": "text:100" },
+    "output": { "title?": "text?", "document": { "html": "text" } },
+    "errors": [
+      "invalid id",
+      "時間の掛かる処理が重なっています。少し待ってから、もう一度試してください",
+      "stopping",
+      "local_tabula_only",
+      "Invalid URL",
+      "Invalid Tabula endpoint",
+      "Invalid MEMORIA_TABULA_MODE",
+      "MEMORIA_TABULA_URL is required from the service catalog",
+      "TABULA_URL is required",
+      "Tabula read token is required"
+    ],
+    "note": "本文は、ほかの人が書いた HTML。Tabula が断った時の語は「Tabula の取得に失敗しました (番号)」で、番号が入るので言い換え表に書けない。"
+  }
+}

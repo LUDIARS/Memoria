@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "track-days",
+  "title": "位置の記録がある日",
+  "emits": { "pick": ["date"] },
+  "reads": { "found": { "op": "track-days.list", "input": { "limit": 180 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.found.days",
+      "key": "day",
+      "empty": "まだ記録がありません。",
+      "title": "{day}",
+      "lines": ["{points|number} 点"],
+      "body": [{ "type": "link", "label": "この日を見る", "emit": { "event": "pick", "with": { "date": "{day}" } } }]
+    }
+  ]
+}

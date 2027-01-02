@@ -1,0 +1,144 @@
+{
+  "screens": [
+    {
+      "title": "タスク",
+      "route": "/ui/tasks/board",
+      "file": "native/server/src/ui/tasks/screens.cpp",
+      "scenes": ["tasks", "tasks-done", "task", "task-new"],
+      "note": "「未来のタスク」と「今日が期限」の 2 列は、いま見る物の一覧と、期日の順の全部に分けた。つまんで済みに落とす動きは無く、ボタンだけにした。「Actio にシェア」は、タスクがいつも Actio にあり、押しても何も起きないので無くした。"
+    },
+    {
+      "title": "ノート",
+      "route": "/ui/notes",
+      "file": "native/server/src/ui/notes/screens.cpp",
+      "scenes": ["notes", "note"],
+      "note": "手元の Tabula を使う時は、今の画面の編集の枠を開く。編集の画面は別の担当の物。使い方の案内は、手元の時だけの話なので Tabula に任せる。"
+    },
+    {
+      "title": "データベース: ブックマーク",
+      "route": "/ui/database/bookmarks",
+      "file": "native/server/src/ui/bookmarks/screens.cpp",
+      "scenes": ["hub-database", "bookmarks", "bookmark"],
+      "note": "JSON の書き出しと取り込みは、ファイルの受け渡しなので今の画面を開く。選んだ物だけの書き出しも同じ。"
+    },
+    {
+      "title": "データベース: 辞書",
+      "route": "/ui/database/dict",
+      "file": "native/server/src/ui/dictionary/screens.cpp",
+      "scenes": ["dictionary", "dictionary-entry"]
+    },
+    {
+      "title": "語の窓",
+      "route": "/ui/words",
+      "file": "native/server/src/ui/words/screens.cpp",
+      "scenes": ["word"],
+      "note": "ディグの画面に戻す引数 (dig) は無くした。調べる時は /ui/dig を開く。ワードクラウドとつないで足す時に、メモへ書いていた「via cloud: 名前」は付かない。"
+    },
+    { "title": "データベース: ドメイン", "route": "/ui/database/domain", "file": "native/server/src/ui/domains/screens.cpp", "scenes": ["domains", "domain"] },
+    {
+      "title": "データベース: 作業場所",
+      "route": "/ui/database/workplace",
+      "file": "native/server/src/ui/workplace/screens.cpp",
+      "scenes": ["workplaces", "workplace", "workplace-new"],
+      "note": "地図で選ぶ、現在地の住所を入れる、いまの WiFi の名前を欄に足す、の 3 つは、欄に値を入れる動きが宣言に無いので、今の画面へのリンクにした。いまの WiFi の名前は、見せるだけにした。"
+    },
+    { "title": "データベース: アプリ", "route": "/ui/database/apps", "file": "native/server/src/ui/apps/screens.cpp", "scenes": ["apps", "app-detail"] },
+    { "title": "データベース: 既知エンドポイント", "route": "/ui/database/endpoints", "file": "native/server/src/ui/endpoints/screens.cpp", "scenes": ["endpoints"] },
+    {
+      "title": "データベース: 天気",
+      "route": "/ui/database/weather",
+      "file": "native/server/src/ui/weather/screens.cpp",
+      "scenes": ["weather", "weather-settings"],
+      "note": "予報サイトの鍵を入れる欄は作らず、今の画面を開く。突き合わせの「一致」は割合の計算が要るので、雨と言った数と全部の数で見せる。"
+    },
+    {
+      "title": "データベース: プロジェクト",
+      "route": "/ui/database/projects",
+      "file": "native/server/src/ui/projects/screens.cpp",
+      "scenes": ["projects", "project"]
+    },
+    {
+      "title": "ログ: エラー",
+      "route": "/ui/worklog/errors",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": ["hub-worklog", "log-errors"],
+      "note": "このブラウザの画面で起きた失敗は、ページの側が持つ物なので、シーンには入れていない。レンダラに要る。"
+    },
+    {
+      "title": "ログ: 予定",
+      "route": "/ui/worklog/schedule",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": ["log-servers"],
+      "note": "中身はサーバの起動と停止なので、「サーバの稼働」とした。種類ごとの件数は出さない。"
+    },
+    { "title": "ログ: GitHub", "route": "/ui/worklog/github", "file": "native/server/src/ui/worklog/screens.cpp", "scenes": ["log-commits"] },
+    {
+      "title": "ログ: Claude Code",
+      "route": "/ui/worklog/claude",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": ["log-prompts"],
+      "note": "Claude Code、Codex、Gemini は、同じ物の絞り込みにした。"
+    },
+    {
+      "title": "ログ: Gemini",
+      "route": "/ui/worklog/gemini",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": ["log-prompts", "log-research"],
+      "note": "指示の記録と、Web 版で調べた答えの控えを、別の画面にした。"
+    },
+    { "title": "ログ: Codex", "route": "/ui/worklog/codex", "file": "native/server/src/ui/worklog/screens.cpp", "scenes": ["log-prompts"] },
+    { "title": "ログ: ブラウジング", "route": "/ui/worklog/browsing", "file": "native/server/src/ui/worklog/screens.cpp", "scenes": ["log-browsing"] },
+    { "title": "ログ: ディグ", "route": "/ui/worklog/dig", "file": "native/server/src/ui/worklog/screens.cpp", "scenes": ["log-digs"] },
+    {
+      "title": "ログ: 軌跡",
+      "route": "/ui/worklog/tracks",
+      "file": "native/server/src/ui/tracks/screens.cpp",
+      "scenes": ["tracks", "track-settings"],
+      "note": "端末からの位置、PC の接続、鍵、手引きは、別の画面にした。鍵を作ると全部の値が出るので、作る事となくす事は今の画面で行う。鍵の頭と終わりは出さない。届いた点をその場で描く動き (/ws/locations) は、track-map の部品が要る。"
+    },
+    {
+      "title": "ログ: アプリ",
+      "route": "/ui/worklog/activity",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": ["log-apps", "log-games"],
+      "note": "Steam の控えは、ゲームの画面へ移した。"
+    },
+    {
+      "title": "ログ: ゲーム",
+      "route": "/ui/worklog/games",
+      "file": "native/server/src/ui/worklog/screens.cpp",
+      "scenes": ["log-games"],
+      "note": "その日の合計の時間は、計算が要るので出さない。"
+    },
+    { "title": "ログ: レシート", "route": "/ui/worklog/receipt", "file": "native/server/src/ui/spending/screens.cpp", "scenes": ["receipts"] },
+    { "title": "ログ: クレカ", "route": "/ui/worklog/card", "file": "native/server/src/ui/spending/screens.cpp", "scenes": ["cards"] },
+    {
+      "title": "ログ: 消費傾向",
+      "route": "/ui/worklog/spending",
+      "file": "native/server/src/ui/spending/screens.cpp",
+      "scenes": ["spending"],
+      "note": "助言が上の集計と違う期間の物だという断りは、期間を見出しに出して代えた。前の月との差は金額だけで、割合は出さない。"
+    },
+    {
+      "title": "ログ: 開発量",
+      "route": "/ui/worklog/throughput",
+      "file": "native/server/src/ui/dev_throughput/screens.cpp",
+      "scenes": ["throughput"],
+      "note": "合計、1 日の平均、マージの多いリポジトリは、グラフの部品が描く。期間は 30 日だけでなく、7 日と 90 日も選べる。"
+    },
+    {
+      "title": "クレバーサーチ",
+      "route": "/ui/clever-search",
+      "file": "native/server/src/ui/clever_search/screens.cpp",
+      "scenes": ["clever-search", "search-report"],
+      "note": "全部の引用は 300 件まで出す。今の画面は、100 件ずつ最後まで出せる。"
+    },
+    {
+      "title": "傾向",
+      "route": "/ui/trends",
+      "file": "native/server/src/ui/trends/screens.cpp",
+      "scenes": ["trends"],
+      "note": "言葉の大きさでの見せ方は、回数の並びにした。"
+    }
+  ]
+}

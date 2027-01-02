@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "weather-place",
+  "title": "いつも天気を見る場所",
+  "reads": { "place": { "op": "weather-place.show" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "いつも、緯度 {$reads.place.fixed_lat}、経度 {$reads.place.fixed_lon} の天気を見ます。",
+      "when": { "path": "$reads.place.fixed_lat", "empty": false }
+    },
+    { "type": "text", "value": "場所を決めていないので、最後に届いた GPS の場所の天気を見ます。", "when": { "path": "$reads.place.fixed_lat", "empty": true } },
+    {
+      "type": "form",
+      "fields": [
+        { "name": "lat", "label": "緯度", "input": "number", "required": true, "value": "{$reads.place.fixed_lat}", "hint": "-90 から 90" },
+        { "name": "lon", "label": "経度", "input": "number", "required": true, "value": "{$reads.place.fixed_lon}", "hint": "-180 から 180" }
+      ],
+      "submit": { "label": "この場所にする", "op": "weather-place.save", "look": "main", "done": "保存しました。天気は、次に取り直した時に変わります。" }
+    },
+    {
+      "type": "action",
+      "label": "場所を決めずに、GPS を使う",
+      "op": "weather-place.save",
+      "input": { "lat": null, "lon": null },
+      "done": "GPS の場所を使うようにしました。",
+      "when": { "path": "$reads.place.fixed_lat", "empty": false }
+    }
+  ]
+}

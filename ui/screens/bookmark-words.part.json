@@ -1,0 +1,30 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-words",
+  "title": "このページのワードクラウド",
+  "props": { "id": { "type": "text" } },
+  "emits": { "word": ["word", "source"] },
+  "reads": { "page": { "op": "bookmarks.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    { "type": "text", "value": "まだありません。「作る」を押すと、AI がこのページから語を抜き出します。", "tone": "soft", "when": { "path": "$reads.page.wordcloud", "empty": true } },
+    {
+      "type": "section",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.page.wordcloud.result.words",
+          "key": "word",
+          "where": { "path": "kept", "is": true },
+          "sort": [{ "by": "weight", "down": true }],
+          "limit": 60,
+          "empty": "語はありません。",
+          "title": "{word}",
+          "lines": ["重み {weight}、{sources} 件から"],
+          "body": [{ "type": "link", "label": "この語を使う", "emit": { "event": "word", "with": { "word": "{word}", "source": "{$reads.page.title}" } } }]
+        }
+      ],
+      "when": { "path": "$reads.page.wordcloud", "empty": false }
+    }
+  ]
+}

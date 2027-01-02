@@ -1,0 +1,58 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "project-view",
+  "title": "リポジトリ 1 つの様子",
+  "props": { "id": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "repos": { "op": "projects.list" } },
+  "words": {
+    "ci": { "success": "成功", "failure": "失敗", "timed_out": "時間切れ", "action_required": "操作待ち", "cancelled": "取りやめ", "skipped": "飛ばした", "neutral": "どちらでもない" },
+    "tone": { "success": "good", "failure": "bad", "timed_out": "bad", "action_required": "bad", "cancelled": "soft", "skipped": "soft", "neutral": "soft" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.repos.items",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.id}" },
+      "empty": "このリポジトリは、もう一覧にありません。",
+      "title": "{owner}/{name}",
+      "badges": [
+        { "value": "確認 {ci_conclusion|words:ci}", "tone": "{ci_conclusion|words:tone}", "when": { "path": "ci_conclusion", "empty": false } },
+        { "value": "確認中", "tone": "accent", "when": [{ "path": "ci_status", "empty": false }, { "path": "ci_conclusion", "empty": true }] }
+      ],
+      "lines": [
+        "PR {open_pr_count|or:不明}、Issue {open_issue_count|or:不明}",
+        { "value": "{default_branch|or:main}: {last_commit_message|truncate:120}", "when": { "path": "last_commit_message", "empty": false } },
+        { "value": "最後のコミットは {last_commit_at|ago}前", "when": { "path": "last_commit_at", "empty": false } },
+        { "value": "読めませんでした: {fetch_error}", "when": { "path": "fetch_error", "empty": false } },
+        { "value": "{fetched_at|ago}前に読んだ物", "when": { "path": "fetched_at", "empty": false } },
+        { "value": "確認の名前: {ci_workflow_name}", "when": { "path": "ci_workflow_name", "empty": false } },
+        { "value": "確認したのは {ci_run_at|ago}前", "when": { "path": "ci_run_at", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "GitHub で開く", "to": "{html_url}" },
+            { "type": "link", "label": "確認の結果", "to": "{ci_url}", "when": { "path": "ci_url", "empty": false } },
+            { "type": "link", "label": "最後のコミット", "to": "{last_commit_url}", "when": { "path": "last_commit_url", "empty": false } },
+            { "type": "action", "label": "読み直す", "op": "projects.refresh", "input": { "id": "{id}" }, "done": "読み直しました。" },
+            {
+              "type": "action",
+              "label": "一覧から外す",
+              "op": "projects.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "「{owner}/{name}」を一覧から外します。GitHub の物は変わりません。",
+              "done": "外しました。",
+              "screen": "/ui/database/projects?open={id}",
+              "emit": { "event": "removed" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

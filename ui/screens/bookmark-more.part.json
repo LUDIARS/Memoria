@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "bookmark-more",
+  "title": "ブックマークを写す、消す所",
+  "props": { "id": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": { "page": { "op": "bookmarks.show", "input": { "id": "{$props.id|num}" } } },
+  "body": [
+    {
+      "type": "action",
+      "label": "Tabula の記事にする",
+      "op": "bookmarks.copy-to-note",
+      "input": { "id": "{$reads.page.id}" },
+      "confirm": "「{$reads.page.title}」の保存したページを、Tabula に記事として送ります。共有ワークスペースにつないでいる時は、ほかの人も読めます。",
+      "done": "Tabula に送りました。ノートから開けます。",
+      "screen": "/ui/database/bookmarks?open={$props.id}",
+      "when": { "path": "$reads.page.html_path", "empty": false }
+    },
+    {
+      "type": "action",
+      "label": "消す",
+      "op": "bookmarks.remove",
+      "input": { "id": "{$reads.page.id}" },
+      "look": "danger",
+      "confirm": "「{$reads.page.title}」と、保存したページ、メモを消します。元に戻せません。",
+      "done": "消しました。",
+      "screen": "/ui/database/bookmarks?open={$props.id}",
+      "emit": { "event": "removed" }
+    }
+  ]
+}
