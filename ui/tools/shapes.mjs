@@ -1,5 +1,5 @@
 // Domain: monad-screens
-// 操作の入力と答えの形を、短い書き方から JSON Schema の形 (宣言的UI の shape) に広げ、本物の値と照らす。依存は無い。
+// 操作の入力と答えの形を、短い書き方から JSON Schema の形 (画面の書式の shape) に広げ、本物の値と照らす。依存は無い。
 //   文字   "text" "text:200" (200 文字まで) "integer" "number" "flag" "any"、時刻は "iso" (ISO 8601 の文字) "ms" (ミリ秒) "sec" (秒)
 //   選ぶ物 "=open|closed"    空もある "text?"    並び ["text"]    名前が決まらない組 { "*": "integer" }
 //   項目   { "id": "text", "link?": "text" }   名前の後ろの ? は、付かない時もある印
