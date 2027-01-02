@@ -298,7 +298,7 @@
      "radius_m": {"type":["number","null"]},
      "description": {"type":["string","null"]}
     },
-    "required": ["id","name"]
+    "required": ["id"]
    }
   },
   "workplaces.list": {"level":"read","about":"登録した作業場所","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"},"offset":{"type":"integer"}}}},

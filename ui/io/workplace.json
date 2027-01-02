@@ -61,22 +61,22 @@
    "about": "作業場所を直す",
    "route": "PATCH /api/work-locations/{id}",
    "input": {
-    "name": {"type":"string","required":true,"from":["入力欄「名前」"]},
+    "name": {"type":"string","required":false,"from":["入力欄「名前」"]},
     "address": {"type":["string","null"],"required":false,"from":["入力欄「住所」"]},
     "latitude": {"type":["number","null"],"required":false,"from":["入力欄「緯度」"]},
     "longitude": {"type":["number","null"],"required":false,"from":["入力欄「経度」"]},
     "url": {"type":["string","null"],"required":false,"from":["入力欄「URL」"]},
     "tags": {"type":["string","null"],"required":false,"from":["入力欄「タグ」"]},
     "wifi_ssids": {"type":["string","null"],"required":false,"from":["入力欄「WiFi の名前」"]},
-    "is_home": {"type":"boolean","required":false,"from":["入力欄「自宅」"]},
     "radius_m": {"type":["number","null"],"required":false,"from":["入力欄「同じ場所とみなす半径 (m)」"]},
     "description": {"type":["string","null"],"required":false,"from":["入力欄「メモ」"]},
-    "id": {"type":"integer","required":true,"from":["{id}"]}
+    "id": {"type":"integer","required":true,"from":["{id}"]},
+    "is_home": {"type":"boolean","required":false,"from":["true","false"]}
    },
-   "confirm": false,
+   "confirm": true,
    "output": {},
    "errors": {"not found":"見つかりません。もう消されています。"},
-   "note": "半径は 1 m から 50000 m に丸める。自宅は 1 つだけで、ここで自宅にすると、ほかの自宅は外れる。",
+   "note": "送った欄だけが変わる。半径は 1 m から 50000 m に丸める。自宅は 1 つだけで、ここで自宅にすると、ほかの自宅は外れる。",
    "parts": ["workplace-edit"]
   },
   {
